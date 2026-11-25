@@ -381,7 +381,7 @@
 <div class="modal-backdrop" on:click={requestClose}>
   <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
   <div class="modal-container" role="dialog" aria-modal="true" aria-label="Edit transcription" on:click|stopPropagation>
-    <TranscriptEditorHeader {book} {page} {stats} {showPreview} onTogglePreview={togglePreview} onClose={requestClose} />
+    <TranscriptEditorHeader {book} page={pageId ?? page} {stats} {showPreview} onTogglePreview={togglePreview} onClose={requestClose} />
 
     <TranscriptEditorToolbar
       canUndo={history.at > 0}

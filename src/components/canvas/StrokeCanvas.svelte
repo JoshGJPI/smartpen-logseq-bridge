@@ -1283,7 +1283,7 @@
     const offsetY = 50 / (renderer.scale * renderer.zoom);
     
     const count = duplicateStrokes($selectedStrokes, { x: offsetX, y: offsetY });
-    log(`Duplicated ${count} stroke${count !== 1 ? 's' : ''}`, 'success');
+    log(`Made ${count} ${count === 1 ? 'copy' : 'copies'} (green): move them, then Save copies as page…`, 'success');
     
     // Auto-select the newly duplicated strokes
     const startIndex = $pastedStrokes.length - count;
@@ -1885,9 +1885,9 @@
 
     <span class="stroke-count">
       {#if $pastedCount > 0 && $pastedSelection.size > 0}
-        <span class="pasted-indicator">{$pastedSelection.size} of {$pastedCount} pasted selected</span> •
+        <span class="pasted-indicator">{$pastedSelection.size} of {$pastedCount} copies selected</span> •
       {:else if $pastedCount > 0}
-        <span class="pasted-indicator">{$pastedCount} pasted</span> •
+        <span class="pasted-indicator">{$pastedCount} {$pastedCount === 1 ? 'copy' : 'copies'}</span> •
       {/if}
       {#if $sketchStrokeCount > 0}
         <span class="sketch-indicator" title="Strokes drawn with pen pressure (Pressure ink)">✏️ {$sketchStrokeCount} pressure ink</span> •
@@ -2010,23 +2010,23 @@
       {#if $pastedCount > 0}
         <span class="tb-sep" aria-hidden="true"></span>
 
-        <div class="tb-group" role="group" aria-label="Duplicated strokes">
+        <div class="tb-group" role="group" aria-label="Copies">
           <button
             class="tb-btn tone-success"
             on:click={() => showCreatePageDialog = true}
             title={$pastedSelection.size > 0
-              ? `Save ${$pastedSelection.size} selected pasted strokes as a new page`
-              : `Save all ${$pastedCount} pasted strokes as a new page`}
+              ? `Save the ${$pastedSelection.size} selected copies to a page`
+              : `Save all ${$pastedCount} copies to a page`}
           >
-            📄 Save as Page…
+            📄 Save copies as page…
           </button>
           <button
             class="tb-btn tone-danger"
             on:click={handleDeletePasted}
             disabled={$pastedSelection.size === 0}
             title={$pastedSelection.size > 0
-              ? 'Delete selected pasted strokes (Delete key)'
-              : 'Select pasted strokes to delete them'}
+              ? 'Delete the selected copies (Delete key)'
+              : 'Select copies to delete them'}
           >
             🗑️ Delete <span class="tb-count">{$pastedSelection.size}</span>
           </button>
@@ -2035,11 +2035,11 @@
             on:click={() => {
               const count = $pastedCount;
               clearPastedStrokes();
-              log(`Cleared ${count} pasted stroke${count !== 1 ? 's' : ''}`, 'info');
+              log(`Discarded ${count} ${count === 1 ? 'copy' : 'copies'}`, 'info');
             }}
-            title="Discard all pasted strokes"
+            title="Discard all copies"
           >
-            🗑️ Clear All
+            🗑️ Discard copies
           </button>
         </div>
       {/if}
@@ -2189,7 +2189,7 @@
     
     <div class="canvas-hint" class:empty-hide={canvasEmpty}>
       {#if $pastedCount > 0}
-        <strong style="color: #4ade80;">Duplicated strokes (green) are movable</strong> • Box select to choose • Drag to move group • 
+        <strong style="color: #4ade80;">Copies (green) are movable</strong> • Box select to choose • Drag to move group • 
       {/if}
       {#if $useCustomPositions}
         <strong>Drag page labels to reposition</strong> • 

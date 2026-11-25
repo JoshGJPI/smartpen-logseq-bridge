@@ -113,9 +113,11 @@
    * run replaces the saved transcript on Save (stores/transcript-reset.js, v3.17.0).
    */
   async function handleResetTranscript() {
-    const count = await resetPageTranscript(page.book, page.page);
+    // pageRef, not the integer page (V4-06): a suffixed page is refused (RESET_SUFFIXED), never
+    // reset as the plain page that shares its number.
+    const count = await resetPageTranscript(page.book, pageRef);
     if (count < 0) {
-      log(resetRefusalText(count, page.book, page.page), 'warning');
+      log(resetRefusalText(count, page.book, pageRef), 'warning');
       return;
     }
 
@@ -127,10 +129,10 @@
     }
 
     if (count === 0) {
-      log(`B${page.book}/P${page.page} has no ink on the canvas: import its strokes before resetting its transcript`, 'warning');
+      log(`B${page.book}/P${pageRef} has no ink on the canvas: import its strokes before resetting its transcript`, 'warning');
       return;
     }
-    log(`Reset transcript for B${page.book}/P${page.page}: ${count} stroke(s) unlinked; the next Transcribe + Save replaces the saved transcript`, 'info');
+    log(`Reset transcript for B${page.book}/P${pageRef}: ${count} stroke(s) unlinked; the next Transcribe + Save replaces the saved transcript`, 'info');
   }
 
   // After the dialog's save: only the lightweight record fields (never the doc).
@@ -149,7 +151,8 @@
   <!-- ── Compact header row ─────────────────────────────────────────────── -->
   <div class="page-header">
     <span class="page-icon">📄</span>
-    <span class="page-title">Page {page.page}</span>
+    <!-- pageRef, so P151 and P151b read apart (V4-06); the raw key in the tooltip (D2). -->
+    <span class="page-title" title="B{page.book}/P{pageRef}">P{pageRef}</span>
     <span class="spacer"></span>
 
     {#if hasTranscription}

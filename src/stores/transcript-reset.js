@@ -27,11 +27,18 @@ export const resetKey = (book, page) => `B${book}/P${page}`;
 /** resetPageTranscript's refusals. */
 export const RESET_PARTLY_LOADED = -1;
 export const RESET_UNREADABLE = -2;
+/**
+ * A letter-suffixed page (v3.31.0, V4-06): the canvas keys strokes by the integer NCode page, so its
+ * ink there can't be told from the plain page's, and the save after a Transcribe writes the integer
+ * page. Reset is refused rather than unlinking (and later replacing) the wrong page's transcript.
+ */
+export const RESET_SUFFIXED = -3;
 
 /** The log line for a refused Reset, or null. */
 export function resetRefusalText(n, book, page) {
   if (n === RESET_PARTLY_LOADED) return `B${book}/P${page} is only partly loaded: load the whole page (Pages tab) before re-transcribing it`;
   if (n === RESET_UNREADABLE) return `B${book}/P${page} could not be read, so its sketch lines can't be kept: Reset refused (check the data folder, then try again)`;
+  if (n === RESET_SUFFIXED) return `B${book}/P${page} is a letter-suffixed page, which the Editor can't tell from P${parseInt(page, 10)}: Reset refused. Use Relink (keeps the text) or Edit instead`;
   return null;
 }
 
@@ -56,9 +63,11 @@ export function strokesOnDisk(book, page) {
  * @param {{ readPage?: (book: string, page: string) => Promise<object|null> }} [deps]
  * @returns {Promise<number>} strokes unlinked; 0 when the page has no ink on the canvas,
  *   RESET_PARTLY_LOADED (-1) when refused as partly loaded, RESET_UNREADABLE (-2) when the page
- *   couldn't be read (its sketch lines unknown, so their ink would be unlinked and sent)
+ *   couldn't be read (its sketch lines unknown, so their ink would be unlinked and sent),
+ *   RESET_SUFFIXED (-3) for a letter-suffixed page id ("151b")
  */
 export async function resetPageTranscript(book, page, { readPage = getPage } = {}) {
+  if (/[a-z]$/i.test(String(page))) return RESET_SUFFIXED;
   if (!get(strokes).some(onPage(book, page))) return 0;
   let kinds = new Set();
   try {

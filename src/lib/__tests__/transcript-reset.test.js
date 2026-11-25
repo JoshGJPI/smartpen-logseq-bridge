@@ -11,7 +11,7 @@ import { savedPages } from '../../stores/saved-pages.js';
 import { pageTranscriptions, setPageTranscription, clearTranscription } from '../../stores/transcription.js';
 import {
   resetPages, resetPageTranscript, undoResetPageTranscript, isPageReset, forgetAllResets,
-  resetRefusalText, RESET_UNREADABLE, RESET_PARTLY_LOADED
+  resetRefusalText, RESET_UNREADABLE, RESET_PARTLY_LOADED, RESET_SUFFIXED
 } from '../../stores/transcript-reset.js';
 
 const info = (page) => ({ section: 3, owner: 1012, book: '3017', page });
@@ -52,6 +52,13 @@ describe('resetPageTranscript', () => {
     expect(resetRefusalText(RESET_UNREADABLE, '3017', 182)).toMatch(/could not be read.*Reset refused/);
     expect(resetRefusalText(RESET_PARTLY_LOADED, '3017', 182)).toMatch(/partly loaded/);
     expect(resetRefusalText(3, '3017', 182)).toBeNull();
+  });
+  it('refuses a letter-suffixed page: its ink on the canvas is the plain page’s (v3.31.0, V4-06)', async () => {
+    // P182b would otherwise match the canvas strokes of P182 (the canvas keys by the integer page).
+    expect(await reset('3017', '182b')).toBe(RESET_SUFFIXED);
+    expect(get(strokes).map((x) => x.blockUuid)).toEqual(['L1', 'L1', null, 'M1']);
+    expect(isPageReset('3017', '182b')).toBe(false);
+    expect(resetRefusalText(RESET_SUFFIXED, '3017', '182b')).toMatch(/P182b is a letter-suffixed page.*P182: Reset refused/);
   });
   it('refuses a partly loaded page and a page with no ink', async () => {
     expect(await reset('3017', 183)).toBe(-1);

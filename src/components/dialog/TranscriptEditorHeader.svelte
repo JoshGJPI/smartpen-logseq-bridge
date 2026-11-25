@@ -4,7 +4,11 @@
   preview toggle and Close. Owns no state.
 -->
 <script>
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { pageLabel } from '$utils/formatting.js';
+
   export let book;
+  /** The page id, suffix kept ("151b"; V4-06: never the bare integer of a suffixed page) */
   export let page;
   /** { totalLines, synced, newLines, modified } */
   export let stats;
@@ -14,7 +18,7 @@
 </script>
 
 <div class="modal-header">
-  <h2>Edit Transcription &mdash; B{book}/P{page}</h2>
+  <h2 title="B{book}/P{page}">Edit transcript · {pageLabel(book, page, $bookAliases)}</h2>
   <div class="header-stats">
     {stats.totalLines} {stats.totalLines === 1 ? 'line' : 'lines'}
     {#if stats.synced > 0}<span class="stat-badge synced">{stats.synced} saved</span>{/if}
