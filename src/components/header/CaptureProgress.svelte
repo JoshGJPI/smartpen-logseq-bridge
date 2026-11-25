@@ -45,7 +45,7 @@
 {#if $transferProgress.active}
   <div class="progress-popup transfer" role="status" aria-live="polite">
     <div class="popup-header">
-      <span>📥 Importing offline data</span>
+      <span>📥 Importing from pen</span>
       {#if $transferProgress.canCancel}
         <button class="cancel-btn" on:click={cancelOfflineTransfer} title="Cancel transfer" aria-label="Cancel transfer">✕</button>
       {/if}

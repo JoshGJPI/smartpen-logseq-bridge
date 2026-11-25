@@ -18,6 +18,7 @@
   import MakeSketchDialog from './components/dialog/MakeSketchDialog.svelte';
   import McpEditToast from './components/layout/McpEditToast.svelte';
   import ConfirmHost from './components/dialog/ConfirmHost.svelte';
+  import AppToast from './components/layout/AppToast.svelte';
   import { initMcpEdits } from '$stores/mcp-edits.js';
 
   // Canvas components
@@ -295,6 +296,7 @@
   <TagBlockDialog />
   <MakeSketchDialog />
   <McpEditToast />
+  <AppToast />
 </div>
 
 <style>

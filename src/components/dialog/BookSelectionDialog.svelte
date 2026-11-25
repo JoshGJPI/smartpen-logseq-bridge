@@ -1,9 +1,20 @@
 <!--
-  BookSelectionDialog.svelte - Modal dialog for selecting which books to import
+  BookSelectionDialog.svelte - Import from pen: pick the notebooks to bring in. Named by notebook
+  (v3.31.0, V4-07; lib/pen-memory.js), with the NCode id and what the data folder already holds
+  as secondary text.
 -->
 <script>
   import { onMount, onDestroy } from 'svelte';
   import { bookSelectionDialog } from '$stores/ui.js';
+  import { savedPages } from '$stores';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { penBookStatus, penBookName } from '$lib/pen-memory.js';
+
+  $: nameOf = (k) => $bookAliases[k] || null;
+  $: rows = (books || []).map((note) => {
+    const st = penBookStatus(note, $savedPages);
+    return { name: penBookName(st.ncode, st.keys, nameOf), st };
+  });
   
   $: ({ isOpen, books, onConfirm, onCancel } = $bookSelectionDialog);
   
@@ -70,12 +81,11 @@
     window.removeEventListener('keydown', handleKeyDown);
   });
   
-  function formatBookInfo(note) {
-    return `Section ${note.Section} / Owner ${note.Owner} / Book ${note.Note}`;
-  }
-  
   function formatPageCount(note) {
-    return note.PageCount ? `${note.PageCount} page${note.PageCount !== 1 ? 's' : ''}` : 'Unknown pages';
+    return note.PageCount ? `${note.PageCount} ${note.PageCount !== 1 ? 'pages' : 'page'} on the pen` : '';
+  }
+  function folderText(st) {
+    return st.pages ? `${st.pages} ${st.pages === 1 ? 'page' : 'pages'} in the data folder` : 'nothing in the data folder yet';
   }
 </script>
 
@@ -97,20 +107,19 @@
       aria-labelledby="dialog-title"
     >
       <div class="modal-header">
-        <h2 id="dialog-title">📚 Select Books to Import</h2>
-        <button class="close-btn" on:click={handleCancel} aria-label="Close">×</button>
+        <h2 id="dialog-title">Import from pen</h2>
+        <button class="close-btn" on:click={handleCancel} aria-label="Close">✕</button>
       </div>
       
       <div class="modal-body">
         <p class="info-text">
-          Found {books.length} offline note{books.length !== 1 ? 's' : ''} in pen memory. 
-          Select which books to download:
+          The pen holds {books.length} {books.length !== 1 ? 'notebooks' : 'notebook'}. Pick the ones to import:
         </p>
         
         <div class="selection-controls">
-          <button class="btn-link" on:click={selectAll}>Select All</button>
-          <span class="separator">|</span>
-          <button class="btn-link" on:click={selectNone}>Select None</button>
+          <button class="btn-link" on:click={selectAll}>Select all</button>
+          <span class="separator">·</span>
+          <button class="btn-link" on:click={selectNone}>Select none</button>
           <span class="selected-count">({selectedBooks.size} selected)</span>
         </div>
         
@@ -123,8 +132,8 @@
                 on:change={() => toggleBook(i)}
               />
               <div class="book-info">
-                <div class="book-title">{formatBookInfo(note)}</div>
-                <div class="book-meta">{formatPageCount(note)}</div>
+                <div class="book-title" title="Section {note.Section} / Owner {note.Owner} / Book {note.Note}">{rows[i]?.name}</div>
+                <div class="book-meta">NCode {note.Note}{formatPageCount(note) ? ` · ${formatPageCount(note)}` : ''} · {rows[i] ? folderText(rows[i].st) : ''}</div>
               </div>
             </label>
           {/each}
@@ -140,7 +149,7 @@
           on:click={handleConfirm}
           disabled={selectedBooks.size === 0}
         >
-          Import {selectedBooks.size} Book{selectedBooks.size !== 1 ? 's' : ''}
+          Import {selectedBooks.size} {selectedBooks.size !== 1 ? 'notebooks' : 'notebook'}
         </button>
       </div>
     </div>

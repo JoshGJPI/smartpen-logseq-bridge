@@ -43,6 +43,10 @@
     openPageInLibrary, setActiveTab
   } from '$stores';
   import { dataFolderReady } from '$stores/settings.js';
+  import { timelineLoadScope } from '$stores/timeline.js';
+  import { showToast } from '$stores/toast.js';
+  import { tagInfo } from '$stores/tags.js';
+  import { tagLabel } from '$lib/tags.js';
 
   const RAIL = 84;
   // Days with ink added each time the feed runs out.
@@ -243,7 +247,16 @@
   });
 
   // ---- actions --------------------------------------------------------------
-  async function afterLoad(result) {
+  async function afterLoad(result, scoped) {
+    // Under a tag filter, say what came in live and what is grey context (V4-08).
+    if (scoped && result && result.success) {
+      const tags = [...$timelineTagFilter].sort().map((t) => tagLabel(t, $tagInfo)).join(', ');
+      const n = result.imported || 0;
+      showToast({
+        text: `Loaded ${n} ${n === 1 ? 'stroke' : 'strokes'} in the ${tags} blocks; the rest of ${result.pages === 1 ? 'the page' : 'the pages'} is grey context.`,
+        kind: n ? 'success' : 'info'
+      });
+    }
     if (result && result.success && (result.imported > 0 || result.duplicatesSkipped > 0)) {
       setCanvasPageOrder('date');
       // Land on Strokes, not the Timeline's Dates / Transcripts carried over.
@@ -251,25 +264,28 @@
     }
   }
 
+  // Under a tag filter a load brings in only the tags' blocks live, the rest as context (V4-08).
   async function run(task) {
     if (busy) return;
     busy = true;
     try {
-      afterLoad(await task());
+      const scope = timelineLoadScope();
+      afterLoad(await task(scope), !!scope);
     } finally {
       busy = false;
     }
   }
 
-  const loadSession = (s) => run(() => importSessionFromFolder({
+  const loadSession = (s) => run((scope) => importSessionFromFolder({
     pages: s.parts.map((p) => ({ book: p.book, pageId: p.pageId })),
     startMs: s.startTime,
     // One past the last stroke's START: the window filters on startTime.
-    endMs: s.lastStart + 1
+    endMs: s.lastStart + 1,
+    scope
   }));
 
-  const loadDay = (day) => run(() => importDateRangeFromFolder({
-    from: day, to: day, index: $timelineIndexFiltered
+  const loadDay = (day) => run((scope) => importDateRangeFromFolder({
+    from: day, to: day, index: $timelineIndexFiltered, scope
   }));
 
   function loadRange() {
@@ -277,7 +293,7 @@
       `Load ${fmt(summary.strokes)} strokes into the Editor? That is a lot of ink for one canvas — `
       + 'expect slow panning and zooming.'
     )) return;
-    run(() => importDateRangeFromFolder({ from: range.from, to: range.to, index: $timelineIndexFiltered }));
+    run((scope) => importDateRangeFromFolder({ from: range.from, to: range.to, index: $timelineIndexFiltered, scope }));
   }
 
   function openPage(p) {

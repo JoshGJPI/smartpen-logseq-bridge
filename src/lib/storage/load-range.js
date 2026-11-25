@@ -15,6 +15,12 @@
  *     readable: the day's writing sits where it actually is on the page rather
  *     than floating with no surroundings.
  *
+ * Under a Timeline tag filter (v3.31.0, V4-08) the loads take a `scope`: for each page, the strokes
+ * of the chosen tags' blocks (lib/timeline-tags.js scopedStrokes, the same set the feed's cards and
+ * counts use). Only strokes inside the window AND the scope arrive live; the rest of the page is
+ * context ink, which is what the card draws. A page the scope doesn't narrow (null: a tag named
+ * nowhere on it, no transcript, untrusted links) loads by the window alone, as before.
+ *
  * Loading a partial page is safe to save from. Saves are append-only and keyed
  * by `s{startTime}`: deletions are explicit, and the one geometry-rewrite path
  * is gated on the `pointsEdited` marker. Strokes absent from the canvas are
@@ -53,10 +59,11 @@ export const LARGE_LOAD_STROKES = 12000;
  * @param {string} params.to    day key "YYYY-MM-DD", inclusive
  * @param {Object} [params.index] a timeline index already in hand; fetched if absent
  * @param {Function} [params.onProgress] (message, current, total) => void
+ * @param {LoadScope|null} [params.scope] a tag filter's block scope (V4-08), or null for none
  * @returns {Promise<{success: boolean, pages?: number, imported?: number,
- *                    context?: number, duplicatesSkipped?: number, error?: string}>}
+ *                    context?: number, duplicatesSkipped?: number, scoped?: number, error?: string}>}
  */
-export async function importDateRangeFromFolder({ from, to, index = null, onProgress = null } = {}) {
+export async function importDateRangeFromFolder({ from, to, index = null, onProgress = null, scope = null } = {}) {
   try {
     const bounds = rangeBoundsMs(from, to);
     if (!bounds) throw new Error(`Invalid date range: ${from} → ${to}`);
@@ -70,7 +77,7 @@ export async function importDateRangeFromFolder({ from, to, index = null, onProg
       return { success: true, pages: 0, imported: 0, context: 0, duplicatesSkipped: 0 };
     }
 
-    return await importWindow(targets, bounds, span, onProgress);
+    return await importWindow(targets, bounds, span, onProgress, scope);
   } catch (err) {
     console.error('Failed to load date range:', err);
     log(`Date range load failed: ${err.message}`, 'error');
@@ -84,13 +91,14 @@ export async function importDateRangeFromFolder({ from, to, index = null, onProg
  * The same split as a date load, over a narrower window: the sitting's strokes
  * arrive live and the rest of each of its pages as context ink. The window is
  * `[startMs, endMs)` on `startTime`; a card passes its first stroke's start and
- * one past its last stroke's start. Nothing else on those pages can fall inside
- * it: a sitting is every stroke on the day's (filtered) pages chained by short
- * pauses, so anything in the window is already part of it.
+ * one past its last stroke's start. Without a tag filter nothing else on those
+ * pages can fall inside it (a sitting is every stroke on the day's pages chained
+ * by short pauses). Under one, the sitting was built from scoped strokes, so
+ * ink of other blocks can fall inside the window: `scope` keeps it as context.
  *
- * @param {{pages: Array<{book: string, pageId: string}>, startMs: number, endMs: number}} params
+ * @param {{pages: Array<{book: string, pageId: string}>, startMs: number, endMs: number, scope?: LoadScope|null}} params
  */
-export async function importSessionFromFolder({ pages, startMs, endMs } = {}) {
+export async function importSessionFromFolder({ pages, startMs, endMs, scope = null } = {}) {
   try {
     if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
       throw new Error('Invalid time window');
@@ -103,7 +111,7 @@ export async function importSessionFromFolder({ pages, startMs, endMs } = {}) {
     const clock = new Date(startMs).toLocaleString(undefined, {
       day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
     });
-    return await importWindow(targets, { startMs, endMs }, `the sitting at ${clock}`, null);
+    return await importWindow(targets, { startMs, endMs }, `the sitting at ${clock}`, null, scope);
   } catch (err) {
     console.error('Failed to load session:', err);
     log(`Load failed: ${err.message}`, 'error');
@@ -112,19 +120,52 @@ export async function importSessionFromFolder({ pages, startMs, endMs } = {}) {
 }
 
 /**
+ * @callback LoadScope
+ * @param {{book: string, pageId: string}} target
+ * @param {object} doc  the page as read
+ * @returns {Set<object>|null}  the stored strokes in the tags' blocks; null = not narrowed
+ */
+
+/**
+ * Split a page's stored strokes into live (inside `[startMs, endMs)` on startTime and, with a scope,
+ * in it) and context (the rest). Pure.
+ * @param {Array<object>} stored
+ * @param {{startMs: number, endMs: number}} bounds
+ * @param {Set<object>|null} [inScope]  null = every stroke counts
+ * @returns {{inRange: object[], outside: object[], scopedOut: number}}  scopedOut: in the window but not in the scope
+ */
+export function splitWindow(stored, bounds, inScope = null) {
+  const inRange = [];
+  const outside = [];
+  let scopedOut = 0;
+  for (const s of stored || []) {
+    const st = Number(s && s.startTime);
+    const inWindow = Number.isFinite(st) && st >= bounds.startMs && st < bounds.endMs;
+    if (inWindow && (!inScope || inScope.has(s))) inRange.push(s);
+    else {
+      if (inWindow) scopedOut++;
+      outside.push(s);
+    }
+  }
+  return { inRange, outside, scopedOut };
+}
+
+/**
  * Shared core: split each target page on `startTime` into live strokes (inside
- * `[startMs, endMs)`) and context ink (everything else), then merge onto the
- * canvas.
+ * `[startMs, endMs)`, and in the tag scope when there is one) and context ink
+ * (everything else), then merge onto the canvas.
  *
  * @param {Array<{book: string, pageId: string, page: number}>} targets
  * @param {{startMs: number, endMs: number}} bounds
  * @param {string} span  how the log names what was loaded
  * @param {Function|null} onProgress
+ * @param {LoadScope|null} [scope]
  */
-async function importWindow(targets, bounds, span, onProgress) {
+async function importWindow(targets, bounds, span, onProgress, scope = null) {
   const incoming = [];
   const context = [];
   let pagesRead = 0;
+  let scopedOut = 0;
 
   for (let i = 0; i < targets.length; i++) {
     const t = targets[i];
@@ -147,13 +188,17 @@ async function importWindow(targets, bounds, span, onProgress) {
     // which is numeric and would file a volume page under volume 1.
     noteOnDiskStrokeIds(t.book, doc.pageInfo?.page ?? t.page, stored);
 
-    const inRange = [];
-    const outside = [];
-    for (const s of stored) {
-      const st = Number(s.startTime);
-      if (Number.isFinite(st) && st >= bounds.startMs && st < bounds.endMs) inRange.push(s);
-      else outside.push(s);
+    let inScope = null;
+    if (scope) {
+      try {
+        inScope = scope(t, doc);
+      } catch (err) {
+        console.warn(`[load-range] block scope failed for B${t.book}/P${t.pageId}; loading by time only`, err);
+      }
     }
+    const split = splitWindow(stored, bounds, inScope);
+    const { inRange, outside } = split;
+    scopedOut += split.scopedOut;
 
     // One shared pageInfo for BOTH halves of the page — they are the same page
     // and the renderer groups by its contents.
@@ -168,7 +213,7 @@ async function importWindow(targets, bounds, span, onProgress) {
 
   if (incoming.length === 0) {
     log(`No strokes loaded for ${span}`, 'warning');
-    return { success: true, pages: pagesRead, imported: 0, context: 0, duplicatesSkipped: 0 };
+    return { success: true, pages: pagesRead, imported: 0, context: 0, duplicatesSkipped: 0, scoped: scopedOut };
   }
 
   const bookIds = [...new Set(incoming.map(s => s.pageInfo?.book).filter(Boolean))];
@@ -197,6 +242,7 @@ async function importWindow(targets, bounds, span, onProgress) {
     pages: pagesRead,
     imported: merged.imported,
     context: contextAdded,
-    duplicatesSkipped: merged.duplicatesSkipped
+    duplicatesSkipped: merged.duplicatesSkipped,
+    scoped: scopedOut
   };
 }

@@ -31,6 +31,8 @@ import { autoPickPen, rememberedPen } from '$stores/settings.js';
 import { get } from 'svelte/store';
 import { retimedPages } from '$stores/retimed.js';
 import { dropRetimedPenStrokes } from './retime.js';
+import { penImportSummary } from './pen-memory.js';
+import { showToast } from '$stores/toast.js';
 
 // Local state for tracking current stroke
 let currentStrokeData = null;
@@ -633,6 +635,8 @@ function handlePasswordRequest(args) {
 let pendingOfflineTransfer = null;  // String - normalized book ID
 let offlineTransferResolver = null;
 let receivedStrokesTotal = 0;        // Total strokes across all books
+let importedPageKeys = new Set();    // Pages the run's strokes landed on (the result toast, V4-07)
+let failedBookCount = 0;             // Notebooks whose transfer failed this run
 let lastDataReceivedTime = null;     // Track when last data chunk arrived
 let dataReceivedForCurrentTransfer = false;  // Track if we've received ANY data
 let transferStartTime = null;        // Track when transfer started for timing info
@@ -913,6 +917,8 @@ async function handleOfflineNoteList(noteList) {
     // Initialize transfer progress
     transferCancelled = false;
     receivedStrokesTotal = 0;
+    importedPageKeys = new Set();
+    failedBookCount = 0;
     transferStartTime = Date.now();
 
     // Imported strokes land on the Editor canvas, so bring it up before the
@@ -1037,6 +1043,7 @@ async function handleOfflineNoteList(noteList) {
           updateTransferProgress({ status: 'cancelled' });
         } else if (result?.failed) {
           console.error(`❌ Book ${normalizedBookId} transfer reported failure`);
+          failedBookCount++;
           updateTransferProgress({ status: 'error' });
         } else if (result?.empty) {
           debug(`📋 Book ${normalizedBookId} was empty`);
@@ -1060,6 +1067,7 @@ async function handleOfflineNoteList(noteList) {
         console.error(`❌ Transfer failed for book ${normalizedBookId}:`, error);
         
         // Disable batch mode even on failure
+        failedBookCount++;
         endBatchMode();
         updateTransferProgress({ status: 'error' });
         // Continue to next book even if this one failed
@@ -1072,6 +1080,14 @@ async function handleOfflineNoteList(noteList) {
       elapsedTimerInterval = null;
     }
     
+    // The result toast (V4-07): what came in, before the run's state is reset.
+    const wasCancelled = transferCancelled;
+    showToast({
+      text: penImportSummary({ received: receivedStrokesTotal, pages: importedPageKeys.size, cancelled: wasCancelled, failed: failedBookCount }),
+      kind: failedBookCount ? 'warning' : receivedStrokesTotal ? 'success' : 'info',
+      ms: 12000
+    });
+
     // Reset transfer state
     pendingOfflineTransfer = null;
     offlineTransferResolver = null;
@@ -1258,6 +1274,7 @@ function handleOfflineDataReceived(data) {
       log(`Skipped ${dropped} stroke(s) already saved at a changed time`, 'info');
     }
     addOfflineStrokes(kept);
+    for (const s of kept) if (s?.pageInfo) importedPageKeys.add(`${s.pageInfo.book}/${s.pageInfo.page}`);
   }
   
   const elapsed = transferStartTime ? Math.round((Date.now() - transferStartTime) / 1000) : 0;

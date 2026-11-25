@@ -7,7 +7,7 @@
   logic itself (connectPen / disconnectPen) is unchanged.
 
   While connected, the dot and the pen's name are one button that opens the pen
-  menu: Fetch notes (offline import, formerly ActionBar's Fetch Notes), Manage
+  menu: Import from pen (offline import; "Fetch notes" before v3.31.0), Manage
   pen memory (formerly a Settings section) and Disconnect. Everything about the
   pen opens from the pen. The transfer's progress popup stays in ActionBar.
 -->
@@ -54,7 +54,7 @@
     try {
       await fetchOfflineData();
     } catch (error) {
-      log(`Failed to fetch offline data: ${error.message}`, 'error');
+      log(`Import from pen failed: ${error.message}`, 'error');
     } finally {
       isFetching = false;
     }
@@ -128,13 +128,13 @@
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
       </svg>
-      <span>{fetching ? 'Fetching…' : 'Fetch notes'}<span class="hint">Import strokes stored on the pen</span></span>
+      <span>{fetching ? 'Importing…' : 'Import from pen'}<span class="hint">Bring in strokes stored on the pen</span></span>
     </button>
     <button type="button" role="menuitem" on:click={openPenMemory}>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
       </svg>
-      <span class="grow">Manage pen memory<span class="hint">Delete imported books from the pen</span></span>
+      <span class="grow">Manage pen memory<span class="hint">Delete notebooks from the pen; shows what is saved</span></span>
       {#if $penMemoryUsed !== null}
         <span
           class="mem"

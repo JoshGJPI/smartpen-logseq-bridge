@@ -234,6 +234,28 @@ export const timelineIndexFiltered = derived(
   null
 );
 
+/**
+ * The block scope a Timeline load imports under the tag filter (v3.31.0, V4-08), or null with no tag
+ * filter. For a page as read, the stored strokes of the chosen tags' blocks (the same `scopedStrokes`
+ * the counts and cards use), or null when the page isn't narrowed. Passed to load-range.js as `scope`.
+ * @returns {null|((target: {book: string, pageId: string}, doc: object) => Set<object>|null)}
+ */
+export function timelineLoadScope() {
+  const chosen = get(timelineTagFilter);
+  if (!chosen || chosen.size === 0) return null;
+  const $pageTags = get(pageTags);
+  const $info = get(tagInfo);
+  const $blocks = get(tagBlocks);
+  return (t, doc) => {
+    const key = tagKey(t.book, t.pageId);
+    const tags = (($pageTags && $pageTags[key]) || []).filter((x) => chosen.has(x)).sort();
+    if (!tags.length) return null;
+    return scopedStrokes(doc, tags, {
+      info: $info, corrections: ($blocks && $blocks[key]) || {}, trusted: isTrustworthyTranscript(doc)
+    }).strokes;
+  };
+}
+
 /** Forget block-scope results (a data-folder change). */
 export function clearScopeCache() {
   scopeCache.clear();
