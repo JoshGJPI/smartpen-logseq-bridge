@@ -26,9 +26,6 @@ export const panelTab = derived([destination, activeTab], ([$destination, $activ
 // Canvas zoom level
 export const canvasZoom = writable(1);
 
-// Show filtered decorative strokes
-export const showFilteredStrokes = writable(false);
-
 // Log messages
 export const logMessages = writable([]);
 
@@ -110,13 +107,6 @@ export function setActiveTab(tab) {
  */
 export function setCanvasZoom(level) {
   canvasZoom.set(Math.max(0.25, Math.min(10, level)));
-}
-
-/**
- * Toggle filtered strokes visualization
- */
-export function toggleFilteredStrokes() {
-  showFilteredStrokes.update(v => !v);
 }
 
 /**

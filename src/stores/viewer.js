@@ -12,8 +12,9 @@
  */
 import { writable, derived, get } from 'svelte/store';
 import {
-  destinationOf, modesFor, planNavigation, isDestination, DISCARD_PROMPT
+  destinationOf, modesFor, planNavigation, isDestination, DISCARD_PROMPT, afterConfirm
 } from '../lib/navigation.js';
+import { confirmDiscard } from './confirm.js';
 
 /* ============================================================
  *  Pane mode
@@ -304,26 +305,30 @@ export const destination = derived(
   ([$viewerMode, $bookViewMode]) => destinationOf($viewerMode, $bookViewMode)
 );
 
-function windowConfirm(message) {
-  return typeof window !== 'undefined' && typeof window.confirm === 'function'
-    ? window.confirm(message)
-    : false;
-}
+/** The in-app Keep editing / Discard edits confirm (V4-02); tests inject a synchronous one. */
+const windowConfirm = (message) => confirmDiscard(message);
 
 /**
  * Go to a destination, asking first when that would drop transcript edits.
  * @param {'library'|'timeline'|'editor'} dest
- * @param {{confirm?: (message: string) => boolean}} [opts] - injectable for tests
- * @returns {'same'|'cancelled'|'navigated'|'invalid'}
+ * @param {{confirm?: (message: string) => boolean|Promise<boolean>}} [opts] - injectable for tests
+ * @returns {R|Promise<R>} R = 'same'|'cancelled'|'navigated'|'invalid'; a Promise while the in-app
+ *   confirm is asked (afterConfirm), so callers that read it `await` it
  */
 export function navigateTo(dest, { confirm = windowConfirm } = {}) {
   if (!isDestination(dest)) return 'invalid';
   const plan = planNavigation({ from: get(destination), to: dest, viewerDirty: get(viewerDirty) });
   if (plan === 'same') return 'same';
   if (plan === 'confirm') {
-    if (!confirm(DISCARD_PROMPT)) return 'cancelled';
-    clearAllViewerDirty();
+    return afterConfirm(confirm(DISCARD_PROMPT), () => {
+      clearAllViewerDirty();
+      return applyDestination(dest);
+    });
   }
+  return applyDestination(dest);
+}
+
+function applyDestination(dest) {
   const modes = modesFor(dest);
   if (modes.bookViewMode) bookViewMode.set(modes.bookViewMode);
   viewerMode.set(modes.viewerMode);
@@ -341,9 +346,15 @@ export function openPageInLibrary(book, pageId, { confirm = windowConfirm } = {}
   const sel = get(viewerSelection);
   const samePage = sel && String(sel.book) === String(book) && sel.pageId === String(pageId);
   if (!samePage && get(viewerDirty)) {
-    if (!confirm(DISCARD_PROMPT)) return 'cancelled';
-    clearAllViewerDirty();
+    return afterConfirm(confirm(DISCARD_PROMPT), () => {
+      clearAllViewerDirty();
+      return openPageNow(book, pageId, confirm);
+    });
   }
+  return openPageNow(book, pageId, confirm);
+}
+
+function openPageNow(book, pageId, confirm) {
   // Opened from outside a page grid (search, contents, a feed card), so it
   // reads in its notebook's order.
   setReaderSequence(null);
@@ -409,14 +420,19 @@ export function showLibraryGrid(book) {
  * @returns {'cancelled'|'opened'}
  */
 export function openNotebookInLibrary(book, { confirm = windowConfirm } = {}) {
+  const go = () => {
+    clearViewerSelection();
+    showLibraryGrid(book);
+    navigateTo('library', { confirm });
+    return 'opened';
+  };
   if (get(viewerSelection) && get(viewerDirty)) {
-    if (!confirm(DISCARD_PROMPT)) return 'cancelled';
-    clearAllViewerDirty();
+    return afterConfirm(confirm(DISCARD_PROMPT), () => {
+      clearAllViewerDirty();
+      return go();
+    });
   }
-  clearViewerSelection();
-  showLibraryGrid(book);
-  navigateTo('library', { confirm });
-  return 'opened';
+  return go();
 }
 
 /**
@@ -427,15 +443,20 @@ export function openNotebookInLibrary(book, { confirm = windowConfirm } = {}) {
  * @returns {'cancelled'|'opened'}
  */
 export function openLibraryView(view, { confirm = windowConfirm } = {}) {
+  const go = () => {
+    clearViewerSelection();
+    libraryNotebook.set(null);
+    libraryView.set(view || null);
+    navigateTo('library', { confirm });
+    return 'opened';
+  };
   if (get(viewerSelection) && get(viewerDirty)) {
-    if (!confirm(DISCARD_PROMPT)) return 'cancelled';
-    clearAllViewerDirty();
+    return afterConfirm(confirm(DISCARD_PROMPT), () => {
+      clearAllViewerDirty();
+      return go();
+    });
   }
-  clearViewerSelection();
-  libraryNotebook.set(null);
-  libraryView.set(view || null);
-  navigateTo('library', { confirm });
-  return 'opened';
+  return go();
 }
 
 /** True while a Library transcript is in edit mode (Ctrl K stays out of it). */

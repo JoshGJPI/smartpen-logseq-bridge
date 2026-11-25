@@ -183,9 +183,9 @@
   // A day chip or the day's ink: show that day in the Timeline, with the Dates
   // tab on the same one-day range. Guarded like every other way out of the
   // Library. setActiveTab, not revealLeftPanel: a collapsed panel stays so.
-  function openTimelineDay(day) {
+  async function openTimelineDay(day) {
     if (!day) return;
-    if (navigateTo('timeline') === 'cancelled') return;
+    if ((await navigateTo('timeline')) === 'cancelled') return;
     setTimelineRange(day, day);
     setActiveTab('dates');
   }

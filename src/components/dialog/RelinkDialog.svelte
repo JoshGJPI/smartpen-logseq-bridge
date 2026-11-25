@@ -27,8 +27,9 @@
 <script>
   import { onDestroy } from 'svelte';
   import { relinkTarget, closeRelink, getRelinkRun, trySaveRelink } from '$stores/relink.js';
+  import { confirmDiscard } from '$stores/confirm.js';
   import { transcriptEditorHold } from '$stores/viewer.js';
-  import { classifyRelink, defaultDecisions, buildRelinkSpec, reviewCounts, reviewSummary, NO_LINKS, afterRelinkSave, heldBackLabel } from '$lib/relink.js';
+  import { classifyRelink, defaultDecisions, decisionsChanged, buildRelinkSpec, reviewCounts, reviewSummary, NO_LINKS, afterRelinkSave, heldBackLabel } from '$lib/relink.js';
   import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
   import { relinkInk, newLinePreview } from '$lib/relink-plan.js';
   import RelinkRows from './RelinkRows.svelte';
@@ -131,10 +132,21 @@
     closeRelink();
   }
 
+  // Escape, the backdrop and ✕ ask before dropping review choices (V4-02); Cancel closes at once.
+  async function requestClose() {
+    if (phase === 'review' && decisionsChanged(model, decisions)) {
+      const note = selection ? '' : ' The MyScript reading stays cached.';
+      const ok = await confirmDiscard(`Your choices in this review (word fixes, new lines, links) won't be saved.${note}`,
+        { title: 'Discard this review?' });
+      if (!ok) return;
+    }
+    close();
+  }
+
   function onKey(e) {
-    if (target && e.key === 'Escape') {
+    if (target && e.key === 'Escape' && !e.defaultPrevented) {
       e.preventDefault();
-      close();
+      requestClose();
     }
   }
 
@@ -176,11 +188,11 @@
 <svelte:window on:keydown={onKey} />
 
 {#if target}
-  <div class="backdrop" on:click={close} role="presentation"></div>
+  <div class="backdrop" on:click={requestClose} role="presentation"></div>
   <div class="dialog" class:wide={!!model && (phase === 'review' || phase === 'saving')} role="dialog" aria-modal="true" aria-labelledby="relink-title">
     <div class="head">
       <h2 id="relink-title">Relink {selection ? 'selection on ' : ''}B{target.book}/P{target.pageId}</h2>
-      <button class="x" on:click={close} aria-label="Close">✕</button>
+      <button class="x" on:click={requestClose} aria-label="Close">✕</button>
     </div>
 
     <div class="body">

@@ -189,8 +189,8 @@ export function undoTaskChange() {
  * task panel share it.
  * @param {{book: string, pageId: string, lineId: string}} row
  */
-export function openTaskLine(row) {
-  if (openPageInLibrary(row.book, row.pageId) === 'cancelled') return;
+export async function openTaskLine(row) {
+  if ((await openPageInLibrary(row.book, row.pageId)) === 'cancelled') return;
   focusReaderLineId(row.book, row.pageId, row.lineId);
 }
 

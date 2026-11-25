@@ -3,16 +3,12 @@
  * Supports per-page transcriptions for multi-page/book scenarios
  */
 import { writable, derived } from 'svelte/store';
-import { setFilteredStrokes } from './filtered-strokes.js';
 import { batchOriginY } from '$lib/myscript-api.js';
 import { isPageReset } from './transcript-reset.js';
 import { compareBookKeys } from '$lib/volumes.js';
 
 // Per-page transcription results: Map<pageKey, transcriptionResult>
 export const pageTranscriptions = writable(new Map());
-
-// Selected pages for import (Set of pageKeys)
-export const selectedPagesForImport = writable(new Set());
 
 // Is transcription in progress?
 export const isTranscribing = writable(false);
@@ -83,53 +79,13 @@ export function setPageTranscription(pageKey, transcription, pageInfo, strokeCou
     });
     return newMap;
   });
-
-  // Auto-select newly transcribed page for import
-  selectedPagesForImport.update(sp => {
-    const newSet = new Set(sp);
-    newSet.add(pageKey);
-    return newSet;
-  });
 }
 
 /**
- * Toggle page selection for import
- * @param {string} pageKey - Page identifier
- */
-export function togglePageSelection(pageKey) {
-  selectedPagesForImport.update(sp => {
-    const newSet = new Set(sp);
-    if (newSet.has(pageKey)) {
-      newSet.delete(pageKey);
-    } else {
-      newSet.add(pageKey);
-    }
-    return newSet;
-  });
-}
-
-/**
- * Select all pages for import
- */
-export function selectAllPages() {
-  pageTranscriptions.subscribe(pt => {
-    selectedPagesForImport.set(new Set(pt.keys()));
-  })();
-}
-
-/**
- * Deselect all pages
- */
-export function deselectAllPages() {
-  selectedPagesForImport.set(new Set());
-}
-
-/**
- * Clear every page's transcription and the import selection
+ * Clear every page's transcription
  */
 export function clearTranscription() {
   pageTranscriptions.set(new Map());
-  selectedPagesForImport.set(new Set());
 }
 
 /**
@@ -141,11 +97,6 @@ export function clearPageTranscription(pageKey) {
     const newMap = new Map(pt);
     newMap.delete(pageKey);
     return newMap;
-  });
-  selectedPagesForImport.update(sp => {
-    const newSet = new Set(sp);
-    newSet.delete(pageKey);
-    return newSet;
   });
 }
 

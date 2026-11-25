@@ -33,6 +33,7 @@
   import { TASK_DRAFT_LOCK } from '$lib/tasks.js';
   import { tick, onDestroy } from 'svelte';
   import { log, markViewerDirtyPage, clearViewerDirtyPage, viewerDirtyPages, transcriptEditorHold, syncCanvasAfterPageWrite } from '$stores';
+  import { confirmDiscard } from '$stores/confirm.js';
   import { linesToLogseqMarkdown, subtreeLines } from '$lib/viewer/transcript-markdown.js';
   import { copyMarkdown } from '$lib/clipboard.js';
   import { deleteLines, deletePrompt } from '$lib/delete-lines.js';
@@ -115,8 +116,8 @@
     onEditingChange(true);
   }
 
-  function cancel() {
-    if (dirty && !window.confirm('Discard your transcript edits?')) return;
+  async function cancel() {
+    if (dirty && !(await confirmDiscard('Your edits to this transcript aren’t saved.'))) return;
     editing = false;
     draft = [];
     activeIndex = -1;

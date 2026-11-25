@@ -28,6 +28,7 @@
   import TranscriptEditorLine from './TranscriptEditorLine.svelte';
   import TranscriptEditorToolbar from './TranscriptEditorToolbar.svelte';
   import TranscriptEditorHeader from './TranscriptEditorHeader.svelte';
+  import { confirmDiscard } from '$stores/confirm.js';
   import TranscriptEditorFooter from './TranscriptEditorFooter.svelte';
   import DeleteLinesPrompt from './DeleteLinesPrompt.svelte';
 
@@ -305,10 +306,10 @@
     dispatch('close');
   }
 
-  // A stray backdrop click or Escape asks first once there are edits to lose;
-  // Cancel is an explicit choice and closes at once.
-  function requestClose() {
-    if (history.at > 0 && !confirm('Discard your edits to this transcription?')) return;
+  // A stray backdrop click, Escape or the header ✕ asks first once there are edits to lose
+  // (V4-02, the in-app confirm); Cancel is an explicit choice and closes at once.
+  async function requestClose() {
+    if (history.at > 0 && !(await confirmDiscard('Your edits to this transcript aren’t saved.'))) return;
     handleClose();
   }
 
@@ -380,7 +381,7 @@
 <div class="modal-backdrop" on:click={requestClose}>
   <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
   <div class="modal-container" role="dialog" aria-modal="true" aria-label="Edit transcription" on:click|stopPropagation>
-    <TranscriptEditorHeader {book} {page} {stats} {showPreview} onTogglePreview={togglePreview} onClose={handleClose} />
+    <TranscriptEditorHeader {book} {page} {stats} {showPreview} onTogglePreview={togglePreview} onClose={requestClose} />
 
     <TranscriptEditorToolbar
       canUndo={history.at > 0}

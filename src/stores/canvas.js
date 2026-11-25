@@ -11,7 +11,6 @@ import { strokes, removeStrokesForPage, strokeIndicesForPage } from './strokes.j
 import { adjustSelectionAfterDeletion } from './selection.js';
 import { adjustDeletionsAfterRemoval, pendingChanges } from './pending-changes.js';
 import { pointEditMode, exitPointEditMode } from './point-edit.js';
-import { filteredStrokes } from './filtered-strokes.js';
 import { pageTranscriptions, clearPageTranscription } from './transcription.js';
 import { forgetReset } from './transcript-reset.js';
 import { removeContextInkForPage } from './context-ink.js';
@@ -68,8 +67,6 @@ export function describePageUnload(book, page) {
  *   - `deletedIndices`  — a stale index DELETES the wrong stroke at next save.
  *   - `selectedPoints`  — keyed "strokeIndex:pointIndex"; there is no sensible
  *     shift for a mode the user is actively pointing at, so the mode exits.
- *   - `filteredStrokes` — {stroke, index} from the last decorative detection;
- *     scratch data, cleared and rebuilt on the next run.
  *
  * `pagePositions` / `pageScales` are keyed by page, not index, and are left in
  * place deliberately: re-importing the page should bring back where you put it.
@@ -96,8 +93,6 @@ export function unloadPageFromCanvas(book, page, options = {}) {
 
   adjustSelectionAfterDeletion(removed);
   adjustDeletionsAfterRemoval(removed);
-
-  if (get(filteredStrokes).length > 0) filteredStrokes.set([]);
 
   // Context ink belongs to the page it came from, not to the canvas. Leaving it
   // behind would draw a page made entirely of ghosts — ink you can see, can't

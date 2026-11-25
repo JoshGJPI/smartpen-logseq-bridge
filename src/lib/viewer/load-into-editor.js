@@ -13,18 +13,19 @@
 import { get } from 'svelte/store';
 import { viewerDirty, clearAllViewerDirty, navigateTo, setActiveTab } from '$stores';
 import { DISCARD_PROMPT } from '$lib/navigation.js';
+import { confirmDiscard } from '$stores/confirm.js';
 import { importStrokesFromFolder } from '$lib/storage/load-page.js';
 import { peekCachedPage } from './page-cache.js';
 
 /**
  * @param {object} record  a metadata-only scan record ({book, page, pageId, ...})
- * @param {{confirm?: (message: string) => boolean}} [opts]
+ * @param {{confirm?: (message: string) => boolean|Promise<boolean>}} [opts]  default: the in-app confirmDiscard
  * @returns {Promise<'cancelled'|'loaded'|'failed'>}
  */
-export async function loadPageIntoEditor(record, { confirm = (m) => window.confirm(m) } = {}) {
+export async function loadPageIntoEditor(record, { confirm = confirmDiscard } = {}) {
   if (!record) return 'failed';
   if (get(viewerDirty)) {
-    if (!confirm(DISCARD_PROMPT)) return 'cancelled';
+    if (!(await confirm(DISCARD_PROMPT))) return 'cancelled';
     clearAllViewerDirty();
   }
   const pageId = record.pageId != null ? String(record.pageId) : String(record.page);

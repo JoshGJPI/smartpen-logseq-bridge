@@ -132,7 +132,7 @@ export async function openScopeLine(record, index, text, lineId = null) {
       debug('[tag-scope] open read failed', err?.message || err);
     }
   }
-  if (openPageInLibrary(book, pageId) === 'cancelled') return false;
+  if ((await openPageInLibrary(book, pageId)) === 'cancelled') return false;
   if (id) focusReaderLineId(book, pageId, id);
   return true;
 }

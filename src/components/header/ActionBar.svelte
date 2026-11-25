@@ -39,7 +39,6 @@
   import { clearContextInk } from '$stores/context-ink.js';
   import { forgetAllResets } from '$stores/transcript-reset.js';
   import { pointEditMode, exitPointEditMode } from '$stores/point-edit.js';
-  import { filteredStrokes } from '$stores/filtered-strokes.js';
   import { dataRoot, dataFolderReady } from '$stores/settings.js';
   import { clearUnsavedChanges } from '$stores/storage.js';
   import { editorActionsSlot, placeIn } from '$stores/editor-actions.js';
@@ -48,6 +47,7 @@
   import { plural } from '$lib/plural.js';
   import SaveConfirmDialog from '$components/dialog/SaveConfirmDialog.svelte';
   import CaptureProgress from './CaptureProgress.svelte';
+  import { confirmAction } from '$stores/confirm.js';
 
   /** Whether the bar's row is drawn. The dialog and popups' logic run regardless. */
   export let visible = true;
@@ -81,15 +81,19 @@
       + (untranscribedCount !== $strokeCount
         ? ` (${$strokeCount - untranscribedCount}/${$strokeCount} already transcribed)` : '');
 
-  function handleClearCanvas() {
-    if (($unsavedChanges || $hasPendingChanges) && !confirm('The canvas has unsaved changes. Clear it anyway and lose them?')) return;
+  async function handleClearCanvas() {
+    if (($unsavedChanges || $hasPendingChanges) && !(await confirmAction({
+      title: 'Clear the canvas?',
+      message: 'The canvas has unsaved changes. Clearing it drops them.',
+      confirmLabel: 'Clear canvas',
+      cancelLabel: 'Keep'
+    }))) return;
     clearStrokes();
     // Every store that holds positions into the strokes array, now empty: a
     // stale index would select (or delete) whatever lands there next.
     clearSelection();
     clearDeletedIndices();
     if ($pointEditMode) exitPointEditMode();
-    if ($filteredStrokes.length > 0) filteredStrokes.set([]);
     // Context ink is drawn for pages on the canvas; with the canvas empty it
     // would be the only thing left, which the user can do nothing with.
     clearContextInk();
@@ -164,7 +168,8 @@
       <polyline points="17 21 17 13 7 13 7 21"/>
       <polyline points="7 3 7 8 15 8"/>
     </svg>
-    <span class="lbl">{isSaving ? 'Saving…' : 'Save'}</span>
+    <!-- Outside the Editor it says what it saves (V4-03): never a Library transcript draft. -->
+    <span class="lbl">{isSaving ? 'Saving…' : inPane ? 'Save' : 'Save canvas'}</span>
     {#if $unsavedChanges}
       <span class="dirty-dot" aria-hidden="true"></span>
     {/if}

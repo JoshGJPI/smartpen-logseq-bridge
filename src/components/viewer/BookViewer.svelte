@@ -42,6 +42,7 @@
     readingSequence,
   } from '$stores';
   import { DISCARD_PROMPT } from '$lib/navigation.js';
+  import { confirmDiscard } from '$stores/confirm.js';
   import { replaceNextView } from '$stores/view-history.js';
   import { pageIdOf as idOf, resolveGoToPage, turnTarget, pageTurnKey, zoomText } from '$lib/viewer/page-reader.js';
   import { landingInSequence } from '$lib/viewer/reading-order.js';
@@ -148,21 +149,29 @@
     editingSide = isEditing ? side : null;
   }
 
-  function guardNav() {
-    if (get(viewerDirty)) {
-      if (!window.confirm(DISCARD_PROMPT)) return false;
+  /**
+   * Run `fn` once unsaved transcript edits are settled: at once when there are none, else after the
+   * in-app Keep editing / Discard edits confirm (V4-02). Returns fn's result, false when kept, or a
+   * Promise of either while asking.
+   */
+  function guardNav(fn) {
+    if (!get(viewerDirty)) return fn();
+    return confirmDiscard(DISCARD_PROMPT).then((ok) => {
+      if (!ok) return false;
       clearAllViewerDirty();
-    }
-    return true;
+      return fn();
+    });
   }
 
   function openRecord(record) {
-    if (!record || !guardNav()) return false;
-    editingSide = null;
-    clearReaderFocus();
-    setViewerSelection(record.book, idOf(record));
-    recordRecentView(record.book, idOf(record));
-    return true;
+    if (!record) return false;
+    return guardNav(() => {
+      editingSide = null;
+      clearReaderFocus();
+      setViewerSelection(record.book, idOf(record));
+      recordRecentView(record.book, idOf(record));
+      return true;
+    });
   }
 
   /**
@@ -170,9 +179,11 @@
    * (buildSequence) for Tag order; null or absent reads in Book order.
    */
   function openFromGrid(record, sequence = null) {
-    if (!record || !guardNav()) return;
-    setReaderSequence(sequence);
-    openRecord(record);
+    if (!record) return;
+    guardNav(() => {
+      setReaderSequence(sequence);
+      openRecord(record);
+    });
   }
 
   function turn(dir) {
@@ -204,7 +215,9 @@
     if (i < 0) return false;
     const target = pages[i];
     if (leftRecord && isOpen(target, selectedBook, selectedPageId)) return true;
-    if (openRecord(target) && inTagOrder && !inSequence(target)) setReaderOrder('book');
+    Promise.resolve(openRecord(target)).then((ok) => {
+      if (ok && inTagOrder && !inSequence(target)) setReaderOrder('book');
+    });
     return true;
   }
 
@@ -218,7 +231,7 @@
     if (!$readerSequence) return;
     if (inSequence(leftRecord)) return setReaderOrder('tag');
     const landing = landingInSequence($readingSequence, leftRecord);
-    if (landing && openRecord(landing)) setReaderOrder('tag');
+    if (landing) Promise.resolve(openRecord(landing)).then((ok) => { if (ok) setReaderOrder('tag'); });
   }
 
   /** Shared zoom: 'in' | 'out' | 'fit', applied to every page showing ink. */
@@ -227,18 +240,20 @@
   }
 
   export function goHome() {
-    if (!guardNav()) return;
-    editingSide = null;
-    showLibraryGrid(null);
-    clearViewerSelection();
+    guardNav(() => {
+      editingSide = null;
+      showLibraryGrid(null);
+      clearViewerSelection();
+    });
   }
 
   /** A notebook's page grid (a card, the breadcrumb's notebook crumb). */
   export function openNotebook(book) {
-    if (!guardNav()) return;
-    editingSide = null;
-    showLibraryGrid(book);
-    clearViewerSelection();
+    guardNav(() => {
+      editingSide = null;
+      showLibraryGrid(book);
+      clearViewerSelection();
+    });
   }
 
   /** Back to the grid the Tag order came from (the breadcrumb's tag crumb). */
@@ -246,22 +261,25 @@
     const origin = $readerSequence?.origin;
     if (!origin) return goHome();
     if (origin.kind === 'notebook') return openNotebook(origin.book);
-    if (!guardNav()) return;
-    editingSide = null;
-    openLibraryView(origin.kind === 'tag' ? { kind: 'tag', tag: origin.tag } : { kind: 'untagged' });
+    guardNav(() => {
+      editingSide = null;
+      openLibraryView(origin.kind === 'tag' ? { kind: 'tag', tag: origin.tag } : { kind: 'untagged' });
+    });
   }
 
   export function setContentMode(mode) {
     if (mode === contentMode) return;
-    if (!guardNav()) return;
-    editingSide = null;
-    contentMode = mode;
+    guardNav(() => {
+      editingSide = null;
+      contentMode = mode;
+    });
   }
 
   export function toggleSpread() {
-    if (!guardNav()) return;
-    editingSide = null;
-    twoPageMode = !twoPageMode;
+    guardNav(() => {
+      editingSide = null;
+      twoPageMode = !twoPageMode;
+    });
   }
 
   // A saved transcript is reflected into the scan record (and the page's

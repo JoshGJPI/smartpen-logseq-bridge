@@ -9,8 +9,7 @@
   import { deletedIndices, pendingChanges, deleteSelectedStrokes } from '$stores';
   import { plural } from '$lib/plural.js';
   import { pastedStrokes, pastedSelection, pastedCount, duplicateStrokes, movePastedStrokes, clearPastedStrokes, deleteSelectedPasted, selectPastedStroke, clearPastedSelection } from '$stores';
-  import { canvasZoom, setCanvasZoom, log, showFilteredStrokes, penConnected } from '$stores';
-  import { filteredStrokes } from '$stores/filtered-strokes.js';
+  import { canvasZoom, setCanvasZoom, log, penConnected } from '$stores';
   import { pagePositions, useCustomPositions, setPagePosition, clearPagePositions } from '$stores';
   import { pageScales, setPageScale, getPageScale, resetAllPageScales, hasScaledPages } from '$stores';
   import { deselectIndices } from '$stores/selection.js';
@@ -63,7 +62,6 @@
   import CanvasSearch from './CanvasSearch.svelte';
   import EditorEmptyState from './EditorEmptyState.svelte';
   import { editorActionsHost } from '$stores/editor-actions.js';
-  import FilteredStrokesPanel from '../strokes/FilteredStrokesPanel.svelte';
   import CreatePageDialog from '../dialog/CreatePageDialog.svelte';
   import ExportSvgDialog from '../dialog/ExportSvgDialog.svelte';
   import RetimeDialog from './RetimeDialog.svelte';
@@ -411,16 +409,6 @@
     renderStrokes(false);
   }
   
-  // Re-render when filtered strokes toggle changes
-  $: if (renderer && $showFilteredStrokes !== undefined && !$batchMode) {
-    renderStrokes(false);
-  }
-  
-  // Re-render when filtered strokes data changes
-  $: if (renderer && $filteredStrokes !== undefined && $showFilteredStrokes && !$batchMode) {
-    renderStrokes(false);
-  }
-  
   // Re-render when deleted indices change
   $: if (renderer && $deletedIndices !== undefined) {
     renderStrokes(false);
@@ -681,10 +669,7 @@
     if (fullReset) {
       renderer.clear(true);
       // Pre-calculate bounds for consistent coordinate transformation
-      // Include decorative filtered strokes in bounds calculation if we're showing them
-      const allStrokes = $showFilteredStrokes && $filteredStrokes.length > 0
-        ? [...visibleStrokes, ...$filteredStrokes.map(fs => fs.stroke)]
-        : visibleStrokes;
+      const allStrokes = visibleStrokes;
       // Context ink goes in as a second argument, not merged into the first:
       // it counts toward a page's BOUNDS (so a partially-loaded page keeps its
       // real size) but must not count toward its capture date, which is what
@@ -723,13 +708,6 @@
         const isDeleted = $deletedIndices.has(fullIndex);
         renderer.drawStroke(stroke, isSelected, false, isDeleted);
       });
-      
-      // Draw filtered decorative strokes if toggle is on
-      if ($showFilteredStrokes && $filteredStrokes.length > 0) {
-        $filteredStrokes.forEach(({ stroke }) => {
-          renderer.drawStroke(stroke, false, true);
-        });
-      }
       
       // Draw pasted strokes (on top of everything else)
       $pastedStrokes.forEach((stroke, index) => {
@@ -2293,8 +2271,6 @@
       {/if}
     </div>
   </div>
-
-  <FilteredStrokesPanel />
 
   <!-- Create Page Dialog -->
   <CreatePageDialog bind:isOpen={showCreatePageDialog} />

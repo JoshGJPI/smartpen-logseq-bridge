@@ -36,6 +36,7 @@
   import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
   import { plural } from '$lib/plural.js';
   import TagChip from '../tags/TagChip.svelte';
+  import { confirmDiscard } from '$stores/confirm.js';
 
   let label = '';
   let pressure = false;
@@ -45,6 +46,7 @@
   let openedFor = null;
   /** "<book>/<pageId>" → Set of line ids whose strokes the user takes into the sketch. */
   let taken = {};
+  let takenAtOpen = '';
   let field;
 
   $: if ($sketchDialog !== openedFor) open($sketchDialog);
@@ -75,6 +77,7 @@
     }
     if (openedFor === d) {
       taken = pre;
+      takenAtOpen = takenKey(pre);
       pages = out;
       setTimeout(() => field && field.focus(), 0);
     }
@@ -105,6 +108,14 @@
     taken = { ...taken, [keyOf(p)]: next };
   }
   $: shown = sketchLabel(label);
+  const takenKey = (t) => Object.keys(t).sort().map((k) => `${k}:${[...t[k]].sort().join(',')}`).filter((x) => !x.endsWith(':')).join('|');
+  // Something the user set that closing would drop (V4-02): Escape and the backdrop ask first.
+  $: changed = !!label.trim() || pressure || takenKey(taken) !== takenAtOpen;
+  async function requestClose() {
+    if (busy) return;
+    if (changed && !(await confirmDiscard('The label and choices in this sketch won’t be kept.', { title: 'Discard this sketch?' }))) return;
+    closeSketchDialog();
+  }
 
   function addTag(t) {
     const name = tagLabel(t, $tagInfo);
@@ -136,7 +147,7 @@
 
   function onKey(e) {
     if (!$sketchDialog) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSketchDialog(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); requestClose(); }
     else if (e.key === 'Enter' && !e.isComposing && e.target === field) { e.preventDefault(); make(); }
   }
 </script>
@@ -145,7 +156,7 @@
 
 {#if $sketchDialog}
   <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-  <div class="msk-backdrop" on:click|self={closeSketchDialog}>
+  <div class="msk-backdrop" on:click|self={requestClose}>
     <div class="msk" role="dialog" aria-modal="true" aria-labelledby="msk-title">
       <div class="msk-head">
         <h2 id="msk-title">Make sketch</h2>

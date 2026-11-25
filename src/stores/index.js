@@ -201,15 +201,11 @@ export {
 // Transcription
 export {
   pageTranscriptions,
-  selectedPagesForImport,
   isTranscribing,
   pageTranscriptionsArray,
   pageTranscriptionCount,
   hasPageTranscriptions,
   setPageTranscription,
-  togglePageSelection,
-  selectAllPages,
-  deselectAllPages,
   clearTranscription,
   clearPageTranscription,
   setIsTranscribing,
@@ -255,7 +251,6 @@ export {
   activeTab,
   panelTab,
   canvasZoom,
-  showFilteredStrokes,
   logMessages,
   transcriptsMode,
   transcriptSearchFocus,
@@ -263,7 +258,6 @@ export {
   log,
   setActiveTab,
   setCanvasZoom,
-  toggleFilteredStrokes,
   clearLog,
   openActivityLogDialog,
   closeActivityLogDialog,
@@ -298,13 +292,6 @@ export {
   markUnsavedChanges,
   clearUnsavedChanges
 } from './storage.js';
-
-// Filtered Strokes
-export {
-  filteredStrokes,
-  filterStats,
-  setFilteredStrokes
-} from './filtered-strokes.js';
 
 // Saved Pages (data-folder index)
 export {

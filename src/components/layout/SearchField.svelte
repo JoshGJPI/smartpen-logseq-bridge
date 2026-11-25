@@ -96,7 +96,7 @@
         if ((await loadPageIntoEditor(r)) !== 'cancelled') close();
         return;
       }
-      if (openPageInLibrary(r.book, pageId) === 'cancelled') return;
+      if ((await openPageInLibrary(r.book, pageId)) === 'cancelled') return;
       focusReaderLineId(r.book, pageId, item.id);
     } else if (group === 'pages') {
       const r = item.record;
@@ -105,15 +105,15 @@
         if ((await loadPageIntoEditor(r)) !== 'cancelled') close();
         return;
       }
-      if (openPageInLibrary(r.book, pageId) === 'cancelled') return;
+      if ((await openPageInLibrary(r.book, pageId)) === 'cancelled') return;
       if (query.tokens.length) focusReaderLine(r.book, pageId, query.tokens);
     } else if (group === 'tags') {
-      if (openLibraryView({ kind: 'tag', tag: item.tag }) === 'cancelled') return;
+      if ((await openLibraryView({ kind: 'tag', tag: item.tag })) === 'cancelled') return;
     } else if (group === 'notebooks') {
-      if (openNotebookInLibrary(item.book) === 'cancelled') return;
+      if ((await openNotebookInLibrary(item.book)) === 'cancelled') return;
     } else if (group === 'days') {
       // The same route as a written-on chip: passive, so a collapsed panel stays so.
-      if (navigateTo('timeline') === 'cancelled') return;
+      if ((await navigateTo('timeline')) === 'cancelled') return;
       setTimelineRange(item.day, item.day);
       setActiveTab('dates');
     }

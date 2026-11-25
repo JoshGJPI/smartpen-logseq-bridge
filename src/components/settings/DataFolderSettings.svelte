@@ -1,66 +1,57 @@
 <!--
-  DataFolderSettings.svelte: the data folder (Browse, Verify, Open in Explorer;
-  the path is kept in localStorage) and the "Allow Claude to edit transcripts" switch.
+  DataFolderSettings.svelte: the data folder (a draft box applied on Enter / Use /
+  Browse after a verify, V4-01; Open in Explorer; the path is kept in localStorage) and the "Allow Claude to edit transcripts" switch.
 -->
 <script>
   import { dataRoot, dataFolderReady, dataFolderStatusText, setDataFolderStatus, log } from '$stores';
   import { pickFolder, isAvailable, openInExplorer } from '$lib/storage/local-store.js';
   import { resetForDataFolder } from '$lib/storage/refresh.js';
+  import { verifyFolderDraft } from '$lib/folder-draft.js';
   import { allowClaudeEdits } from '$stores/settings.js';
+  import FolderPathField from './FolderPathField.svelte';
 
   let isChecking = false;
-  // The folder the views were last loaded from, so a path typed into the box
-  // resets them too (CLAUDE.md: a data-folder change calls resetForDataFolder).
-  let loadedRoot = $dataRoot;
 
   function basename(p) {
     if (!p) return '';
-    const m = p.split(/[\\/]/).filter(Boolean);
+    const m = p.split(/[\/]/).filter(Boolean);
     return m[m.length - 1] || p;
   }
 
   async function handleBrowse() {
     try {
       const picked = await pickFolder();
-      if (!picked) return;
-      $dataRoot = picked;
-      await applyFolder();
+      if (picked) await useFolder(picked);
     } catch (err) {
       log(`Folder picker failed: ${err.message}`, 'error');
     }
   }
 
-  /** Verify the folder, and if it differs from the one loaded, drop everything read from the old one. */
-  async function applyFolder() {
-    await handleVerify();
-    if ($dataRoot === loadedRoot) return;
-    loadedRoot = $dataRoot;
-    // Everything read from the old folder (pages, thumbnails, dates) goes.
-    try {
-      await resetForDataFolder();
-    } catch (err) {
-      log(`Could not load the new data folder: ${err.message}`, 'error');
-    }
-  }
-
-  async function handleVerify() {
-    if (!$dataRoot) {
-      setDataFolderStatus(false, 'Folder: not set');
-      return;
-    }
+  /**
+   * Verify a typed or picked folder, then (only if it answers) make it the live data folder and drop
+   * everything read from the old one (V4-01: the box is a draft; the store changes only here).
+   */
+  async function useFolder(path) {
+    if (isChecking) return;
     isChecking = true;
     try {
-      const ok = await isAvailable($dataRoot);
-      if (ok) {
-        setDataFolderStatus(true, `Folder: ${basename($dataRoot)}`);
-        log(`Data folder ready: ${$dataRoot}`, 'success');
-      } else {
-        setDataFolderStatus(false, 'Folder: missing');
-        log(`Data folder not accessible: ${$dataRoot}`, 'warning');
+      const res = await verifyFolderDraft(path, $dataRoot, isAvailable);
+      if (!res.ok) {
+        if (res.reason === 'error') log(`Verify failed: ${res.error}`, 'error');
+        else if (res.reason === 'missing') log(`Data folder not accessible: ${res.path} (not applied)`, 'warning');
+        // The live folder is unchanged; its status stays as it was.
+        return;
       }
-    } catch (err) {
-      setDataFolderStatus(false, 'Folder: error');
-      log(`Verify failed: ${err.message}`, 'error');
+      if (res.apply) {
+        $dataRoot = res.path;
+        try {
+          await resetForDataFolder();
+        } catch (err) {
+          log(`Could not load the new data folder: ${err.message}`, 'error');
+        }
+      }
+      setDataFolderStatus(true, `Folder: ${basename(res.path)}`);
+      log(`Data folder ready: ${res.path}`, 'success');
     } finally {
       isChecking = false;
     }
@@ -76,18 +67,16 @@
 </script>
 
 <div class="folder-settings">
-  <div class="input-group">
-    <label for="dataRoot">Data folder</label>
-    <input
-      type="text"
-      id="dataRoot"
-      bind:value={$dataRoot}
-      placeholder="C:\Users\you\Documents\stroke-data"
-      on:change={applyFolder}
-    />
-  </div>
+  <FolderPathField
+    id="dataRoot"
+    label="Data folder"
+    live={$dataRoot}
+    busy={isChecking}
+    placeholder="C:\Users\you\Documents\stroke-data"
+    on:use={(e) => useFolder(e.detail)}
+  />
 
-  <div class="status-row">
+<div class="status-row">
     <span class="status-dot" class:ready={$dataFolderReady} class:warn={!$dataFolderReady}></span>
     <span class="status-text">{$dataFolderStatusText}</span>
   </div>
@@ -95,9 +84,6 @@
   <div class="button-group">
     <button class="btn btn-secondary" on:click={handleBrowse}>
       Browse…
-    </button>
-    <button class="btn btn-secondary" on:click={handleVerify} disabled={isChecking || !$dataRoot}>
-      {isChecking ? 'Checking…' : 'Verify'}
     </button>
     <button class="btn btn-secondary" on:click={handleOpen} disabled={!$dataFolderReady}>
       Open in Explorer

@@ -64,3 +64,21 @@ export function planNavigation({ from, to, viewerDirty = false }) {
   if (viewerDirty && to !== 'library') return 'confirm';
   return 'go';
 }
+
+/**
+ * Run `proceed` once a confirm answers yes (v3.31.0, V4-02). The answer may be a boolean (an injected
+ * test confirm, as before) or a Promise<boolean> (the in-app `confirmDiscard()`), so a route stays
+ * synchronous under a synchronous confirm and returns a Promise under the in-app one. Callers that read
+ * the result `await` it, which works for both.
+ * @template T, C
+ * @param {boolean|Promise<boolean>} answer
+ * @param {() => T} proceed
+ * @param {C} [cancelled='cancelled']
+ * @returns {T|C|Promise<T|C>}
+ */
+export function afterConfirm(answer, proceed, cancelled = 'cancelled') {
+  if (answer && typeof answer.then === 'function') {
+    return answer.then((ok) => (ok ? proceed() : cancelled), () => cancelled);
+  }
+  return answer ? proceed() : cancelled;
+}

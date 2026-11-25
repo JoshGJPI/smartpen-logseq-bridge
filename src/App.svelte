@@ -17,6 +17,7 @@
   import TagBlockDialog from './components/tags/TagBlockDialog.svelte';
   import MakeSketchDialog from './components/dialog/MakeSketchDialog.svelte';
   import McpEditToast from './components/layout/McpEditToast.svelte';
+  import ConfirmHost from './components/dialog/ConfirmHost.svelte';
   import { initMcpEdits } from '$stores/mcp-edits.js';
 
   // Canvas components
@@ -210,6 +211,9 @@
 </script>
 
 <svelte:window on:keydown={handleGlobalKeydown} />
+
+<!-- The in-app confirm (V4-02). Mounted first, so its Escape listener runs before any dialog's. -->
+<ConfirmHost />
 
 <!-- Full window width in every destination (v3.0.0): the Library, the Timeline
      and the Editor all use a big monitor, and switching between them no longer

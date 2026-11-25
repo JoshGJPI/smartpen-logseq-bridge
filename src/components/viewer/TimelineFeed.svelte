@@ -243,11 +243,11 @@
   });
 
   // ---- actions --------------------------------------------------------------
-  function afterLoad(result) {
+  async function afterLoad(result) {
     if (result && result.success && (result.imported > 0 || result.duplicatesSkipped > 0)) {
       setCanvasPageOrder('date');
       // Land on Strokes, not the Timeline's Dates / Transcripts carried over.
-      if (navigateTo('editor') !== 'cancelled') setActiveTab('strokes');
+      if ((await navigateTo('editor')) !== 'cancelled') setActiveTab('strokes');
     }
   }
 

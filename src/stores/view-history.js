@@ -19,7 +19,8 @@ import {
   destination, viewerMode, bookViewMode, libraryNotebook, libraryView, viewerSelection,
   readerSequence, readerOrder, viewerDirty, clearAllViewerDirty
 } from './viewer.js';
-import { DISCARD_PROMPT, modesFor } from '$lib/navigation.js';
+import { DISCARD_PROMPT, modesFor, afterConfirm } from '$lib/navigation.js';
+import { confirmDiscard } from './confirm.js';
 import {
   emptyHistory, recordView, refreshCurrent, stepTarget, stepped, canStep, viewKey
 } from '$lib/view-history.js';
@@ -93,19 +94,19 @@ export function clearViewHistory() {
   replaceNext = false;
 }
 
-function windowConfirm(message) {
-  return typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm(message) : false;
-}
+/** The in-app Keep editing / Discard edits confirm (V4-02); tests inject a synchronous one. */
+const windowConfirm = (message) => confirmDiscard(message);
 
-/** Put an entry's stores back. false when the user keeps an unsaved draft. */
-function restore(entry, confirm) {
+/** True when restoring `entry` would drop an unsaved Library draft. */
+function dropsDraft(entry) {
   const sel = get(viewerSelection);
   const staysOnPage = entry.dest === 'library' && entry.selection && sel
     && String(sel.book) === entry.selection.book && String(sel.pageId) === entry.selection.pageId;
-  if (get(viewerDirty) && !staysOnPage) {
-    if (!confirm(DISCARD_PROMPT)) return false;
-    clearAllViewerDirty();
-  }
+  return get(viewerDirty) && !staysOnPage;
+}
+
+/** Put an entry's stores back (the draft question is settled by the caller). */
+function restore(entry) {
   applying = true;
   if (entry.dest === 'library') {
     libraryNotebook.set(entry.notebook ?? null);
@@ -118,28 +119,39 @@ function restore(entry, confirm) {
   if (modes.bookViewMode) bookViewMode.set(modes.bookViewMode);
   viewerMode.set(modes.viewerMode);
   schedule();
-  return true;
 }
 
-/**
- * One step 'back' or 'forward'.
- * @returns {'moved'|'none'|'cancelled'}
- */
-export function stepView(dir, { confirm = windowConfirm } = {}) {
+/** Step the history and restore its entry; 'none' when there is nowhere to go. */
+function stepNow(dir) {
   const h = get(viewHistory);
-  const target = stepTarget(h, dir);
-  if (!target) return 'none';
+  if (!stepTarget(h, dir)) return 'none';
   // Settle a change still waiting for its microtask, so it isn't lost.
   if (pending && viewKey(currentView()) !== viewKey(h.entries[h.index])) flush();
   const h2 = get(viewHistory);
   const t2 = stepTarget(h2, dir);
   if (!t2) return 'none';
   viewHistory.set(stepped(h2, dir));
-  if (!restore(t2, confirm)) {
-    viewHistory.set(h2);
-    return 'cancelled';
-  }
+  restore(t2);
   return 'moved';
+}
+
+/**
+ * One step 'back' or 'forward'.
+ * @returns {R|Promise<R>} R = 'moved'|'none'|'cancelled' (a Promise while the in-app confirm is asked)
+ */
+export function stepView(dir, { confirm = windowConfirm } = {}) {
+  const h = get(viewHistory);
+  if (pending && stepTarget(h, dir) && viewKey(currentView()) !== viewKey(h.entries[h.index])) flush();
+  const target = stepTarget(get(viewHistory), dir);
+  if (!target) return 'none';
+  if (dropsDraft(target)) {
+    // History is only stepped once the answer is yes, so Keep editing leaves it as it was.
+    return afterConfirm(confirm(DISCARD_PROMPT), () => {
+      clearAllViewerDirty();
+      return stepNow(dir);
+    });
+  }
+  return stepNow(dir);
 }
 
 export const goBack = (opts) => stepView('back', opts);

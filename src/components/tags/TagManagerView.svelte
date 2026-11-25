@@ -14,8 +14,18 @@
   import { plural } from '$lib/plural.js';
   import TagManager from './TagManager.svelte';
   import TagDetails from './TagDetails.svelte';
+  import { confirmDiscard } from '$stores/confirm.js';
 
   let selected = null;
+  let detailsDirty = false;
+
+  // Another row's Details replaces the form, so unsaved changes are asked about first (V4-02).
+  async function showDetails(t) {
+    if (t === selected) return;
+    if (selected && detailsDirty && !(await confirmDiscard('Your changes to these details aren’t saved.'))) return;
+    detailsDirty = false;
+    selected = t;
+  }
 
   // Tags on no page that kept their details count and stay selectable (v3.22.0).
   $: all = withInfoOnlyTags($tagStatsList, $tagInfo);
@@ -29,10 +39,10 @@
     <span class="tmv-sum">{count} {plural(count, 'tag')} · rename, merge or delete; Details for a tag's type, names and notes; click a tag to see its pages</span>
   </div>
   <div class="tmv-body" class:split={selected}>
-    <TagManager {selected} onDetails={(t) => (selected = t)} />
+    <TagManager {selected} onDetails={showDetails} />
     {#if selected}
       {#key selected}
-        <TagDetails tag={selected} onClose={() => (selected = null)} />
+        <TagDetails tag={selected} bind:dirty={detailsDirty} onClose={() => { detailsDirty = false; selected = null; }} />
       {/key}
     {/if}
   </div>

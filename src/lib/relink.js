@@ -566,6 +566,28 @@ export function defaultDecisions(model) {
   return { link, leftover, joinTo: {}, fixes: {}, heldBackTextless: true, newText: {}, newIndent: {}, mergeUp: {} };
 }
 
+/** A canonical key for decisions: keys sorted; '', null, undefined and empty objects count as absent. */
+function decisionKey(v) {
+  if (Array.isArray(v)) return `[${v.map(decisionKey).join(',')}]`;
+  if (v && typeof v === 'object') {
+    const parts = Object.keys(v).sort()
+      .map((k) => [k, decisionKey(v[k])])
+      .filter(([, x]) => x !== '' && x !== '{}');
+    return parts.length ? `{${parts.map(([k, x]) => `${JSON.stringify(k)}:${x}`).join(',')}}` : '{}';
+  }
+  if (v === '' || v == null) return '';
+  return JSON.stringify(v);
+}
+
+/**
+ * Has the review changed anything from defaultDecisions()? (v3.31.0, V4-02: Escape, the backdrop and
+ * ✕ ask before dropping a review only when this is true; Cancel closes at once.)
+ */
+export function decisionsChanged(model, decisions) {
+  if (!model || !decisions) return false;
+  return decisionKey(decisions) !== decisionKey(defaultDecisions(model));
+}
+
 /* ----------------------------------------------------------------
  *  New lines from leftover ink (v3.30.0): edit text, indent, merge
  * ---------------------------------------------------------------- */

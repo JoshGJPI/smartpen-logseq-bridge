@@ -123,3 +123,19 @@ export function filterTranscriptionProperties(text) {
     })
     .join('\n');
 }
+
+/**
+ * A page's display name (decision D2, v3.31.0): "JPI Dotted · P42", the notebook's name with
+ * " · Vol 2" when it inherits a volume, else its id ("B388 v2 · P12b"). The raw key belongs in
+ * tooltips: `pageKeyLabel()`.
+ * @param {string|number} book  book key
+ * @param {string|number} pageId  page id, suffix kept ("151b")
+ */
+export function pageLabel(book, pageId, aliases = {}) {
+  return `${formatBookName(book, aliases, 'alias-only')} · P${pageId}`;
+}
+
+/** The raw page key for tooltips: "B388v2/P12b". */
+export function pageKeyLabel(book, pageId) {
+  return `B${book}/P${pageId}`;
+}

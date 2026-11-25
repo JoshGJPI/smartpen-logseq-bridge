@@ -8,17 +8,20 @@
   header line. It stays mounted either way: it owns the save dialog and the
   in-flight save/transcribe handlers. Fetch Notes is in the pen chip's menu.
 
-  The unsaved marker is here, not in ActionBar, so it is visible from every view
-  even with the capture bar hidden. While the bar is showing, the Save button's
-  own dot says the same about canvas changes, so the marker only stays for an
-  unsaved Library transcript draft.
+  The "Unsaved" button is here, not in ActionBar, so it is visible from every view
+  even with the capture bar hidden (v3.31.0, V4-03): it names the unsaved work
+  (lib/capture-bar.js unsavedWork) and goes to it, a Library draft's page or the
+  Editor. A draft alone no longer brings up the capture bar, whose Save saves
+  only the canvas ("Save canvas" outside the Editor).
 -->
 <script>
   import {
-    penConnected, unsavedChanges, viewerMode, viewerDirty,
-    isTranscribing, transferProgress
+    penConnected, unsavedChanges, viewerMode, viewerDirtyPages,
+    isTranscribing, transferProgress, openPageInLibrary, navigateTo
   } from '$stores';
-  import { shouldShowCaptureBar } from '$lib/capture-bar.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { shouldShowCaptureBar, unsavedWork, unsavedLabel } from '$lib/capture-bar.js';
+  import { pageLabel, pageKeyLabel } from '../../utils/formatting.js';
   import ActionBar from '../header/ActionBar.svelte';
   import PenChip from '../header/PenChip.svelte';
   import SettingsDropdown from '../header/SettingsDropdown.svelte';
@@ -27,15 +30,22 @@
   import PrintListButton from '../header/PrintListButton.svelte';
   import HistoryButtons from '../header/HistoryButtons.svelte';
 
-  $: hasUnsaved = $unsavedChanges || $viewerDirty;
   $: showCaptureBar = shouldShowCaptureBar({
     viewerMode: $viewerMode,
     penConnected: $penConnected,
     unsavedChanges: $unsavedChanges,
-    viewerDirty: $viewerDirty,
     busy: $isTranscribing || $transferProgress.active
   });
-  $: showUnsavedMarker = showCaptureBar ? $viewerDirty : hasUnsaved;
+  // "Unsaved" is a button to the unsaved work (V4-03): a Library draft's page, or the Editor.
+  $: work = unsavedWork({ dirtyPages: $viewerDirtyPages, unsavedChanges: $unsavedChanges, inEditor: $viewerMode === 'editor' });
+  $: unsavedText = unsavedLabel(work, (b, p) => pageLabel(b, p, $bookAliases));
+
+  function goToUnsaved() {
+    if (!work) return;
+    if (work.target.kind === 'draft') openPageInLibrary(work.target.book, work.target.pageId);
+    else navigateTo('editor');
+  }
+
 </script>
 
 <header class="header">
@@ -55,17 +65,18 @@
 
     <ActionBar visible={showCaptureBar} />
 
-    {#if showUnsavedMarker}
-      <span
+    {#if work}
+      <button
+        type="button"
         class="unsaved"
-        role="status"
-        title={$unsavedChanges && $viewerDirty
-          ? 'Unsaved strokes and transcript edits'
-          : $viewerDirty ? 'Unsaved transcript edits' : 'Unsaved changes on the canvas'}
+        on:click={goToUnsaved}
+        title={work.target.kind === 'draft'
+          ? `Open ${pageKeyLabel(work.target.book, work.target.pageId)} with its unsaved transcript edits`
+          : 'Show the Editor: the canvas has unsaved changes'}
       >
         <span class="unsaved-dot" aria-hidden="true"></span>
-        Unsaved
-      </span>
+        {unsavedText} ›
+      </button>
     {/if}
 
     <PrintListButton />
@@ -114,7 +125,17 @@
     font-weight: 500;
     color: #fde047;
     white-space: nowrap;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 3px 8px;
+    border: 1px solid rgba(253, 224, 71, 0.35);
+    border-radius: 999px;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
   }
+  .unsaved:hover { background: rgba(253, 224, 71, 0.12); }
 
   .unsaved-dot {
     width: 8px;

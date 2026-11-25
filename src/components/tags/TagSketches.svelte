@@ -26,9 +26,9 @@
   });
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
 
-  function open(e) {
+  async function open(e) {
     const r = e.record;
-    if (openPageInLibrary(r.book, idOf(r)) === 'cancelled') return;
+    if ((await openPageInLibrary(r.book, idOf(r))) === 'cancelled') return;
     focusReaderLineId(r.book, idOf(r), e.id);
   }
   function when(e) {

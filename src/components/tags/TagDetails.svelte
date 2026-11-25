@@ -20,9 +20,12 @@
   import { detailsDraft, detailsRecord, detailsChanged } from '$lib/tag-details.js';
   import { infoOf } from '$lib/tags.js';
   import TagChip from './TagChip.svelte';
+  import { confirmDiscard } from '$stores/confirm.js';
 
   export let tag;
   export let onClose = () => {};
+  /** Out: the form holds changes not saved (TagManagerView asks before showing another tag, V4-02). */
+  export let dirty = false;
 
   let draft = detailsDraft(tag, $tagInfo);
   let saving = false;
@@ -36,6 +39,7 @@
   }
   $: project = draft.type === 'project';
   $: changed = detailsChanged(tag, $tagInfo, draft);
+  $: dirty = changed;
   $: disabled = !$dataFolderReady || saving;
 
   async function save() {
@@ -52,8 +56,14 @@
     draft = detailsDraft(tag, $tagInfo);
   }
 
+  // Escape and × ask once the form has unsaved changes (V4-02); Revert stays immediate.
+  async function requestClose() {
+    if (changed && !(await confirmDiscard('Your changes to these details aren’t saved.'))) return;
+    onClose();
+  }
+
   function onKey(e) {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); requestClose(); }
   }
 </script>
 
@@ -61,7 +71,7 @@
 <section class="td" aria-label="Details of {tag}" on:keydown={onKey}>
   <header>
     <TagChip {tag} />
-    <button type="button" class="x" aria-label="Close details" title="Close" on:click={onClose}>×</button>
+    <button type="button" class="x" aria-label="Close details" title="Close" on:click={requestClose}>×</button>
   </header>
 
   <form on:submit|preventDefault={save}>

@@ -1,15 +1,12 @@
 <!--
-  TranscriptionView.svelte - Per-page transcription display with import checkboxes
+  TranscriptionView.svelte - Per-page transcription display (Review). The header's Save writes
+  every run with its ink; the Save dialog picks the pages (v3.31.0 dropped the dead per-card ticks).
 -->
 <script>
   import {
     isTranscribing,
     pageTranscriptionsArray,
     hasPageTranscriptions,
-    selectedPagesForImport,
-    togglePageSelection,
-    selectAllPages,
-    deselectAllPages,
     clearPageTranscription,
     updatePageTranscriptionLines,
     log,
@@ -53,19 +50,6 @@
     expandedPages = { ...expandedPages }; // Trigger reactivity
   }
   
-  // Handle select all / deselect all
-  function handleSelectAll() {
-    if ($selectedPagesForImport.size === $pageTranscriptionCount) {
-      deselectAllPages();
-    } else {
-      selectAllPages();
-    }
-  }
-  
-  // Format page label with alias
-  function formatPageLabel(pageInfo) {
-    return `${formatBookName(pageInfo.book, $bookAliases, 'full')} / Page ${pageInfo.page}`;
-  }
   
   // Get summary stats for a page
   function getPageStats(pageData) {
@@ -204,18 +188,11 @@
     <!-- Action Bar -->
     <div class="action-section">
       <div class="action-header">
-        <h3>{$pageTranscriptionCount} Page{$pageTranscriptionCount !== 1 ? 's' : ''} Transcribed</h3>
-        <button 
-          class="btn-text select-all-btn"
-          on:click={handleSelectAll}
-        >
-          {$selectedPagesForImport.size === $pageTranscriptionCount ? 'Deselect All' : 'Select All'}
-        </button>
+        <h3>{$pageTranscriptionCount} {$pageTranscriptionCount === 1 ? 'transcript' : 'transcripts'} to review</h3>
       </div>
       
       <p class="hint">
-        Use the main <strong>Save</strong> button in the header to write transcriptions
-        and strokes to your data folder.
+        <strong>Save</strong> (header) writes them with the ink; its dialog lists the pages.
       </p>
     </div>
     
@@ -224,22 +201,14 @@
       {#each $pageTranscriptionsArray as pageData (pageData.pageKey)}
         {@const stats = getPageStats(pageData)}
         {@const isExpanded = expandedPages[pageData.pageKey] ?? true}
-        {@const isSelected = $selectedPagesForImport.has(pageData.pageKey)}
-        
-        <div class="page-card" class:selected={isSelected}>
+
+        <div class="page-card">
           <!-- Page Header -->
           <div class="page-header">
-            <label class="checkbox-label">
-              <input 
-                type="checkbox" 
-                checked={isSelected}
-                on:change={() => togglePageSelection(pageData.pageKey)}
-              />
-              <span class="page-title">
-                <span class="book-name">{formatBookName(pageData.pageInfo.book, $bookAliases, 'full')}</span>
-                <span class="page-number">/ P{pageData.pageInfo.page}</span>
-              </span>
-            </label>
+            <span class="page-title" title={pageLabel(pageData.pageInfo)}>
+              <span class="book-name">{formatBookName(pageData.pageInfo.book, $bookAliases, 'alias-only')}</span>
+              <span class="page-number">· P{pageData.pageInfo.page}</span>
+            </span>
             
             <div class="page-header-actions">
               <span class="stroke-count">{pageData.strokeCount} strokes</span>
@@ -459,19 +428,6 @@
     color: var(--text-primary);
   }
 
-  .select-all-btn {
-    font-size: 0.8rem;
-    color: var(--accent);
-    cursor: pointer;
-    background: none;
-    border: none;
-    padding: 4px 8px;
-  }
-
-  .select-all-btn:hover {
-    text-decoration: underline;
-  }
-
   .btn {
     width: 100%;
     padding: 12px 20px;
@@ -530,31 +486,11 @@
     transition: all 0.2s;
   }
 
-  .page-card.selected {
-    border-color: var(--success);
-    background: var(--bg-secondary);
-  }
-
   .page-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 10px;
-  }
-
-  .checkbox-label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .checkbox-label input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-    accent-color: var(--success);
   }
 
   .page-title {

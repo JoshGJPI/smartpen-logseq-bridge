@@ -20,7 +20,6 @@ import {
 } from './pending-changes.js';
 import { adjustSelectionAfterDeletion } from './selection.js';
 import { pointEditMode, exitPointEditMode } from './point-edit.js';
-import { filteredStrokes } from './filtered-strokes.js';
 import { pageTranscriptions, clearPageTranscription } from './transcription.js';
 import { forgetReset } from './transcript-reset.js';
 import { recordRetimesFor } from './retimed.js';
@@ -223,7 +222,6 @@ function dropSettledDeletions(savedKeys) {
     if (get(pointEditMode)) exitPointEditMode();
     adjustSelectionAfterDeletion(removed);
     adjustDeletionsAfterRemoval(removed);
-    if (get(filteredStrokes).length > 0) filteredStrokes.set([]);
     removeStrokesByIndices(removed);
     log(`Removed ${removed.length} deleted ${plural(removed.length, 'stroke')} from the canvas`, 'info');
   }

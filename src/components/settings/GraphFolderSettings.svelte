@@ -3,7 +3,8 @@
 
   Picks the LogSeq graph root that "Export to LogSeq" publishes into as JPI Tools
   plugin assets (PageDoc + smartpen-index.json). Mirrors DataFolderSettings
-  (Browse / Verify / Open in Explorer); the folder picker, availability check,
+  (a draft box applied on Enter / Use / Browse after a verify, V4-01;
+  Open in Explorer); the folder picker, availability check,
   and open-in-explorer IPC are reused as-is.
 
   There is deliberately no "publish on save" toggle: export is an explicit,
@@ -19,6 +20,8 @@
     log
   } from '$stores';
   import { pickFolder, isAvailable, openInExplorer } from '$lib/storage/local-store.js';
+  import { verifyFolderDraft } from '$lib/folder-draft.js';
+  import FolderPathField from './FolderPathField.svelte';
 
   let isChecking = false;
 
@@ -31,32 +34,26 @@
   async function handleBrowse() {
     try {
       const picked = await pickFolder();
-      if (!picked) return;
-      $graphRoot = picked;
-      await handleVerify();
+      if (picked) await useFolder(picked);
     } catch (err) {
       log(`Graph folder picker failed: ${err.message}`, 'error');
     }
   }
 
-  async function handleVerify() {
-    if (!$graphRoot) {
-      setGraphFolderStatus(false, 'Graph: not set');
-      return;
-    }
+  /** Verify, then apply (V4-01: the box is a draft, never the live graph folder). */
+  async function useFolder(path) {
+    if (isChecking) return;
     isChecking = true;
     try {
-      const ok = await isAvailable($graphRoot);
-      if (ok) {
-        setGraphFolderStatus(true, `Graph: ${basename($graphRoot)}`);
-        log(`LogSeq graph folder ready: ${$graphRoot}`, 'success');
-      } else {
-        setGraphFolderStatus(false, 'Graph: missing');
-        log(`Graph folder not accessible: ${$graphRoot}`, 'warning');
+      const res = await verifyFolderDraft(path, $graphRoot, isAvailable);
+      if (!res.ok) {
+        if (res.reason === 'error') log(`Graph verify failed: ${res.error}`, 'error');
+        else if (res.reason === 'missing') log(`Graph folder not accessible: ${res.path} (not applied)`, 'warning');
+        return;
       }
-    } catch (err) {
-      setGraphFolderStatus(false, 'Graph: error');
-      log(`Graph verify failed: ${err.message}`, 'error');
+      if (res.apply) $graphRoot = res.path;
+      setGraphFolderStatus(true, `Graph: ${basename(res.path)}`);
+      log(`LogSeq graph folder ready: ${res.path}`, 'success');
     } finally {
       isChecking = false;
     }
@@ -72,16 +69,14 @@
 </script>
 
 <div class="folder-settings">
-  <div class="input-group">
-    <label for="graphRoot">LogSeq graph folder</label>
-    <input
-      type="text"
-      id="graphRoot"
-      bind:value={$graphRoot}
-      placeholder="C:\Users\you\Documents\my-logseq-graph"
-      on:change={handleVerify}
-    />
-  </div>
+  <FolderPathField
+    id="graphRoot"
+    label="LogSeq graph folder"
+    live={$graphRoot}
+    busy={isChecking}
+    placeholder="C:\Users\you\Documents\my-logseq-graph"
+    on:use={(e) => useFolder(e.detail)}
+  />
 
   <div class="status-row">
     <span class="status-dot" class:ready={$graphFolderReady} class:warn={!$graphFolderReady}></span>
@@ -91,9 +86,6 @@
   <div class="button-group">
     <button class="btn btn-secondary" on:click={handleBrowse}>
       Browse…
-    </button>
-    <button class="btn btn-secondary" on:click={handleVerify} disabled={isChecking || !$graphRoot}>
-      {isChecking ? 'Checking…' : 'Verify'}
     </button>
     <button class="btn btn-secondary" on:click={handleOpen} disabled={!$graphFolderReady}>
       Open in Explorer
