@@ -1,12 +1,12 @@
 <!--
-  TaskStateChips.svelte — the Open / Waiting / Done / Cancelled chips (v3.12.0):
-  each chip shows or hides its tasks on its own, so Open and Waiting can be read
+  TaskStateChips.svelte — the TODO / WAITING / DONE / CANCELLED chips (v3.12.0; labelled with the
+  markers since v3.31.0, V4-12): each chip shows or hides its tasks on its own, so TODO and WAITING can be read
   together. One choice (`taskStatesShown`), shared by the Tasks view and a tag's
   page. `counts` is the taskCounts() of the rows in view.
 
   v3.14.0: the All chip is gone (it toggled back to the default when everything
   was on, which was hard to predict). A Reset link appears only while the choice
-  differs from Open + Waiting, and a state with no tasks is dimmed (kept in
+  differs from TODO + WAITING ("Open only", v3.31.0), and a state with no tasks is dimmed (kept in
   place, so the chips don't shift as counts change).
 -->
 <script>
@@ -25,11 +25,11 @@
 <div class="chips" class:compact role="group" aria-label="Show tasks that are">
   {#each TASK_STATE_CHIPS as c (c.id)}
     <button type="button" class="ch {c.id}" class:on={shown.has(c.state)} class:zero={!counts[c.id]} aria-pressed={shown.has(c.state)}
-      title="{shown.has(c.state) ? 'Hide' : 'Show'} {c.label.toLowerCase()} tasks"
+      title="{shown.has(c.state) ? 'Hide' : 'Show'} {c.label} tasks"
       on:click={() => toggleTaskState(c.state)}>{c.label} <span class="c">{counts[c.id]}</span></button>
   {/each}
   {#if changed}
-    <button type="button" class="reset" title="Back to open and waiting tasks" on:click={resetTaskStates}>Reset</button>
+    <button type="button" class="reset" title="Show the open tasks only: TODO and WAITING" on:click={resetTaskStates}>Open only</button>
   {/if}
 </div>
 

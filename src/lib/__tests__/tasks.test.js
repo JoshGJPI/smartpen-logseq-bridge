@@ -8,7 +8,8 @@ import {
   markerField, markerOf, isClosedState, taskStateOf, withTaskState, toggledState, stateLabel, buildTaskRows, taskCounts,
   filterTaskRows, groupTaskRows, searchTaskRows, summaryWithState, taskMenuChoices, NOT_A_TASK, isTaskState, isLineState, taskKey, parseTaskFilter,
   parseTaskGroup, latestTaskRows, NO_PROJECT, NO_DATE, NO_PERSON, personOpenItems, agendaMarkdown, buildTaskSummary,
-  parseShownStates, toggleShownState, isDefaultShown, rowsInStates, taskRowsForTag, DEFAULT_SHOWN_STATES,
+  parseShownStates, toggleShownState, isDefaultShown, rowsInStates, DEFAULT_SHOWN_STATES,
+  tagTaskRows, openTasks, openTasksTitle,
   TASK_STATES, TASK_STATE_CHIPS, TASK_FILTERS
 } from '../tasks.js';
 
@@ -286,29 +287,6 @@ describe('state chips as toggles (v3.12.0)', () => {
   });
 });
 
-describe('taskRowsForTag (the tasks on a tag page, v3.12.0)', () => {
-  const rows = [
-    { key: 'a', book: '388', pageId: '178', project: '2237-011' },
-    { key: 'b', book: '388', pageId: '178', project: '5444-006' },
-    { key: 'c', book: '388v2', pageId: '3', project: '2237-011' },
-    { key: 'd', book: '3017', pageId: '9', project: null }
-  ];
-
-  it('a project tag takes the rows grouped under it, not every task on its pages', () => {
-    expect(taskRowsForTag(rows, '2237-011', ['388/178', '388v2/3']).map((r) => r.key)).toEqual(['a', 'c']);
-  });
-
-  it('a keyword tag takes every task on its pages', () => {
-    expect(taskRowsForTag(rows, 'site visit', new Set(['388/178', '3017/9'])).map((r) => r.key)).toEqual(['a', 'b', 'd']);
-    expect(taskRowsForTag(rows, 'site visit')).toEqual([]);
-  });
-
-  it('copes with nothing', () => {
-    expect(taskRowsForTag(rows, '')).toEqual([]);
-    expect(taskRowsForTag(null, '2237-011')).toEqual([]);
-  });
-});
-
 describe('people on tasks (v3.23.0, D.3)', () => {
   const info = {
     rich: { type: 'person', label: 'Rich' },
@@ -388,6 +366,41 @@ describe('people on tasks (v3.23.0, D.3)', () => {
     expect(open('loren')).toEqual(['t9']);   // WAITING naming Loren on an untagged page; not the TODO t8
     expect(open('tom')).toEqual(['t2']);
     expect(personOpenItems(rows, '5444-006', info)).toEqual([]);
+  });
+
+  it('one Tasks panel for every tag type, by block scope (v3.31.0, V4-12)', () => {
+    const ctx = { records, pageTags: tags, info };
+    const ids = (t) => tagTaskRows(rows, t, ctx).rows.map((r) => r.lineId).sort();
+    // A project: its block's tasks, plus every row the Tasks view groups under it (here the page's
+    // only project, so all four): the panel stays a superset of that group.
+    expect(ids('5444-006')).toEqual(['t1', 't2', 't3', 't4']);
+    // A person: their blocks only; WAITING that name them elsewhere come apart.
+    expect(ids('rich')).toEqual(['t1', 't2']);
+    expect(ids('tom')).toEqual(['t2']);
+    expect(tagTaskRows(rows, 'loren', ctx)).toEqual({ rows: [], named: [expect.objectContaining({ lineId: 't9' })] });
+    // A topic named nowhere on its page covers the whole page (as its Blocks list says).
+    const topicCtx = { ...ctx, pageTags: { ...tags, '3017/171': ['beam'] } };
+    expect(tagTaskRows(rows, 'beam', topicCtx).rows.map((r) => r.lineId).sort()).toEqual(['t8', 't9']);
+    // Named on the page: only its block.
+    const site = { ...ctx, pageTags: { ...tags, '3017/170': [...tags['3017/170'], 'site walk'] } };
+    expect(tagTaskRows(rows, 'site walk', site).rows.map((r) => r.lineId)).toEqual(['t3']);
+    expect(tagTaskRows(rows, '', ctx)).toEqual({ rows: [], named: [] });
+  });
+
+  it('a hand correction (scopeLines with ids) decides exactly', () => {
+    const blocks = { '3017/170': { rich: { remove: ['h1'] } } };
+    const scopeLines = new Map([['3017/170', pageLines]]);
+    const r = tagTaskRows(rows, 'rich', { records, pageTags: tags, info, blocks, scopeLines });
+    // Rich's one root removed: named nowhere, so the whole page.
+    expect(r.rows.map((x) => x.lineId).sort()).toEqual(['t1', 't2', 't3', 't4']);
+  });
+
+  it('"open" is TODO + WAITING everywhere', () => {
+    expect(openTasks({ open: 12, waiting: 3 })).toBe(15);
+    expect(openTasks(null)).toBe(0);
+    expect(openTasksTitle({ open: 12, waiting: 3 })).toBe('15 open: 12 TODO · 3 WAITING');
+    expect(openTasksTitle({ open: 2, waiting: 0 })).toBe('2 open: 2 TODO');
+    expect(openTasksTitle({ open: 0, waiting: 0 })).toBe('Tasks');
   });
 
   it('Copy agenda: TODO / WAITING lines, grouped under their project', () => {

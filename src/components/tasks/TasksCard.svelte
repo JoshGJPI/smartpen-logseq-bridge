@@ -19,10 +19,10 @@
   <button type="button" class="tc" on:click={open} title="Open Tasks">
     <span class="tc-head">
       <span class="tc-title">Tasks</span>
-      <span class="tc-n"><b>{c.open}</b> open</span>
-      {#if c.waiting}<span class="tc-n wait"><b>{c.waiting}</b> waiting</span>{/if}
-      <span class="tc-n done"><b>{c.done}</b> done</span>
-      {#if c.cancelled}<span class="tc-n cancel"><b>{c.cancelled}</b> cancelled</span>{/if}
+      <span class="tc-n"><b>{c.open}</b> TODO</span>
+      {#if c.waiting}<span class="tc-n wait"><b>{c.waiting}</b> WAITING</span>{/if}
+      <span class="tc-n done"><b>{c.done}</b> DONE</span>
+      {#if c.cancelled}<span class="tc-n cancel"><b>{c.cancelled}</b> CANCELLED</span>{/if}
       <span class="grow"></span>
       <span class="tc-go">View all {c.all} {plural(c.all, 'task')} →</span>
     </span>

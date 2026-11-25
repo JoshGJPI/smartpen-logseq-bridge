@@ -590,7 +590,7 @@ describe('Mentioned, not tagged (v3.23.0, decision 5)', () => {
     const calls = src.split('\n').filter((l) => /addTagToPages\(|setPageTagList\(|tagBlock\(/.test(l));
     expect(calls.length).toBe(1);
     expect(calls[0]).toMatch(/on:click=\{\(\) => addTagToPages\(\[m\.key\], tag\)\}/);
-    for (const f of ['PersonItems.svelte', 'TagBlocksList.svelte', 'ScopeToggles.svelte']) {
+    for (const f of ['TagTasksPanel.svelte', 'TagBlocksList.svelte', 'ScopeToggles.svelte']) {
       expect(fs.readFileSync(path.join(dir, f), 'utf8')).not.toMatch(/addTagToPages|setPageTagList|tagBlock\(/);
     }
   });

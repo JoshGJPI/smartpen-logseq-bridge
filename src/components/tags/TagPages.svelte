@@ -12,9 +12,9 @@
   Tasks (v3.12.0): a tag's page lists its tasks to the right of the grid
   (TagTasksPanel, with the Tasks view's state chips); below it when narrow.
 
-  People and projects (v3.23.0, docs/TRANSCRIPT-STRUCTURE-SPEC.md D.2): a Person
-  tag's page shows its Open items (PersonItems, with Copy agenda) where other
-  tags show their tasks; a Person or Project tag's page lists its Blocks
+  People and projects (v3.23.0, docs/TRANSCRIPT-STRUCTURE-SPEC.md D.2): every
+  tag's page shows the one Tasks panel, picked by block scope (v3.31.0, V4-12;
+  a Person page's Open items folded into it); a tag's page lists its Blocks
   (TagBlocksList) under the grid; a Person's page ends with the pages that name
   them without the tag (MentionedPages, Tag page by click only). Print… prints
   the tag's pages through the usual Print dialog (stores/print.js).
@@ -35,7 +35,6 @@
   import TagChip from './TagChip.svelte';
   import PageGrid from './PageGrid.svelte';
   import TagTasksPanel from './TagTasksPanel.svelte';
-  import PersonItems from './PersonItems.svelte';
   import TagBlocksList from './TagBlocksList.svelte';
   import MentionedPages from './MentionedPages.svelte';
   import TagSketches from './TagSketches.svelte';
@@ -94,7 +93,7 @@
     emptyText={view.kind === 'tag' ? 'No page carries this tag any more.' : 'Every page has a tag.'}
   />
   </div>
-  {#if type === 'person'}<PersonItems tag={view.tag} />{:else if view.kind === 'tag'}<TagTasksPanel tag={view.tag} />{/if}
+  {#if view.kind === 'tag'}<TagTasksPanel tag={view.tag} />{/if}
   </div>
   {#if view.kind === 'tag'}<TagSketches tag={view.tag} {records} />{/if}
   <TagBlocksList tag={view.tag} {records} />

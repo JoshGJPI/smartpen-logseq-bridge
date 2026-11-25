@@ -25,7 +25,7 @@ import { isViewerPageDirty, openPageInLibrary, focusReaderLineId } from './viewe
 import { log } from './ui.js';
 import {
   buildTaskRows, taskCounts, taskKey, parseTaskGroup, isLineState, toggledState, TASK_GROUP_KEY,
-  DEFAULT_SHOWN_STATES, toggleShownState, rowsInStates, searchTaskRows, groupTaskRows
+  DEFAULT_SHOWN_STATES, toggleShownState, rowsInStates, searchTaskRows, groupTaskRows, openTasks
 } from '$lib/tasks.js';
 import { setTaskState, taskChangeLabel } from '$lib/viewer/task-state.js';
 import { readString, write } from '$lib/safe-storage.js';
@@ -48,8 +48,8 @@ export const taskRows = derived(
 /** `{ open, waiting, done, cancelled, all }` */
 export const taskCountsStore = derived(taskRows, ($rows) => taskCounts($rows));
 
-/** The header badge: open (TODO) tasks. */
-export const openTaskCount = derived(taskCountsStore, ($c) => $c.open);
+/** The header badge: open tasks, TODO + WAITING (v3.31.0, V4-12: "open" means both everywhere). */
+export const openTaskCount = derived(taskCountsStore, ($c) => openTasks($c));
 
 /**
  * The task states shown, by the chips in the Tasks view and on a tag's page

@@ -5,10 +5,12 @@
 -->
 <script>
   import { openLibraryView, libraryView, destination, viewerSelection } from '$stores';
-  import { openTaskCount } from '$stores/tasks.js';
+  import { openTaskCount, taskCountsStore } from '$stores/tasks.js';
+  import { openTasksTitle } from '$lib/tasks.js';
 
   $: here = $destination === 'library' && !$viewerSelection && $libraryView && $libraryView.kind === 'tasks';
-  $: title = $openTaskCount ? `Tasks: ${$openTaskCount} open` : 'Tasks';
+  // "15 open: 12 TODO · 3 WAITING" (V4-12): the badge counts both.
+  $: title = openTasksTitle($taskCountsStore);
 </script>
 
 <button type="button" class="tasks-btn" class:here aria-pressed={here} {title} on:click={() => openLibraryView({ kind: 'tasks' })}>

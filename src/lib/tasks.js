@@ -25,7 +25,7 @@
 
 import { compareBookKeys } from './volumes.js';
 import { isProjectTag, findProjectNumbers, compareTags, tagAnswersTo, tagLabel, tagTypeOf } from './tags.js';
-import { linesFromText, peopleForTasks, personNames, textNamesAny } from './tag-scope.js';
+import { linesFromText, peopleForTasks, personNames, textNamesAny, tagScope, rootMatcher, taskInScope } from './tag-scope.js';
 import { extractFacets } from './search-query.js';
 import { isKindLine } from './line-kinds.js';
 
@@ -336,15 +336,31 @@ export function filterTaskRows(rows, filter) {
 
 /**
  * The state chips as toggles (v3.12.0): each of the four states is shown or
- * hidden on its own, so Open and Waiting can sit side by side under a project.
- * `{ id, state, label }`; `id` is the taskCounts() key.
+ * hidden on its own, so TODO and WAITING can sit side by side under a project.
+ * `{ id, state, label }`; `id` is the taskCounts() key. v3.31.0 (V4-12): labelled
+ * with the markers the user writes; the ids are unchanged (`open` is the TODO
+ * count), and "open" in words always means TODO + WAITING (`openTasks`).
  */
 export const TASK_STATE_CHIPS = [
-  { id: 'open', state: 'todo', label: 'Open' },
-  { id: 'waiting', state: 'waiting', label: 'Waiting' },
-  { id: 'done', state: 'done', label: 'Done' },
-  { id: 'cancelled', state: 'cancelled', label: 'Cancelled' }
+  { id: 'open', state: 'todo', label: 'TODO' },
+  { id: 'waiting', state: 'waiting', label: 'WAITING' },
+  { id: 'done', state: 'done', label: 'DONE' },
+  { id: 'cancelled', state: 'cancelled', label: 'CANCELLED' }
 ];
+
+/** Open = TODO + WAITING, everywhere it is said (v3.31.0, V4-12): the header badge, the card, a tag page. */
+export function openTasks(counts) {
+  return ((counts && counts.open) || 0) + ((counts && counts.waiting) || 0);
+}
+
+/** "15 open: 12 TODO · 3 WAITING" (the header's Tasks tooltip); "Tasks" with none open. */
+export function openTasksTitle(counts) {
+  const n = openTasks(counts);
+  if (!n) return 'Tasks';
+  const parts = [`${counts.open || 0} TODO`];
+  if (counts.waiting) parts.push(`${counts.waiting} WAITING`);
+  return `${n} open: ${parts.join(' · ')}`;
+}
 
 const CHIP_ORDER = TASK_STATE_CHIPS.map((c) => c.state);
 
@@ -370,7 +386,7 @@ export function toggleShownState(shown, state) {
   return parseShownStates(now.includes(state) ? now.filter((s) => s !== state) : [...now, state]);
 }
 
-/** True when `shown` is the default (Open + Waiting): the chips' Reset link hides then (v3.14.0). */
+/** True when `shown` is the default (TODO + WAITING): the chips' "Open only" link hides then (v3.14.0). */
 export function isDefaultShown(shown) {
   const now = parseShownStates(shown);
   return now.length === DEFAULT_SHOWN_STATES.length && DEFAULT_SHOWN_STATES.every((s) => now.includes(s));
@@ -383,19 +399,51 @@ export function rowsInStates(rows, shown) {
 }
 
 /**
- * The tasks that belong to one tag, for its page in the Library. A project tag
- * takes the rows whose `project` is that tag, exactly the group the Tasks view
- * shows under it (a page tagged with two projects splits its tasks between
- * them). Any other tag takes every task on a page carrying it.
+ * The tasks of a tag's page (v3.31.0, V4-12): ONE rule for every tag type, the same block scope as
+ * the page's Blocks list. A row is in when its page carries the tag and the tag's scope there holds
+ * the task (lib/tag-scope.js taskInScope: its line or one of its heads is a root, or the tag covers the
+ * whole page). A project also takes the rows whose project hint is the tag, so the panel stays a
+ * superset of the Tasks view's group under it. A person's WAITING tasks that name them on other
+ * pages come back apart, as `named`. Built from scan records only (no page read); `scopeLines` (lines
+ * with ids, for pages with hand corrections) decides exactly where given.
  * @param {Array<object>} rows  buildTaskRows() rows
  * @param {string} tag
- * @param {Iterable<string>} [pageKeys]  the `"book/pageId"` keys tagged `tag` (tagIndex)
+ * @param {{ records?: Array<object>, pageTags?: object, info?: object, blocks?: object, scopeLines?: Map|null }} [ctx]
+ * @returns {{ rows: Array<object>, named: Array<object> }}  both in compareTaskRows order
  */
-export function taskRowsForTag(rows, tag, pageKeys = []) {
-  if (!tag) return [];
-  if (isProjectTag(tag)) return (rows || []).filter((r) => r.project === tag);
-  const keys = new Set(pageKeys || []);
-  return (rows || []).filter((r) => keys.has(`${r.book}/${r.pageId}`));
+export function tagTaskRows(rows, tag, { records = [], pageTags = {}, info = {}, blocks = {}, scopeLines = null } = {}) {
+  if (!tag) return { rows: [], named: [] };
+  const recordOf = new Map((records || []).map((r) => [`${r.book}/${idOf(r)}`, r]));
+  const scopes = new Map();
+  const match = rootMatcher(tag, info);
+  const scopeOn = (pageKey) => {
+    if (scopes.has(pageKey)) return scopes.get(pageKey);
+    const rec = recordOf.get(pageKey);
+    const lines = (scopeLines && scopeLines.get(pageKey)) || linesFromText(rec && rec.transcriptionText);
+    const correction = ((blocks && blocks[pageKey]) || {})[tag] || null;
+    const s = { lines, correction, scope: tagScope(lines, tag, { info, correction }) };
+    scopes.set(pageKey, s);
+    return s;
+  };
+  const project = isProjectTag(tag);
+  const inScope = (r) => {
+    const pageKey = `${r.book}/${r.pageId}`;
+    if (!((pageTags && pageTags[pageKey]) || []).includes(tag)) return false;
+    const s = scopeOn(pageKey);
+    // No matcher (nothing to look for): the tag covers its page.
+    if (!s.scope || !match) return true;
+    return taskInScope({ id: r.lineId, text: r.text, heads: r.heads }, s.scope, s.lines, match, s.correction);
+  };
+  const main = (rows || []).filter((r) => inScope(r) || (project && r.project === tag));
+  const keys = new Set(main.map((r) => r.key));
+  let named = [];
+  if (tagTypeOf(tag, info) === 'person') {
+    const names = personNames(tag, info);
+    named = names.length
+      ? (rows || []).filter((r) => r.state === 'waiting' && !keys.has(r.key) && textNamesAny(r.text, names))
+      : [];
+  }
+  return { rows: main.sort(compareTaskRows), named: named.sort(compareTaskRows) };
 }
 
 const dayWords = (iso) => {
