@@ -6,6 +6,7 @@
 -->
 <script>
   import { dayStart } from '$lib/timeline.js';
+  import { clearTimelineFilters } from '$stores/timeline.js';
 
   /** The range has no ink at all. */
   export let empty = false;
@@ -29,6 +30,10 @@
 
 {#if empty}
   <div class="fe-title">No ink in {rangeLabel}{filtering ? ' for this filter' : ''}</div>
+  {#if filtering}
+    <!-- The one reset, here too (V4-11): a filter kept from last time can empty a day. -->
+    <div class="fe-actions"><button type="button" class="fe-btn" on:click={clearTimelineFilters}>Clear filters</button></div>
+  {/if}
 {/if}
 {#if hasMore}
   <div class="fe-sub">{order === 'oldest' ? 'Later' : 'Earlier'} days load as you scroll</div>

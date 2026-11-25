@@ -16,11 +16,15 @@ import { defaultTimelineDay } from '$lib/timeline-range.js';
 import { dataRoot, dataFolderReady } from './settings.js';
 import { log } from './ui.js';
 import { debug } from '$lib/debug.js';
-import { bookTypes, bookTypeFilter } from './book-types.js';
+import { bookTypes, bookTypeFilter, setBookTypeFilter } from './book-types.js';
+import { bookAliases } from './book-aliases.js';
+import { timelineFilterChips as buildFilterChips } from '$lib/timeline-filters.js';
+import { typeFilterLabel } from '$lib/book-types.js';
+import { formatBookName } from '../utils/formatting.js';
 import { booksOutsideType, matchesTypeFilter } from '$lib/book-types.js';
 import { filterIndexByTags, indexTags, scopedStrokes, dayHistogram, scopeIndex } from '$lib/timeline-tags.js';
 import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
-import { tagKey, infoOf } from '$lib/tags.js';
+import { tagKey, infoOf, tagLabel } from '$lib/tags.js';
 import { pageTags, tagInfo, tagBlocks } from './tags.js';
 
 /** The raw index, or null before the first load. */
@@ -141,6 +145,16 @@ export function clearTagFilter() {
   if (get(timelineTagFilter).size) timelineTagFilter.set(new Set());
 }
 
+/**
+ * Clear filters (v3.31.0, V4-11): every notebook, every type, no tag. The chips' and the empty
+ * message's one reset. The type filter is shared with the Library home, so it clears there too.
+ */
+export function clearTimelineFilters() {
+  includeAllBooks();
+  clearTagFilter();
+  setBookTypeFilter(null);
+}
+
 /** True while the book, type or tag filter leaves anything out. */
 export const timelineFiltering = derived(
   [timelineExcludedBooks, timelineTypeExcludedBooks, timelineTagFilter],
@@ -153,6 +167,24 @@ const timelineIndexByBooks = derived(
   ([$index, $excluded, $byType]) =>
     filterIndexByBooks($index, $byType.size ? new Set([...$excluded, ...$byType]) : $excluded)
 );
+
+/**
+ * Default the range to something with ink in it: today when today has ink, else
+ * the most recent capture day (an empty "today" would open on nothing whenever
+ * the user last wrote earlier in the week). Counted after the book AND type
+ * filters (v3.31.0, V4-11: the type alone could empty the day picked). Re-picked
+ * on every index refresh and filter change until the user chooses a range.
+ */
+function repickDefaultDay(idx) {
+  if (!idx) return;
+  const range = get(timelineRange);
+  if (range.from && range.to && !get(timelineRangeIsDefault)) return;
+  const day = defaultTimelineDay(dayTotals(idx), dayKey(Date.now()));
+  if (day && (range.from !== day || range.to !== day)) timelineRange.set({ from: day, to: day });
+}
+// The type list loads after the index at start-up, so a type filter kept from
+// last time re-picks the day once the types are known.
+timelineIndexByBooks.subscribe(repickDefaultDay);
 
 /**
  * Block scope under a tag filter (v3.26.0). Each page carrying a chosen tag is
@@ -281,6 +313,28 @@ export const timelineBooks = derived(
     indexBooks($index, $range.from, $range.to).filter((b) => matchesTypeFilter(b.book, $filter, $types))
 );
 
+/**
+ * The active filters as chips (v3.31.0, V4-11): the type, the notebooks left out, each tag.
+ * The head shows them with ×; their count is the filter button's "Filter (n)".
+ */
+export const timelineFilterChips = derived(
+  [timelineBooks, timelineExcludedBooks, bookTypeFilter, timelineTagFilter, bookAliases, tagInfo],
+  ([$books, $excluded, $type, $tags, $aliases, $info]) => buildFilterChips({
+    books: $books, excluded: $excluded, typeFilter: $type, tags: $tags,
+    bookName: (b) => formatBookName(b, $aliases, 'alias-only'),
+    typeName: typeFilterLabel,
+    tagName: (t) => tagLabel(t, $info)
+  })
+);
+
+/** Take one chip off (its ×). */
+export function removeFilterChip(chip) {
+  if (!chip) return;
+  if (chip.kind === 'type') setBookTypeFilter(null);
+  else if (chip.kind === 'books') includeAllBooks();
+  else if (chip.kind === 'tag') setTagIncluded(chip.value, false);
+}
+
 /** Every day with captured ink, ascending. */
 export const timelineDays = derived(timelineIndexFiltered, $index => dayTotals($index));
 
@@ -339,12 +393,7 @@ export async function loadTimeline(options = {}) {
     // ink, else the most recent capture day (an empty "today" would open on
     // nothing whenever the user last wrote earlier in the week). Re-picked on
     // every refresh until the user chooses a range.
-    const range = get(timelineRange);
-    if (!range.from || !range.to || get(timelineRangeIsDefault)) {
-      const days = dayTotals(filterIndexByBooks(index, get(timelineExcludedBooks)));
-      const day = defaultTimelineDay(days, dayKey(Date.now()));
-      if (day && (range.from !== day || range.to !== day)) timelineRange.set({ from: day, to: day });
-    }
+    repickDefaultDay(get(timelineIndexByBooks));
 
     if (!options.silent) {
       const days = dayTotals(index).length;

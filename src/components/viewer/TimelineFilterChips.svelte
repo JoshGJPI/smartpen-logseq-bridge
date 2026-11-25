@@ -1,0 +1,55 @@
+<!--
+  TimelineFilterChips.svelte: "Filtered: [Work ×] [P2026-141 ×]  Clear filters" under the Timeline
+  head whenever a filter is on (v3.31.0, V4-11; stores/timeline.js timelineFilterChips). A notebook
+  filter kept from last time (decision D4) shows here like any other, so it can't hide ink unseen.
+-->
+<script>
+  import { timelineFilterChips, removeFilterChip, clearTimelineFilters } from '$stores/timeline.js';
+</script>
+
+{#if $timelineFilterChips.length}
+  <div class="tfc" role="group" aria-label="Active filters">
+    <span class="tfc-lab">Filtered:</span>
+    {#each $timelineFilterChips as c (c.id)}
+      <span class="tfc-chip tfc-{c.kind}" title={c.title}>
+        {c.label}
+        <button type="button" aria-label="Remove the filter {c.label}" on:click={() => removeFilterChip(c)}>×</button>
+      </span>
+    {/each}
+    <button type="button" class="tfc-clear" on:click={clearTimelineFilters}>Clear filters</button>
+  </div>
+{/if}
+
+<style>
+  .tfc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12px; }
+  .tfc-lab { color: #888; }
+  .tfc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 4px 1px 8px;
+    border-radius: 999px;
+    background: #eef3ff;
+    border: 1px solid #c9d7ff;
+    color: #2f4fa8;
+  }
+  .tfc-chip.tfc-books { background: #fff6e5; border-color: #f3d39a; color: #8a5a00; }
+  .tfc-chip button {
+    padding: 0 3px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .tfc-clear {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #4a7cf7;
+    font: inherit;
+    cursor: pointer;
+  }
+  .tfc-clear:hover { text-decoration: underline; }
+</style>

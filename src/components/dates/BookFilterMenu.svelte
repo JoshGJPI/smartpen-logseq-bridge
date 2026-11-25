@@ -30,6 +30,8 @@
   import { timelineTagFilter, timelineScoping } from '$stores/timeline.js';
   import { tagInfo } from '$stores/tags.js';
   import { tagLabel } from '$lib/tags.js';
+  import { timelineFilterChips } from '$stores/timeline.js';
+  import { filterButtonLabel } from '$lib/timeline-filters.js';
 
   export let theme = 'light'; // 'light' | 'dark'
   /** Which edge the menu lines up with — 'right' where the button sits at a panel's right edge. */
@@ -65,7 +67,9 @@
   $: tagCount = $timelineTagFilter.size;
   $: tagsLabel = tagCount === 0 ? '' : tagCount === 1
     ? ` · ${tagLabel([...$timelineTagFilter][0], $tagInfo)}` : ` · ${tagCount} tags`;
-  $: label = ($bookTypeFilter ? `${typeFilterLabel($bookTypeFilter)} · ${booksLabel}` : booksLabel) + tagsLabel;
+  // "Filter (n)", n = the chips under the head (V4-11); the long form stays in the tooltip.
+  $: label = filterButtonLabel($timelineFilterChips.length);
+  $: longLabel = ($bookTypeFilter ? `${typeFilterLabel($bookTypeFilter)} · ${booksLabel}` : booksLabel) + tagsLabel;
   $: typed = !!$bookTypeFilter || $bookTypeNames.length > 0;
 
   function onWindowClick(event) {
@@ -81,7 +85,7 @@
 
 <div class="bf {theme}" class:align-right={align === 'right'} bind:this={root}>
   <button type="button" class="bf-btn" class:filtering={filtering || !!$bookTypeFilter || tagCount > 0} aria-haspopup="true" aria-expanded={open}
-    on:click={toggle} disabled={books.length === 0 && !typed}>
+    on:click={toggle} disabled={books.length === 0 && !typed} title={longLabel}>
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
     </svg>
@@ -119,7 +123,7 @@
       </div>
       <TagFilterColumn />
       </div>
-      <p class="bf-note">Book counts are strokes, tag counts pages, in the selected range. Ticked tags keep pages with any of them. Applies to the Dates tab, the timeline and loads into the Editor.</p>
+      <p class="bf-note">Book counts are strokes, tag counts pages, in the selected range. Ticked tags keep pages with any of them. Applies to the Days panel, the Timeline and loads into the Editor. The notebooks left out are kept from last time.</p>
     </div>
   {/if}
 </div>

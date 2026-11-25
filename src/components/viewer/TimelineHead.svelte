@@ -11,6 +11,7 @@
   import RangeMenu from './RangeMenu.svelte';
   import ActivityStrip from './ActivityStrip.svelte';
   import BookFilterMenu from '../dates/BookFilterMenu.svelte';
+  import TimelineFilterChips from './TimelineFilterChips.svelte';
   import { timelineRange, timelineSummary, showTimelineToday } from '$stores';
   import { dayStart, dayKey } from '$lib/timeline.js';
   import { plural } from '$lib/plural.js';
@@ -65,6 +66,7 @@
       </button>
     </div>
   </div>
+  <TimelineFilterChips />
   <ActivityStrip />
 </div>
 

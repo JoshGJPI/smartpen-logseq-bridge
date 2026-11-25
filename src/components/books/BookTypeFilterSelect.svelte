@@ -20,7 +20,7 @@
 </script>
 
 {#if names.length || filter}
-  <label class="bt {theme}" class:on={!!filter} title="Show only notebooks of one type (Books tab sets each notebook's type)">
+  <label class="bt {theme}" class:on={!!filter} title="Show only notebooks of one type (set each notebook's type in Settings → Notebooks)">
     {#if label}<span class="bt-label">{label}</span>{/if}
     <select {value} on:change={(e) => setBookTypeFilter(e.currentTarget.value || null)}>
       <option value="">All types</option>
