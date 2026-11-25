@@ -28,6 +28,7 @@
   import { onDestroy } from 'svelte';
   import { relinkTarget, closeRelink, getRelinkRun, trySaveRelink } from '$stores/relink.js';
   import { confirmDiscard } from '$stores/confirm.js';
+  import MyScriptBanner from '../transcription/MyScriptBanner.svelte';
   import { transcriptEditorHold } from '$stores/viewer.js';
   import { classifyRelink, defaultDecisions, decisionsChanged, buildRelinkSpec, reviewCounts, reviewSummary, NO_LINKS, afterRelinkSave, heldBackLabel } from '$lib/relink.js';
   import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
@@ -87,7 +88,8 @@
     try {
       got = await getRelinkRun(book, pageId, { send, again: !!target.again, ids: target.ids || null });
     } catch (e) {
-      got = { ok: false, error: `MyScript failed: ${e.message}` };
+      // Already in plain words (stores/relink.js sendToMyScript); the banner says it too.
+      got = { ok: false, error: e.message };
     }
     if (k !== opened) return;
     if (!got.ok) {
@@ -196,6 +198,7 @@
     </div>
 
     <div class="body">
+      <MyScriptBanner where="Relink" />
       {#if phase === 'again'}
         <p class="note">This page's ink is already linked. Relink it again? Lines and task state are kept.</p>
       {:else if phase === 'loading'}

@@ -31,6 +31,8 @@ vi.mock('$lib/myscript-api.js', async (orig) => ({ ...(await orig()), transcribe
 import { savePage } from '$lib/storage/local-store.js';
 import { refreshAfterSave } from '$lib/storage/refresh.js';
 import { transcribeStrokes } from '$lib/myscript-api.js';
+import { MyScriptError } from '$lib/myscript-errors.js';
+import { myscriptFailure } from '$stores/myscript-status.js';
 import { getRelinkRun, saveRelink, trySaveRelink, runBulkRelink, relinkQueue, openRelink, relinkTarget, closeRelink } from '$stores/relink.js';
 import { myscriptAppKey, myscriptHmacKey } from '$stores/settings.js';
 import { markViewerDirtyPage, clearViewerDirtyPage, transcriptEditorHold } from '$stores/viewer.js';
@@ -355,6 +357,20 @@ describe('runBulkRelink (B.5)', () => {
     const out = await runBulkRelink([{ book: '3017', pageId: '123' }, { book: '3017', pageId: '124' }]);
     expect(out.failed).toBe(1);
     expect(out.saved).toBe(1);
+    expect(out.failedPages).toEqual([{ label: 'B3017/P123', why: expect.any(String) }]);
+    expect(out.stoppedBy).toBe(null);
+  });
+
+  it('stops on the request limit and says how many pages are left (v3.31.0, V4-10)', async () => {
+    disk.set('3017/124', makeOldPage());
+    disk.set('3017/125', makeOldPage());
+    vi.mocked(transcribeStrokes).mockRejectedValueOnce(new MyScriptError(429, '{"code":"quota"}'));
+    const out = await runBulkRelink([{ book: '3017', pageId: '123' }, { book: '3017', pageId: '124' }, { book: '3017', pageId: '125' }]);
+    expect(transcribeStrokes).toHaveBeenCalledTimes(1);
+    expect(out.stoppedBy).toMatchObject({ kind: 'quota', left: 2 });
+    expect(out.failedPages[0].why).toMatch(/request limit is reached/);
+    expect(out.skipped).toEqual([]);
+    expect(get(myscriptFailure)).toMatchObject({ kind: 'quota', where: 'Relink', left: 2 });
   });
 });
 

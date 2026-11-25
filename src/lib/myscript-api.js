@@ -3,6 +3,7 @@
  * Handles handwriting recognition via MyScript's REST API
  */
 import { debug } from './debug.js';
+import { MyScriptError } from './myscript-errors.js';
 
 const MYSCRIPT_API_URL = 'https://cloud.myscript.com/api/v4.0/iink/batch';
 
@@ -138,7 +139,7 @@ function convertStrokesToMyScript(strokes) {
   const minY = batchOriginY(strokes);
   let minX = Infinity, maxX = -Infinity;
   let maxY = -Infinity;
-  
+
   strokes.forEach(stroke => {
     if (!stroke.dotArray || stroke.dotArray.length === 0) return;
     stroke.dotArray.forEach(dot => {
@@ -147,16 +148,16 @@ function convertStrokesToMyScript(strokes) {
       if (dot.y > maxY) maxY = dot.y;
     });
   });
-  
+
   // Conversion factor: Ncode to pixels
   // 1 Ncode unit × 2.371 = 1mm
   // (ncodeValue × 2.371 × DPI) / 25.4 = pixels
   const DPI = 96;
   const MM_TO_PIXELS = DPI / 25.4;
   const NCODE_TO_PIXELS = NCODE_TO_MM * MM_TO_PIXELS;
-  
+
   const padding = 10; // pixels
-  
+
   // Convert strokes - filter out empty strokes
   const msStrokes = strokes
     .filter(stroke => stroke.dotArray && stroke.dotArray.length > 0)
@@ -165,29 +166,29 @@ function convertStrokesToMyScript(strokes) {
       const y = [];
       const t = [];
       const p = [];
-      
+
       stroke.dotArray.forEach(dot => {
         // Convert Ncode coordinates to pixels with padding
         const pixelX = (dot.x - minX) * NCODE_TO_PIXELS + padding;
         const pixelY = (dot.y - minY) * NCODE_TO_PIXELS + padding;
-        
+
         x.push(pixelX);
         y.push(pixelY);
         t.push(dot.timestamp || Date.now());
         p.push((dot.f || 500) / 1000); // Normalize pressure 0-1
       });
-      
+
       return { x, y, t, p };
     });
-  
+
   // MyScript expects strokeGroups with strokes inside
   const strokeGroups = [{
     strokes: msStrokes
   }];
-  
+
   const width = (maxX - minX) * NCODE_TO_PIXELS + padding * 2;
   const height = (maxY - minY) * NCODE_TO_PIXELS + padding * 2;
-  
+
   return {
     strokeGroups,
     width: Math.ceil(width),
@@ -200,7 +201,7 @@ function convertStrokesToMyScript(strokes) {
  */
 function buildRequest(strokes, options = {}) {
   const { strokeGroups, width, height } = convertStrokesToMyScript(strokes);
-  
+
   return {
     xDPI: 96,
     yDPI: 96,
@@ -244,28 +245,28 @@ function normalizeTranscript(text) {
  */
 export function parseMyScriptResponse(response) {
   debug('MyScript response:', response);
-  
+
   // MyScript returns the text with \n line breaks - TRUST THIS!
   const text = response.label || '';
   const words = response.words || [];
-  
+
   debug('Text:', text);
   debug('Words count:', words.length);
-  
+
   // Filter words to only those with valid bounding boxes
   const wordsWithBounds = words.filter(w => w && w['bounding-box'] && 
     typeof w['bounding-box'].x === 'number' && 
     typeof w['bounding-box'].y === 'number');
-  
+
   debug('Words with valid bounding boxes:', wordsWithBounds.length);
-  
+
   // Split by MyScript's line breaks
   const labelLines = text.split('\n').filter(l => l.trim());
   debug('Label lines:', labelLines);
-  
+
   // Build lines with word data
   const lines = [];
-  
+
   // Try to match words to lines based on Y position (baseline).
   // searchStart persists across lines so that repeated words (e.g. two lines
   // both starting with "Line") consume distinct JIIX entries rather than
@@ -287,7 +288,7 @@ export function parseMyScriptResponse(response) {
         }
       }
     }
-    
+
     // Calculate line position
     let lineX = 0;
     let lineY = 0;
@@ -381,13 +382,13 @@ export function parseMyScriptResponse(response) {
   }
 
   debug('Parsed lines:', lines);
-  
+
   // Calculate indentation
   if (lines.length > 0) {
     // Get all unique X positions and sort them
     const xPositions = [...new Set(lines.map(l => l.x))].sort((a, b) => a - b);
     const baseX = xPositions[0] || 0;
-    
+
     // Calculate indent unit from word heights (using pre-filtered wordsWithBounds)
     const wordHeights = wordsWithBounds
       .map(w => w['bounding-box'].height)
@@ -397,17 +398,17 @@ export function parseMyScriptResponse(response) {
       : 20;
     // Ensure indent unit is reasonable (minimum 5 pixels to avoid division issues)
     const indentUnit = Math.max(medianHeight * 0.75, 5);
-    
+
     debug('Base X:', baseX, 'Indent unit:', indentUnit);
     debug('X positions:', xPositions);
-    
+
     // Cluster X positions into indent levels
     // Group positions that are within indentUnit/2 of each other
     const indentLevels = [];
     xPositions.forEach(x => {
       const indentPixels = x - baseX;
       const level = Math.round(indentPixels / indentUnit);
-      
+
       // Find or create indent level
       let existingLevel = indentLevels.find(l => Math.abs(l.level - level) < 0.5);
       if (!existingLevel) {
@@ -416,7 +417,7 @@ export function parseMyScriptResponse(response) {
       }
       existingLevel.xPositions.push(x);
     });
-    
+
     // Sort by level and calculate average X for each level
     indentLevels.sort((a, b) => a.level - b.level);
     const levelMap = new Map();
@@ -425,46 +426,46 @@ export function parseMyScriptResponse(response) {
         levelMap.set(x, idx);
       });
     });
-    
+
     debug('Indent levels:', indentLevels);
     debug('Level map:', levelMap);
-    
+
     lines.forEach(line => {
       line.indentLevel = levelMap.get(line.x) || 0;
       debug(`Line "${line.text}" - X: ${line.x}, Level: ${line.indentLevel}`);
     });
-    
+
     // Build hierarchy
     const stack = [{ indent: -1, index: -1 }];
     lines.forEach((line, index) => {
       line.parent = null;
       line.children = [];
-      
+
       // Pop until we find a parent with lower indent
       while (stack.length > 1 && stack[stack.length - 1].indent >= line.indentLevel) {
         stack.pop();
       }
-      
+
       const parent = stack[stack.length - 1];
       if (parent.index >= 0) {
         line.parent = parent.index;
         lines[parent.index].children.push(index);
       }
-      
+
       stack.push({ indent: line.indentLevel, index });
     });
   }
-  
+
   // Detect commands like [page: Title] or [sketch]
   const commands = [];
   const commandPattern = /\[(\w+)(?::\s*([^\]]+))?\]/g;
-  
+
   lines.forEach((line, lineIndex) => {
     let match;
     while ((match = commandPattern.exec(line.text)) !== null) {
       const command = match[1].toLowerCase();
       const value = match[2] ? match[2].trim() : null;
-      
+
       // Find all descendant lines
       const affectedLines = [lineIndex];
       const findChildren = (idx) => {
@@ -474,7 +475,7 @@ export function parseMyScriptResponse(response) {
         });
       };
       findChildren(lineIndex);
-      
+
       commands.push({
         command,
         value,
@@ -483,10 +484,10 @@ export function parseMyScriptResponse(response) {
       });
     }
   });
-  
+
   debug('Final lines:', lines);
   debug('Commands:', commands);
-  
+
   return {
     text,
     lines,
@@ -578,11 +579,11 @@ export async function transcribeStrokes(strokes, appKey, hmacKey, options = {}) 
     if (!strokes || strokes.length === 0) {
       throw new Error('No strokes to transcribe');
     }
-    
+
     if (!appKey || !hmacKey) {
       throw new Error('MyScript API credentials not configured');
     }
-    
+
     // Build request with strokes
     // Note: Decorative stroke filtering is now user-controlled via deselection
     const requestBody = buildRequest(strokes, options);
@@ -594,35 +595,41 @@ export async function transcribeStrokes(strokes, appKey, hmacKey, options = {}) 
     if (hasElectronBridge()) {
       const result = await callViaElectron(appKey, hmacKey, message);
       if (result.status < 200 || result.status >= 300) {
-        throw new Error(`MyScript API error (${result.status}): ${result.body}`);
+        // A sentence for the user, the status for the batch's stop rule (V4-10); the raw body stays on .body.
+        throw new MyScriptError(result.status, result.body);
       }
       data = JSON.parse(result.body);
     } else {
       // Browser fallback
       const signature = await generateSignature(appKey, hmacKey, message);
 
-      const response = await fetch(MYSCRIPT_API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json, application/vnd.myscript.jiix',
-          'applicationKey': appKey,
-          'hmac': signature
-        },
-        body: message
-      });
+      let response;
+      try {
+        response = await fetch(MYSCRIPT_API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json, application/vnd.myscript.jiix',
+            'applicationKey': appKey,
+            'hmac': signature
+          },
+          body: message
+        });
+      } catch (err) {
+        throw new MyScriptError(0, err && err.message);
+      }
 
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`MyScript API error (${response.status}): ${errorText}`);
+        throw new MyScriptError(response.status, errorText);
       }
 
       data = await response.json();
     }
-    
+
     // Parse and return structured result
     return parseMyScriptResponse(data);
-    
+
   } catch (error) {
     console.error('MyScript transcription error:', error);
     throw error;

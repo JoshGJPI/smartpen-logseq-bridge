@@ -7,6 +7,8 @@
 <script>
   import { myscriptAppKey, myscriptHmacKey, hasMyScriptCredentials, getMyScriptCredentials, log } from '$stores';
   import { testMyScriptCredentials } from '$lib/myscript-api.js';
+  import { myscriptMessage, describeMyScriptFailure } from '$lib/myscript-errors.js';
+  import { noteMyScriptRequest, clearMyScriptFailure } from '$stores/myscript-status.js';
 
   let showKeys = false;
   let isTesting = false;
@@ -19,11 +21,17 @@
     isTesting = true;
     try {
       const { appKey, hmacKey } = getMyScriptCredentials();
+      noteMyScriptRequest();
       const result = await testMyScriptCredentials(appKey, hmacKey);
-      if (result.success) log('MyScript credentials valid!', 'success');
-      else log(`MyScript test failed: ${result.error}`, 'error');
+      if (result.success) {
+        clearMyScriptFailure();
+        log('MyScript keys work', 'success');
+      } else {
+        // Plain words (V4-10); a missing status means MyScript wasn't reached.
+        log(`MyScript test failed: ${myscriptMessage(result.status ?? 0)}`, 'error');
+      }
     } catch (error) {
-      log(`MyScript test error: ${error.message}`, 'error');
+      log(`MyScript test failed: ${describeMyScriptFailure(error)}`, 'error');
     } finally {
       isTesting = false;
     }

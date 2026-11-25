@@ -6,7 +6,8 @@
 -->
 <script>
   import { pageTags, addTagToPages, removeTagFromPages } from '$stores/tags.js';
-  import { compareTags } from '$lib/tags.js';
+  import { compareTags, normalizeTag } from '$lib/tags.js';
+  import { keysWithout } from '$lib/tag-change.js';
   import { menuKeyAction } from '$lib/menu-keys.js';
   import { plural } from '$lib/plural.js';
   import { parseOrientationKey } from '$lib/page-orientation.js';
@@ -31,10 +32,14 @@
   })();
   $: if (!keys.length || !onSelection.length) removeOpen = false;
 
+  // Counts only the pages that change (V4-09); the toast offers Undo.
   async function add(tag, typeAs) {
     if (!keys.length) { status = 'Tick some pages first'; return; }
-    const n = keys.length;
-    if (await addTagToPages(keys, tag, { typeAs })) status = `Added “${tag}” to ${n} ${plural(n, 'page')}`;
+    const n = keysWithout($pageTags, keys, normalizeTag(tag)).length;
+    const already = keys.length - n;
+    const had = already ? ` · ${already} already had it` : '';
+    if (!n) { status = `All ${keys.length} already have “${tag}”`; return; }
+    if (await addTagToPages(keys, tag, { typeAs })) status = `Added “${tag}” to ${n} ${plural(n, 'page')}${had}`;
   }
 
   async function remove(tag) {

@@ -30,11 +30,14 @@ import { pageOrientations } from './orientation.js';
 import { hasMyScriptCredentials, getMyScriptCredentials } from './settings.js';
 import { pageGuardState, suffixOnCanvas } from './page-guards.js';
 import { log } from './ui.js';
+import { debug } from '$lib/debug.js';
 import { getPage } from '$lib/storage/local-store.js';
 import { savePageToFolder } from '$lib/storage/save-page.js';
 import { storedStrokesToCanvas } from '$lib/storage/load-page.js';
 import { refreshAfterSave } from '$lib/storage/refresh.js';
 import { transcribeStrokes, batchOriginY } from '$lib/myscript-api.js';
+import { myscriptFailureKind, describeMyScriptFailure, stopsBatch, batchStopText } from '$lib/myscript-errors.js';
+import { setMyScriptFailure, clearMyScriptFailure, noteMyScriptRequest } from './myscript-status.js';
 import { rotationFor, rotateCanvasStrokes } from '$lib/page-orientation.js';
 import {
   relinkRefusal, relinkSendStrokes, cachedRunValid, runForCache, classifyRelink,
@@ -152,7 +155,7 @@ export async function getRelinkRun(book, pageId, { send = false, again = false, 
     ? { send: turned, sent: ids0, heldBack: [], stats: { underlines: 0, boxes: 0, circles: 0 } }
     : holdBackDecorative(turned, ids0);
   const { appKey, hmacKey } = getMyScriptCredentials();
-  const result = await transcribeStrokes(pick.send, appKey, hmacKey);
+  const result = await sendToMyScript(pick.send, appKey, hmacKey);
   const run = runForCache({
     revision,
     rotation,
@@ -213,15 +216,41 @@ export async function trySaveRelink(book, pageId, spec, opts = {}) {
 }
 
 /**
+ * One MyScript request for Relink (V4-10): counted, and a failure is thrown in plain words with its
+ * kind (`err.kind`, lib/myscript-errors.js) and shown in the dialogs' banner; a success clears it.
+ */
+async function sendToMyScript(strokes, appKey, hmacKey) {
+  noteMyScriptRequest();
+  try {
+    const result = await transcribeStrokes(strokes, appKey, hmacKey);
+    clearMyScriptFailure();
+    return result;
+  } catch (e) {
+    const kind = myscriptFailureKind(e);
+    const message = describeMyScriptFailure(e);
+    if (e && e.body) debug('[relink] MyScript said', e.status, e.body);
+    setMyScriptFailure({ kind, message, where: 'Relink', done: null, left: null });
+    const err = new Error(message);
+    err.kind = kind;
+    err.status = e && e.status;
+    throw err;
+  }
+}
+
+/**
  * The bulk run (B.5). Pages one by one; a page whose run is cached costs no
- * request. Refused pages are skipped with their reason.
+ * request. Refused pages are skipped with their reason; pages that failed are
+ * listed apart (v3.31.0, V4-10), and the run stops on rejected keys, the
+ * request limit or no connection (`stoppedBy`), saying how many pages are left.
  *
  * @param {Array<{ book: string, pageId: string, written?: number }>} pages
  * @param {{ onProgress?: (p: object) => void, stopped?: () => boolean }} [opts]
- * @returns {Promise<{ saved: number, queued: number, skipped: Array<{label:string, why:string}>, failed: number, requests: number }>}
+ * @returns {Promise<{ saved: number, queued: number, skipped: Array<{label:string, why:string}>, failed: number,
+ *   failedPages: Array<{label:string, why:string}>, stoppedBy: null|{kind:string, message:string, left:number},
+ *   requests: number }>}
  */
 export async function runBulkRelink(pages, { onProgress = () => {}, stopped = () => false } = {}) {
-  const out = { saved: 0, queued: 0, skipped: [], failed: 0, requests: 0 };
+  const out = { saved: 0, queued: 0, skipped: [], failed: 0, failedPages: [], stoppedBy: null, requests: 0 };
   const queued = [];
   for (const [i, p] of (pages || []).entries()) {
     if (stopped()) break;
@@ -242,13 +271,23 @@ export async function runBulkRelink(pages, { onProgress = () => {}, stopped = ()
         if (saved.ok) { out.saved++; break; }
         if (!saved.stale || attempt === 1) {
           out.failed++;
+          out.failedPages.push({ label: label(p.book, p.pageId), why: saved.error });
           log(`Relink: ${label(p.book, p.pageId)} failed: ${saved.error}`, 'error');
           break;
         }
       }
     } catch (e) {
       out.failed++;
+      out.failedPages.push({ label: label(p.book, p.pageId), why: e.message });
       log(`Relink: ${label(p.book, p.pageId)} failed: ${e.message}`, 'error');
+      const kind = e.kind || myscriptFailureKind(e);
+      if (stopsBatch(kind)) {
+        const left = pages.length - i - 1;
+        out.stoppedBy = { kind, message: e.message, left };
+        setMyScriptFailure({ kind, message: e.message, where: 'Relink', done: out.saved + out.queued, left });
+        log(`Relink stopped: ${e.message} ${batchStopText(out.saved + out.queued, left)}`, 'error');
+        break;
+      }
     }
   }
   relinkQueue.update((q) => {

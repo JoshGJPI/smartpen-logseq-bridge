@@ -39,11 +39,16 @@ import {
   renameTagInMap, deleteTagFromMap, diffTagMaps, rollbackPatch, buildTagIndex, tagStats, planTagCarry,
   withTagInfo, withTagType, renameTagInfo, deleteTagInfo, diffTagInfo, rollbackInfoPatch,
   renameTagBlocks, deleteTagBlocks, diffTagBlocks, rollbackBlocksPatch, withBlockRoot, withoutBlockRoot,
-  dropBlocksForUntagged
+  dropBlocksForUntagged, tagLabel
 } from '../lib/tags.js';
 import { getTags, patchTags } from '../lib/storage/local-store.js';
 import { debug } from '../lib/debug.js';
 import { log } from './ui.js';
+import { showToast } from './toast.js';
+import { bookAliases } from './book-aliases.js';
+import { tagChangeSummary, dismissLabel, keysWithout } from '../lib/tag-change.js';
+import { parseOrientationKey } from '../lib/page-orientation.js';
+import { pageLabel } from '../utils/formatting.js';
 
 export const pageTags = writable({});
 export const dismissedTags = writable({});
@@ -111,10 +116,13 @@ export function clearTags() {
  * info and block corrections in one patch, so one locked write. Each of `next`'s
  * maps defaults to the map as it is. With `undoLabel` the change becomes the one
  * Undo puts back; without, it ends any earlier one.
+ * A page-tag change (`toast`, v3.31.0, V4-09) also shows its label in the shared toast with Undo;
+ * the tag manager's own changes keep their bar in Manage tags.
  * @param {{pages?: object, dismissed?: object, info?: object, blocks?: object}} next
+ * @param {{toast?: boolean}} [opts]
  * @returns {Promise<boolean>}
  */
-async function commit(next, what, undoLabel = null) {
+async function commit(next, what, undoLabel = null, { toast = false } = {}) {
   const prevPages = get(pageTags);
   const prevDismissed = get(dismissedTags);
   const prevInfo = get(tagInfo);
@@ -138,6 +146,10 @@ async function commit(next, what, undoLabel = null) {
     ? { label: undoLabel, pages, prevPages, dismissed, prevDismissed, info, prevInfo, blocks, prevBlocks }
     : null;
   tagUndo.set(undo);
+  if (toast && undo) {
+    // Undo only while this is still the change Undo would put back.
+    showToast({ text: undo.label, kind: 'success', undo: () => (get(tagUndo) === undo ? undoTagChange() : false) });
+  }
 
   const patch = { pages, dismissed };
   if (Object.keys(info).length) patch.info = info;
@@ -192,26 +204,29 @@ export function setPageTagList(book, pageId, tags, { typeAs = null } = {}) {
     return Promise.resolve(false);
   }
   const pages = withPageList(get(pageTags), key, tags);
-  return commit({ pages, info: infoForAdd(pages, typeAs) }, 'the page’s tags', untagLabel(pages));
+  return commit({ pages, info: infoForAdd(pages, typeAs) }, 'the page’s tags', changeLabel(pages), { toast: true });
+}
+
+const nameTag = (t) => tagLabel(t, get(tagInfo));
+function namePage(key) {
+  const p = parseOrientationKey(key);
+  return p ? pageLabel(p.book, p.pageId, get(bookAliases)) : String(key);
 }
 
 /**
- * An Undo label when a change drops block corrections (a tag leaving a page
- * that had them, v3.23.0), so Undo can bring them back; else null (a plain
- * untag stays not undoable, as before).
+ * The Undo label of a page-tag change (v3.31.0, V4-09: every one, not only those that drop block
+ * corrections), counting only pages that changed and naming the corrections a removed tag takes
+ * with it (lib/tag-change.js). null when nothing changes.
+ * @param {object} pages  the page map after the change
+ * @param {string[]|null} [targeted]  pages an add was asked of ("· 3 already had it")
  */
-function untagLabel(pages) {
-  const blocks = get(tagBlocks);
-  if (dropBlocksForUntagged(blocks, get(pageTags), pages) === blocks) return null;
-  const prev = get(pageTags);
-  const gone = new Set();
-  let n = 0;
-  for (const key of Object.keys(blocks)) {
-    const lost = Object.keys(blocks[key]).filter((t) => (prev[key] || []).includes(t) && !(pages[key] || []).includes(t));
-    if (lost.length) n++;
-    for (const t of lost) gone.add(t);
-  }
-  return `Removed ${[...gone].map((t) => `“${t}”`).join(', ')} and its block corrections from ${n} ${n === 1 ? 'page' : 'pages'}`;
+function changeLabel(pages, targeted = null) {
+  const prevPages = get(pageTags);
+  const prevBlocks = get(tagBlocks);
+  return tagChangeSummary(prevPages, pages, {
+    prevBlocks, nextBlocks: dropBlocksForUntagged(prevBlocks, prevPages, pages),
+    targeted, tagName: nameTag, pageName: namePage
+  }).label;
 }
 
 /**
@@ -221,13 +236,13 @@ function untagLabel(pages) {
 export function addTagToPages(keys, tag, { typeAs = null } = {}) {
   if (!normalizeTag(tag)) return Promise.resolve(false);
   const pages = addTagToKeys(get(pageTags), keysOf(keys), tag);
-  return commit({ pages, info: infoForAdd(pages, typeAs) }, 'tags');
+  return commit({ pages, info: infoForAdd(pages, typeAs) }, 'tags', changeLabel(pages, keysOf(keys)), { toast: true });
 }
 
 /** Remove a tag from many pages in one write. */
 export function removeTagFromPages(keys, tag) {
   const pages = removeTagFromKeys(get(pageTags), keysOf(keys), tag);
-  return commit({ pages }, 'tags', untagLabel(pages));
+  return commit({ pages }, 'tags', changeLabel(pages), { toast: true });
 }
 
 /**
@@ -301,8 +316,11 @@ export function setTagType(tag, type, label = '') {
  * re-transcription; Library › Manage tags can reset them all.
  */
 export function dismissSuggestion(keys, tag) {
-  if (!normalizeTag(tag)) return Promise.resolve(false);
-  return commit({ dismissed: addTagToKeys(get(dismissedTags), keysOf(keys), tag) }, 'the dismissal');
+  const t = normalizeTag(tag);
+  if (!t) return Promise.resolve(false);
+  const fresh = keysWithout(get(dismissedTags), keysOf(keys), t);
+  return commit({ dismissed: addTagToKeys(get(dismissedTags), keysOf(keys), tag) }, 'the dismissal',
+    fresh.length ? dismissLabel(nameTag(t), fresh, namePage) : null, { toast: true });
 }
 
 /** Forget every dismissal, so all suggestions come back. */
@@ -354,11 +372,12 @@ export function tagBlock(book, pageId, tag, lineId, { byText = false, typeAs = n
   if (!key || !t || !lineId) return Promise.resolve(false);
   const cur = get(pageTags)[key] || [];
   const pages = cur.includes(t) ? get(pageTags) : withPageList(get(pageTags), key, [...cur, t]);
+  const added = cur.includes(t) ? '' : ` (and tagged the page ${nameTag(t)})`;
   return commit({
     pages,
     info: infoForAdd(pages, typeAs),
     blocks: withBlockRoot(get(tagBlocks), key, t, lineId, byText)
-  }, 'the block’s tag');
+  }, 'the block’s tag', `Made that block ${nameTag(t)}’s on ${namePage(key)}${added}`, { toast: true });
 }
 
 /**
@@ -370,7 +389,8 @@ export function untagBlock(book, pageId, tag, lineId, { byText = false } = {}) {
   const key = tagKey(book, pageId);
   const t = normalizeTag(tag);
   if (!key || !t || !lineId) return Promise.resolve(false);
-  return commit({ blocks: withoutBlockRoot(get(tagBlocks), key, t, lineId, byText) }, 'the block correction');
+  return commit({ blocks: withoutBlockRoot(get(tagBlocks), key, t, lineId, byText) }, 'the block correction',
+    `That block is no longer ${nameTag(t)}’s on ${namePage(key)}`, { toast: true });
 }
 
 /** A page's tags from a map: `tagsFor($pageTags, book, pageId)`. */

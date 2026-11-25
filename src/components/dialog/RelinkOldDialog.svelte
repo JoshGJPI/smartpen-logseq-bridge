@@ -17,6 +17,7 @@
   import { bookAliases } from '$stores/book-aliases.js';
   import { hasMyScriptCredentials } from '$stores/settings.js';
   import { relinkQueue, runBulkRelink, openRelink, relinkTarget } from '$stores/relink.js';
+  import MyScriptBanner from '../transcription/MyScriptBanner.svelte';
   import { getPage } from '$lib/storage/local-store.js';
   import { relinkCandidates, groupCandidates } from '$lib/relink.js';
   import { compareBookKeys } from '$lib/volumes.js';
@@ -87,6 +88,7 @@
     </div>
 
     <div class="body">
+      <MyScriptBanner where="Relink" />
       {#if phase === 'planning'}
         <p class="note">Reading transcripts…</p>
       {:else if phase === 'ready' && !candidates.length && !$relinkQueue.length}
@@ -112,9 +114,14 @@
             {progress.queued} to review, {progress.requests} request{progress.requests === 1 ? '' : 's'} so far.</p>
         {/if}
         {#if result}
-          <p class="note">{result.saved} saved, {result.queued} queued for review, {result.skipped.length} skipped{result.failed ? `, ${result.failed} failed (see the Activity Log)` : ''}.
+          <p class="note">{result.saved} saved, {result.queued} queued for review, {result.skipped.length} skipped{result.failed ? `, ${result.failed} failed` : ''}{result.stoppedBy ? `; stopped with ${result.stoppedBy.left} not sent` : ''}.
             {result.requests} MyScript request{result.requests === 1 ? '' : 's'}.</p>
+          {#if result.failedPages && result.failedPages.length}
+            <p class="note">Failed:</p>
+            <ul class="rows skipped">{#each result.failedPages as s}<li><span class="nb">{s.label}</span><span class="why">{s.why}</span></li>{/each}</ul>
+          {/if}
           {#if result.skipped.length}
+            <p class="note">Skipped:</p>
             <ul class="rows skipped">{#each result.skipped as s}<li><span class="nb">{s.label}</span><span class="why">{s.why}</span></li>{/each}</ul>
           {/if}
         {/if}

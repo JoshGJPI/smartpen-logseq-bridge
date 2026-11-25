@@ -13,7 +13,8 @@
 <script>
   import { onDestroy } from 'svelte';
   import { savedPages, isScanning, searchRecords, bookAliases } from '$stores';
-  import { addTagToPages, dismissSuggestion } from '$stores/tags.js';
+  import { addTagToPages, dismissSuggestion, pageTags } from '$stores/tags.js';
+  import { keysWithout } from '$lib/tag-change.js';
   import { dataFolderReady } from '$stores/settings.js';
   import {
     pendingSuggestions, suggestionsFound, suggestionScan, ensureSuggestionScan, cancelSuggestionScan
@@ -38,9 +39,19 @@
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
   const nameOf = (book) => formatBookName(book, $bookAliases, 'alias-only');
 
-  function ticked(g, ex) {
+  // Pages ticked that the action would change (V4-09: a page already tagged doesn't count).
+  function ticked(g, ex, pages) {
     const out = ex[g.tag] || new Set();
-    return g.keys.filter((k) => !out.has(k));
+    return keysWithout(pages, g.keys.filter((k) => !out.has(k)), g.tag);
+  }
+
+  // After Tag all / Dismiss all the pages left out are back in (V4-09: they stayed out, as "Tag all 0").
+  async function act(g, keys, fn) {
+    await fn(keys, g.tag);
+    if (excluded[g.tag]) {
+      const { [g.tag]: _, ...rest } = excluded;
+      excluded = rest;
+    }
   }
 
   function toggle(tag, key) {
@@ -76,7 +87,7 @@
   {:else}
     <div class="sq-list">
       {#each groups as g (g.tag)}
-        {@const keys = ticked(g, excluded)}
+        {@const keys = ticked(g, excluded, $pageTags)}
         {@const parts = g.source ? splitSuggestionLine(g.source, 110) : null}
         <section class="sq-row" aria-label="Suggested {g.tag}">
           <div class="sq-main">
@@ -96,8 +107,8 @@
             </div>
           </div>
           <div class="sq-acts">
-            <button type="button" class="btn pri" disabled={!keys.length || !$dataFolderReady} on:click={() => addTagToPages(keys, g.tag)}>Tag all {keys.length}</button>
-            <button type="button" class="btn" disabled={!keys.length || !$dataFolderReady} on:click={() => dismissSuggestion(keys, g.tag)}>Dismiss all</button>
+            <button type="button" class="btn pri" disabled={!keys.length || !$dataFolderReady} on:click={() => act(g, keys, addTagToPages)}>Tag all {keys.length}</button>
+            <button type="button" class="btn" disabled={!keys.length || !$dataFolderReady} on:click={() => act(g, keys, dismissSuggestion)}>Dismiss all</button>
           </div>
         </section>
       {/each}

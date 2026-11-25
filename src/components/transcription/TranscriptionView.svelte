@@ -25,6 +25,7 @@
   import ReviewTranscriptLines from './ReviewTranscriptLines.svelte';
   import { copyMarkdown } from '$lib/clipboard.js';
   import RetranscribePages from './RetranscribePages.svelte';
+  import MyScriptBanner from './MyScriptBanner.svelte';
   import { linesToLogseqMarkdown, reviewLinesForCopy } from '$lib/viewer/transcript-markdown.js';
 
   const pageLabel = (pi) => `B${pi.book}/P${pi.page}`;
@@ -38,19 +39,19 @@
   let isSending = false;
   // Track which pages are expanded - using object for better reactivity
   let expandedPages = {};
-  
+
   // Editor modal state
   let showEditorModal = false;
   let editingPageData = null;
-  
+
   // Toggle page expansion. Cards start open (v3.10.0) so the lines and their
   // copy buttons are there right after a run.
   function togglePageExpansion(pageKey) {
     expandedPages[pageKey] = !(expandedPages[pageKey] ?? true);
     expandedPages = { ...expandedPages }; // Trigger reactivity
   }
-  
-  
+
+
   // Get summary stats for a page
   function getPageStats(pageData) {
     return {
@@ -61,7 +62,7 @@
       commands: pageData.commands?.length || 0
     };
   }
-  
+
   // Open editor modal for a page
   // Fetches existing transcript lines and merges with new MyScript lines
   let isLoadingEditor = false;
@@ -139,7 +140,7 @@
     showEditorModal = false;
     editingPageData = null;
   }
-  
+
   // Handle editor modal close
   function handleEditorClose() {
     showEditorModal = false;
@@ -165,6 +166,7 @@
 </script>
 
 <div class="transcription-view">
+  <MyScriptBanner />
   {#if $isTranscribing}
     <div class="loading-state">
       <div class="spinner"></div>
@@ -190,12 +192,12 @@
       <div class="action-header">
         <h3>{$pageTranscriptionCount} {$pageTranscriptionCount === 1 ? 'transcript' : 'transcripts'} to review</h3>
       </div>
-      
+
       <p class="hint">
         <strong>Save</strong> (header) writes them with the ink; its dialog lists the pages.
       </p>
     </div>
-    
+
     <!-- Page List -->
     <div class="page-list">
       {#each $pageTranscriptionsArray as pageData (pageData.pageKey)}
@@ -209,7 +211,7 @@
               <span class="book-name">{formatBookName(pageData.pageInfo.book, $bookAliases, 'alias-only')}</span>
               <span class="page-number">· P{pageData.pageInfo.page}</span>
             </span>
-            
+
             <div class="page-header-actions">
               <span class="stroke-count">{pageData.strokeCount} strokes</span>
               <button
@@ -258,7 +260,7 @@
               </button>
             </div>
           </div>
-          
+
           <!-- Page Stats (always visible) -->
           <div class="page-stats">
             <div class="stat-item">
@@ -286,7 +288,7 @@
               </div>
             {/if}
           </div>
-          
+
           <!-- Page tags: tag the page right after transcribing (saved at once, not by Save) -->
           <div class="page-tags">
             <PageTagsInline book={pageData.pageInfo.book} pageId={pageData.pageInfo.page} lines={pageData.lines || []} />
@@ -309,14 +311,14 @@
                   Edit Structure
                 </button>
               </div>
-              
+
               <!-- Transcribed Text -->
               <div class="detail-section">
                 <h4>Transcribed Text</h4>
                 <!-- Hover a top- or second-level line to copy it with its children. -->
                 <ReviewTranscriptLines lines={pageData.lines || []} label={pageLabel(pageData.pageInfo)} />
               </div>
-              
+
               <!-- Commands (if any) -->
               {#if pageData.commands && pageData.commands.length > 0}
                 <div class="detail-section">
@@ -451,14 +453,14 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
-  
+
   .btn-edit {
     width: 100%;
     background: var(--accent);
     color: white;
     border: 1px solid var(--accent);
   }
-  
+
   .btn-edit:hover:not(:disabled) {
     background: var(--accent-hover);
     border-color: var(--accent-hover);

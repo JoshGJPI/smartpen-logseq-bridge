@@ -11,9 +11,12 @@ import { pageOrientations } from './orientation.js';
 import { contextInkPageKeys } from './context-ink.js';
 import { log, setActiveTab } from './ui.js';
 import { transcribeStrokes } from '$lib/myscript-api.js';
+import { myscriptFailureKind, describeMyScriptFailure, stopsBatch, batchStopText } from '$lib/myscript-errors.js';
+import { setMyScriptFailure, clearMyScriptFailure, noteMyScriptRequest } from './myscript-status.js';
 import { rotationFor, rotateCanvasStrokes } from '$lib/page-orientation.js';
 import { groupStrokesForTranscription, countPartlyLoadedPages } from '$lib/canvas-save-plan.js';
 import { plural } from '$lib/plural.js';
+import { debug } from '$lib/debug.js';
 
 const IDLE = Object.freeze({
   active: false,
@@ -80,6 +83,7 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
     const { appKey, hmacKey } = getMyScriptCredentials();
     let successCount = 0;
     let errorCount = 0;
+    let stopped = null;
 
     for (const [index, [pageKey, pageData]] of pages.entries()) {
       const { book, page } = pageData.pageInfo;
@@ -97,7 +101,9 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
         const rotation = rotationFor(get(pageOrientations), book, page);
         const sentStrokes = rotateCanvasStrokes(pageData.untranscribedStrokes, rotation);
 
+        noteMyScriptRequest();
         const result = await transcribeStrokes(sentStrokes, appKey, hmacKey);
+        clearMyScriptFailure();
 
         // The strokes actually sent are passed so only they get linked on save.
         setPageTranscription(
@@ -113,15 +119,30 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
         successCount++;
         transcriptionProgress.update((p) => ({ ...p, successCount }));
       } catch (error) {
-        log(`✗ Failed to transcribe B${book}/P${page}: ${error.message}`, 'error');
+        // Plain words in the log, the raw body only in the debug trace (V4-10).
+        const message = describeMyScriptFailure(error);
+        log(`✗ Failed to transcribe B${book}/P${page}: ${message}`, 'error');
+        if (error && error.body) debug('[transcribe] MyScript said', error.status, error.body);
         errorCount++;
         transcriptionProgress.update((p) => ({ ...p, errorCount }));
+        // Bad keys, the limit or no connection fail every later page too: stop and say so.
+        const kind = myscriptFailureKind(error);
+        if (stopsBatch(kind)) {
+          stopped = { kind, message, where: 'Transcribe', done: successCount, left: totalPages - index - 1 };
+          break;
+        }
       }
     }
 
     setActiveTab('transcription');
     if (successCount > 0) log(`Transcription complete: ${successCount}/${totalPages} ${plural(totalPages, 'page')} successful`, 'success');
     if (errorCount > 0) log(`${errorCount} ${plural(errorCount, 'page')} failed to transcribe`, 'error');
+    if (stopped) {
+      setMyScriptFailure(stopped);
+      log(`Transcribe stopped: ${stopped.message} ${batchStopText(stopped.done, stopped.left)}`, 'error');
+    } else if (errorCount > 0) {
+      setMyScriptFailure({ kind: 'other', message: `${errorCount} of ${totalPages} ${plural(totalPages, 'page')} failed to transcribe (see the Activity Log).`, where: 'Transcribe', done: successCount, left: 0 });
+    }
   } catch (error) {
     log(`Transcription failed: ${error.message}`, 'error');
   } finally {

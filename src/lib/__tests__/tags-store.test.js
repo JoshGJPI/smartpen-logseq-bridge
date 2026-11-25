@@ -265,9 +265,11 @@ describe('undo (v3.2.0)', () => {
     expect(get(pageTags)['3017/4']).toEqual(['d']); // only the last change is undone
   });
 
-  it('any later tag change ends the undo', async () => {
+  it('any later tag change replaces the undo (v3.31.0: a page-tag change has its own)', async () => {
     await mergeTags('a', 'b');
     await setPageTagList('3017', '4', ['c', 'e']);
+    expect(get(tagUndo).label).toBe('Added e to B3017 · P4');
+    await setTagType('e', 'person');
     expect(get(tagUndo)).toBe(null);
   });
 
@@ -609,7 +611,7 @@ describe('a tag leaving a page drops its block corrections there (v3.23.0)', () 
       pages: { '3017/170': ['beam'] }, dismissed: {}, blocks: { '3017/170': null }
     });
     expect(get(tagBlocks)).toEqual({ '3017/171': { rich: { remove: ['b'] } } });
-    expect(get(tagUndo).label).toMatch(/Removed “rich” and its block corrections from 1 page/);
+    expect(get(tagUndo).label).toBe('Removed Rich from B3017 · P170 and its 1 block correction');
     await undoTagChange();
     expect(get(pageTags)['3017/170']).toEqual(['beam', 'rich']);
     expect(get(tagBlocks)).toEqual({ '3017/170': { rich: { add: ['a'] } }, '3017/171': { rich: { remove: ['b'] } } });
@@ -631,9 +633,9 @@ describe('a tag leaving a page drops its block corrections there (v3.23.0)', () 
     expect(get(tagBlocks)['3017/170']).toEqual({ rich: { add: ['a'] } });
   });
 
-  it('removing another tag keeps them, and leaves no undo (as before)', async () => {
+  it('removing another tag keeps them; its undo names no corrections (v3.31.0)', async () => {
     await setPageTagList('3017', '170', ['rich']);
     expect('blocks' in vi.mocked(patchTags).mock.calls[0][0]).toBe(false);
-    expect(get(tagUndo)).toBeNull();
+    expect(get(tagUndo).label).toBe('Removed beam from B3017 · P170');
   });
 });
