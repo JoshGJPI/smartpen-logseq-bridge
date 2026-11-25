@@ -6,6 +6,86 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v3.31.0 — Fix first: the v4.0 review's Wave 1 (November 2026)
+
+Six area reviews of the UI (docs/v4-review/, 99 findings, merged into 28 cleanups) found twelve things that lose
+work, change the disk without the user knowing, or show a control that does nothing. Josh accepted the proposal and
+its five decisions on 2026-11-25; this release is its Wave 1 (V4-01 to V4-12), before the vocabulary pass (Wave 2,
+v3.32.0) and the structural one (Wave 3, v4.0.0). Nothing here changes the PageDoc or a sidecar's schema.
+
+- **The data-folder box no longer changes the live folder as you type** (V4-01, `lib/folder-draft.js`,
+  `settings/FolderPathField.svelte`). It was bound straight to the persisted `dataRoot`, so every half-typed path was
+  the data folder for anything that saved meanwhile (an import finishing, a task tick, a Claude edit). The box now
+  edits a draft; Enter, Use or Browse… verify the folder first and only then set the store and call
+  `resetForDataFolder()`. "Not applied yet" shows while the draft differs; Escape puts the live path back. The graph
+  folder box works the same way. Rejected: verifying on every keystroke (a request per key, and still a live folder
+  mid-word).
+- **One in-app confirm for dropping edits** (V4-02, `stores/confirm.js`, `dialog/ConfirmHost.svelte`). The native
+  OK / Cancel made OK the button that destroyed the work, in three wordings. `confirmDiscard()` has **Keep editing**
+  (focused, so Enter keeps) and **Discard edits**. It replaces `window.confirm` on every discard route; since it is
+  asynchronous, `navigateTo()` and the other routes return a Promise while it is asked (`afterConfirm`), and callers
+  that read the result `await` it; a synchronous `confirm` injected by tests still gets a synchronous answer. Escape,
+  the backdrop and ✕ now ask once something changed in Edit Transcription (its ✕ didn't), Relink (none of them did;
+  "changed" = any decision off its default, `decisionsChanged`), Make sketch and Tag details (also before another
+  row's Details replaces the form); Cancel stays immediate. Clear canvas uses `confirmAction()`. Kept small on
+  purpose: Wave 3's dialog shell builds on it.
+- **"Unsaved" leads to the unsaved work** (V4-03). A Library draft alone brought up the capture bar, whose only button
+  saves the canvas, so a disabled Save sat beside an "Unsaved" that couldn't be clicked. The bar no longer shows for a
+  draft alone (`shouldShowCaptureBar`); "Unsaved" is a button naming the work ("Unsaved: JPI Dotted · P42
+  transcript ›", `unsavedWork()`), which opens the draft's page or the Editor. Outside the Editor the canvas button
+  reads **Save canvas**.
+- **Dead controls removed** (V4-04): the Review cards' ticks and Select All (`selectedPagesForImport` was read only by
+  the controls that set it; the Save dialog picks the pages), and the Filtered Decorative Strokes panel with
+  `stores/filtered-strokes.js` and `showFilteredStrokes` (nothing set it since Deselect Decorative only deselects).
+- **Save copies as a page** (V4-05, `lib/create-page.js`). "Overwrite" called the append-only save and replaced
+  nothing; both buttons only differed in where the copies went. The choice is now named by placement (at the top left
+  / below the existing ink), the notebook and page fields take `388v2` and `151b` (they were number inputs), and the
+  strokes are "copies" throughout. Only the new copies are passed to the save (the old Append re-sent the stored
+  strokes, deduped away, with a made-up force). A suffixed page is written but not put on the canvas, which keys
+  strokes by the integer page.
+- **Suffixed pages named by their id** (V4-06). P151 and P151b were both "Page 151" on the Pages tab and P151b's Edit
+  dialog said "B388/P151". The card and the dialog title use the page id. Checking Reset found it did target the
+  wrong page: on P151b it read P151's sketch lines and unlinked the canvas ink of page 151 (whichever of the two was
+  loaded), and the next Transcribe + Save would have replaced P151's transcript. Reset is now refused on a suffixed
+  page (`RESET_SUFFIXED`), pointing to Relink or Edit.
+- **Pen dialogs name notebooks and say what is saved** (V4-07, `lib/pen-memory.js`). Both listed "Book 3017 · Section 3
+  / Owner 1012", and Manage pen memory could delete the only copy of a notebook with one confirm. Notebooks are now
+  named as elsewhere (every volume of the NCode book), the id underneath; each says how many of its pages are in the
+  data folder, and one with none, or with new strokes from it unsaved on the canvas, needs its own "Delete anyway"
+  tick (Select all takes only saved ones). The pen's own page list is not read: its message shares type 49 with the
+  transfer's response, which pen-sdk.js already treats specially, and that path can't be checked without hardware.
+  So "saved" means "has pages in the data folder", not "every pen page is there". One verb, **Import from pen**, and
+  a result toast when it ends.
+- **Timeline loads keep to the tag's blocks** (V4-08). Under a tag filter the cards and counts showed only the tagged
+  blocks, but Load sitting / day / range brought in every stroke of the time window as live ink. They now pass the
+  filter's block scope (`timelineLoadScope()`, the same `scopedStrokes`): only strokes in the window AND the blocks
+  arrive live, the rest of each page as context ink (`splitWindow`), and a toast says so.
+- **Every page-tag change undoable where it is made** (V4-09, `lib/tag-change.js`, `stores/toast.js`). A chip's × could
+  drop a page's block corrections with the Undo only in Manage tags; bulk add, Tag all and Dismiss all had none, and
+  counts included pages that already had the tag. Every page-tag change now gets an Undo label shown in a shared toast
+  (Undo, Ctrl Z), naming the corrections a removed tag takes; counts are of pages that changed ("Added Tom to 2 pages ·
+  3 already had it"); the queue's left-out pages come back after Tag all. The toast is one shared component
+  (AppToast); TaskToast and McpEditToast join it in Wave 3.
+- **MyScript failures in plain words, and batches stop** (V4-10, `lib/myscript-errors.js`). With bad keys or the monthly
+  limit spent, Transcribe and the bulk Relink sent one request per page and logged raw JSON. Failures are now
+  `MyScriptError`s with a sentence and the status; a batch stops on 401 / 403 / 429 or no connection and says how many
+  pages were not sent; a 5xx or a page's own refusal lets it go on. A banner (MyScriptBanner) shows the failure in the
+  Transcripts tab and both Relink dialogs; the bulk run lists failed pages apart from skipped ones. A local count of
+  this machine's requests per month (localStorage, never the data folder) sits beside "2,000 a month".
+- **Timeline filters always visible** (V4-11, decision D4, `lib/timeline-filters.js`). The app opens on the Timeline,
+  and a notebook or type filter kept from last time hid ink behind a button reading "All books". The button reads
+  "Filter (n)"; every active filter is a chip with × under the head, with one Clear filters (also in the empty
+  message). Notebook exclusions are still remembered (D4). The default day is now picked after the type filter too
+  (it could open on a day the type emptied), and again once the types load.
+- **One Tasks panel on every tag page** (V4-12, `tagTaskRows`). Projects took tasks by project hint, topics every task on
+  their pages, people their blocks (TODO + WAITING only, no chips), while the Blocks list below always used block
+  scope. Every tag page now picks rows by block scope, plus a project's hint rows (so it stays a superset of the Tasks
+  view's group), with the same chips and Copy agenda; a person's WAITING tasks that name them elsewhere are listed
+  apart. The chips read TODO / WAITING / DONE / CANCELLED (ids unchanged; Reset → Open only), and "open" means
+  TODO + WAITING everywhere: the header badge, its tooltip and the card.
+- Docs: CLAUDE.md's "15-minute undo window" for deletion marks never existed (20 marks, cleared on save); the stale
+  KNOWN-LIMITATIONS lines (range set in two places, one tile per page on its first day) and a few comments are fixed.
+
 ## v3.30.1 — Fix: editing a saved page turned its sketches into text (November 2026)
 
 Josh, 2026-11-25: B3017/P132's "Screens Details" sketch showed as a plain line in the reader and both editors. The

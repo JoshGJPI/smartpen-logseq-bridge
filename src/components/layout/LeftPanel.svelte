@@ -2,7 +2,7 @@
   LeftPanel.svelte - Data explorer with a single row of tabs.
 
   Was two nested tab levels (Data Explorer / Activity Log, then Strokes /
-  Transcription / Saved Pages). The log moved to Settings → Troubleshooting in
+  Transcription / Saved Pages). The log moved to Settings → Maintenance (then Troubleshooting) in
   v2.7, which left the outer level switching between one thing, so it went and
   the inner row became the navigation.
 

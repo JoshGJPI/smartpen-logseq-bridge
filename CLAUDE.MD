@@ -26,7 +26,9 @@ electron/main.cjs, preload.cjs   all disk IO + MyScript proxy, exposed as window
 electron/page-store.cjs   book keys, path guards, writeFileAtomic, createLock, PageDoc serializer, page IO (tested from Vitest)
 src/stores/        one store per concern (strokes, selection, pending-changes, viewer, timeline, volumes, tags, ...;
                    tag-scope: lines read only for pages with block corrections, the reader's scope UI state;
-                   sketch-lines: the Make sketch dialog and the reader's Mark sketch box, v3.24.0);
+                   sketch-lines: the Make sketch dialog and the reader's Mark sketch box, v3.24.0;
+                   v3.31.0: confirm (the one in-app confirmDiscard / confirmAction), toast (the shared status
+                   toast, AppToast), myscript-status (the last MyScript failure and the monthly request count));
                    the Editor's Save and Transcribe run in canvas-save.js / canvas-transcribe.js (ActionBar only wires them)
 src/lib/           pure logic, no UI, testable without DOM (tags: also tag types and `info`, v3.22.0; tag-details: the
                    Manage tags Details form; tag-scope: block scope of a Person / Project tag (v3.23.0);
@@ -71,7 +73,10 @@ Data flow: **pen → `strokes` store → canvas / MyScript → `savePageToFolder
 The right pane is one of three destinations, **Library** (`BookViewer`), **Timeline** (`TimelineFeed`) and
 **Editor** (`StrokeCanvas`), a view over `viewerMode` + `bookViewMode` (`lib/navigation.js`). Every route between
 them goes through `navigateTo()` / `openPageInLibrary()` (`stores/viewer.js`), the one place the unsaved-transcript
-prompt is asked. Back / Forward (v3.13.0, `stores/view-history.js`) records from those stores rather than from each
+prompt is asked: since v3.31.0 the in-app `confirmDiscard()` (`stores/confirm.js`, Keep editing is the default), never
+`window.confirm`. Under it a route returns a Promise (`lib/navigation.js` `afterConfirm`), so a caller that reads the
+result `await`s it; tests still inject a synchronous `confirm`. Escape, the backdrop and ✕ of an editing dialog ask
+the same way once something changed; Cancel closes at once. Back / Forward (v3.13.0, `stores/view-history.js`) records from those stores rather than from each
 route and restores them itself (same prompt); a reader page turn calls `replaceNextView()` first. The app opens on the Timeline, and live pen ink switches to the Editor. The Library reader opens on Ink + text (v3.15.0). Tab ids (`'strokes'`,
 `'transcription'`, `'saved-pages'`, `'books'`, `'dates'`, `'contents'`) predate the labels, so don't rename them
 (`stores/canvas-transcribe.js` calls `setActiveTab('transcription')`). The open page, reading order and grid filters are session-only:
@@ -210,10 +215,14 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - **Re-transcribing a saved page** (v3.17.0, `stores/transcript-reset.js`): Reset unlinks a loaded page's strokes in
   memory and marks its next transcription `replace`; that save drops the old lines, relinks every stroke of the page
   from the new run (left-out ink, such as a drawing, ends up unlinked) and carries task state by text
-  (`carryTaskState`). Reset is refused while only part of the page is loaded. A null in-memory link never clears a
+  (`carryTaskState`). Reset is refused while only part of the page is loaded, and on a letter-suffixed page
+  (`RESET_SUFFIXED`, v3.31.0: the canvas can't tell P151b's ink from P151's). A null in-memory link never clears a
   stored one, so a Reset that is never transcribed and saved changes nothing on disk.
-- Deletions marked but unsaved have a 15-minute undo window. A save settles only the marks on pages it wrote
+- Deletions marked but unsaved can be undone (Undo, the last 20 marks, no time limit) until a save, which clears
+  that history (`pending-changes.js` `MAX_UNDO_HISTORY`). A save settles only the marks on pages it wrote
   (`lib/canvas-save-plan.js` `settledDeletionIndices`); marks on unticked or failed pages stay marked.
+- **The data / graph folder box is a draft** (v3.31.0, `lib/folder-draft.js`): the store changes only on Enter, Use or
+  Browse, after the folder answers, then `resetForDataFolder()`. Never bind an input straight to `dataRoot`.
 - Settings and display prefs → localStorage. Where you are in the Library (open page, reading order, grid filters,
   `libraryView`) is session-only on purpose. Stroke and transcript data → PageDoc only. Read localStorage through
   `lib/safe-storage.js` (or your own try/catch): a corrupt value read at module load must never stop the app starting.
@@ -250,6 +259,10 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   `finalizePageMoves().emptied` → `carryTagsForMoves()` (whole-page moves only, never onto a page that has tags).
 - **Suggestions are never stored**, only dismissals; they are computed from stored transcript text
   (`record.transcriptionText`, so no page read) and never applied without a click.
+- **Every page-tag change is undoable where it is made** (v3.31.0): `commit(…, label, { toast: true })` sets `tagUndo`
+  and shows the label in the shared toast with Undo / Ctrl Z (the toast undoes only while its change is still
+  `tagUndo`). Labels come from `lib/tag-change.js` and count only pages that changed; a removed tag names the block
+  corrections it takes. The tag manager's own changes keep their bar in Manage tags.
 
 ### Tag types and details (v3.22.0, docs/TRANSCRIPT-STRUCTURE-SPEC.md Phase C)
 
@@ -303,8 +316,12 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - **People on tasks** come from block scope: `buildTaskRows()` `people` = Person tags on the page whose scope holds the
   task (its text, a `heads` text, an added root among its heads, or the whole page). `heads` is in BOTH summary
   builders (change both; `task-summary.test.js` runs them over one fixture). A task's `project` is unchanged.
-- **Ticks only through `changeTask()`**: the Person page's Open items are `TaskRow`s, so task state still has one write
+- **Ticks only through `changeTask()`**: a tag page's Tasks panel rows are `TaskRow`s, so task state still has one write
   path; nothing in Phase D writes a PageDoc.
+- **One Tasks panel, one rule** (v3.31.0): every tag page picks its tasks by block scope (`lib/tasks.js`
+  `tagTaskRows`, the Blocks list's rule) plus, for a project, its hint rows. **"Open" means TODO + WAITING** wherever it
+  is said (`openTasks()`: the header badge, the card, the panel); the chips read TODO / WAITING / DONE / CANCELLED and
+  their ids stay `open` / `waiting` / `done` / `cancelled` (`open` is the TODO count).
 
 ### Deleted lines and Not text (v3.20.0, docs/TRANSCRIPT-STRUCTURE-SPEC.md Phase A)
 
@@ -502,7 +519,11 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   replaced by its scoped strokes' (`lib/timeline-tags.js` `scopedStrokes` / `scopeIndex`), read once per page with
   `getPage()` and cached by `mtimeMs` + `size` + tags + info + corrections (histogram only, never strokes). Pages not
   read yet are left out, never shown at page level. The feed builds sittings from the same scoped strokes
-  (`narrowDayPages`). Untrusted links, no transcript or a tag named nowhere = the whole page.
+  (`narrowDayPages`). Untrusted links, no transcript or a tag named nowhere = the whole page. **Loads follow it**
+  (v3.31.0): Load sitting / day / range pass `timelineLoadScope()` to `load-range.js`, so only the tags' blocks arrive
+  live and the rest of each page is context ink (`splitWindow`), what the card draws.
+- The default day is picked after the book AND type filters; every active filter is a chip under the head with one
+  Clear filters (`timelineFilterChips`, v3.31.0). Notebook exclusions stay remembered (decision D4), always shown.
 
 ### Transcription
 
@@ -523,7 +544,11 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   `lib/storage/convert-task-boxes.js`), which bumps `metadata.lastUpdated` but never `lastTranscribed`, and never
   overrides a `checked` already set (a glyph that disagrees is left in the text as a conflict).
 - MyScript only sees strokes that are loaded, so transcribing a partially loaded page covers those strokes only.
-- Free tier is 2,000 requests/month, HMAC-authenticated; process page by page.
+- Free tier is 2,000 requests/month, HMAC-authenticated; process page by page. **A batch stops** (v3.31.0,
+  `lib/myscript-errors.js`) on 401 / 403 (keys), 429 (limit) and no connection, says how many pages were not sent and
+  shows `MyScriptBanner`; a 5xx or a page's own refusal lets it go on. Failures are `MyScriptError` (plain message,
+  status; the raw body only in `debug()`). Count each request with `noteMyScriptRequest()` (localStorage, never the
+  data folder).
 - **Deselect Decorative** (`lib/stroke-filter.js`) runs per page and must never take a task box (☐ / ☑, which
   `parseTaskMarker()` needs) or a strike-through (left for MyScript to see). Tune it against the real data folder,
   not only the synthetic tests (CHANGELOG, "Deselect Decorative: rewritten detector").

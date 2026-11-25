@@ -11,11 +11,19 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   verified 2026-08-07). Check: multi-book batch imports completely, strokes land in the active volume, reassignment
   works on imported strokes. See [docs/VOLUMES-SPEC.md](VOLUMES-SPEC.md) §11.
 - Writing in physical volume 1 while volume 2 is active cannot be detected; reassignment is the remedy.
+- **v3.31.0 (the v4 review's Wave 1).** Manage pen memory's "saved" means the data folder has pages of that NCode
+  book and the canvas holds no unsaved new strokes from it; the pen's own page list isn't read (its message shares
+  type 49 with the transfer's response), so a notebook with some pages saved and newer ones only on the pen reads as
+  saved. The import toast counts strokes received, not how many are new (the save dedupes them). The MyScript
+  request count is this computer's only, from 3.31 on. Save copies as page doesn't put copies for a letter-suffixed
+  page on the canvas (open the page from the Library). The in-app confirm covers the discard routes, Clear canvas and
+  the four editing dialogs; Tag manager confirms, the Timeline's large-load confirm and the page-unload prompt are
+  still native (Wave 3, V4-14). The tag toast and the Manage tags bar share `tagUndo`, so the bar also offers the last
+  page-tag change.
 - LogSeq export: volume 2+ is refused (`requireGraphBook`); a stroke already exported keeps its pre-edit geometry
   (`mergeGraphStrokes()` lets the published copy win); the JPI Tools plugin's SVG generator needs matching
   pressure/sketch support.
 - `openTranscriptReview()` has no UI caller (kept: it reveals the panel, and is tested).
-- In the Timeline the range can be set in two places (Range ▾ and the Dates panel's From / To).
 - Some `.active` accents outside the reading surfaces (Transcripts Review | Search) still use the red accent.
 - Several components are over the ~300-line guideline (StrokeCanvas, ActionBar, TranscriptionEditorModal,
   SaveConfirmDialog, TranscriptPane, …); don't grow them, split when touching.
@@ -42,7 +50,7 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   key (`tom-b` → "Tom B") likely needs a display name. A hand correction names a line id: a line Relink or Library Edit
   keeps keeps its correction, but a re-transcribe Reset (new ids) drops it silently (ignored, left in `_tags.json`).
   Removing the tag from the page (chip ×, bulk remove) drops its corrections there in the same write; re-adding the
-  tag does not bring them back (Undo in Manage tags does, until the next tag change). The
+  tag does not bring them back (the toast's Undo does, v3.31.0, until the next tag change). The
   first open of a tag page or the Tasks view after loading reads each corrected page once; until then those pages use
   the text alone. "Mentioned, not tagged" lists every page naming the person, including pages where the name is a
   different person (Not this person is per page, after tagging). The reader's scope bar shows only in the Library
@@ -125,7 +133,6 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - Main-process and renderer tracing is behind `lib/debug.js` (`localStorage['smartpen-debug'] = '1'`, or the dev
   server). Never log MyScript keys or the HMAC, not even fragments.
 - Timeline: no transcripts on cards (stored `lineId`s are unreliable); `SESSION_GAP_MS` is a constant.
-- The Dates tab day list shows one tile per page, filed under its first day in range.
 - The Editor's Review copy (v3.10.0) copies the transcription run waiting there, not the page's saved
   transcript: after a partial re-transcribe it holds only the new lines (Edit Structure makes it the whole page).
 - **Neo page backgrounds are a spike** (books 388 and 3017 fetched; see [docs/CHANGELOG.md](CHANGELOG.md), "Neo page backgrounds"):

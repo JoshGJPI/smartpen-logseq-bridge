@@ -8,8 +8,8 @@
 
   The heat grid's job (the picture of the range), the summary, book filter and
   Load live once, in the feed's head (TimelineHead / TimelineFeed: Load session,
-  day or range, then the Editor opens), so this panel keeps the range fields
-  and the day list (package C).
+  day or range, then the Editor opens), so this panel keeps only the day list,
+  a page under each day it has ink (package C).
 
   Until v3.10.0 this was also an Editor tab that loaded the canvas by date (with
   a heat grid, tally and "Order canvas by date"). The Timeline does that load,

@@ -3,7 +3,7 @@
 
   The log used to be a permanent top-level tab in the left panel, from an era
   when the app needed watching. It is a troubleshooting tool now, so it opens
-  from Settings → Troubleshooting and gets the whole dialog instead of half a
+  from Settings → Maintenance and gets the whole dialog instead of half a
   panel.
 
   Two things the tab could not offer and a diagnostic view should: a filter by

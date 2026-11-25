@@ -1,6 +1,6 @@
 <!--
   ScopeToggles.svelte — "Block scope" in the reader's tag strip (v3.23.0,
-  docs/TRANSCRIPT-STRUCTURE-SPEC.md D.4). One toggle per Person or Project tag on
+  docs/TRANSCRIPT-STRUCTURE-SPEC.md D.4). One toggle per tag (any type since v3.26.0) on
   the page; picking one marks the lines it covers with a faint bar beside the
   transcript (TranscriptLines reads scopeTagShown). Each says how many blocks
   the tag heads on this page, or that it is named nowhere (the whole page).

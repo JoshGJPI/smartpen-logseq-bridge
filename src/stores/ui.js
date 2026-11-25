@@ -39,7 +39,7 @@ export const bookSelectionDialog = writable({
 
 // Activity log dialog state. The log moved out of the left panel's tabs in
 // v2.7 — it is a troubleshooting tool now, not something to keep on screen —
-// and opens from Settings → Troubleshooting instead.
+// and opens from Settings → Maintenance instead.
 export const showActivityLogDialog = writable(false);
 
 // Which half of the Transcripts panel is showing: 'review' (transcriptions
