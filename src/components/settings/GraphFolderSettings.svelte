@@ -20,7 +20,7 @@
     log
   } from '$stores';
   import { pickFolder, isAvailable, openInExplorer } from '$lib/storage/local-store.js';
-  import { verifyFolderDraft } from '$lib/folder-draft.js';
+  import { verifyFolderDraft, folderApplyPlan } from '$lib/folder-draft.js';
   import FolderPathField from './FolderPathField.svelte';
 
   let isChecking = false;
@@ -48,7 +48,10 @@
       const res = await verifyFolderDraft(path, $graphRoot, isAvailable);
       if (!res.ok) {
         if (res.reason === 'error') log(`Graph verify failed: ${res.error}`, 'error');
-        else if (res.reason === 'missing') log(`Graph folder not accessible: ${res.path} (not applied)`, 'warning');
+        else if (res.reason === 'missing') log(`Graph folder not accessible: ${res.path}`, 'warning');
+        // The live graph folder gone missing reads so; a failed draft leaves its status alone.
+        const plan = folderApplyPlan(res, { live: $graphRoot, wasReady: $graphFolderReady });
+        if (plan.status) setGraphFolderStatus(false, plan.status === 'error' ? 'Graph: error' : 'Graph: missing');
         return;
       }
       if (res.apply) $graphRoot = res.path;

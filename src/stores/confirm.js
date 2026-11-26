@@ -80,3 +80,21 @@ export function answerConfirm(ok) {
   });
   req?.resolve(!!ok);
 }
+
+/**
+ * Ask, and ask again if what the answer is about changed while the question was open (v3.31.0 review
+ * fix: pen strokes arriving during "Clear the canvas?" were cleared unsaved by the yes given before
+ * they came). `read()` returns a value that changes identity when the state does (a store's array).
+ * @param {() => unknown} read
+ * @param {(again: boolean) => Promise<boolean>} ask  `again` is true from the second time on
+ * @param {number} [max]  give up (answer no) after this many asks
+ * @returns {Promise<boolean>} true only for a yes given to the state as it still is
+ */
+export async function confirmWhileUnchanged(read, ask, max = 5) {
+  for (let i = 0; i < max; i++) {
+    const before = read();
+    if (!(await ask(i > 0))) return false;
+    if (read() === before) return true;
+  }
+  return false;
+}

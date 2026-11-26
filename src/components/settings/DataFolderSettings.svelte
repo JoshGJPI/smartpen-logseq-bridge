@@ -6,7 +6,7 @@
   import { dataRoot, dataFolderReady, dataFolderStatusText, setDataFolderStatus, log } from '$stores';
   import { pickFolder, isAvailable, openInExplorer } from '$lib/storage/local-store.js';
   import { resetForDataFolder } from '$lib/storage/refresh.js';
-  import { verifyFolderDraft } from '$lib/folder-draft.js';
+  import { verifyFolderDraft, folderApplyPlan } from '$lib/folder-draft.js';
   import { allowClaudeEdits } from '$stores/settings.js';
   import FolderPathField from './FolderPathField.svelte';
 
@@ -14,7 +14,7 @@
 
   function basename(p) {
     if (!p) return '';
-    const m = p.split(/[\/]/).filter(Boolean);
+    const m = p.split(/[\\/]/).filter(Boolean);
     return m[m.length - 1] || p;
   }
 
@@ -36,21 +36,25 @@
     isChecking = true;
     try {
       const res = await verifyFolderDraft(path, $dataRoot, isAvailable);
+      const plan = folderApplyPlan(res, { live: $dataRoot, wasReady: $dataFolderReady });
       if (!res.ok) {
         if (res.reason === 'error') log(`Verify failed: ${res.error}`, 'error');
-        else if (res.reason === 'missing') log(`Data folder not accessible: ${res.path} (not applied)`, 'warning');
-        // The live folder is unchanged; its status stays as it was.
+        else if (res.reason === 'missing') log(`Data folder not accessible: ${res.path}${plan.status ? '' : ' (not applied)'}`, 'warning');
+        // The live folder gone missing reads so; a failed draft leaves the live folder's status alone.
+        if (plan.status === 'missing') setDataFolderStatus(false, 'Folder: missing');
+        else if (plan.status === 'error') setDataFolderStatus(false, 'Folder: error');
         return;
       }
-      if (res.apply) {
-        $dataRoot = res.path;
+      if (plan.setRoot) $dataRoot = res.path;
+      // Ready BEFORE the reset: resetForDataFolder() only reloads volumes, scan and timeline for a ready folder.
+      setDataFolderStatus(true, `Folder: ${basename(res.path)}`);
+      if (plan.reset) {
         try {
           await resetForDataFolder();
         } catch (err) {
           log(`Could not load the new data folder: ${err.message}`, 'error');
         }
       }
-      setDataFolderStatus(true, `Folder: ${basename(res.path)}`);
       log(`Data folder ready: ${res.path}`, 'success');
     } finally {
       isChecking = false;

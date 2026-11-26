@@ -15,8 +15,8 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   book and the canvas holds no unsaved new strokes from it; the pen's own page list isn't read (its message shares
   type 49 with the transfer's response), so a notebook with some pages saved and newer ones only on the pen reads as
   saved. The import toast counts strokes received, not how many are new (the save dedupes them). The MyScript
-  request count is this computer's only, from 3.31 on. Save copies as page doesn't put copies for a letter-suffixed
-  page on the canvas (open the page from the Library). The in-app confirm covers the discard routes, Clear canvas and
+  request count is this computer's only, from 3.31 on. Save copies as page writes the copies to disk only (the toast's
+  Open page shows them), never back on the canvas. The in-app confirm covers the discard routes, Clear canvas and
   the four editing dialogs; Tag manager confirms, the Timeline's large-load confirm and the page-unload prompt are
   still native (Wave 3, V4-14). The tag toast and the Manage tags bar share `tagUndo`, so the bar also offers the last
   page-tag change.

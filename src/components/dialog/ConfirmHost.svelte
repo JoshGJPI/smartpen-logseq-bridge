@@ -1,11 +1,13 @@
 <!--
   ConfirmHost.svelte: the one in-app confirm (v3.31.0, V4-02; stores/confirm.js). Mounted once in App.
   The cancel answer (Keep editing) has focus, so Enter never destroys work; Escape and the backdrop
-  also keep. Above every other dialog, and it takes Escape before them.
+  also keep. Above every other dialog; it takes every key before them while open and keeps focus on
+  its buttons.
 -->
 <script>
   import { onMount, tick } from 'svelte';
   import { confirmRequest, answerConfirm, registerConfirmHost } from '$stores/confirm.js';
+  import { confirmKeyAction } from '$lib/confirm-keys.js';
 
   let keepBtn;
 
@@ -17,21 +19,37 @@
     keepBtn?.focus();
   }
 
+  let box;
+
+  // Mounted with App, so this listener runs before any dialog's. While a question is open no key
+  // reaches the dialog behind it (lib/confirm-keys.js): Tab stays on the two buttons, Enter / Space
+  // press the focused one, Escape keeps, the rest is swallowed.
   function onKey(e) {
-    if (!$confirmRequest || e.key !== 'Escape') return;
-    e.preventDefault();
-    // Mounted with App, so this listener runs before any dialog's: the dialog behind keeps its edits.
+    if (!$confirmRequest) return;
+    const buttons = box ? [...box.querySelectorAll('button')] : [];
+    const action = confirmKeyAction(e.key, { onButton: buttons.includes(document.activeElement) });
     e.stopImmediatePropagation();
-    answerConfirm(false);
+    if (action === 'press') return;   // the button's own click; nothing else hears it
+    e.preventDefault();
+    if (action === 'keep') answerConfirm(false);
+    else if (action === 'tab' && buttons.length) {
+      const i = buttons.indexOf(document.activeElement);
+      const next = i < 0 ? 0 : (i + (e.shiftKey ? buttons.length - 1 : 1)) % buttons.length;
+      buttons[next].focus();
+    }
+  }
+  // keyup / keypress too, so a handler behind that listens to those hears nothing either.
+  function swallow(e) {
+    if ($confirmRequest) e.stopImmediatePropagation();
   }
 </script>
 
-<svelte:window on:keydown|capture={onKey} />
+<svelte:window on:keydown|capture={onKey} on:keyup|capture={swallow} on:keypress|capture={swallow} />
 
 {#if $confirmRequest}
   <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
   <div class="cf-backdrop" on:click|self={() => answerConfirm(false)}>
-    <div class="cf" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-msg">
+    <div class="cf" bind:this={box} role="alertdialog" aria-modal="true" aria-labelledby="cf-title" aria-describedby="cf-msg">
       {#if $confirmRequest.title}<p class="cf-title" id="cf-title">{$confirmRequest.title}</p>{/if}
       <p class="cf-msg" id="cf-msg">{$confirmRequest.message}</p>
       <div class="cf-actions">

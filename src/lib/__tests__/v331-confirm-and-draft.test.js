@@ -147,3 +147,50 @@ describe('decisionsChanged (V4-02, Relink)', () => {
     expect(decisionsChanged(model, { ...d, newText: { 3: '' }, joinTo: {} })).toBe(false);
   });
 });
+
+describe('review fixes (v3.31.0)', () => {
+  it('folderApplyPlan sets the status ready before a reset, and loads a live folder that answers again', async () => {
+    const { folderApplyPlan } = await import('$lib/folder-draft.js');
+    // First setup: a new folder is applied and loaded.
+    expect(folderApplyPlan({ ok: true, apply: true, path: 'C:/d' }, { live: '', wasReady: false }))
+      .toEqual({ status: 'ready', setRoot: true, reset: true });
+    // The live folder back after it was missing: no new root, but it is loaded.
+    expect(folderApplyPlan({ ok: true, apply: false, path: 'C:/d' }, { live: 'C:/d', wasReady: false }))
+      .toEqual({ status: 'ready', setRoot: false, reset: true });
+    // Verify of a ready live folder: nothing to reload.
+    expect(folderApplyPlan({ ok: true, apply: false, path: 'C:/d' }, { live: 'C:/d', wasReady: true }).reset).toBe(false);
+    // The live folder gone missing reads missing; a bad draft leaves the live status alone.
+    expect(folderApplyPlan({ ok: false, reason: 'missing', path: 'C:/d' }, { live: 'C:/d', wasReady: true }).status).toBe('missing');
+    expect(folderApplyPlan({ ok: false, reason: 'error', path: 'C:/d' }, { live: 'C:/d', wasReady: true }).status).toBe('error');
+    expect(folderApplyPlan({ ok: false, reason: 'missing', path: 'C:/x' }, { live: 'C:/d', wasReady: true }))
+      .toEqual({ status: null, setRoot: false, reset: false });
+  });
+
+  it('the confirm swallows every key but Tab, Escape and pressing its own buttons', async () => {
+    const { confirmKeyAction } = await import('$lib/confirm-keys.js');
+    expect(confirmKeyAction('Escape')).toBe('keep');
+    expect(confirmKeyAction('Tab')).toBe('tab');
+    expect(confirmKeyAction('Enter', { onButton: true })).toBe('press');
+    expect(confirmKeyAction(' ', { onButton: true })).toBe('press');
+    expect(confirmKeyAction('Enter')).toBe('swallow');
+    for (const k of ['z', 'K', 'ArrowUp', '[', ']', 'Delete']) expect(confirmKeyAction(k, { onButton: true })).toBe('swallow');
+  });
+
+  it('confirmWhileUnchanged asks again when the state changed during the question', async () => {
+    const { confirmWhileUnchanged } = await import('$stores/confirm.js');
+    let state = ['a'];
+    const asks = [];
+    const yes = async (again) => { asks.push(again); if (asks.length === 1) state = [...state, 'pen']; return true; };
+    expect(await confirmWhileUnchanged(() => state, yes)).toBe(true);
+    expect(asks).toEqual([false, true]);
+    // A no to the second question keeps the new ink.
+    state = ['a'];
+    let n = 0;
+    const thenNo = async () => { n++; if (n === 1) { state = [...state, 'pen']; return true; } return false; };
+    expect(await confirmWhileUnchanged(() => state, thenNo)).toBe(false);
+    // Unchanged: one ask.
+    let calls = 0;
+    expect(await confirmWhileUnchanged(() => state, async () => { calls++; return true; })).toBe(true);
+    expect(calls).toBe(1);
+  });
+});

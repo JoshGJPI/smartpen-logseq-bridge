@@ -44,3 +44,23 @@ export async function verifyFolderDraft(draft, live, isAvailable) {
   if (!ok) return { apply: false, ok: false, path, reason: 'missing' };
   return { apply: path !== normalizeFolderPath(live), ok: true, path };
 }
+
+/**
+ * What to do with a verify result (v3.31.0 review fixes). The status is set BEFORE any reset, because
+ * `resetForDataFolder()` reloads volumes, the scan and the timeline only when the folder reads as
+ * ready; set after, a first setup (or a folder that had gone missing) never loaded `_volumes.json`
+ * and volume-2 pen ink went to volume 1.
+ * @param {Awaited<ReturnType<typeof verifyFolderDraft>>} res
+ * @param {{ live: string, wasReady: boolean }} ctx
+ * @returns {{ status: 'ready'|'missing'|'error'|null, setRoot: boolean, reset: boolean }}
+ *   status null = leave it (a draft other than the live folder failed: the live folder is untouched)
+ */
+export function folderApplyPlan(res, { live, wasReady }) {
+  const isLive = !!res && res.path === normalizeFolderPath(live);
+  if (!res || !res.ok) {
+    const status = isLive ? (res && res.reason === 'error' ? 'error' : 'missing') : null;
+    return { status, setRoot: false, reset: false };
+  }
+  // A new folder, or the live one answering again after it wasn't ready: load it.
+  return { status: 'ready', setRoot: !!res.apply, reset: !!res.apply || !wasReady };
+}

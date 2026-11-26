@@ -41,8 +41,8 @@ v3.32.0) and the structural one (Wave 3, v4.0.0). Nothing here changes the PageD
   nothing; both buttons only differed in where the copies went. The choice is now named by placement (at the top left
   / below the existing ink), the notebook and page fields take `388v2` and `151b` (they were number inputs), and the
   strokes are "copies" throughout. Only the new copies are passed to the save (the old Append re-sent the stored
-  strokes, deduped away, with a made-up force). A suffixed page is written but not put on the canvas, which keys
-  strokes by the integer page.
+  strokes, deduped away, with a made-up force). The copies are written to disk only, never put back on the canvas (which would remap
+  them to the active volume and read them as unsaved); a toast names the page and opens it.
 - **Suffixed pages named by their id** (V4-06). P151 and P151b were both "Page 151" on the Pages tab and P151b's Edit
   dialog said "B388/P151". The card and the dialog title use the page id. Checking Reset found it did target the
   wrong page: on P151b it read P151's sketch lines and unlinked the canvas ink of page 151 (whichever of the two was

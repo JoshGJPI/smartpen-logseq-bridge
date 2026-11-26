@@ -47,7 +47,7 @@
   import { plural } from '$lib/plural.js';
   import SaveConfirmDialog from '$components/dialog/SaveConfirmDialog.svelte';
   import CaptureProgress from './CaptureProgress.svelte';
-  import { confirmAction } from '$stores/confirm.js';
+  import { confirmAction, confirmWhileUnchanged } from '$stores/confirm.js';
 
   /** Whether the bar's row is drawn. The dialog and popups' logic run regardless. */
   export let visible = true;
@@ -82,12 +82,16 @@
         ? ` (${$strokeCount - untranscribedCount}/${$strokeCount} already transcribed)` : '');
 
   async function handleClearCanvas() {
-    if (($unsavedChanges || $hasPendingChanges) && !(await confirmAction({
+    // The answer counts only for the canvas it was given about: ink that arrives from the pen while the
+    // question is open asks again (confirmWhileUnchanged), never cleared unsaved by the earlier yes.
+    if (($unsavedChanges || $hasPendingChanges) && !(await confirmWhileUnchanged(() => $strokes, (again) => confirmAction({
       title: 'Clear the canvas?',
-      message: 'The canvas has unsaved changes. Clearing it drops them.',
+      message: again
+        ? 'New ink arrived while you were asking. The canvas has unsaved changes; clearing it drops them.'
+        : 'The canvas has unsaved changes. Clearing it drops them.',
       confirmLabel: 'Clear canvas',
       cancelLabel: 'Keep'
-    }))) return;
+    })))) return;
     clearStrokes();
     // Every store that holds positions into the strokes array, now empty: a
     // stale index would select (or delete) whatever lands there next.

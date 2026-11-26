@@ -3,12 +3,14 @@
   Ctrl D) written to a page of the data folder. The save is append-only, so the only choice on an
   existing page is where the copies go: at the top left or below the existing ink (lib/create-page.js;
   before 3.31 "Overwrite" claimed to replace the page and didn't). The notebook takes a volume key
-  ("388v2") and the page a suffixed id ("151b"). A suffixed page is written but not put on the canvas,
-  which keys strokes by the integer NCode page.
+  ("388v2") and the page a suffixed id ("151b"). The copies are written to disk only, never put back on
+  the canvas (the canvas would remap them to the active volume and read them as unsaved); a toast
+  names the page and opens it.
 -->
 <script>
   import { debug } from '$lib/debug.js';
-  import { pastedStrokes, pastedSelection, getPastedAsNewPage, clearPastedStrokes, addOfflineStrokes, log, savedPages } from '$stores';
+  import { pastedStrokes, pastedSelection, getPastedAsNewPage, clearPastedStrokes, log, savedPages, openPageInLibrary } from '$stores';
+  import { showToast } from '$stores/toast.js';
   import { bookAliases } from '$stores/book-aliases.js';
   import { dataFolderReady } from '$stores/settings.js';
   import { compareBookKeys } from '$lib/volumes.js';
@@ -54,7 +56,7 @@
 
   async function save() {
     if (!canSave) return;
-    const { book, pageId, page, suffixed } = target;
+    const { book, pageId, page } = target;
     isSaving = true;
     error = '';
     try {
@@ -67,9 +69,14 @@
       const where = existing ? (placement === 'below' ? ' below its ink' : ' at its top left') : ' (new page)';
       log(`Saved ${copiesLabel(placed.length)} to ${pageKeyLabel(book, pageId)}${where}`, 'success');
       refreshAfterSave([{ book, page: pageId }]);
-      // The canvas keys strokes by the integer NCode page, so a suffixed page stays off it.
-      if (suffixed) log(`${pageKeyLabel(book, pageId)} is a letter-suffixed page: open it from the Library to see the copies`, 'info');
-      else addOfflineStrokes(placed);
+      // The copies stay off the canvas (review fix): addOfflineStrokes() would remap them to the active
+      // volume (copies saved to 388 showing, unsaved, under 388v2) and mark them unsaved. They are on
+      // disk; the toast says where and opens the page.
+      showToast({
+        text: `Saved ${copiesLabel(placed.length)} to ${pageLabel(book, pageId, $bookAliases)}${where}.`,
+        kind: 'success',
+        actions: [{ label: 'Open page', run: () => openPageInLibrary(book, pageId) }]
+      });
       if (hasSelection) {
         const done = $pastedSelection;
         pastedStrokes.update((all) => all.filter((_, i) => !done.has(i)));

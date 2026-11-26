@@ -102,8 +102,8 @@ Verification: `npm test` — 119 files, 2,496 tests, all passing. `vite build` s
     left" / "below the existing ink" (default below). Save: the copies land below the ink; the page's old strokes are
     untouched.
 17. A new page number: "A new page …", saves with the copies at the top left.
-18. Type a suffixed page (`12b`): it saves to `P12b.json`, the log says to open it from the Library; the copies stay
-    off the canvas. Open P12b in the Library: the copies are there.
+18. Type a suffixed page (`12b`): it saves to `P12b.json`. (After the review fixes no copies go back on the canvas for any
+    page; the toast's Open page opens it.) Open P12b in the Library: the copies are there.
 19. "Discard copies" clears them.
 
 **Suffixed pages (V4-06)**
@@ -160,3 +160,35 @@ Verification: `npm test` — 119 files, 2,496 tests, all passing. `vite build` s
     below for WAITING tasks on other pages; a topic page: only tasks inside the topic's blocks (or the whole page when
     the topic is named nowhere on it).
 40. Ticking a task in the panel still works and offers Undo (TaskToast).
+
+## Review fixes (parent review, 2026-11-25)
+
+1. **Pen ink misfiled after first setup (bug).** `useFolder()` set the folder status after `resetForDataFolder()`,
+   which returns early while the folder isn't ready, so a first folder (or one picked after the old went missing)
+   never loaded `_volumes.json`, the scan or the timeline, and volume-2 pen ink went to `B388/`. The status is now
+   set ready first, then the reset runs. The order, and "the live folder answering again after it wasn't ready also
+   reloads", is `lib/folder-draft.js` `folderApplyPlan()` (tested).
+2. **Copies duplicated into another volume (bug).** Save copies as page no longer puts the copies on the canvas at
+   all: `addOfflineStrokes()` remapped them to the active volume and marked them unsaved. **Chosen: disk only**; a
+   toast names the page ("Saved 18 copies to Field notes · P12 below its ink.") with **Open page**. Rejected: putting
+   them back without the remap and priming `noteOnDiskStrokeIds`, which needs the page's full stored list (a re-read)
+   and would load the whole page onto the canvas.
+3. **Keys reached the dialog behind the confirm.** ConfirmHost now takes every key while a question is open (window,
+   capture phase, mounted first): Escape keeps, Tab / Shift+Tab cycle its two buttons, Enter / Space press the focused
+   button, everything else is swallowed (keyup / keypress too). Rule in `lib/confirm-keys.js` (tested).
+4. **Clear canvas and ink arriving during the question.** `confirmWhileUnchanged()` (`stores/confirm.js`, tested)
+   asks again ("New ink arrived while you were asking…") when the strokes changed while the confirm was open; a no
+   keeps everything.
+5. `DataFolderSettings` `basename` splits on `\` again (`/[\\/]/`).
+6. Verify (or Enter) on the live folder after it has gone missing sets the status to "Folder: missing" (or error),
+   as the old Verify did; a failed draft that isn't the live folder leaves the status alone. Same for the graph folder.
+7. A reader page turn kept at the confirm no longer leaves `replaceNextView()` armed: the turn arms it only inside
+   the guarded action, after the draft question is settled.
+
+Manual checks to add: (a) fresh profile or a missing folder → pick a good data folder → the Library and Timeline load,
+and with volume 2 active, pen ink lands in `B388v2/`; (b) Save copies as page with volume 2 active → nothing new
+on the canvas, the toast's Open page shows the copies on the chosen page; (c) open Edit Transcription, make an
+edit, press Escape → in the confirm press Tab, Ctrl Z, `[`, Alt ↑: focus stays on the two buttons and the transcript
+behind is unchanged; (d) with a pen connected and unsaved ink, Clear → write a stroke before answering → Clear canvas
+asks again; (e) unplug / rename the data folder, Verify → "Folder: missing"; (f) Windows paths show only the
+folder name in the status line.

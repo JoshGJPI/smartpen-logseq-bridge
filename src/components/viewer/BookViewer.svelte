@@ -189,9 +189,13 @@
   function turn(dir) {
     const t = turnTarget(currentIndex, currentPages.length, dir, twoPageMode);
     if (t < 0) return;
-    // A page turn replaces the current Back entry (v3.13.0): Back leaves the reading.
-    replaceNextView();
-    openRecord(currentPages[t]);
+    // A page turn replaces the current Back entry (v3.13.0): Back leaves the reading. Armed only once
+    // the draft question is settled, so a turn kept at the confirm leaves the next view alone.
+    const target = currentPages[t];
+    guardNav(() => {
+      replaceNextView();
+      return openRecord(target);
+    });
   }
 
   // ←/→ turn pages. pageTurnKey keeps them out of text fields, modifier chords
