@@ -14,6 +14,8 @@
   import { autosize, oneLine } from '$lib/autosize.js';
   import { editorLineStatus } from '$lib/editor-lines.js';
   import PageThumb from '../viewer/PageThumb.svelte';
+  import TaskGlyph from '../tasks/TaskGlyph.svelte';
+  import { taskStateOf } from '$lib/tasks.js';
 
   export let line;
   export let selected = false;
@@ -87,9 +89,8 @@
         {#if sketch}<PageThumb book={sketch.book} pageId={sketch.pageId} lineId={sketch.lineId} height="34px" />{/if}
         <span class="sk-badge">SKETCH</span>
       </span>
-    {:else}
-      <span class="bullet">&#8226;</span>
-    {/if}
+    {:else if taskStateOf(line)}<span class="bullet task" title="A task: its state is kept (change it from the line's ⋯ in the Library)"><TaskGlyph state={taskStateOf(line)} size={14} /></span>
+    {:else}<span class="bullet">&#8226;</span>{/if}
 
     <!-- Wraps instead of scrolling: a one-row textarea that grows
          (lib/autosize.js). The line stays one line: Enter is not a
@@ -194,6 +195,7 @@
   /* centred on the text's first row (about 32px tall) */
   .line-row > .line-checkbox,
   .line-row > .bullet { margin-top: 8px; }
+  .line-row > .bullet.task { margin-top: 6px; }
   .line-row > .line-trailing { margin-top: 3px; }
 
   .line-checkbox {

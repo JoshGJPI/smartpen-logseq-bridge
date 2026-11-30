@@ -44,7 +44,7 @@
  */
 import { bestLineOfStrokes, strokesInTranscriptionFrame } from './storage/line-match.js';
 import { parseTaskMarker } from './task-markers.js';
-import { KIND_SKETCH, SKETCH_DEFAULT_LABEL, insertKindLine } from './line-kinds.js';
+import { KIND_SKETCH, insertKindLine, sketchLabel } from './line-kinds.js';
 
 function newLineId() {
   return globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function'
@@ -81,10 +81,11 @@ export function planRelink(existingLines, relink, storedStrokes = [], originNcod
   for (const j of (relink && relink.textless) || []) {
     if (ms[j] && owner[j].type === 'leave') owner[j] = { type: 'textless' };
   }
-  // Make sketch (v3.24.0): one sketch line takes every MyScript line marked so.
+  // Make sketch (v3.24.0): one sketch line takes every MyScript line marked so, labelled from the
+  // review's one Sketch label field (`relink.sketchLabel`, v4.0.0), "Sketch" when none.
   const sketchJs = ((relink && relink.sketch) || []).filter((j) => ms[j] && owner[j].type === 'leave');
   const sketchLine = sketchJs.length ? {
-    id: newId(), kind: KIND_SKETCH, text: SKETCH_DEFAULT_LABEL, indentLevel: 0, parentId: null, checked: null, yBounds: null, bounds: null
+    id: newId(), kind: KIND_SKETCH, text: sketchLabel(relink && relink.sketchLabel), indentLevel: 0, parentId: null, checked: null, yBounds: null, bounds: null
   } : null;
   for (const j of sketchJs) owner[j] = { type: 'line', lineId: sketchLine.id };
 

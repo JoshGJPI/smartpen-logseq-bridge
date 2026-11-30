@@ -44,3 +44,32 @@ export function menuFocusIndex(current, count, action) {
   if (action === 'prev') return current < 0 ? count - 1 : (current - 1 + count) % count;
   return current;
 }
+
+/**
+ * Is this menu item one the user can pick? Separators (`{ separator: true }`)
+ * and headings (`{ heading: 'Task' }`, v4.0.0) are drawn but never focused or
+ * picked; ↑ ↓ Home End skip them.
+ * @param {object} item
+ */
+export function isPickableItem(item) {
+  return !!item && !item.separator && item.heading == null && !item.disabled;
+}
+
+/**
+ * A grouped menu as one flat item list (v4.0.0, V4-27): each non-empty section
+ * gets its heading (when it has one), sections are split by a separator, and an
+ * empty section leaves no heading or stray separator behind.
+ * @param {Array<{ heading?: string, items: Array<object> }>} sections
+ * @returns {Array<object>}
+ */
+export function menuSections(sections) {
+  const out = [];
+  for (const s of sections || []) {
+    const items = (s && s.items) || [];
+    if (!items.length) continue;
+    if (out.length) out.push({ separator: true });
+    if (s.heading) out.push({ heading: s.heading });
+    out.push(...items);
+  }
+  return out;
+}

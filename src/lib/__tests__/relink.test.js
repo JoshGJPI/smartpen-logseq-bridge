@@ -405,6 +405,15 @@ describe('relinkRefusal (B.6)', () => {
     expect(editRefusal(editBase)).toBeNull();
   });
 
+  it('names the page as the UI does when the guard state has a name, the raw key otherwise (v4.0.0)', () => {
+    const named = { ...clear, name: 'JPI Dotted · P123', draft: true };
+    expect(relinkRefusal(named, makeOldPage())).toMatch(/^JPI Dotted · P123 has unsaved/);
+    expect(relinkRefusal({ ...clear, draft: true }, makeOldPage())).toMatch(/^B3017\/P123 has unsaved/);
+    // Claude's edit refusal keeps the raw key byte for byte, even with a name beside it.
+    const edit = { ...named, appRoot: 'C:/d', requestRoot: 'C:/d', folderReady: true };
+    expect(editRefusal(edit)).toBe('B3017/P123 has unsaved transcript edits in the Library. Ask Josh to save or cancel them first');
+  });
+
   it('refuses a letter-suffixed page whose page number is on the canvas (Relink only, not an edit guard)', () => {
     expect(relinkRefusal({ ...clear, label: 'B3017/P151b', suffixOnCanvas: true }, makeOldPage())).toMatch(/letter-suffixed.*remove it from the canvas/);
   });

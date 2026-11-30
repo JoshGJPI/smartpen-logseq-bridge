@@ -11,7 +11,12 @@
   Extracted from TranscriptPane (reading-first package D), which keeps the
   editor. Ink + text passes `onHoverLine` on pages whose stroke links can be
   trusted (lib/viewer/ink-text.js), and each line then lights its ink on the
-  page; on other pages `linkNote` explains why there is no linking.
+  page; on other pages `linkNote` explains why there is no linking. The note sits
+  at the TOP of the transcript (v4.0.0, V4-21) as "↻ Lines aren't linked to their
+  ink yet." with a Relink… button when `onRelink` is given.
+
+  Task markers use the one icon set (TaskGlyph / TaskBox, v4.0.0): ▢ TODO, ■✓
+  DONE, ▢◷ WAITING, ▢⊘ CANCELLED.
 
   Top- and second-level lines carry a copy button (shown on hover) that copies
   that line and everything nested under it (`onCopyLine(index)`).
@@ -36,6 +41,7 @@
   import { taskOverrides, toggleTask, changeTask } from '$stores/tasks.js';
   import { taskStateOf, taskKey, isClosedState, NOT_A_TASK } from '$lib/tasks.js';
   import TaskBox from '../tasks/TaskBox.svelte';
+  import TaskGlyph from '../tasks/TaskGlyph.svelte';
   import TaskMenu from '../tasks/TaskMenu.svelte';
   import { pageTags, tagInfo, tagBlocks, untagBlock } from '$stores/tags.js';
   import { scopeTagShown, openTagBlockDialog } from '$stores/tag-scope.js';
@@ -52,8 +58,10 @@
   const COPY_LEVELS = 1;
   /** (line|null) => void, or null when lines can't be linked to ink. */
   export let onHoverLine = null;
-  /** Shown under the lines in Ink + text when linking is off. */
+  /** Ink + text when linking is off: the note's detail (its tooltip); any text turns the note on. */
   export let linkNote = '';
+  /** () => void: the note's Relink… button; null hides the button. */
+  export let onRelink = null;
   export let onAddTranscript = () => {};
   /** Loads the page into the Editor to transcribe it; null hides the button. */
   export let onTranscribe = null;
@@ -118,13 +126,6 @@
 
   $: hasContent = lines.some((l) => (l.text || '').trim() !== '');
 
-  function markerSymbol(state) {
-    if (state === 'done') return '☑';
-    if (state === 'waiting') return '◷';
-    if (state === 'cancelled') return '⊘';
-    if (state === 'todo') return '☐';
-    return '•';
-  }
 
   function hover(line) {
     if (!onHoverLine) return;
@@ -134,6 +135,13 @@
 </script>
 
 {#if hasContent}
+  {#if linkNote}
+    <p class="tl-note" title={linkNote}>
+      <span aria-hidden="true">↻</span> Lines aren’t linked to their ink yet.
+      {#if onRelink}<button type="button" class="tl-relink" on:click={() => onRelink()}
+        title="Find each line’s ink, keeping the text and tasks">Relink…</button>{/if}
+    </p>
+  {/if}
   <div class="tl" class:linked={!!onHoverLine} role="list" on:mouseleave={() => hover(null)}>
     {#each lines as line, i (line.id)}
       {#if isSketchLine(line)}
@@ -161,8 +169,7 @@
           <TaskBox variant="glyph" state={stateOf(line)} lock={taskLock}
             onToggle={() => toggleTask(taskBook, taskPageId, line.id, { from: stateOf(line) })} />
         {:else}
-          <span class="tl-marker" class:todo={stateOf(line) === 'todo'} class:waiting={stateOf(line) === 'waiting'}
-            class:done={stateOf(line) === 'done'} class:cancelled={stateOf(line) === 'cancelled'}>{markerSymbol(stateOf(line))}</span>
+          <span class="tl-marker">{#if stateOf(line)}<TaskGlyph state={stateOf(line)} size={14} />{:else}•{/if}</span>
         {/if}
         <span class="tl-text" class:done={isClosedState(stateOf(line))}>{#if stateOf(line) === 'waiting'}<span class="tl-wait">WAITING</span> {:else if stateOf(line) === 'cancelled'}<span class="tl-cancel">CANCELLED</span> {/if}{line.text}</span>
         {#if interactive && (stateOf(line) || (line.text || '').trim())}
@@ -187,9 +194,6 @@
       </div>
       {/if}
     {/each}
-    {#if linkNote}
-      <p class="tl-note">{linkNote}</p>
-    {/if}
   </div>
 {:else}
   <div class="tl-empty">
@@ -231,10 +235,6 @@
     width: 1.1em;
     text-align: center;
   }
-  .tl-marker.todo { color: #e07b00; }
-  .tl-marker.done { color: #2e9e54; }
-  .tl-marker.waiting { color: #6d28d9; }
-  .tl-marker.cancelled { color: #8a8f98; }
   .tl-wait { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; padding: 0 5px; border-radius: 4px; background: #f1eafe; color: #6d28d9; }
   /* The chip sits inside the struck-through text; keep it legible. */
   .tl-cancel { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; padding: 0 5px; border-radius: 4px; background: #eef0f3; color: #5f6368; }
@@ -261,7 +261,16 @@
   .tl-line:hover .tl-copy,
   .tl-copy:focus-visible { opacity: 1; }
   .tl-copy:hover { background: #eef3ff; border-color: #c7d6fb; color: #4a7cf7; }
-  .tl-note { margin: 14px 0 0; font-size: 12px; color: #999; line-height: 1.4; }
+  .tl-note {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    margin: 0 0 10px; padding: 5px 9px; border-radius: 6px;
+    background: #f4f6fb; color: #4a5068; font-size: 12px; line-height: 1.4;
+  }
+  .tl-relink {
+    padding: 1px 8px; font-size: 12px; cursor: pointer;
+    border: 1px solid #c7d6fb; border-radius: 10px; background: #eef3ff; color: #3a5bd0;
+  }
+  .tl-relink:hover { border-color: #4a7cf7; }
 
   .tl-empty {
     display: flex;

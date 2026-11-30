@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, afterEach } from 'vitest';
-import { menuKeyAction, menuFocusIndex } from '../menu-keys.js';
+import { menuKeyAction, menuFocusIndex, menuSections, isPickableItem } from '../menu-keys.js';
 import { pageTurnKey } from '../viewer/page-reader.js';
 
 describe('menuKeyAction', () => {
@@ -80,5 +80,29 @@ describe('a menu in the capture phase keeps its keys from the view behind', () =
     expect(seen.turn).toBe('next');
     press(btn, 'Escape');
     expect(seen.leftSelect).toBe(true);
+  });
+});
+
+describe('grouped menus (v4.0.0, V4-27)', () => {
+  it('menuSections puts a heading over each non-empty section and a separator between them', () => {
+    const a = { label: 'Mark DONE' };
+    const b = { label: 'Tag this block…' };
+    expect(menuSections([{ heading: 'Task', items: [a] }, { heading: 'Tags', items: [b] }]))
+      .toEqual([{ heading: 'Task' }, a, { separator: true }, { heading: 'Tags' }, b]);
+  });
+
+  it('an empty section leaves no heading or separator; no heading = items only', () => {
+    const a = { label: 'x' };
+    expect(menuSections([{ heading: 'Task', items: [] }, { heading: 'Tags', items: [a] }])).toEqual([{ heading: 'Tags' }, a]);
+    expect(menuSections([{ items: [a] }, { heading: 'Tags', items: [] }])).toEqual([a]);
+    expect(menuSections(null)).toEqual([]);
+  });
+
+  it('separators, headings and disabled items are never picked or focused', () => {
+    expect(isPickableItem({ separator: true })).toBe(false);
+    expect(isPickableItem({ heading: 'Task' })).toBe(false);
+    expect(isPickableItem({ label: 'x', disabled: true })).toBe(false);
+    expect(isPickableItem({ label: 'x' })).toBe(true);
+    expect(isPickableItem(null)).toBe(false);
   });
 });

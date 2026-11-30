@@ -7,10 +7,14 @@
   A sketch line (v3.24.0, `sketch`) shows a small thumbnail of its ink and a
   SKETCH badge before its label; the label edits like text (a cleared one is
   saved as "Sketch"), and the row moves and indents like any line.
+
+  A task line (v4.0.0, old T7) shows its glyph (TaskGlyph) before the text: the
+  state is kept as it is; change it from the line's ⋯ after saving.
 -->
 <script>
   import { autosize, oneLine } from '$lib/autosize.js';
   import PageThumb from './PageThumb.svelte';
+  import TaskGlyph from '../tasks/TaskGlyph.svelte';
 
   export let text = '';
   export let indentLevel = 0;
@@ -30,6 +34,8 @@
   export let onOutdent = () => {};
   /** A sketch row: `{ book, pageId, lineId }` for its thumbnail, else null. */
   export let sketch = null;
+  /** A task line's state ('todo' | 'done' | 'waiting' | 'cancelled'), else null. */
+  export let task = null;
 
   /** @type {HTMLTextAreaElement} */
   let field;
@@ -59,6 +65,7 @@
       <span class="tp-sk-badge">SKETCH</span>
     </div>
   {/if}
+  {#if task}<span class="tp-task" title="A task: its state is kept (change it from the line's ⋯ after saving)"><TaskGlyph state={task} size={14} /></span>{/if}
   <textarea
     class="tp-input"
     rows="1"
@@ -114,6 +121,7 @@
     overflow-wrap: anywhere;
     box-sizing: border-box;
   }
+  .tp-task { flex-shrink: 0; margin-top: 7px; display: inline-flex; }
   .tp-input:focus { outline: none; border-color: #4a7cf7; }
   .tp-sk { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 50px; }
   .tp-sk :global(.thumb) { width: 50px; padding: 2px; border: 1px solid #eee; border-radius: 4px; box-sizing: border-box; }

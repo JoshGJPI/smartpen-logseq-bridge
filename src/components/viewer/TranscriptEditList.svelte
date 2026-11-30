@@ -5,6 +5,7 @@
   prompt. Owns no draft: every edit is a callback the pane applies.
 -->
 <script>
+  import { taskStateOf } from '$lib/tasks.js';
   import TranscriptEditRow from './TranscriptEditRow.svelte';
   import DeleteLinesPrompt from '../dialog/DeleteLinesPrompt.svelte';
   import DeletedInkChoice from '../dialog/DeletedInkChoice.svelte';
@@ -26,7 +27,8 @@
   export let onMove = () => {};
   export let onIndent = (i) => {};
   export let onOutdent = (i) => {};
-  export let onAddBelow = (i) => {};
+  /** (i, cursor) Enter: split at the cursor, or a new line below at the end */
+  export let onEnter = (i, cursor) => {};
   export let onDelete = (i) => {};
   export let onMerge = () => {};
   /** (indices, block) */
@@ -41,21 +43,31 @@
   export function focusRow(i) { rows[i]?.focus(); }
   export function scrollRow(i) { rows[i]?.scrollIntoView?.({ block: 'nearest' }); }
 
+  // The Edit dialog's keys (v4.0.0, D3): Ctrl+J merge, Ctrl+] / Ctrl+[ indent / outdent,
+  // Ctrl+Shift+K delete, Alt+↑ / ↓ move, Tab / Shift+Tab; plus Enter (split / new line).
   function onKey(e, i) {
     // Mid-IME, Enter / Backspace belong to the composition.
     if (e.isComposing) return;
-    if ((e.key === 'j' || e.key === 'J') && (e.ctrlKey || e.metaKey)) {
+    const ctrl = e.ctrlKey || e.metaKey;
+    if (ctrl && (e.key === 'j' || e.key === 'J')) {
       e.preventDefault();
       onMerge();
+    } else if (ctrl && (e.key === ']' || e.key === '[')) {
+      e.preventDefault();
+      e.key === ']' ? onIndent(i) : onOutdent(i);
+    } else if (ctrl && e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault();
+      if (draft.length > 1) onDelete(i);
     } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.altKey) {
       e.preventDefault();
       onMove(i, e.key === 'ArrowUp' ? -1 : 1);
     } else if (e.key === 'Tab') {
       e.preventDefault();
       e.shiftKey ? onOutdent(i) : onIndent(i);
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && !e.shiftKey && !ctrl) {
       e.preventDefault();
-      onAddBelow(i);
+      onEnter(i, e.target && Number.isInteger(e.target.selectionStart) && e.target.selectionStart === e.target.selectionEnd
+        ? e.target.selectionStart : null);
     } else if (e.key === 'Backspace' && draft[i].text === '' && draft.length > 1) {
       e.preventDefault();
       onDelete(i);
@@ -63,7 +75,7 @@
   }
 </script>
 
-<div class="tp-edit-hint">Tab / Shift+Tab to indent · Alt+↑ / Alt+↓ to reorder (ticked lines move together) · Enter for a new line · tick lines and Merge (Ctrl+J) to join them</div>
+<div class="tp-edit-hint">Tab / Shift+Tab (Ctrl+] / Ctrl+[) to indent · Alt+↑ / Alt+↓ to reorder (ticked lines move together) · Enter splits at the cursor (a new line at the end) · tick lines and Merge (Ctrl+J) to join them · Ctrl+Shift+K deletes</div>
 {#if inkCount > 0}<div class="tp-ink"><DeletedInkChoice bind:value={deletedInk} count={inkCount} /></div>{/if}
 {#each draft as line, i (line.id)}
   <TranscriptEditRow
@@ -83,6 +95,7 @@
     onOutdent={() => onOutdent(i)}
     onIndent={() => onIndent(i)}
     sketch={line.kind && book != null ? { book, pageId, lineId: line.id } : null}
+    task={line.kind ? null : taskStateOf(line)}
   />
 {/each}
 {#if pendingDelete}

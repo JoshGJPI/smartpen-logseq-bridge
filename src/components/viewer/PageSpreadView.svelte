@@ -12,7 +12,10 @@
 
   Ink + text links a hovered line to its ink only on pages whose stroke
   lineIds can be trusted (lib/viewer/ink-text.js); other pages sit side by
-  side without linking; their header offers Relink… (v3.21.0, stores/relink.js).
+  side without linking; the transcript's top note offers Relink… (v3.21.0,
+  stores/relink.js). The Transcript ⋯ (v4.0.0, V4-17) gets this page's ink
+  actions here: Relink…, Re-transcribe… (lib/viewer/retranscribe.js, with Undo)
+  and Mark sketch (Ink + text only).
   Nothing here writes lineIds or touches the merge.
   A global search hit (`readerFocus`) lights its matching line's ink and marks
   the line, on trusted pages only; elsewhere the page just opens. A task's
@@ -27,7 +30,7 @@
 <script>
   import { tick } from 'svelte';
   import { get } from 'svelte/store';
-  import { setTimelineRange, navigateTo, setActiveTab, readerFocus, lastTaskWrite, lastPageWrite, bookAliases } from '$stores';
+  import { navigateTo, setActiveTab, readerFocus, lastTaskWrite, lastPageWrite, bookAliases } from '$stores';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { withTaskState } from '$lib/tasks.js';
   import { matchingLineId } from '$lib/global-search.js';
@@ -40,6 +43,11 @@
   import TranscriptPane from './TranscriptPane.svelte';
   import PageTurnButtons from './PageTurnButtons.svelte';
   import { openRelink } from '$stores/relink.js';
+  import { openTimelineAt } from '$stores/timeline.js';
+  import { hasMyScriptCredentials } from '$stores';
+  import { startSketchMark } from '$stores/sketch-lines.js';
+  import { retranscribePage } from '$lib/viewer/retranscribe.js';
+  import { loadPageIntoEditor } from '$lib/viewer/load-into-editor.js';
 
   /** store record: lightweight { book, page, pageId, strokeCount, ... } — NO strokes */
   export let record;
@@ -157,8 +165,8 @@
   // Ink + text linking, decided per page load.
   $: linkable = contentMode === 'inktext' && doc ? isTrustworthyTranscript(doc) : false;
   $: lineInk = linkable ? strokesByLine(strokes, lines) : null;
-  $: linkNote = contentMode === 'inktext' && doc && !linkable && lines.length
-    ? 'Lines aren’t linked to ink on this page: its transcript predates the Aug 2026 line matching. Relink… (above) links it and keeps the text.'
+  $: linkNote = contentMode === 'inktext' && doc && !linkable && lines.length && strokes.length
+    ? 'Its lines were matched to the ink before Relink existed. Relink… finds each line’s ink and keeps the text and tasks.'
     : '';
   $: if (!linkable) lineHighlight = null;
 
@@ -177,16 +185,20 @@
     lineHighlight = list && list.length ? { strokes: list } : null;
   }
 
+  $: canRelink = !!(doc && lines.length && strokes.length && !trusted);
+  const relinkPage = () => openRelink(record.book, pageId);
+
   export function zoomBy(factor) { ink && ink.zoomBy(factor); }
   export function fit() { ink && ink.fit(); }
 
   // A day chip or the day's ink: show that day in the Timeline, with the Dates
   // tab on the same one-day range. Guarded like every other way out of the
   // Library. setActiveTab, not revealLeftPanel: a collapsed panel stays so.
-  async function openTimelineDay(day) {
+  async function openTimelineDay(day, startTime = null) {
     if (!day) return;
     if ((await navigateTo('timeline')) === 'cancelled') return;
-    setTimelineRange(day, day);
+    // Lands on the sitting when the ink gave its start (v4.0.0, V4-25).
+    await openTimelineAt({ day, startTime, book: record.book, pageId });
     setActiveTab('dates');
   }
 </script>
@@ -201,7 +213,7 @@
     onOpenDay={openTimelineDay}
     {onLoadIntoEditor}
     printRef={{ book: record.book, pageId }}
-    onRelink={doc && lines.length && strokes.length && !trusted ? () => openRelink(record.book, pageId) : null}
+    onRelink={canRelink ? relinkPage : null}
     onRelinkAgain={doc && lines.length && strokes.length && trusted ? () => openRelink(record.book, pageId, { again: true }) : null}
   />
 
@@ -244,6 +256,12 @@
           {linkNote}
           {focusLineId}
           tasks
+          onRelink={canRelink ? relinkPage : null}
+          menuCtx={{ hasInk: !!(doc && strokes.length), trusted: doc ? trusted : null, suffixed: /[a-z]$/i.test(pageId),
+            myscript: $hasMyScriptCredentials,
+            sketchOff: contentMode === 'inktext' ? '' : 'Switch the view to Ink + text to mark a drawing' }}
+          actions={{ relink: relinkPage, retranscribe: () => retranscribePage(record.book, pageId, { record, load: loadPageIntoEditor }),
+            sketch: () => startSketchMark(record.book, pageId, 'create') }}
           onTranscribe={doc && strokes.length ? onLoadIntoEditor : null}
         />
       </div>

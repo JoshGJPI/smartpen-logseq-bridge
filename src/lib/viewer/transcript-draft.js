@@ -126,3 +126,40 @@ export function deletedBaseIds(draft, base) {
   // A deleted sketch's ink follows the same choice (v3.24.0).
   return (base || []).map((l) => l && l.id).filter((id) => id && !kept.has(id));
 }
+
+/**
+ * Where Split cuts line `text` (v4.0.0, D3): at the cursor when it is inside
+ * the text, else at the space nearest the middle (the Edit dialog's split cuts
+ * in half). -1 when there is nothing to split (empty, or one word with the
+ * cursor at an end).
+ * @param {string} text
+ * @param {number|null} cursor  selectionStart, or null when unknown
+ */
+export function splitPoint(text, cursor = null) {
+  const t = String(text || '');
+  if (!t.trim()) return -1;
+  if (Number.isInteger(cursor) && cursor > 0 && cursor < t.length) return cursor;
+  const mid = t.length / 2;
+  let best = -1;
+  for (let i = 1; i < t.length; i++) {
+    if (t[i] === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  }
+  return best;
+}
+
+/**
+ * Split line i in two at `at` (splitPoint), as the Edit dialog's Split does: the
+ * first half keeps the line's id (so its ink link), task state and indent; the
+ * second is a new plain line at the same indent. A sketch (any kind) is never
+ * split. null when it can't be split.
+ * @returns {{ lines: Array<object>, at: number }|null}  at: the new line's index
+ */
+export function splitAt(draft, i, at) {
+  const line = draft[i];
+  if (!line || isKindLine(line)) return null;
+  const t = String(line.text || '');
+  if (!(at > 0 && at < t.length)) return null;
+  const first = { ...line, text: t.slice(0, at).trimEnd() };
+  const second = { ...blankLine(level(line)), text: t.slice(at).trimStart() };
+  return { lines: [...draft.slice(0, i), first, second, ...draft.slice(i + 1)], at: i + 1 };
+}

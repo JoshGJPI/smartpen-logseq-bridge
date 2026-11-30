@@ -115,3 +115,30 @@ export function zoomText(a, b) {
   if (!ps.length) return '';
   return ps.length === 2 && ps[0] !== ps[1] ? `${ps[0]}% · ${ps[1]}%` : `${ps[0]}%`;
 }
+
+/**
+ * The reader's letter and zoom keys (v4.0.0, V4-24): G go to page, + / − zoom
+ * in / out, 0 fit, E edit the transcript. Like the page turns, never while
+ * typing, mid-IME, when something else handled the key, with Ctrl / Alt / Meta
+ * (Ctrl + is the window's zoom; Shift is allowed, since + needs it on most
+ * keyboards), or while a transcript is being edited. The modal check is the
+ * caller's (`modalOpen()`, it reads the DOM).
+ *
+ * @param {KeyboardEvent} e
+ * @param {{editing?: boolean}} [state]
+ * @returns {'goto'|'zoom-in'|'zoom-out'|'fit'|'edit'|null}
+ */
+export function readerKey(e, { editing = false } = {}) {
+  if (!e || typeof e.key !== 'string') return null;
+  if (e.ctrlKey || e.altKey || e.metaKey) return null;
+  if (e.isComposing || e.defaultPrevented || editing) return null;
+  if (isTypingTarget(e.target)) return null;
+  switch (e.key) {
+    case 'g': case 'G': return 'goto';
+    case 'e': case 'E': return 'edit';
+    case '+': case '=': return 'zoom-in';
+    case '-': case '−': case '_': return 'zoom-out';
+    case '0': return 'fit';
+    default: return null;
+  }
+}

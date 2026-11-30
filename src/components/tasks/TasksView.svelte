@@ -11,7 +11,7 @@
 
   Rows come from the scan (stores/tasks.js), never from reading a page. A tick
   writes that one line of its PageDoc (lib/viewer/task-state.js); the toast
-  (TaskToast, in BookViewer) offers Undo.
+  (the shared toast, AppToast) offers Undo.
 -->
 <script>
   import { onMount } from 'svelte';
@@ -45,7 +45,7 @@
 
   $: shownWords = $taskStatesShown.map(stateLabel).join(' / ');
   $: emptyText = !$taskRows.length
-    ? 'No tasks yet. Boxes you draw (☐) become tasks when a page is transcribed.'
+    ? 'No tasks yet. Boxes you draw (▢) become tasks when a page is transcribed.'
     : !$taskStatesShown.length
       ? 'Every status is turned off. Pick one above to see its tasks.'
       : `No ${shownWords} tasks.`;

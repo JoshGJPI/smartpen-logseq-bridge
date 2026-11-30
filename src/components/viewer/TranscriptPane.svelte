@@ -1,54 +1,34 @@
 <!--
   TranscriptPane.svelte — view / edit / copy a page's transcript in the Library reader.
 
-  Display mode: TranscriptLines (indented lines, TODO/DONE/WAITING markers,
-                clickable with `tasks` (v3.4.0), the empty state, and in Ink +
-                text the line → ink hover).
-  Edit mode:    inline structured editor — edit text, Tab/Shift+Tab to
-                indent/outdent, Enter adds a line below, Delete (or Backspace on
-                an empty line) deletes the line: a line with children asks Delete
-                line / Delete block, a task asks first, and while a deleted saved
-                line had ink an ink choice shows (v3.20.0, lib/delete-lines.js,
-                lib/deleted-ink.js). Merge (Ctrl+J) joins the ticked lines (or the
-                focused line and the next) into the first, for prose written
-                across several lines (lib/editor-lines.js mergeTranscriptLines;
-                the merged-away lines' strokes follow on save). Ticked lines
-                move together (v3.17.0, lib/move-lines.js): Alt+↑ / Alt+↓ or a
-                ticked row's arrows step the group, Top / Bottom gather it. Long lines wrap
-                (TranscriptEditList, TranscriptEditRow); the buttons are TranscriptEditToolbar and the
-                line maths lib/viewer/transcript-draft.js. Task state isn't edited here: typing `TODO`,
-                `[ ]` or ☐ (`DONE`, `[x]`, ☑) in front of a plain line makes it a
-                task on save (save-transcript.js parseTypedTasks); a task's own
-                state is kept (keepDiskTaskState). Ticks, WAITING, CANCELLED,
-                Not a task and Make task are display mode's ⋯ menu.
-  Copy all:     the whole transcript; each top- and second-level line also has
-                its own copy (that line and everything under it, subtreeLines).
-                Both as LogSeq-pasteable markdown (tab indents, - TODO/- DONE, properties
-                stripped) → clipboard.
-
-  Edits persist to the PageDoc on disk via saveTranscriptLines(); dirty state is
-  tracked per page in the viewer store (separate from the canvas unsaved flag).
+  Display mode: TranscriptLines (indented lines, task glyphs, clickable with
+                `tasks` (v3.4.0), the empty state, in Ink + text the line → ink
+                hover, and on a page whose lines aren't linked the "↻ Lines
+                aren't linked to their ink yet. [Relink…]" note at the top).
+  Toolbar:      Edit, and the one Transcript ⋯ (v4.0.0, V4-17,
+                lib/transcript-menu.js): Edit lines… · Relink… · Re-transcribe…
+                · Mark sketch · Copy as markdown, each with its "when to use"
+                line, or the reason it is off. The ink actions are the host's
+                (`actions`, PageSpreadView); Edit and Copy are this pane's.
+  Edit mode:    TranscriptEditPane (Library Edit: the Edit dialog's keys, Undo,
+                Split, Save). E in the reader and Edit lines… arrive as
+                `readerEditRequest` (stores/viewer.js), taken here.
+  Copy:         the whole transcript; each top- and second-level line also has
+                its own copy (that line and everything under it, subtreeLines),
+                as LogSeq-pasteable markdown.
 -->
 <script>
   import { TASK_DRAFT_LOCK } from '$lib/tasks.js';
-  import { tick, onDestroy } from 'svelte';
-  import { log, markViewerDirtyPage, clearViewerDirtyPage, viewerDirtyPages, transcriptEditorHold, syncCanvasAfterPageWrite } from '$stores';
-  import { confirmDiscard } from '$stores/confirm.js';
+  import { onDestroy } from 'svelte';
+  import { log, viewerDirtyPages, transcriptEditorHold } from '$stores';
+  import { readerEditRequest } from '$stores/viewer.js';
   import { pageNameNow } from '$stores/book-aliases.js';
   import { linesToLogseqMarkdown, subtreeLines } from '$lib/viewer/transcript-markdown.js';
   import { copyMarkdown } from '$lib/clipboard.js';
-  import { deleteLines, deletePrompt } from '$lib/delete-lines.js';
-  import { INK_TEXTLESS, linkedLineIds } from '$lib/deleted-ink.js';
-  import { getCachedPage } from '$lib/viewer/page-cache.js';
-  import { saveTranscriptLines } from '$lib/viewer/save-transcript.js';
-  import { mergeTranscriptLines } from '$lib/editor-lines.js';
-  import { moveLines, moveLinesToEdge } from '$lib/move-lines.js';
-  import {
-    blankLine, cloneLines, indentAt, outdentAt, swapAt, siblingSlot, insertAt, mergeIndices, tickedIndices, deletedBaseIds
-  } from '$lib/viewer/transcript-draft.js';
+  import { transcriptMenuItems, toOverflowItems } from '$lib/transcript-menu.js';
   import TranscriptLines from '../transcription/TranscriptLines.svelte';
-  import TranscriptEditList from './TranscriptEditList.svelte';
-  import TranscriptEditToolbar from './TranscriptEditToolbar.svelte';
+  import TranscriptEditPane from './TranscriptEditPane.svelte';
+  import OverflowMenu from './OverflowMenu.svelte';
 
   /** @type {Array<{id:string,text:string,indentLevel:number,checked:boolean|null}>} */
   export let lines = [];
@@ -70,88 +50,38 @@
   export let focusLineId = null;
   /** Task markers are clickable (v3.4.0): ticks write the PageDoc at once. */
   export let tasks = false;
+  /** The Transcript ⋯'s page facts (lib/transcript-menu.js ctx, without lines): `{ hasInk, trusted, suffixed, myscript, sketchOff }`. */
+  export let menuCtx = {};
+  /** The host's ink actions for the menu: `{ relink?, retranscribe?, sketch? }` (absent = not offered). */
+  export let actions = {};
+  /** The linkNote's Relink… button; null hides it. */
+  export let onRelink = null;
 
   // A draft on this page would write the old state back over a tick.
   $: taskLock = $viewerDirtyPages.has(pageKey) ? TASK_DRAFT_LOCK : '';
 
   let editing = false;
-  let saving = false;
-  let dirty = false;
-  /** @type {TranscriptEditList} */
-  let list;
-  /** ids of the lines ticked for Merge */
-  let selectedIds = new Set();
-  /** working copy while editing */
-  let draft = [];
-  /** the lines Edit opened on (task state on save: keepDiskTaskState) */
-  let base = [];
-  /** index of the line whose input currently has focus (-1 = none selected) */
-  let activeIndex = -1;
-  /** What Delete is asking (DeleteLinesPrompt), or null; and the deleted lines' ink. */
-  let pendingDelete = null;
-  let deletedInk = INK_TEXTLESS;
-  /** Lines with linked ink when Edit opened (the reader's cached doc); null until read, or if it can't be. */
-  let inkedLines = null;
-  $: inkCount = editing ? deletedBaseIds(draft, base).filter((id) => !inkedLines || inkedLines.has(id)).length : 0;
-
-  function setDirty(v) {
-    dirty = v;
-    if (v) markViewerDirtyPage(pageKey);
-    else clearViewerDirtyPage(pageKey);
-  }
 
   function startEdit() {
-    draft = cloneLines(lines);
-    base = cloneLines(lines);
-    if (draft.length === 0) draft = [blankLine()];
+    if (editing) return;
     editing = true;
-    activeIndex = -1;
-    selectedIds = new Set();
-    pendingDelete = null;
-    deletedInk = INK_TEXTLESS;
-    inkedLines = null;
-    const opened = pageKey;
-    getCachedPage(book, page).then((doc) => { if (editing && pageKey === opened) inkedLines = linkedLineIds(doc?.strokes); })
-      .catch(() => {});   // unknown: every deleted saved line counts
-    setDirty(false);
     onEditingChange(true);
   }
 
-  async function cancel() {
-    if (dirty && !(await confirmDiscard('Your edits to this transcript aren’t saved.'))) return;
+  function closeEdit(saved) {
     editing = false;
-    draft = [];
-    activeIndex = -1;
-    setDirty(false);
     onEditingChange(false);
+    if (saved) onSaved(book, page, saved);
   }
 
-  async function save() {
-    saving = true;
-    try {
-      const result = await saveTranscriptLines(book, page, draft, { base, deletedInk });
-      if (!result || result.success === false) {
-        throw new Error((result && result.error) || 'save failed');
-      }
-      // The same page loaded in the Editor follows the deleted lines' ink.
-      syncCanvasAfterPageWrite(book, page, result);
-      // As written: a task change made since Edit opened is kept, not the draft's copy.
-      const saved = cloneLines(result.lines || draft);
-      editing = false;
-      setDirty(false);
-      onEditingChange(false);
-      onSaved(book, page, saved);
-      const count = saved.filter((l) => l.text.trim() !== '').length;
-      log(`Saved transcript of ${pageNameNow(book, page)} (${count} line${count === 1 ? '' : 's'})`, 'success');
-    } catch (e) {
-      log(`Transcript save failed: ${e.message}`, 'error');
-    } finally {
-      saving = false;
-    }
+  // E in the reader, or Edit lines… (stores/viewer.js); this pane may mount after the request.
+  $: if ($readerEditRequest && $readerEditRequest.book === String(book) && $readerEditRequest.pageId === String(page)) {
+    readerEditRequest.set(null);
+    startEdit();
   }
 
   function copy() {
-    copyMarkdown(linesToLogseqMarkdown(editing ? draft : lines), `transcript of ${pageNameNow(book, page)}`, log);
+    copyMarkdown(linesToLogseqMarkdown(lines), `transcript of ${pageNameNow(book, page)}`, log);
   }
 
   // One node and its children, e.g. a meeting's notes at the foot of a page.
@@ -161,70 +91,11 @@
     copyMarkdown(linesToLogseqMarkdown(branch), `"${(lines[i].text || '').trim()}" (${n} line${n === 1 ? '' : 's'}) from ${pageNameNow(book, page)}`, log);
   }
 
-  /* ---- edit operations (the line maths is lib/viewer/transcript-draft.js) ---- */
-  /** Take a new draft (null = no change), mark dirty, then focus line `focusAt`. */
-  async function apply(next, focusAt = null) {
-    if (!next) return false;
-    draft = next;
-    setDirty(true);
-    await tick();
-    if (focusAt != null) list?.focusRow(focusAt);
-    return true;
-  }
-  const indentLine = (i) => apply(indentAt(draft, i));
-  const outdentLine = (i) => apply(outdentAt(draft, i));
-  /** Ticked lines as one group: a step (dir -1 / 1) or to an edge ('top' / 'bottom'). */
-  async function moveTicked(how) {
-    const sel = tickedIndices(draft, selectedIds);
-    const r = typeof how === 'number' ? moveLines(draft, sel, how) : moveLinesToEdge(draft, sel, how);
-    if (!r) return;
-    const focusId = activeIndex >= 0 ? draft[activeIndex]?.id : null;
-    await apply(r.lines);
-    const at = focusId ? draft.findIndex((l) => l.id === focusId) : -1;
-    if (at >= 0) list?.focusRow(at);
-    list?.scrollRow(r.selected[0]);
-  }
-  // A ticked line's own move takes the whole ticked group with it.
-  const movesGroup = (i) => selectedIds.size > 1 && selectedIds.has(draft[i]?.id);
-  function moveLine(i, dir) {
-    if (movesGroup(i)) return moveTicked(dir);
-    return apply(swapAt(draft, i, dir), i + dir);
-  }
-  const addLineBelow = (i) => apply(insertAt(draft, i + 1, blankLine(draft[i]?.indentLevel || 0)), i + 1);
-  // Toolbar Add: a sibling after the focused line's subtree, else at the end.
-  function addBlock() {
-    const slot = siblingSlot(draft, activeIndex);
-    return apply(insertAt(draft, slot.at, blankLine(slot.indentLevel)), slot.at);
-  }
-  /** Delete line i, asking first for a line with children or a task (deletePrompt). */
-  function deleteLine(i) {
-    if (!draft[i]) return;
-    const ask = deletePrompt(draft, [i]);
-    if (ask) pendingDelete = ask;
-    else applyDelete([i], false);
-  }
-  function applyDelete(indices, block) {
-    pendingDelete = null;
-    const r = deleteLines(draft, indices, { block });
-    const gone = new Set(r.removed.map((l) => l.id));
-    selectedIds = new Set([...selectedIds].filter((id) => !gone.has(id)));
-    return apply(r.lines.length ? r.lines : [blankLine()], Math.max(0, indices[0] - 1));
-  }
-  function toggleSelect(id) {
-    const next = new Set(selectedIds);
-    next.has(id) ? next.delete(id) : next.add(id);
-    selectedIds = next;
-  }
-  // The merged line keeps the first line's id and indent (mergeTranscriptLines).
-  function merge() {
-    const indices = mergeIndices(draft, selectedIds, activeIndex);
-    if (indices.length < 2) return;
-    selectedIds = new Set();
-    return apply(mergeTranscriptLines(draft, indices), indices[0]);
-  }
-  $: canMerge = mergeIndices(draft, selectedIds, activeIndex).length >= 2;
-
   $: hasContent = lines.some((l) => (l.text || '').trim() !== '');
+  $: menuItems = toOverflowItems(
+    transcriptMenuItems({ hasLines: hasContent, editEmpty: true, ...menuCtx }),
+    { edit: startEdit, copy, ...actions }
+  );
 
   // If this pane is torn down while still editing (e.g. the spread is
   // reconfigured), let Book View drop the paired strokes view.
@@ -240,33 +111,21 @@
 </script>
 
 <div class="transcript-pane">
-  <div class="tp-toolbar">
-    <span class="tp-title">Transcript</span>
-    <div class="tp-actions">
-      {#if editing}
-        <TranscriptEditToolbar {activeIndex} lineCount={draft.length} ticked={selectedIds.size} {canMerge} {saving}
-          onAdd={addBlock} onDelete={() => deleteLine(activeIndex)} onMerge={merge} onMove={moveTicked}
-          onCopy={copy} onSave={save} onCancel={cancel} />
-      {:else}
-        <button class="tp-btn" on:click={copy} disabled={!hasContent}
-          title={hasContent ? 'Copy the whole transcript as LogSeq markdown' : 'Nothing to copy: the transcript is empty'}>Copy all</button>
-        <button class="tp-btn" on:click={startEdit} title="Edit the transcript's lines">Edit</button>
-      {/if}
+  {#if editing}
+    <TranscriptEditPane {lines} {book} {page} {pageKey} onClose={closeEdit} />
+  {:else}
+    <div class="tp-toolbar">
+      <span class="tp-title">Transcript</span>
+      <div class="tp-actions">
+        <button class="tp-btn" on:click={startEdit} title="Edit the transcript's lines: merge, split, delete, move (E)">Edit</button>
+        <span class="tp-menu"><OverflowMenu quiet label="Transcript actions" items={menuItems} /></span>
+      </div>
     </div>
-  </div>
-
-  <div class="tp-body">
-    {#if editing}
-      <TranscriptEditList bind:this={list} bind:draft bind:deletedInk {selectedIds} {inkCount} {pendingDelete} {book} pageId={page}
-        onEdit={() => setDirty(true)} onFocus={(i) => (activeIndex = i)}
-        onBlur={(i) => { if (activeIndex === i) activeIndex = -1; }} onToggle={toggleSelect}
-        onMove={moveLine} onIndent={indentLine} onOutdent={outdentLine} onAddBelow={addLineBelow}
-        onDelete={deleteLine} onMerge={merge} onChooseDelete={applyDelete} onCancelDelete={() => (pendingDelete = null)} />
-    {:else}
-      <TranscriptLines {lines} onCopyLine={copyBranch} {onHoverLine} {linkNote} {onTranscribe} onAddTranscript={startEdit} focusId={focusLineId}
+    <div class="tp-body">
+      <TranscriptLines {lines} onCopyLine={copyBranch} {onHoverLine} {linkNote} {onRelink} {onTranscribe} onAddTranscript={startEdit} focusId={focusLineId}
         taskBook={tasks ? book : null} taskPageId={tasks ? page : null} {taskLock} />
-    {/if}
-  </div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -278,7 +137,7 @@
     background: #fff;
   }
 
-  .tp-toolbar {
+  .transcript-pane :global(.tp-toolbar) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -287,7 +146,7 @@
     border-bottom: 1px solid #ececec;
     flex-shrink: 0;
   }
-  .tp-title {
+  .transcript-pane :global(.tp-title) {
     font-weight: 600;
     font-size: 13px;
     color: #555;
@@ -295,10 +154,10 @@
     letter-spacing: 0.5px;
   }
   /* Edit mode's buttons wrap onto a second row in a half-width spread page. */
-  .tp-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .transcript-pane :global(.tp-actions) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
   /* Global under .tp-actions: TranscriptEditToolbar's buttons share these. */
-  .tp-actions :global(.tp-btn) {
+  .transcript-pane :global(.tp-actions) :global(.tp-btn) {
     padding: 4px 12px;
     white-space: nowrap;
     border: 1px solid #ddd;
@@ -309,15 +168,16 @@
     color: #555;
     transition: all 0.15s;
   }
-  .tp-actions :global(.tp-btn:hover:not(:disabled)) { background: #f2f2f2; border-color: #ccc; }
-  .tp-actions :global(.tp-btn.primary) { background: #4a7cf7; border-color: #4a7cf7; color: #fff; }
-  .tp-actions :global(.tp-btn.primary:hover:not(:disabled)) { background: #3a6ce7; }
-  .tp-actions :global(.tp-btn.muted) { color: #999; }
-  .tp-actions :global(.tp-btn.danger) { color: #c0392b; }
-  .tp-actions :global(.tp-btn.danger:hover:not(:disabled)) { background: #fdeaea; border-color: #e6b0aa; }
-  .tp-actions :global(.tp-btn:disabled) { opacity: 0.5; cursor: not-allowed; }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn:hover:not(:disabled)) { background: #f2f2f2; border-color: #ccc; }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.primary) { background: #4a7cf7; border-color: #4a7cf7; color: #fff; }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.primary:hover:not(:disabled)) { background: #3a6ce7; }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.muted) { color: #999; }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.danger) { color: #c0392b; }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.danger:hover:not(:disabled)) { background: #fdeaea; border-color: #e6b0aa; }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn:disabled) { opacity: 0.5; cursor: not-allowed; }
 
-  .tp-body {
+  .tp-menu { display: inline-flex; }
+  .transcript-pane :global(.tp-body) {
     flex: 1;
     overflow-y: auto;
     padding: 12px 14px;

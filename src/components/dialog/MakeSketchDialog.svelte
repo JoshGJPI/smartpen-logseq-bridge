@@ -126,10 +126,11 @@
   }
 
   function placeText(p) {
-    if (!p.trusted) return 'at the end of the transcript (this page’s lines aren’t linked to its ink, so its place can’t be told; move it in Library Edit)';
+    if (!p.trusted) return 'at the end of the transcript (this page’s lines aren’t linked to its ink, so its place can’t be told; move it with Edit lines…)';
     const place = placeOf(p);
     if (!place) return 'at the start of the transcript (no text line above it)';
-    const t = place.text.length > 50 ? `${place.text.slice(0, 49)}…` : place.text;
+    const text = String(place.text || '').replace(/^\[sketch\]\s*/, '');
+    const t = text.length > 50 ? `${text.slice(0, 49)}…` : text;
     return `under #${place.n} “${t}”, one level deeper`;
   }
 
@@ -203,7 +204,7 @@
         <span class="msk-small">(Pressure ink, off by default)</span></label>
       <div class="msk-where">
         {#each pages as p (p.book + '/' + p.pageId)}
-          <p>{#if pages.length > 1}<b title={pageKeyLabel(p.book, p.pageId)}>{pageLabel(p.book, p.pageId, $bookAliases)}</b> ({idsOf(p).length}): {/if}{#if !p.error && !idsOf(p).length}Nothing to take on this page: every stroke stays in its line.{:else}Goes in the transcript {p.error ? '(page could not be read)' : placeText(p)}, as a sketch line labelled “{shown}”.{/if}</p>
+          <p>{#if pages.length > 1}<b title={pageKeyLabel(p.book, p.pageId)}>{pageLabel(p.book, p.pageId, $bookAliases)}</b> ({idsOf(p).length}): {/if}{#if !p.error && !idsOf(p).length}Nothing to take on this page: every stroke stays in its line.{:else}Goes {p.error ? 'in the transcript (page could not be read)' : placeText(p)}, as a sketch line labelled “{shown}”.{/if}</p>
           {#each (p.pick && p.pick.inLines) || [] as g (g.lineId)}
             <div class="msk-warn">
               <span>{inLineWarning(g)}. Leave them in that {g.sketch ? 'sketch' : 'line'}, or take them into the sketch?</span>

@@ -4,17 +4,24 @@
   actions here (Load into Editor, Whole page) so each card and day shows one
   plain primary action instead of a row of buttons.
 
-  The list is position: fixed under the button: cards clip their overflow (for
+  The list is position: fixed under the button (above it when there's more room there, v4.0.0): cards clip their overflow (for
   the rounded corners), and an absolutely placed menu would be cut off. It
   closes on outside click, Escape, or any scroll, since a fixed menu would
   otherwise float away from its card. While open, ↑ ↓ Home End move between
   items and ←/→ are kept from the page behind (lib/menu-keys.js).
+
+  v4.0.0 (V4-27): an item may be `{ separator: true }` or `{ heading: 'Task' }`
+  (build groups with lib/menu-keys.js `menuSections()`); neither is a button, so
+  the keys skip them. An item's optional `hint` is a second, quieter line ("when
+  to use", V4-17).
 -->
 <script>
   import { tick } from 'svelte';
-  import { menuKeyAction, menuFocusIndex } from '$lib/menu-keys.js';
+  import { menuKeyAction, menuFocusIndex, isPickableItem } from '$lib/menu-keys.js';
+  import { menuPlacement } from '$lib/menu-placement.js';
 
-  /** @type {Array<{label: string, onSelect: () => void, disabled?: boolean, title?: string}>} */
+  /** @type {Array<{label?: string, onSelect?: () => void, disabled?: boolean, title?: string, hint?: string,
+   *   separator?: boolean, heading?: string}>} */
   export let items = [];
   export let label = 'More actions';
   /** Borderless, for a header row of icon buttons (the reader's page header). */
@@ -23,7 +30,8 @@
   let open = false;
   let btnEl;
   let menuEl;
-  let pos = { top: 0, right: 0 };
+  /** top or bottom (px; null = unset), right, maxHeight; `placed` false while the first measure runs. */
+  let pos = { top: 0, bottom: null, right: 0, maxHeight: null, placed: false };
 
   async function toggle() {
     if (open) {
@@ -31,14 +39,30 @@
       return;
     }
     const r = btnEl.getBoundingClientRect();
-    pos = { top: r.bottom + 4, right: Math.max(8, window.innerWidth - r.right) };
+    pos = { top: r.bottom + 4, bottom: null, right: Math.max(8, window.innerWidth - r.right), maxHeight: null, placed: false };
     open = true;
     await tick();
+    place();
     menuEl?.querySelector('button:not(:disabled)')?.focus();
   }
 
+  // v4.0.0: below the button when the menu fits, else on the side with more room, always clamped to
+  // the window (lib/menu-placement.js), so a menu on the last line of a long transcript isn't cut off.
+  function place() {
+    if (!open || !btnEl || !menuEl) return;
+    const r = btnEl.getBoundingClientRect();
+    const p = menuPlacement(r, menuEl.scrollHeight, window.innerHeight);
+    pos = { top: p.top, bottom: p.bottom, right: Math.max(8, window.innerWidth - r.right), maxHeight: p.maxHeight, placed: true };
+  }
+
+  // A scroll inside the menu (it scrolls when clamped) keeps it open; any other scroll closes it.
+  function onWindowScroll(e) {
+    if (!open || menuEl?.contains(e.target)) return;
+    open = false;
+  }
+
   function pick(item) {
-    if (item.disabled) return;
+    if (!isPickableItem(item)) return;
     open = false;
     item.onSelect();
   }
@@ -68,8 +92,8 @@
 <svelte:window
   on:pointerdown={onWindowPointer}
   on:keydown|capture={onKey}
-  on:scroll|capture={() => (open = false)}
-  on:resize={() => (open = false)}
+  on:scroll|capture={onWindowScroll}
+  on:resize={place}
 />
 
 <button
@@ -92,10 +116,19 @@
 </button>
 
 {#if open}
-  <div class="om-menu" role="menu" bind:this={menuEl} style:top={`${pos.top}px`} style:right={`${pos.right}px`}>
+  <div class="om-menu" role="menu" bind:this={menuEl}
+    style:top={pos.top != null ? `${pos.top}px` : null} style:bottom={pos.bottom != null ? `${pos.bottom}px` : null}
+    style:right={`${pos.right}px`} style:max-height={pos.maxHeight != null ? `${pos.maxHeight}px` : null}
+    style:visibility={pos.placed ? null : 'hidden'}>
     {#each items as item}
-      <button type="button" role="menuitem" disabled={item.disabled} title={item.title || null}
-        on:click|stopPropagation={() => pick(item)}>{item.label}</button>
+      {#if item.separator}
+        <div class="om-sep" role="separator"></div>
+      {:else if item.heading != null}
+        <div class="om-head" role="presentation">{item.heading}</div>
+      {:else}
+        <button type="button" role="menuitem" disabled={item.disabled} title={item.title || null} class:hinted={!!item.hint}
+          on:click|stopPropagation={() => pick(item)}>{item.label}{#if item.hint}<span class="om-hint">{item.hint}</span>{/if}</button>
+      {/if}
     {/each}
   </div>
 {/if}
@@ -138,6 +171,7 @@
     border: 1px solid #dcdce2;
     border-radius: 8px;
     box-shadow: 0 8px 24px rgba(20, 20, 40, 0.16);
+    overflow-y: auto;
   }
 
   .om-menu button {
@@ -156,6 +190,19 @@
   .om-menu button:focus-visible {
     background: #eef3ff;
     outline: none;
+  }
+
+  .om-menu button.hinted { display: flex; flex-direction: column; gap: 1px; }
+  .om-hint { color: #7a7f92; font-size: 11.5px; white-space: normal; max-width: 260px; }
+  .om-menu button:disabled .om-hint { color: #a8a8b2; }
+  .om-sep { height: 1px; margin: 4px 2px; background: #e6e6ec; }
+  .om-head {
+    padding: 6px 10px 2px;
+    color: #7a7f92;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
   .om-menu button:disabled {

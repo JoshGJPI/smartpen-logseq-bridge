@@ -10,7 +10,7 @@ import {
   parseTaskGroup, latestTaskRows, NO_PROJECT, NO_DATE, NO_PERSON, personOpenItems, agendaMarkdown, buildTaskSummary,
   parseShownStates, toggleShownState, isDefaultShown, rowsInStates, DEFAULT_SHOWN_STATES,
   tagTaskRows, openTasks, openTasksTitle,
-  TASK_STATES, TASK_STATE_CHIPS, TASK_FILTERS
+  TASK_STATES, TASK_STATE_CHIPS, TASK_FILTERS, taskGlyph, taskBoxLabel
 } from '../tasks.js';
 
 describe('task state', () => {
@@ -409,5 +409,24 @@ describe('people on tasks (v3.23.0, D.3)', () => {
     );
     expect(agendaMarkdown(personOpenItems(rows, 'loren', info))).toBe('- WAITING Loren will reach out to Brady');
     expect(agendaMarkdown([])).toBe('');
+  });
+});
+
+describe('one task icon set (v4.0.0, V4-21) and the box label (TT-17)', () => {
+  it('taskGlyph: ▢ TODO, ■✓ DONE, ▢◷ WAITING, ▢⊘ CANCELLED; anything else reads as TODO', () => {
+    expect(taskGlyph('todo')).toEqual({ state: 'todo', filled: false, mark: '', label: 'TODO', text: '▢' });
+    expect(taskGlyph('done')).toMatchObject({ filled: true, mark: '✓', label: 'DONE', text: '■✓' });
+    expect(taskGlyph('waiting')).toMatchObject({ filled: false, mark: '◷', label: 'WAITING', text: '▢◷' });
+    expect(taskGlyph('cancelled')).toMatchObject({ filled: false, mark: '⊘', label: 'CANCELLED', text: '▢⊘' });
+    expect(taskGlyph(null).state).toBe('todo');
+    expect(taskGlyph('DOING').label).toBe('TODO');
+  });
+
+  it('taskBoxLabel says the state first, then what a click does, or the lock', () => {
+    expect(taskBoxLabel('cancelled')).toBe('CANCELLED. Click to reopen as TODO');
+    expect(taskBoxLabel('done')).toBe('DONE. Click to mark TODO');
+    expect(taskBoxLabel('todo')).toBe('TODO. Click to mark DONE');
+    expect(taskBoxLabel('waiting')).toBe('WAITING. Click to mark DONE');
+    expect(taskBoxLabel('todo', 'Save first')).toBe('TODO. Save first');
   });
 });

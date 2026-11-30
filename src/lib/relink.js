@@ -376,8 +376,47 @@ export function leftoverTarget(model, decisions, r) {
   return id && ((model && model.rows) || []).some((x) => x.lineId === id) ? id : null;
 }
 
-/** A stored row's own MyScript line(s) count under these decisions (matched, or a confirm row on Link). */
-const ownLinked = (r, decisions) => r.type === 'matched' || (r.type === 'confirm' && decisions.link[r.lineId] !== false);
+/**
+ * A stored row's own MyScript line(s) count under these decisions: a matched row or a confirm row
+ * unless set to Don't link (`decisions.link[lineId] === false`; v4.0.0, V4-28: a matched row can be
+ * refused too, so its ink is saved unlinked like a confirm row's on Don't link).
+ */
+const ownLinked = (r, decisions) => (r.type === 'matched' || r.type === 'confirm') && ((decisions && decisions.link) || {})[r.lineId] !== false;
+
+/** Does this stored row keep its own reading (Link), as the review shows it? */
+export const rowOwnLinked = (r, decisions) => !!r && ownLinked(r, decisions);
+
+const fixKey = (f) => `${f.start}:${f.end}:${f.to}`;
+
+/** Word fixes taken are indices into a row's fixes: keep those still offered after a change, drop the rest. */
+function carryFixes(model, before, next) {
+  const after = reviewRows(model, next);
+  before.forEach((r, i) => {
+    const a = after[i];
+    if (!r.lineId || !a || r.fixes === a.fixes || !next.fixes[r.lineId]) return;
+    const taken = new Set(next.fixes[r.lineId].map((k) => r.fixes[k]).filter(Boolean).map(fixKey));
+    const kept = a.fixes.map((f, k) => (taken.has(fixKey(f)) ? k : -1)).filter((k) => k >= 0);
+    if (kept.length) next.fixes[r.lineId] = kept;
+    else delete next.fixes[r.lineId];
+  });
+  return next;
+}
+
+/**
+ * Link / Don't link one stored row (v4.0.0, V4-28): a confirm row as before, and now a matched
+ * row too. A matched row set back to Link drops its entry, so the review reads as unchanged.
+ * Taken word fixes follow carryFixes (a row given leftover ink changes its reading).
+ * @returns {Object} the new decisions
+ */
+export function setRowLink(model, decisions, lineId, on) {
+  const r = ((model && model.rows) || []).find((x) => x.lineId === lineId);
+  if (!r || (r.type !== 'matched' && r.type !== 'confirm')) return decisions;
+  const before = reviewRows(model, decisions);
+  const link = { ...decisions.link };
+  if (r.type === 'matched' && on) delete link[lineId];
+  else link[lineId] = !!on;
+  return carryFixes(model, before, { ...decisions, link, fixes: { ...decisions.fixes } });
+}
 
 /**
  * The rows as the review shows and saves them (v3.28.0): each stored line that takes
@@ -435,17 +474,29 @@ export function setLeftoverChoice(model, decisions, ms, value, lineId = null) {
   };
   if (value === LEFTOVER_JOIN && lineId) next.joinTo[ms] = lineId;
   else delete next.joinTo[ms];
-  const after = reviewRows(model, next);
-  const fixKey = (f) => `${f.start}:${f.end}:${f.to}`;
-  before.forEach((r, i) => {
-    const a = after[i];
-    if (!r.lineId || r.fixes === a.fixes || !next.fixes[r.lineId]) return;
-    const taken = new Set(next.fixes[r.lineId].map((k) => r.fixes[k]).filter(Boolean).map(fixKey));
-    const kept = a.fixes.map((f, k) => (taken.has(fixKey(f)) ? k : -1)).filter((k) => k >= 0);
-    if (kept.length) next.fixes[r.lineId] = kept;
-    else delete next.fixes[r.lineId];
-  });
-  return next;
+  return carryFixes(model, before, next);
+}
+
+/**
+ * The "Add to..." picker's lines for one leftover row (v4.0.0, V4-28): its suggestion
+ * (`joinTo`, joinSuggestion) first, marked `suggested`, then every stored text line in
+ * page order (the suggestion again in its place: Josh 2026-11-25, the list itself is
+ * never reordered). `query` filters by "#n" or words in the text, any case; the
+ * suggestion leads only while it matches too.
+ * @returns {Array<{ id: string, n: number, text: string, suggested?: boolean }>}
+ */
+export function addToChoices(model, r, query = '') {
+  const lines = ((model && model.rows) || []).filter((x) => x.lineId).map((x) => ({ id: x.lineId, n: x.n, text: x.text || '' }));
+  const q = String(query || '').trim().toLowerCase();
+  const hit = (c) => {
+    if (!q) return true;
+    if (/^#?\d+$/.test(q)) return String(c.n).startsWith(q.replace('#', ''));
+    const t = c.text.toLowerCase();
+    return q.split(/\s+/).every((w) => t.includes(w));
+  };
+  const shown = lines.filter(hit);
+  const sug = r && r.joinTo ? shown.find((c) => c.id === r.joinTo) : null;
+  return sug ? [{ ...sug, suggested: true }, ...shown] : shown;
 }
 
 /** Word indices (after a leading task box) where the 2nd, 3rd … of several joined lines start. */
@@ -476,7 +527,7 @@ export function linkedCount(model, decisions = defaultDecisions(model)) {
 
 /**
  * The review's counts as the choices stand (v3.28.0), for the counts line and the footer:
- *   matched     matched rows; confirm: confirm rows (moved: of them), dontLink: of them set to Don't link
+ *   matched     matched rows (refused: of them set to Don't link, v4.0.0); confirm: confirm rows (moved: of them), dontLink: of them set to Don't link
  *   noink       stored lines that end with no ink (no-ink rows, and Don't-link rows, given none)
  *   given       stored lines with no ink of their own that took leftover ink
  *   leftover    every leftover row; unlinked: still Leave unlinked (an "Add to" naming no line counts here)
@@ -486,7 +537,7 @@ export function linkedCount(model, decisions = defaultDecisions(model)) {
 export function reviewCounts(model, decisions = defaultDecisions(model)) {
   const c = (model && model.counts) || {};
   const out = {
-    matched: 0, confirm: 0, moved: c.moved || 0, dontLink: 0, noink: 0, given: 0,
+    matched: 0, refused: 0, confirm: 0, moved: c.moved || 0, dontLink: 0, noink: 0, given: 0,
     leftover: 0, unlinked: 0, addedTo: 0, newLines: 0, textless: 0, sketch: 0,
     fixes: Object.values(decisions.fixes || {}).reduce((n, l) => n + l.length, 0),
     linked: 0, tasks: c.tasks || 0, kindLines: c.kindLines || 0
@@ -505,7 +556,7 @@ export function reviewCounts(model, decisions = defaultDecisions(model)) {
       continue;
     }
     const own = ownLinked(r, decisions);
-    if (r.type === 'matched') out.matched++;
+    if (r.type === 'matched') { out.matched++; if (!own) out.refused++; }
     if (r.type === 'confirm') { out.confirm++; if (!own) out.dontLink++; }
     if (own || r.added) out.linked++;
     if (!own && r.added) out.given++;
@@ -523,8 +574,33 @@ export function reviewSummary(k) {
     k.newLines && s(k.newLines, 'new line', 'new lines'),
     k.sketch && `1 sketch (from ${s(k.sketch, 'row', 'rows')})`,
     k.textless && `${k.textless} left out as Not text`,
-    k.dontLink && `${k.dontLink} not linked`
+    (k.dontLink + (k.refused || 0)) && `${k.dontLink + (k.refused || 0)} not linked`
   ].filter(Boolean).join(', ');
+}
+
+/**
+ * The Save button's summary (v4.0.0, V4-28): "Writes 14 links · 2 word fixes · 1 added to #7".
+ * A leftover's line is named when every "Add to" goes to one line, else "added to N lines".
+ * '' when nothing would be linked (the dialog says NO_LINKS instead).
+ */
+export function saveSummary(model, decisions = defaultDecisions(model)) {
+  const k = reviewCounts(model, decisions);
+  if (!k.linked) return '';
+  const s = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const targets = new Set(reviewRows(model, decisions).filter((r) => r.addedTo).map((r) => r.addedTo));
+  const added = k.addedTo
+    ? (targets.size === 1 ? `${k.addedTo} added to #${[...targets][0]}` : `${k.addedTo} added to ${targets.size} lines`)
+    : '';
+  const off = k.dontLink + k.refused;
+  return [
+    `Writes ${s(k.linked, 'link', 'links')}`,
+    k.fixes && s(k.fixes, 'word fix', 'word fixes'),
+    added,
+    k.newLines && s(k.newLines, 'new line', 'new lines'),
+    k.sketch && '1 sketch',
+    k.textless && `${k.textless} Not text`,
+    off && `${off} not linked`
+  ].filter(Boolean).join(' · ');
 }
 
 /** Shown when a page changed between its MyScript run and the save. */
@@ -563,7 +639,7 @@ export function defaultDecisions(model) {
     if (r.type === 'confirm') link[r.lineId] = true;
     if (r.type === 'leftover') leftover[r.ms] = LEFTOVER_LEAVE;
   }
-  return { link, leftover, joinTo: {}, fixes: {}, heldBackTextless: true, newText: {}, newIndent: {}, mergeUp: {} };
+  return { link, leftover, joinTo: {}, fixes: {}, heldBackTextless: true, newText: {}, newIndent: {}, mergeUp: {}, sketchLabel: '' };
 }
 
 /** A canonical key for decisions: keys sorted; '', null, undefined and empty objects count as absent. */
@@ -732,7 +808,9 @@ export function buildRelinkSpec(run, model, decisions = defaultDecisions(model))
     heldBackTextless: decisions.heldBackTextless !== false,
     ...(run.selection ? { selection: true } : {}),
     myscriptLines: (run.lines || []).map((l) => ({ text: String(l.text || ''), yBounds: l.yBounds || null })),
-    links, texts, add, textless, sketch
+    links, texts, add, textless, sketch,
+    // The sketch line's label (v4.0.0, V4-28), only when there is a sketch and a label was typed.
+    ...(sketch.length && String(decisions.sketchLabel || '').trim() ? { sketchLabel: String(decisions.sketchLabel).trim() } : {})
   };
 }
 
@@ -757,21 +835,23 @@ export function buildRelinkSpec(run, model, decisions = defaultDecisions(model))
  * @returns {string|null}
  */
 export function relinkRefusal(s, doc, { again = false, ids = null } = {}) {
-  if (s.draft) return `${s.label} has unsaved transcript edits in the Library; save or cancel them first`;
-  if (s.editorOpen) return `${s.label} is open in a transcript editor; close it first`;
-  if (s.reset) return `${s.label} is marked to Re-transcribe in the Editor; transcribe and save it (or Undo there) first`;
-  if (s.pendingTranscription) return `${s.label} has an unsaved transcription in the Editor; save or discard it first`;
+  // The UI's page name ("JPI Dotted · P12", D2); `label` (B388/P12) stays the MCP's.
+  const who = s.name || s.label;
+  if (s.draft) return `${who} has unsaved transcript edits in the Library; save or cancel them first`;
+  if (s.editorOpen) return `${who} is open in a transcript editor; close it first`;
+  if (s.reset) return `${who} is marked to Re-transcribe in the Editor; transcribe and save it (or Undo there) first`;
+  if (s.pendingTranscription) return `${who} has an unsaved transcription in the Editor; save or discard it first`;
   if (s.suffixOnCanvas) {
-    return `${s.label} is a letter-suffixed page and its page number is on the Editor's canvas, which can't tell the two apart; remove it from the canvas first`;
+    return `${who} is a letter-suffixed page and its page number is on the Editor's canvas, which can't tell the two apart; remove it from the canvas first`;
   }
-  if (!doc) return `${s.label} was not found`;
-  if (!textLines(doc.transcript && doc.transcript.lines).length) return `${s.label} has no transcript lines to relink`;
-  if (!again && !ids && isTrustworthyTranscript(doc)) return `${s.label} is already linked to its ink; nothing to relink`;
+  if (!doc) return `${who} was not found`;
+  if (!textLines(doc.transcript && doc.transcript.lines).length) return `${who} has no transcript lines to relink`;
+  if (!again && !ids && isTrustworthyTranscript(doc)) return `${who} is already linked to its ink; nothing to relink`;
   if (ids) {
     const want = new Set(ids);
-    if (!(doc.strokes || []).some((st) => st && want.has(st.id))) return `The selected strokes are not saved on ${s.label}; save first`;
+    if (!(doc.strokes || []).some((st) => st && want.has(st.id))) return `The selected strokes are not saved on ${who}; save first`;
     if (!relinkSendStrokes(doc, ids).length) return 'None of the selected strokes can be sent (they are Not text, or a sketch\'s ink)';
-  } else if (!relinkSendStrokes(doc).length) return `${s.label} has no ink to send`;
+  } else if (!relinkSendStrokes(doc).length) return `${who} has no ink to send`;
   return null;
 }
 

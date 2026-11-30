@@ -12,6 +12,7 @@ import { isViewerPageDirty, isTranscriptEditorOpen } from './viewer.js';
 import { pageTranscriptions } from './transcription.js';
 import { isPageReset } from './transcript-reset.js';
 import { strokes } from './strokes.js';
+import { pageNameNow } from './book-aliases.js';
 
 /**
  * Is this a letter-suffixed page (P151b) whose page number is loaded in the
@@ -28,7 +29,11 @@ export function suffixOnCanvas(book, page) {
 /**
  * @param {string|number} book  book key
  * @param {string|number} page  page id ("42", "151b")
- * @returns {{ label: string, draft: boolean, editorOpen: boolean, pendingTranscription: boolean, reset: boolean }}
+ * `label` is the raw key (`B388/P12`), which Claude's edit refusals print byte for byte (the MCP's
+ * text never changes); `name` is the page as the UI names it ("JPI Dotted · P12", D2, v4.0.0), for
+ * the refusals Josh reads (Relink, sketches).
+ *
+ * @returns {{ label: string, name: string, draft: boolean, editorOpen: boolean, pendingTranscription: boolean, reset: boolean }}
  */
 export function pageGuardState(book, page) {
   const n = parseInt(String(page), 10);
@@ -37,6 +42,7 @@ export function pageGuardState(book, page) {
   );
   return {
     label: `B${book}/P${page}`,
+    name: pageNameNow(book, page),
     draft: isViewerPageDirty(String(book), String(page)),
     editorOpen: isTranscriptEditorOpen(String(book), String(page)),
     pendingTranscription: pending,

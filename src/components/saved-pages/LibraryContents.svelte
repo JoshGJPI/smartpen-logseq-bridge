@@ -3,9 +3,12 @@
   (reading-first package C). Replaces the Pages tab beside the Library; the
   Pages tab itself (import, export, edit structure) stays with the Editor.
 
-  Notebooks and their pages from the metadata-only scan: a dot marks a
-  transcribed page, orange when its lines are not linked to the ink (still to
-  relink, from the capture-date index's `linked`), the open page (both pages of a spread) is highlighted, and a click opens the page
+  Notebooks and their pages from the metadata-only scan, with the one set of
+  status marks (v4.0.0, V4-21, lib/library-contents.js pageStatusMark): ✓
+  transcribed, ↻ to relink (lines not linked to the ink, from the capture-date
+  index's `linked`), no mark when not transcribed. "↻ 12 to relink · Relink all…"
+  opens Relink old transcripts (RelinkOldDialog) scoped to that notebook, or to
+  every notebook from the summary line. The open page (both pages of a spread) is highlighted, and a click opens the page
   in the Library (`openPageInLibrary`, which asks before dropping unsaved
   transcript edits). No page file is read here. Which notebooks are open is
   kept in a store, since this tab is unmounted when the panel collapses.
@@ -22,13 +25,21 @@
   import { dataFolderReady } from '$stores/settings.js';
   import { timelineIndex } from '$stores/timeline.js';
   import { scanLocalPages } from '$lib/storage/scan.js';
-  import { buildContents } from '$lib/library-contents.js';
+  import { buildContents, pageStatusMark } from '$lib/library-contents.js';
+  import RelinkOldDialog from '../dialog/RelinkOldDialog.svelte';
   import { notebookName } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
   import { bookTypes, bookTypeFilter } from '$stores/book-types.js';
   import { matchesTypeFilter, typeFilterLabel } from '$lib/book-types.js';
 
   let listEl;
+  /** Relink all…: the dialog, and the notebook it is scoped to (null = all). */
+  let relinkOpen = false;
+  let relinkBook = null;
+  function relinkAll(book) {
+    relinkBook = book;
+    relinkOpen = true;
+  }
 
   $: sel = $viewerSelection;
   $: shownBooks = $bookIds.filter((b) => matchesTypeFilter(b, $bookTypeFilter, $bookTypes) || (sel && String(sel.book) === String(b)));
@@ -69,8 +80,13 @@
   {:else}
     <p class="summary">
       {#if $bookTypeFilter}{typeFilterLabel($bookTypeFilter)} · {/if}{contents.length} {plural(contents.length, 'notebook')} · {totalPages} {plural(totalPages, 'page')}
-      <span class="legend" title="Orange: transcribed, lines not linked to the ink (to relink)">
-        <i class="dot"></i> linked <i class="dot unlinked"></i> {totalUnlinked} to relink
+      <span class="legend">
+        <span title="Transcribed"><b class="mk">✓</b> transcribed</span>
+        {#if totalUnlinked}
+          · <span title="Transcribed, lines not linked to their ink yet"><b class="mk relink">↻</b> {totalUnlinked} to relink</span>
+          · <button type="button" class="relink-all" on:click={() => relinkAll(null)}
+            title="Link the lines of every page to relink to their ink (preview first)">Relink all…</button>
+        {/if}
       </span>
     </p>
     <div class="list" bind:this={listEl}>
@@ -80,8 +96,15 @@
           <button type="button" class="book-head" aria-expanded={open} on:click={() => setContentsBookOpen(b.book)}>
             <span class="chev" class:open>▸</span>
             <span class="name" title={b.name}>{b.name}</span>
-            <span class="count" title="{b.transcribed} transcribed, {b.unlinked} not linked to the ink">{b.pages.length} pp · {b.transcribed - b.unlinked} <i class="dot"></i>{#if b.unlinked} {b.unlinked} <i class="dot unlinked"></i>{/if}</span>
+            <span class="count" title="{b.transcribed} transcribed, {b.unlinked} to relink">{b.pages.length} pp · {b.transcribed - b.unlinked} <b class="mk">✓</b></span>
           </button>
+          {#if b.unlinked}
+            <div class="book-relink">
+              <b class="mk relink">↻</b> {b.unlinked} to relink ·
+              <button type="button" class="relink-all" on:click={() => relinkAll(b.book)}
+                title="Link these pages' lines to their ink, keeping the text (preview first)">Relink all…</button>
+            </div>
+          {/if}
           {#if open}
             <div class="pages">
               {#each b.pages as p (p.pageId)}
@@ -90,11 +113,11 @@
                   class="page"
                   class:current={isCurrent(b.book, p.pageId)}
                   aria-current={isCurrent(b.book, p.pageId) ? 'page' : null}
-                  title={`P${p.pageId} · ${p.strokeCount.toLocaleString()} ${plural(p.strokeCount, 'stroke')}${p.transcribed ? (p.unlinked ? ' · transcribed, not linked to ink (relink)' : ' · transcribed') : ''}`}
+                  title={`P${p.pageId} · ${p.strokeCount.toLocaleString()} ${plural(p.strokeCount, 'stroke')} · ${pageStatusMark(p.transcribed, p.unlinked).label}`}
                   on:click={() => openPageInLibrary(b.book, p.pageId)}
                 >
                   P{p.pageId}
-                  {#if p.transcribed}<i class="dot" class:unlinked={p.unlinked} aria-label={p.unlinked ? 'transcribed, not linked to ink' : 'transcribed'}></i>{/if}
+                  {#if p.transcribed}<b class="mk" class:relink={p.unlinked} aria-label={pageStatusMark(true, p.unlinked).label}>{pageStatusMark(true, p.unlinked).mark}</b>{/if}
                 </button>
               {/each}
             </div>
@@ -104,6 +127,8 @@
     </div>
   {/if}
 </div>
+
+<RelinkOldDialog bind:open={relinkOpen} book={relinkBook} />
 
 <style>
   .contents {
@@ -124,14 +149,14 @@
   .summary { display: flex; align-items: center; gap: 10px; }
   .legend { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; }
 
-  .dot {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #6ea8fe;
+  /* The one set of status marks (V4-21): ✓ transcribed, ↻ to relink. */
+  .mk { font-weight: 700; font-size: 0.8rem; color: #5bbf7f; }
+  .mk.relink { color: #7aa7ff; }
+  .relink-all {
+    padding: 0; border: none; background: none; color: var(--accent, #7aa7ff);
+    font-size: inherit; cursor: pointer; text-decoration: underline;
   }
-  .dot.unlinked { background: #f0901e; }
+  .book-relink { padding: 0 4px 6px 22px; font-size: 0.75rem; color: var(--text-secondary); }
 
   .list {
     flex: 1;

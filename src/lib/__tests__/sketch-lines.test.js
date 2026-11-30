@@ -289,6 +289,11 @@ describe('saveSketchLine: the one write path', () => {
     expect(refreshAfterSave).toHaveBeenCalled();
   });
 
+  it('a refusal names the page as the UI does (v4.0.0)', async () => {
+    pageGuardState.mockReturnValue(guard({ name: 'JPI Dotted · P124', draft: true }));
+    await expect(saveSketchLine('3017', '124', { op: 'create', strokeIds: ['s5'] })).rejects.toThrow(/^JPI Dotted · P124 has unsaved/);
+  });
+
   it('is refused under Relink\'s guards and the suffixed-page rule, nothing written', async () => {
     for (const g of [{ draft: true }, { editorOpen: true }, { pendingTranscription: true }, { reset: true }]) {
       pageGuardState.mockReturnValue(guard(g));

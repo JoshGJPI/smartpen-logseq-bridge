@@ -1,8 +1,15 @@
 <!--
   PageCard.svelte - Display a single smartpen page with import button
 
-  Layout: a compact header row (icon · title · badge · expand arrow · Import button)
-  with a collapsible transcript section beneath it (only when transcript data exists).
+  Layout: a compact header row (icon · title · expand arrow · Open in Editor ·
+  Send to LogSeq · Transcript ⋯) with a collapsible transcript section beneath
+  it (only when transcript data exists).
+
+  Transcript ⋯ (v4.0.0, V4-17) is the reader's menu (lib/transcript-menu.js):
+  Edit lines… (SavedTranscriptEditor; off on a card with no transcript),
+  Relink…, Re-transcribe… (lib/viewer/retranscribe.js, with Undo; opens the
+  page on the canvas first when it isn't there), Mark sketch (off here: it is
+  the reader's box, or the canvas selection's Make sketch…) and Copy as markdown.
 -->
 <script>
   import { debug } from '$lib/debug.js';
@@ -14,15 +21,14 @@
   import PageTagsInline from '../tags/PageTagsInline.svelte';
   import { exportPageDocToGraph } from '$lib/storage/graph-export.js';
   import { graphFolderReady } from '$stores/settings.js';
-  import {
-    pageTranscriptions,
-    clearPageTranscription,
-    resetPageTranscript,
-    resetRefusalText,
-    canvasPageKeys,
-    bookAliases,
-    log
-  } from '$stores';
+  import { canvasPageKeys, bookAliases, hasMyScriptCredentials, log } from '$stores';
+  import { timelineIndex } from '$stores/timeline.js';
+  import { openRelink } from '$stores/relink.js';
+  import { retranscribePage } from '$lib/viewer/retranscribe.js';
+  import { transcriptMenuItems, toOverflowItems } from '$lib/transcript-menu.js';
+  import { linesToLogseqMarkdown } from '$lib/viewer/transcript-markdown.js';
+  import { copyMarkdown } from '$lib/clipboard.js';
+  import OverflowMenu from '../viewer/OverflowMenu.svelte';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   export let page; // lightweight page record (no strokes/pageDoc)
@@ -110,32 +116,28 @@
     }
   }
 
-  /**
-   * Reset transcript — unlinks every loaded stroke of this page and clears any
-   * in-memory transcription entry so the page can be re-transcribed; the next
-   * run replaces the saved transcript on Save (stores/transcript-reset.js, v3.17.0).
-   */
-  async function handleResetTranscript() {
-    // pageRef, not the integer page (V4-06): a suffixed page is refused (RESET_SUFFIXED), never
-    // reset as the plain page that shares its number.
-    const count = await resetPageTranscript(page.book, pageRef);
-    if (count < 0) {
-      log(resetRefusalText(count, page.book, pageRef), 'warning');
-      return;
-    }
+  // The one Transcript ⋯ (V4-17). `linked` is the timeline pass's (null = unknown).
+  $: linked = $timelineIndex?.pages?.[`${page.book}/${pageRef}`]?.linked;
+  $: menuItems = toOverflowItems(transcriptMenuItems({
+    hasLines: hasTranscription, hasInk: (page.strokeCount || 0) > 0, trusted: linked == null ? null : linked,
+    suffixed: /[a-z]$/i.test(String(pageRef)), myscript: $hasMyScriptCredentials,
+    sketchOff: 'Mark it in the Library (Ink + text), or select its strokes here and use Make sketch…',
+    lock: loadingLines ? 'Opening the transcript…' : ''
+  }), {
+    edit: () => editor.open(),
+    relink: () => openRelink(page.book, pageRef),
+    retranscribe: () => retranscribePage(page.book, pageRef, { record: page, load: async () => { await handleImport(); return 'loaded'; } }),
+    sketch: () => {},
+    copy: copyTranscript
+  });
 
-    for (const [key, trans] of $pageTranscriptions) {
-      if (trans.pageInfo?.book === page.book && trans.pageInfo?.page === page.page) {
-        clearPageTranscription(key);
-        break;
-      }
+  async function copyTranscript() {
+    try {
+      const doc = await getPage(page.book, pageRef);
+      copyMarkdown(linesToLogseqMarkdown(doc?.transcript?.lines || []), `transcript of ${name}`, log);
+    } catch (e) {
+      log(`Could not read ${name}: ${e.message}`, 'error');
     }
-
-    if (count === 0) {
-      log(`${name} has no ink on the canvas: open it in the Editor before you re-transcribe it`, 'warning');
-      return;
-    }
-    log(`Re-transcribe ${name}: ${count} stroke(s) unlinked; the next Transcribe + Save replaces the saved transcript`, 'info');
   }
 
   // After the dialog's save: only the lightweight record fields (never the doc).
@@ -204,6 +206,7 @@
         Send to LogSeq
       {/if}
     </button>
+    <OverflowMenu quiet items={menuItems} label="Transcript actions" />
   </div>
 
   <!-- Page tags (v3.19.0): only for pages on the canvas (a row under every
@@ -220,23 +223,6 @@
     <div class="transcription-section">
       <div class="section-header">
         <span class="section-label">Transcript</span>
-        <div class="section-actions">
-          <button
-            class="action-btn"
-            on:click={() => editor.open()}
-            disabled={loadingLines}
-            title="Edit the transcript's lines: merge, split, indent"
-          >
-            {loadingLines ? '⏳' : 'Edit…'}
-          </button>
-          <button
-            class="action-btn action-btn--warning"
-            on:click={handleResetTranscript}
-            title="Unlink this page's loaded strokes from their lines so it can be transcribed again; the next Transcribe + Save replaces the saved transcript"
-          >
-            Re-transcribe…
-          </button>
-        </div>
       </div>
       <TranscriptionPreview text={editedTranscription} />
     </div>
@@ -398,43 +384,4 @@
     margin-right: auto;
   }
 
-  .section-actions {
-    display: flex;
-    gap: 5px;
-  }
-
-  .action-btn {
-    padding: 3px 9px;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 4px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-size: 0.72rem;
-    font-weight: 500;
-    transition: all 0.15s;
-    white-space: nowrap;
-  }
-
-  .action-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-primary);
-    border-color: rgba(255, 255, 255, 0.35);
-  }
-
-  .action-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .action-btn--warning {
-    border-color: var(--warning, #f59e0b);
-    color: var(--warning, #f59e0b);
-  }
-
-  .action-btn--warning:hover:not(:disabled) {
-    background: var(--warning, #f59e0b);
-    color: #1a1a1a;
-    border-color: var(--warning, #f59e0b);
-  }
 </style>

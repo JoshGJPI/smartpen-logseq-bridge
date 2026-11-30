@@ -17,11 +17,11 @@
 -->
 <script>
   import { derived } from 'svelte/store';
-  import { strokes, savedPages, bookAliases, log } from '$stores';
-  import { resetPages, resetKey, resetPageTranscript, undoResetPageTranscript, strokesOnDisk, resetRefusalText } from '$stores/transcript-reset.js';
+  import { strokes, savedPages, bookAliases } from '$stores';
+  import { resetPages, resetKey, strokesOnDisk } from '$stores/transcript-reset.js';
+  import { retranscribePage, undoRetranscribe } from '$lib/viewer/retranscribe.js';
   import { compareBookKeys } from '$lib/volumes.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
-  import { pageNameNow } from '$stores/book-aliases.js';
   import SavedTranscriptEditor from '../saved-pages/SavedTranscriptEditor.svelte';
 
   /** Pages on the canvas: loaded and linked stroke counts, page-number order. */
@@ -63,16 +63,9 @@
 
   $: label = (p) => pageLabel(p.book, p.page, $bookAliases);
 
-  async function reset(p) {
-    const n = await resetPageTranscript(p.book, p.page);
-    if (n < 0) return log(resetRefusalText(n, p.book, p.page), 'warning');
-    log(`Re-transcribe ${pageNameNow(p.book, p.page)}: ${n} stroke(s) unlinked. Select its text, Transcribe, then Save to replace the saved transcript.`, 'info');
-  }
-
-  function undo(p) {
-    undoResetPageTranscript(p.book, p.page);
-    log(`${pageNameNow(p.book, p.page)}: ink links restored; the saved transcript stays as it was`, 'info');
-  }
+  // The one Re-transcribe (v4.0.0, lib/viewer/retranscribe.js): its toast offers Undo too.
+  const reset = (p) => retranscribePage(p.book, p.page);
+  const undo = (p) => undoRetranscribe(p.book, p.page);
 </script>
 
 {#if rows.length}

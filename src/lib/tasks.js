@@ -121,6 +121,39 @@ export function stateLabel(state) {
 }
 
 /**
+ * The one task icon set (v4.0.0, V4-21), drawn by TaskGlyph everywhere a task
+ * shows: ▢ TODO (one colour everywhere), ■✓ DONE, ▢◷ WAITING, ▢⊘ CANCELLED.
+ * `filled`: the box is solid; `mark`: what sits inside it ('' for TODO);
+ * `label`: the state's name, for screen readers and tooltips. Anything else
+ * reads as TODO, as stateLabel() does.
+ * @param {string|null} state
+ * @returns {{ state: string, filled: boolean, mark: string, label: string, text: string }}
+ *   text: the glyph as plain text ("▢◷"), for places that can't draw the box
+ */
+export function taskGlyph(state) {
+  const s = TASK_STATES.includes(state) ? state : 'todo';
+  if (s === 'done') return { state: s, filled: true, mark: '✓', label: 'DONE', text: '■✓' };
+  if (s === 'waiting') return { state: s, filled: false, mark: '◷', label: 'WAITING', text: '▢◷' };
+  if (s === 'cancelled') return { state: s, filled: false, mark: '⊘', label: 'CANCELLED', text: '▢⊘' };
+  return { state: 'todo', filled: false, mark: '', label: 'TODO', text: '▢' };
+}
+
+/**
+ * What a task box's click does, said state first (v4.0.0, TT-17): "CANCELLED.
+ * Click to reopen as TODO". A box is a button that names its state, not a
+ * checkbox (a checkbox can't say WAITING or CANCELLED).
+ * @param {string} state
+ * @param {string} [lock]  why it can't be clicked; it follows the state
+ */
+export function taskBoxLabel(state, lock = '') {
+  const name = taskGlyph(state).label;
+  if (lock) return `${name}. ${lock}`;
+  if (state === 'cancelled') return `${name}. Click to reopen as TODO`;
+  if (state === 'done') return `${name}. Click to mark TODO`;
+  return `${name}. Click to mark DONE`;
+}
+
+/**
  * The tooltip on a task control that is locked because its page has an unsaved
  * Library transcript draft (setTaskState() refuses the write then).
  */

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  blankLine, cloneLines, indentAt, outdentAt, swapAt, siblingSlot, insertAt, removeAt, mergeIndices, tickedIndices, deletedBaseIds
+  blankLine, cloneLines, indentAt, outdentAt, swapAt, siblingSlot, insertAt, removeAt, mergeIndices, tickedIndices, deletedBaseIds, splitPoint, splitAt
 } from '$lib/viewer/transcript-draft.js';
 import { deleteLines, deletePrompt } from '$lib/delete-lines.js';
 import { linkedLineIds } from '$lib/deleted-ink.js';
@@ -167,5 +167,39 @@ describe("Library Edit's ink choice counts only deleted lines that had ink (QA f
     const deleted = deletedBaseIds([{ id: 'c' }], base);
     expect(deleted).toEqual(['a', 'b']);
     expect(deleted.filter((id) => inked.has(id))).toEqual(['a']);
+  });
+});
+
+describe('Split (v4.0.0, D3)', () => {
+  const L = (id, text, extra = {}) => ({ id, text, indentLevel: 1, parentId: null, checked: null, yBounds: null, ...extra });
+
+  it('splitPoint: the cursor inside the text, else the space nearest the middle, else -1', () => {
+    expect(splitPoint('Call Tom today', 4)).toBe(4);
+    expect(splitPoint('Call Tom today', 0)).toBe(8);
+    expect(splitPoint('Call Tom today', 14)).toBe(8);
+    expect(splitPoint('Call Tom today')).toBe(8);
+    expect(splitPoint('word', 4)).toBe(-1);
+    expect(splitPoint('   ', 1)).toBe(-1);
+    expect(splitPoint('', 0)).toBe(-1);
+  });
+
+  it('splitAt keeps id, task state and indent on the first half; the second is a new plain line', () => {
+    const draft = [L('a', 'TODO-ish Call Tom today', { checked: false, marker: 'WAITING' }), L('b', 'next')];
+    const r = splitAt(draft, 0, 17);
+    expect(r.at).toBe(1);
+    expect(r.lines).toHaveLength(3);
+    expect(r.lines[0]).toMatchObject({ id: 'a', text: 'TODO-ish Call Tom', checked: false, marker: 'WAITING', indentLevel: 1 });
+    expect(r.lines[1]).toMatchObject({ text: 'today', checked: null, indentLevel: 1 });
+    expect(r.lines[1].id).not.toBe('a');
+    expect(r.lines[1].marker).toBeUndefined();
+    expect(r.lines[2].id).toBe('b');
+    expect(draft[0].text).toBe('TODO-ish Call Tom today');
+  });
+
+  it('never splits a sketch, an out-of-range point or a missing line', () => {
+    expect(splitAt([L('s', 'Floor plan', { kind: 'sketch' })], 0, 5)).toBeNull();
+    expect(splitAt([L('a', 'abc')], 0, 0)).toBeNull();
+    expect(splitAt([L('a', 'abc')], 0, 3)).toBeNull();
+    expect(splitAt([], 0, 1)).toBeNull();
   });
 });

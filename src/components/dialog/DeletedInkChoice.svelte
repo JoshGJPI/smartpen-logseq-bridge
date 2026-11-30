@@ -12,14 +12,16 @@
   export let value = INK_TEXTLESS;
   /** How many deleted lines had ink (for the label). */
   export let count = 0;
+  /** What was deleted, when not lines (TR-07): "the sketch". */
+  export let noun = '';
 
   const name = `deleted-ink-${Math.random().toString(36).slice(2, 8)}`;
 </script>
 
 <fieldset class="dic" title="What happens to the handwriting of the lines you deleted. No stroke is deleted.">
-  <legend>Ink of {count === 1 ? 'the deleted line' : `${count} deleted lines`}:</legend>
-  <label><input type="radio" {name} bind:group={value} value={INK_TEXTLESS} /> Not text (never sent to MyScript)</label>
-  <label><input type="radio" {name} bind:group={value} value={INK_RETRY} /> Transcribe again</label>
+  <legend>Ink of {noun || (count === 1 ? 'the deleted line' : `${count} deleted lines`)}:</legend>
+  <label><input type="radio" {name} bind:group={value} value={INK_TEXTLESS} /> Not text (stays on the page, never sent to MyScript)</label>
+  <label><input type="radio" {name} bind:group={value} value={INK_RETRY} /> Transcribe again (sent with the next Transcribe)</label>
 </fieldset>
 
 <style>

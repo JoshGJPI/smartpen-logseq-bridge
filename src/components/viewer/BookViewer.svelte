@@ -6,7 +6,9 @@
 
   The shared spread toolbar (SpreadToolbar, in the pane toolbar) drives both
   pages through zoomAll() and goToPage(); ←/→ turn pages (pageTurnKey: never
-  while typing, with a modifier, or while a transcript is edited). Every page
+  while typing, with a modifier, or while a transcript is edited). v4.0.0
+  (V4-24): G focuses Go to page, + − 0 zoom and fit, E edits the left page's
+  transcript (page-reader.js readerKey, same stand-downs). Every page
   change goes through guardNav, so unsaved transcript edits are asked about.
 
   Pages turn through `readingList` (v3.2.0): the open notebook in Book order,
@@ -44,12 +46,12 @@
   import { DISCARD_PROMPT } from '$lib/navigation.js';
   import { confirmDiscard } from '$stores/confirm.js';
   import { replaceNextView } from '$stores/view-history.js';
-  import { pageIdOf as idOf, resolveGoToPage, turnTarget, pageTurnKey, zoomText } from '$lib/viewer/page-reader.js';
+  import { pageIdOf as idOf, resolveGoToPage, turnTarget, pageTurnKey, readerKey, zoomText } from '$lib/viewer/page-reader.js';
+  import { goToPageFocus, requestReaderEdit } from '$stores/viewer.js';
   import { landingInSequence } from '$lib/viewer/reading-order.js';
   import { modalOpen } from '$lib/left-panel.js';
   import LibraryBrowse from './LibraryBrowse.svelte';
   import ReaderSpread from './ReaderSpread.svelte';
-  import TaskToast from '../tasks/TaskToast.svelte';
 
   // Shared viewer state, bound by App.svelte so the pane toolbar (breadcrumb,
   // View ▾, spread toolbar) can show and drive it.
@@ -203,6 +205,14 @@
   function onKey(e) {
     if (!leftRecord || modalOpen()) return;
     if (e.key === 'Escape' && !e.defaultPrevented) clearReaderFocus();
+    const act = readerKey(e, { editing: editingSide != null });
+    if (act) {
+      e.preventDefault();
+      if (act === 'goto') goToPageFocus.update((n) => n + 1);
+      else if (act === 'edit') editLeftPage();
+      else zoomAll(act === 'zoom-in' ? 'in' : act === 'zoom-out' ? 'out' : 'fit');
+      return;
+    }
     const dir = pageTurnKey(e, { editing: editingSide != null });
     if (!dir || turnTarget(currentIndex, currentPages.length, dir, twoPageMode) < 0) return;
     e.preventDefault();
@@ -236,6 +246,13 @@
     if (inSequence(leftRecord)) return setReaderOrder('tag');
     const landing = landingInSequence($readingSequence, leftRecord);
     if (landing) Promise.resolve(openRecord(landing)).then((ok) => { if (ok) setReaderOrder('tag'); });
+  }
+
+  /** E: edit the left (or only) page's transcript; Ink mode shows its text first. */
+  function editLeftPage() {
+    if (!leftRecord) return;
+    if (contentMode === 'strokes') contentMode = 'inktext';
+    requestReaderEdit(leftRecord.book, idOf(leftRecord));
   }
 
   /** Shared zoom: 'in' | 'out' | 'fit', applied to every page showing ink. */
@@ -314,7 +331,6 @@
       onEditingChange={reportEditing}
     />
   {/if}
-  <TaskToast />
 </div>
 
 <style>

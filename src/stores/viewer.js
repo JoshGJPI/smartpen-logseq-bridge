@@ -469,6 +469,20 @@ export const transcriptEditing = writable(false);
 export const readerPages = writable([]);
 
 /**
+ * The reader's keys (v4.0.0, V4-24), from BookViewer to the parts that act:
+ * `goToPageFocus` counts G presses (SpreadToolbar focuses its Go to page box);
+ * `readerEditRequest` is `{ book, pageId }` for E or the Transcript ⋯ menu's
+ * Edit lines…, taken (set back to null) by that page's TranscriptPane, which
+ * may mount after the request (Ink mode switches to Ink + text first).
+ */
+export const goToPageFocus = writable(0);
+export const readerEditRequest = writable(null);
+
+export function requestReaderEdit(book, pageId) {
+  readerEditRequest.set({ book: String(book), pageId: String(pageId) });
+}
+
+/**
  * A search hit the reader should point at: { book, pageId, tokens, n }. The
  * open page lights the matching line only where its links are trustworthy
  * (ink-text.js); `n` changes on every request, so re-opening the same hit

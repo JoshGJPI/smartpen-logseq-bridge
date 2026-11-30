@@ -7,11 +7,13 @@
   v3.14.0: the All chip is gone (it toggled back to the default when everything
   was on, which was hard to predict). A Reset link appears only while the choice
   differs from TODO + WAITING ("Open only", v3.31.0), and a state with no tasks is dimmed (kept in
-  place, so the chips don't shift as counts change).
+  place, so the chips don't shift as counts change). Each chip leads with its
+  state's glyph (TaskGlyph, the one icon set, v4.0.0).
 -->
 <script>
   import { taskStatesShown, toggleTaskState, resetTaskStates } from '$stores/tasks.js';
   import { TASK_STATE_CHIPS, isDefaultShown } from '$lib/tasks.js';
+  import TaskGlyph from './TaskGlyph.svelte';
 
   /** `{ open, waiting, done, cancelled, all }` */
   export let counts;
@@ -26,7 +28,7 @@
   {#each TASK_STATE_CHIPS as c (c.id)}
     <button type="button" class="ch {c.id}" class:on={shown.has(c.state)} class:zero={!counts[c.id]} aria-pressed={shown.has(c.state)}
       title="{shown.has(c.state) ? 'Hide' : 'Show'} {c.label} tasks"
-      on:click={() => toggleTaskState(c.state)}>{c.label} <span class="c">{counts[c.id]}</span></button>
+      on:click={() => toggleTaskState(c.state)}><TaskGlyph state={c.state} size={12} decorative /> {c.label} <span class="c">{counts[c.id]}</span></button>
   {/each}
   {#if changed}
     <button type="button" class="reset" title="Show the open tasks only: TODO and WAITING" on:click={resetTaskStates}>Open only</button>
@@ -36,6 +38,9 @@
 <style>
   .chips { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
   .ch {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     padding: 4px 11px;
     border: 1px solid #ddd;
     border-radius: 14px;

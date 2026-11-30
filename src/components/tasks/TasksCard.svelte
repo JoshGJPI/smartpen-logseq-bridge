@@ -8,6 +8,7 @@
   import { taskRows, taskCountsStore } from '$stores/tasks.js';
   import { latestTaskRows } from '$lib/tasks.js';
   import { plural } from '$lib/plural.js';
+  import TaskGlyph from './TaskGlyph.svelte';
 
   $: c = $taskCountsStore;
   $: latest = latestTaskRows($taskRows, 'open', 3);
@@ -19,17 +20,17 @@
   <button type="button" class="tc" on:click={open} title="Open Tasks">
     <span class="tc-head">
       <span class="tc-title">Tasks</span>
-      <span class="tc-n"><b>{c.open}</b> TODO</span>
-      {#if c.waiting}<span class="tc-n wait"><b>{c.waiting}</b> WAITING</span>{/if}
-      <span class="tc-n done"><b>{c.done}</b> DONE</span>
-      {#if c.cancelled}<span class="tc-n cancel"><b>{c.cancelled}</b> CANCELLED</span>{/if}
+      <span class="tc-n"><TaskGlyph state="todo" size={12} decorative /><b>{c.open}</b> TODO</span>
+      {#if c.waiting}<span class="tc-n wait"><TaskGlyph state="waiting" size={12} decorative /><b>{c.waiting}</b> WAITING</span>{/if}
+      <span class="tc-n done"><TaskGlyph state="done" size={12} decorative /><b>{c.done}</b> DONE</span>
+      {#if c.cancelled}<span class="tc-n cancel"><TaskGlyph state="cancelled" size={12} decorative /><b>{c.cancelled}</b> CANCELLED</span>{/if}
       <span class="grow"></span>
       <span class="tc-go">View all {c.all} {plural(c.all, 'task')} →</span>
     </span>
     {#if latest.length}
       <span class="tc-list">
         {#each latest as r (r.key)}
-          <span class="tc-item"><span class="box" aria-hidden="true"></span><span class="tc-text">{r.text}</span></span>
+          <span class="tc-item"><TaskGlyph state={r.state} size={13} decorative /><span class="tc-text">{r.text}</span></span>
         {/each}
       </span>
     {/if}
@@ -55,7 +56,7 @@
   .tc:hover { border-color: #4a7cf7; }
   .tc-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .tc-title { font-size: 13px; font-weight: 600; color: #444; }
-  .tc-n { font-size: 12px; color: #888; }
+  .tc-n { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #888; }
   .tc-n b { color: #b45309; font-weight: 700; }
   .tc-n.wait b { color: #6d28d9; }
   .tc-n.done b { color: #2f7d4f; }
@@ -65,5 +66,4 @@
   .tc-list { display: flex; flex-direction: column; gap: 3px; }
   .tc-item { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #333; min-width: 0; }
   .tc-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .box { flex-shrink: 0; width: 11px; height: 11px; border: 1.5px solid #b8b8b8; border-radius: 3px; }
 </style>

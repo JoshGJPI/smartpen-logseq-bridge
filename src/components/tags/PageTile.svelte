@@ -1,13 +1,14 @@
 <!--
   PageTile.svelte — one page in a Library page grid (v3.1.0 page tags;
   mockups 3 and 5): the thumbnail, P12 (with its notebook on the line above when
-  the grid spans notebooks), the days it was written (first–last, v3.11.0), ✓ when transcribed (orange when its lines
-  are not linked to the ink, as the thumbnail's read found; grey until read), and the page's tags
+  the grid spans notebooks), the days it was written (first–last, v3.11.0), its status mark (v4.0.0, V4-21: ✓
+  transcribed, ↻ to relink when the thumbnail's read found its lines not linked to the ink, a grey ✓ until read,
+  no mark when not transcribed), and the page's tags
   (first two, then +N). Tags come from the tags store, never from reading the
   page; the thumbnail keeps PageThumb's on-screen-only loading.
 
-  Hover shows "+ tag" (the chip editor in a small popover); an amber dot marks
-  a page with an unreviewed project-number suggestion. In select mode a click
+  Hover shows "+ tag" (the chip editor in a small popover); a small tag-shaped
+  badge (never a dot, V4-21) marks a page with an unreviewed project-number suggestion. In select mode a click
   ticks the page (shift-click ticks a range; PageGrid decides).
 -->
 <script>
@@ -18,6 +19,7 @@
   import { plural } from '$lib/plural.js';
   import { bookAliases } from '$stores/book-aliases.js';
   import { pageLabel } from '$utils/formatting.js';
+  import { pageStatusMark } from '$lib/library-contents.js';
   import PageThumb from '../viewer/PageThumb.svelte';
   import TagChip from './TagChip.svelte';
   import TagInput from './TagInput.svelte';
@@ -46,7 +48,8 @@
   $: shown = labelTags.slice(0, 2);
   $: book = tile.record.book;
   $: name = pageLabel(book, tile.pageId, $bookAliases);
-  $: title = `${name} · ${(tile.record.strokeCount || 0).toLocaleString()} strokes · ${tile.first ? `${writtenRange(tile.first, tile.last)}${tile.days > 1 ? ` (${tile.days} ${plural(tile.days, 'day')})` : ''}` : 'no dated ink'}${tile.transcribed ? (linked === false ? ' · transcribed, not linked to ink' : ' · transcribed') : ''}${tags.length ? ` · ${tags.join(', ')}` : ''}`;
+  $: status = pageStatusMark(tile.transcribed, linked === false);
+  $: title = `${name} · ${(tile.record.strokeCount || 0).toLocaleString()} strokes · ${tile.first ? `${writtenRange(tile.first, tile.last)}${tile.days > 1 ? ` (${tile.days} ${plural(tile.days, 'day')})` : ''}` : 'no dated ink'} · ${status.label}${tags.length ? ` · ${tags.join(', ')}` : ''}`;
   $: if (selecting) popOpen = false;
 
   async function openPop() {
@@ -67,7 +70,7 @@
     <span class="pt-label" class:under={!!notebook}>
       <span class="pt-page">P{tile.pageId}</span>
       {#if tile.first}<span class="pt-date">{tileDateRange(tile.first, tile.last)}</span>{/if}
-      {#if tile.transcribed}<span class="pt-tx" class:unlinked={linked === false} class:unknown={linked === null} aria-label={linked === false ? 'transcribed, not linked to ink' : 'transcribed'}>✓</span>{/if}
+      {#if status.mark}<span class="pt-tx" class:relink={linked === false} class:unknown={linked === null} aria-label={status.label}>{status.mark}</span>{/if}
     </span>
     <span class="pt-tags">
       {#each shown as t (t)}<TagChip tag={t} />{/each}
@@ -81,7 +84,7 @@
   {:else if $dataFolderReady}
     <button type="button" class="pt-add" class:shift={pending} on:click={openPop} title="Tag {name}">+ tag</button>
   {/if}
-  {#if pending && !selecting}<span class="pt-dot" title="Suggested project number to review"></span>{/if}
+  {#if pending && !selecting}<span class="pt-sug" title="Suggested project number to review" aria-label="Suggested project number to review">#</span>{/if}
 
   {#if popOpen}
     <div class="pt-pop" bind:this={pop} on:focusout={onFocusOut}>
@@ -148,7 +151,7 @@
   .pt-page { font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; }
   .pt-date { padding: 1px 6px; border-radius: 8px; background: #f2f2f2; color: #666; flex-shrink: 0; }
   .pt-tx { margin-left: auto; color: #2f7d4f; font-weight: 700; }
-  .pt-tx.unlinked { color: #e07b00; }
+  .pt-tx.relink { color: #3a5fc8; }
   .pt-tx.unknown { color: #bbb; }
   .pt-tags { display: flex; flex-wrap: wrap; gap: 3px; min-height: 19px; padding: 4px 9px 7px; min-width: 0; }
   .pt-n { padding: 1px 6px; border-radius: 99px; background: rgba(0, 0, 0, 0.06); color: #666; font-size: 11px; }
@@ -187,14 +190,24 @@
   }
   .pt-add.shift { right: 22px; }
   .pt:hover .pt-add, .pt-add:focus-visible { display: block; }
-  .pt-dot {
+  /* A small tag shape (a point on the left), not a dot: a suggestion is a tag to review. */
+  .pt-sug {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: #e0a200;
+    top: 7px;
+    right: 6px;
+    height: 14px;
+    padding: 0 4px 0 7px;
+    display: inline-flex;
+    align-items: center;
+    background: #fff4d6;
+    border: 1px solid #e0a200;
+    border-left: none;
+    border-radius: 0 3px 3px 0;
+    color: #8a6100;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1;
+    clip-path: polygon(5px 0, 100% 0, 100% 100%, 5px 100%, 0 50%);
     box-shadow: 0 0 0 2px #fff;
   }
   .pt-pop {

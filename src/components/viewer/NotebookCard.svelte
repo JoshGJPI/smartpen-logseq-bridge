@@ -7,6 +7,12 @@
   Every number is from `notebookCards()` (lib/library-home.js): scan records
   and the capture-date index, no page reads. Only the fan's thumbnails read
   pages, lazily (PageThumb).
+
+  v4.0.0 (V4-21): under the card, "↻ 12 to relink · Relink all…" when some of its
+  transcribed pages are not linked to their ink (lib/library-contents.js
+  toRelinkCount, the capture-date index, no page reads); Relink all… opens Relink
+  old transcripts scoped to this notebook (RelinkOldDialog `book`). It sits
+  outside the card's button, so the card stays one control.
 -->
 <script>
   import PageThumb from './PageThumb.svelte';
@@ -16,6 +22,10 @@
   import { bookTypeOf } from '$lib/book-types.js';
   import { bookAliases } from '$stores/book-aliases.js';
   import { notebookName, volumeLabel } from '$utils/formatting.js';
+  import { pagesByBook } from '$stores';
+  import { timelineIndex } from '$stores/timeline.js';
+  import { toRelinkCount } from '$lib/library-contents.js';
+  import RelinkOldDialog from '../dialog/RelinkOldDialog.svelte';
 
   /** A card from notebookCards(). */
   export let card;
@@ -32,8 +42,11 @@
   $: shortName = notebookName(card.book, $bookAliases, { volume: false });
   $: vol = $bookAliases && volumeLabel(card.book); // read again when the names (and known volumes) change
   $: fan = card.fan.slice(0, 3).reverse(); // oldest at the back, newest on top
+  $: toRelink = toRelinkCount($pagesByBook[card.book], card.book, $timelineIndex);
+  let relinkOpen = false;
 </script>
 
+<div class="nc-wrap">
 <button
   type="button"
   class="nc"
@@ -64,8 +77,23 @@
     </div>
   </div>
 </button>
+{#if toRelink}
+  <div class="nc-relink">
+    <span title="Transcribed pages whose lines aren’t linked to their ink yet"><b>↻</b> {toRelink} to relink</span> ·
+    <button type="button" on:click={() => (relinkOpen = true)}
+      title="Link these pages' lines to their ink, keeping the text (preview first)">Relink all…</button>
+  </div>
+{/if}
+</div>
+
+<RelinkOldDialog bind:open={relinkOpen} book={card.book} />
 
 <style>
+  .nc-wrap { display: flex; flex-direction: column; min-width: 0; }
+  .nc-relink { padding: 4px 4px 0; font-size: 12px; color: #666; }
+  .nc-relink b { color: #3a5fc8; }
+  .nc-relink button { padding: 0; border: none; background: none; color: #2f5fd8; font-size: 12px; cursor: pointer; }
+  .nc-relink button:hover { text-decoration: underline; }
   .nc {
     display: flex;
     flex-direction: column;

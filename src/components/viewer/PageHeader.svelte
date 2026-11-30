@@ -1,7 +1,10 @@
 <!--
   PageHeader.svelte — one page's header in the Library reader (reading-first
-  package D): title, stroke count, when it was written, and the one quiet way
-  across to editing ("Open in Editor", an icon button).
+  package D): title, stroke count, when it was written, and one Page ⋯ (v4.0.0,
+  V4-17, lib/transcript-menu.js pageMenuItems): Open in Editor · Print this
+  page… · Add to / Remove from print list · Open print list (N)… · Relink
+  again… (a page already linked). It replaced the pencil, the print menu and a
+  one-item ⋯.
 
   Written on: one day shows as a single date chip; several show the range and a
   ribbon of day chips. Hovering a chip highlights that day's ink on the page
@@ -15,7 +18,7 @@
 
   Relink… (v3.21.0) shows only on a page whose transcript can't be linked to its
   ink (`onRelink`, set by PageSpreadView); it opens the Relink dialog. A page
-  already linked offers Relink again… in a ⋯ menu instead (`onRelinkAgain`).
+  already linked offers Relink again… in the Page ⋯ instead (`onRelinkAgain`).
 -->
 <script>
   import { writtenLabel, writtenChips } from '$lib/viewer/written-on.js';
@@ -23,6 +26,7 @@
   import {
     printList, openPrintDialog, openPrintList, addToPrintList, removeFromPrintList, inPrintList
   } from '$stores/print.js';
+  import { pageMenuItems, toOverflowItems } from '$lib/transcript-menu.js';
   import OverflowMenu from './OverflowMenu.svelte';
 
   export let title = '';
@@ -44,13 +48,17 @@
   export let onRelinkAgain = null;
 
   $: listed = printRef ? inPrintList($printList, printRef) : false;
-  $: printItems = printRef ? [
-    { label: 'Print this page…', onSelect: () => openPrintDialog([printRef]) },
-    listed
-      ? { label: 'Remove from print list', onSelect: () => removeFromPrintList([printRef]) }
-      : { label: 'Add to print list', onSelect: () => addToPrintList([printRef]) },
-    ...($printList.length ? [{ label: `Open print list (${$printList.length})…`, onSelect: openPrintList }] : [])
-  ] : [];
+  $: pageItems = toOverflowItems(
+    pageMenuItems({ listed, printCount: $printList.length, relinkAgain: !!onRelinkAgain, print: !!printRef }),
+    {
+      editor: () => onLoadIntoEditor(),
+      print: () => openPrintDialog([printRef]),
+      list: () => addToPrintList([printRef]),
+      unlist: () => removeFromPrintList([printRef]),
+      printList: openPrintList,
+      relinkAgain: () => onRelinkAgain && onRelinkAgain()
+    }
+  );
 
   $: chips = writtenChips(groups);
   $: written = writtenLabel(groups);
@@ -90,35 +98,9 @@
     <button type="button" class="ph-relink" on:click={() => onRelink()}
       title="Link this transcript's lines to their ink, keeping the text and tasks">Relink…</button>
   {/if}
-  {#if onRelinkAgain}
-    <span class="ph-more">
-      <OverflowMenu quiet label="More page actions"
-        items={[{ label: 'Relink again…', title: 'Find each line’s ink again; lines and task state are kept', onSelect: () => onRelinkAgain() }]} />
-    </span>
-  {/if}
-  {#if printRef}
-    <span class="ph-print">
-      <OverflowMenu quiet label="Print" items={printItems}>
-        <svg slot="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 9V2h12v7"/>
-          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-          <rect x="6" y="14" width="12" height="8"/>
-        </svg>
-      </OverflowMenu>
-    </span>
-  {/if}
-  <button
-    type="button"
-    class="ph-load"
-    on:click={() => onLoadIntoEditor()}
-    title="Open in Editor"
-    aria-label="Open in Editor"
-  >
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 20h9"/>
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
-    </svg>
-  </button>
+  <span class="ph-more">
+    <OverflowMenu quiet label="Page actions" items={pageItems} />
+  </span>
 </div>
 
 <style>
@@ -174,31 +156,11 @@
     color: #1a1a2e;
   }
 
-  .ph-load {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 26px;
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: #6a7390;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  /* Print sits beside Load into Editor, which then no longer needs the auto margin. */
-  .ph-print { margin-left: auto; display: flex; }
-  .ph-print + .ph-load { margin-left: 0; }
   .ph-relink {
     margin-left: auto; flex-shrink: 0; padding: 1px 8px; font-size: 12px; cursor: pointer;
     border: 1px solid #c7d6fb; border-radius: 10px; background: #eef3ff; color: #3a5bd0;
   }
   .ph-relink:hover { border-color: #4a7cf7; }
-  .ph-relink + .ph-print, .ph-relink + .ph-load { margin-left: 0; }
   .ph-more { margin-left: auto; display: flex; }
-  .ph-more + .ph-print, .ph-more + .ph-load { margin-left: 0; }
-  .ph-load:hover { background: #eef3ff; border-color: #c7d6fb; color: #4a7cf7; }
+  .ph-relink + .ph-more { margin-left: 0; }
 </style>

@@ -10,10 +10,9 @@
     clearPageTranscription,
     updatePageTranscriptionLines,
     log,
-    pageTranscriptionCount,
-    resetPageTranscript,
-    resetRefusalText
+    pageTranscriptionCount
   } from '$stores';
+  import { retranscribePage } from '$lib/viewer/retranscribe.js';
   import { bookAliases, viewerMode } from '$stores';
   // v2.0: folder-backed transcript edits
   import { getPage } from '$lib/storage/local-store.js';
@@ -148,21 +147,11 @@
   }
 
   /**
-   * Reset transcript for a page — drops this run and unlinks every loaded stroke
-   * of the page so it can be transcribed again (stores/transcript-reset.js). The
-   * next run replaces the saved transcript on Save (v3.17.0; it used to be
-   * appended beside it).
+   * Re-transcribe (v4.0.0: the one action, lib/viewer/retranscribe.js): drops this run and unlinks
+   * the page's loaded strokes so it can be transcribed again, with Undo in its toast. The next run
+   * replaces the saved transcript on Save (v3.17.0).
    */
-  async function handleResetTranscript(pageData) {
-    const { book, page } = pageData.pageInfo;
-    const n = await resetPageTranscript(book, page);
-    if (n < 0) {
-      log(resetRefusalText(n, book, page), 'warning');
-      return;
-    }
-    clearPageTranscription(pageData.pageKey);
-    log(`Re-transcribe ${pageNameNow(book, page)}: ${n} stroke(s) unlinked; the next Transcribe + Save replaces the saved transcript`, 'info');
-  }
+  const handleResetTranscript = (pageData) => retranscribePage(pageData.pageInfo.book, pageData.pageInfo.page);
 </script>
 
 <div class="transcription-view">

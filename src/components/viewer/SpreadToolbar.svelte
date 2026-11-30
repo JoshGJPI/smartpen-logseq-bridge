@@ -7,6 +7,7 @@
   Load into Editor is per page (each page's header).
 -->
 <script>
+  import { goToPageFocus } from '$stores/viewer.js';
   /** "62%" / "62% · 58%", or '' when no page shows ink (zoom hidden). */
   export let zoomLabel = '';
   /** ('in'|'out'|'fit') => void */
@@ -21,6 +22,17 @@
   export let onOrder = () => {};
 
   let goText = '';
+  let goEl;
+  // G in the reader (v4.0.0, V4-24): focus the box. A local alias, never `el.prop =` in a `$:`.
+  let seenGo = $goToPageFocus;
+  $: if ($goToPageFocus !== seenGo) {
+    seenGo = $goToPageFocus;
+    focusGo();
+  }
+  function focusGo() {
+    const el = goEl;
+    if (el) { el.focus(); el.select(); }
+  }
   let notFound = false;
 
   function submit() {
@@ -50,11 +62,12 @@
       type="text"
       class:bad={notFound}
       bind:value={goText}
+      bind:this={goEl}
       on:input={() => (notFound = false)}
       on:keydown={onKey}
       placeholder="Go to page"
       aria-label="Go to page"
-      title={notFound ? 'No such page in this notebook' : 'Page number, e.g. 42 or 151b. ←/→ turn pages.'}
+      title={notFound ? 'No such page in this notebook' : 'Page number, e.g. 42 or 151b (G). ←/→ turn pages.'}
       size="9"
     />
   </form>

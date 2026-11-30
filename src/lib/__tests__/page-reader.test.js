@@ -7,7 +7,7 @@
  * a text field, a modifier chord or the transcript editor.
  */
 import { describe, it, expect } from 'vitest';
-import { pageIdOf, pagePosition, resolveGoToPage, turnTarget, pageTurnKey, zoomText } from '$lib/viewer/page-reader.js';
+import { pageIdOf, pagePosition, resolveGoToPage, turnTarget, pageTurnKey, zoomText, readerKey } from '$lib/viewer/page-reader.js';
 
 const book = [
   { pageId: '150', page: 150 },
@@ -165,5 +165,32 @@ describe('zoomText', () => {
   it('empty when no page shows ink; ignores junk', () => {
     expect(zoomText(null, null)).toBe('');
     expect(zoomText(NaN, 0)).toBe('');
+  });
+});
+
+describe('readerKey (v4.0.0, V4-24)', () => {
+  const k = (key, more = {}) => ({ key, target: { tagName: 'DIV' }, ...more });
+
+  it('maps G, E, + − 0', () => {
+    expect(readerKey(k('g'))).toBe('goto');
+    expect(readerKey(k('G', { shiftKey: true }))).toBe('goto');
+    expect(readerKey(k('e'))).toBe('edit');
+    expect(readerKey(k('+', { shiftKey: true }))).toBe('zoom-in');
+    expect(readerKey(k('='))).toBe('zoom-in');
+    expect(readerKey(k('-'))).toBe('zoom-out');
+    expect(readerKey(k('0'))).toBe('fit');
+    expect(readerKey(k('x'))).toBeNull();
+    expect(readerKey(null)).toBeNull();
+  });
+
+  it('stands down while typing, mid-IME, when handled, with Ctrl / Alt / Meta, and while editing', () => {
+    expect(readerKey(k('g', { target: { tagName: 'INPUT' } }))).toBeNull();
+    expect(readerKey(k('g', { target: { tagName: 'DIV', isContentEditable: true } }))).toBeNull();
+    expect(readerKey(k('g', { isComposing: true }))).toBeNull();
+    expect(readerKey(k('g', { defaultPrevented: true }))).toBeNull();
+    expect(readerKey(k('+', { ctrlKey: true }))).toBeNull();
+    expect(readerKey(k('0', { altKey: true }))).toBeNull();
+    expect(readerKey(k('e', { metaKey: true }))).toBeNull();
+    expect(readerKey(k('e'), { editing: true })).toBeNull();
   });
 });

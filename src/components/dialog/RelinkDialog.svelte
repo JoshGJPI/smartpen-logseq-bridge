@@ -23,6 +23,12 @@
   strokes the save would give that row's MyScript line(s) (lib/relink-plan.js
   `relinkInk`, the save's own rule); hovering a count lights every row of that
   kind, and the held-back line its underlines, boxes and circles.
+
+  v4.0.0 (V4-28): the counts are chips (RelinkCounts); once any leftover row is
+  marked Sketch, one Sketch label field names the sketch line
+  (`decisions.sketchLabel`); the button says Save, with what it writes beside it
+  (lib/relink.js saveSummary: "Writes 14 links · 2 word fixes · 1 added to #7").
+  The first explanation before sending is RelinkIntro.
 -->
 <script>
   import { onDestroy } from 'svelte';
@@ -32,10 +38,12 @@
   import { transcriptEditorHold } from '$stores/viewer.js';
   import { bookAliases } from '$stores/book-aliases.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
-  import { classifyRelink, defaultDecisions, decisionsChanged, buildRelinkSpec, reviewCounts, reviewSummary, NO_LINKS, afterRelinkSave, heldBackLabel } from '$lib/relink.js';
+  import { classifyRelink, defaultDecisions, decisionsChanged, buildRelinkSpec, reviewCounts, saveSummary, NO_LINKS, afterRelinkSave } from '$lib/relink.js';
   import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
   import { relinkInk, newLinePreview } from '$lib/relink-plan.js';
   import RelinkRows from './RelinkRows.svelte';
+  import RelinkCounts from './RelinkCounts.svelte';
+  import RelinkIntro from './RelinkIntro.svelte';
   import PageInk from '../viewer/PageInk.svelte';
 
   /** 'again' | 'loading' | 'ask' | 'sending' | 'review' | 'saving' | 'done' | 'error' */
@@ -154,18 +162,16 @@
     }
   }
 
-  // Counts as the choices stand (lib/relink.js reviewCounts), for the counts line and the footer.
+  // Counts as the choices stand (lib/relink.js reviewCounts), for the chips; what Save writes, for the footer.
   $: c = model && decisions ? reviewCounts(model, decisions) : null;
-  $: changes = c ? reviewSummary(c) : '';
+  $: summary = model && decisions ? saveSummary(model, decisions) : '';
   // Where each new line goes and at what indent, as the save will place it.
   $: newPlaces = model && decisions && run ? newLinePreview(storedLines, buildRelinkSpec(run, model, decisions)) : new Map();
   // Save links nothing to ink → refused (it would mark the page linked with all ink unlinked).
   $: nLinked = c ? c.linked : 0;
-  const confirmNote = (k) => [k.moved && `${k.moved} moved`, k.dontLink && `${k.dontLink} not linked`].filter(Boolean).join(', ').replace(/^(.+)$/, ' ($1)');
   $: selection = !!(target && target.ids);
   // On a page already linked, a selection pass leaves the other lines (and their ink) as they are.
   $: noinkLabel = selection && trusted ? 'not in this selection' : 'no ink';
-  $: held = run && run.heldBack ? run.heldBack.length : 0;
 
   // Stroke ids of a row: every MyScript line it takes (a line merged by hand takes several).
   function rowIds(r) {
@@ -207,42 +213,17 @@
         <p class="note">Reading the page…</p>
       {:else if phase === 'ask' || phase === 'sending'}
         {#if staleNote}<p class="note warn">{staleNote}</p>{/if}
-        {#if selection}
-          <p class="note">
-            Relink sends the {target.ids.length} selected stroke{target.ids.length === 1 ? '' : 's'} to MyScript and uses the
-            reading only to find which stored line each belongs to. The stored text, order, indents and task states are
-            kept; you review the result before anything is saved. Only the selected ink gets new links{trusted
-              ? '; the rest of the page keeps its links' : '; the rest of this page\'s ink is unlinked, since its old links are wrong'}.
-          </p>
-        {:else}
-        <p class="note">
-          This page's transcript was saved before lines were matched to ink reliably, so its lines can't light their ink.
-          Relink sends the page's ink to MyScript once and uses the reading only to find which ink belongs to each
-          stored line. The stored text, order, indents and task states are kept; you review the result before anything
-          is saved. Underlines, boxes and circles are held back, so they don't garble the reading.
-        </p>
-        {/if}
+        <RelinkIntro count={selection ? target.ids.length : null} {trusted} />
         <p class="note">It uses one MyScript request (the free tier allows 2,000 a month).</p>
       {:else if phase === 'error'}
         <p class="note warn">{error}</p>
       {:else if model}
-        <!-- svelte-ignore a11y-mouse-events-have-key-events -->
-        <p class="counts">
-          <span class="ok hov" on:mouseenter={() => hoverKind(['matched'])} on:mouseleave={() => hoverKind(null)}>{c.matched} matched</span> ·
-          <span class="hov" class:attn={c.confirm} on:mouseenter={() => hoverKind(['confirm'])} on:mouseleave={() => hoverKind(null)}>{c.confirm} to confirm{confirmNote(c)}</span> ·
-          <span>{c.noink} {noinkLabel} (kept)</span> ·
-          {#if c.given}<span class="ok">{c.given} given ink</span> ·{/if}
-          <span class="hov" class:attn={c.unlinked} on:mouseenter={() => hoverKind(['leftover'])} on:mouseleave={() => hoverKind(null)}>{c.leftover} ink left over{c.unlinked < c.leftover ? ` (${c.unlinked} unlinked)` : ''}</span> ·
-          <span>{c.tasks} task{c.tasks === 1 ? '' : 's'} unchanged</span>
-          {#if cached}<span class="dim"> · MyScript result from the cache</span>{/if}
-        </p>
-        {#if held}
-          <!-- svelte-ignore a11y-mouse-events-have-key-events -->
-          <label class="held">
-            <span class="hov" on:mouseenter={() => hoverHeld(true)} on:mouseleave={() => hoverHeld(false)}>{heldBackLabel(run.heldBackStats, held)} not sent.</span>
-            <input type="checkbox" bind:checked={decisions.heldBackTextless} disabled={phase === 'saving'} />
-            Not text (never sent to MyScript)
-          </label>
+        <RelinkCounts {c} {noinkLabel} {cached} {run} bind:decisions disabled={phase === 'saving'}
+          onHoverKind={hoverKind} onHoverHeld={hoverHeld} />
+        {#if c.sketch}
+          <label class="sk">Sketch label for {c.sketch} row{c.sketch === 1 ? '' : 's'}:
+            <input type="text" bind:value={decisions.sketchLabel} placeholder="Sketch" disabled={phase === 'saving'}
+              title="The one sketch line these rows become; empty = Sketch (rename it later in the reader)" /></label>
         {/if}
         {#if error}<p class="note warn">{error}</p>{/if}
         <div class="review">
@@ -257,9 +238,9 @@
 
     <div class="foot">
       {#if phase === 'review' || phase === 'saving'}
-        <span class="sum" class:warn={!nLinked}>{!nLinked ? NO_LINKS + '.' : changes ? `Also: ${changes}.` : 'Only links change.'}</span>
+        <span class="sum" class:warn={!nLinked}>{!nLinked ? NO_LINKS + '.' : summary}</span>
         <button class="btn sec" on:click={close} disabled={phase === 'saving'}>Cancel</button>
-        <button class="btn pri" on:click={save} disabled={phase === 'saving' || !nLinked}>{phase === 'saving' ? 'Saving…' : 'Save links'}</button>
+        <button class="btn pri" on:click={save} disabled={phase === 'saving' || !nLinked}>{phase === 'saving' ? 'Saving…' : 'Save'}</button>
       {:else if phase === 'again'}
         <button class="btn sec" on:click={close}>Cancel</button>
         <button class="btn pri" on:click={() => load(false)}>Relink again</button>
@@ -295,15 +276,13 @@
     position: absolute; left: 8px; bottom: 6px; padding: 1px 6px; border-radius: 4px;
     background: rgba(255, 255, 255, 0.85); color: #555; font-size: 0.72rem; pointer-events: none;
   }
-  .hov { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
   .note { margin: 0 0 10px; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.45; }
   .warn { color: var(--warning); }
-  .counts { margin: 0 0 10px; font-size: 0.85rem; color: var(--text-secondary); }
-  .counts .ok { color: var(--success); }
-  .counts .attn { color: var(--warning); }
-  .dim { opacity: 0.7; }
-  .held { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 0.82rem; color: var(--text-secondary); }
-  .held span:first-child { color: var(--text-primary); margin-right: 6px; }
+  .sk { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 0.82rem; color: var(--text-secondary); }
+  .sk input {
+    width: 220px; padding: 3px 8px; font-size: 0.82rem; border-radius: 5px;
+    border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary);
+  }
   .sum { margin-right: auto; color: var(--text-secondary); font-size: 0.8rem; }
   .btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 0.875rem; font-weight: 500; cursor: pointer; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }

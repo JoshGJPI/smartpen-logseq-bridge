@@ -12,6 +12,10 @@
   Sort (v3.10.0): Last written (last written day, newest first; the default), Page ↑
   or Page ↓ (lib/library-home.js sortPageTiles), kept per viewer. It orders the
   grid only: the reader still turns through the notebook in page order.
+
+  v4.0.0 (V4-21): the summary says "✓ 40 transcribed · ↻ 12 to relink · Relink all…"
+  (lib/library-contents.js toRelinkCount); Relink all… opens Relink old transcripts
+  scoped to this notebook (RelinkOldDialog `book`).
 -->
 <script>
   import { onMount } from 'svelte';
@@ -22,6 +26,9 @@
   import { pageTiles, writtenRange, sortPageTiles, PAGE_SORT_ORDERS } from '$lib/library-home.js';
   import { plural } from '$lib/plural.js';
   import PageGrid from '../tags/PageGrid.svelte';
+  import { timelineIndex } from '$stores/timeline.js';
+  import { toRelinkCount } from '$lib/library-contents.js';
+  import RelinkOldDialog from '../dialog/RelinkOldDialog.svelte';
 
   /** Book key. */
   export let book;
@@ -37,6 +44,8 @@
   $: firsts = tiles.map((t) => t.first).filter(Boolean).sort();
   $: lasts = tiles.map((t) => t.last).filter(Boolean).sort();
   $: range = writtenRange(firsts[0], lasts[lasts.length - 1]);
+  $: toRelink = toRelinkCount(records, book, $timelineIndex);
+  let relinkOpen = false;
 
   onMount(ensureTimelineLoaded);
 </script>
@@ -46,7 +55,12 @@
     <h2>{name}</h2>
     {#if vol}<span class="np-vol">{vol}</span>{/if}
     <span class="np-sum">
-      {[`${tiles.length} ${plural(tiles.length, 'page')}`, `${transcribed} transcribed`, range].filter(Boolean).join(' · ')}
+      {[`${tiles.length} ${plural(tiles.length, 'page')}`, `✓ ${transcribed} transcribed`, range].filter(Boolean).join(' · ')}
+      {#if toRelink}
+        · <span title="Transcribed pages whose lines aren’t linked to their ink yet">↻ {toRelink} to relink</span> ·
+        <button type="button" class="np-relink" on:click={() => (relinkOpen = true)}
+          title="Link these pages' lines to their ink, keeping the text (preview first)">Relink all…</button>
+      {/if}
     </span>
     {#if tiles.length > 1}
       <div class="np-sort" role="group" aria-label="Sort pages">
@@ -61,6 +75,8 @@
   <PageGrid {tiles} origin={{ kind: 'notebook', book }} filterKey="nb:{book}" {onOpen} />
 </div>
 
+<RelinkOldDialog bind:open={relinkOpen} {book} />
+
 <style>
   .np { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
   .np-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 16px; }
@@ -74,6 +90,8 @@
     font-weight: 600;
   }
   .np-sum { font-size: 13px; color: #888; }
+  .np-relink { padding: 0; border: none; background: none; color: #2f5fd8; font-size: 13px; cursor: pointer; }
+  .np-relink:hover { text-decoration: underline; }
   .np-sort { margin-left: auto; display: flex; gap: 2px; padding: 2px; border: 1px solid #ddd; border-radius: 7px; background: #fff; }
   .np-sort button {
     padding: 3px 10px;

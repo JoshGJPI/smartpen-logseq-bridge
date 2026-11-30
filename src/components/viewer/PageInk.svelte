@@ -231,7 +231,7 @@
         </svg>
       </div>
       {#if boxMode}<BoxSelect {toNcode} {onBox} onClick={onBoxClick} onCancel={onBoxCancel} hint={boxMode.hint} />{/if}
-      <SittingHover {svgEl} frameEl={contentEl} {strokes} {dayModel} {viewBounds} view="{zoom},{panX},{panY}" paused={isPanning} bind:hot={hotSitting} on:open={(e) => onOpenDay(e.detail.day)} />
+      <SittingHover {svgEl} frameEl={contentEl} {strokes} {dayModel} {viewBounds} view="{zoom},{panX},{panY}" paused={isPanning} bind:hot={hotSitting} on:open={(e) => onOpenDay(e.detail.day, e.detail.startTime)} />
     </div>
     <!-- One small ⟳ until the page is hovered (v3.14.0); the full control then.
          A turned page keeps the ⟳ faintly visible, so you can tell. -->

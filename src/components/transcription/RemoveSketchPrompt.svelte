@@ -35,8 +35,11 @@
 <div class="rsp-backdrop" on:click|self={onCancel}>
   <div class="rsp" role="alertdialog" aria-modal="true" aria-label="Remove sketch">
     <p class="rsp-title">Remove the sketch “{label}”?</p>
-    <p class="rsp-sub">The line goes from the transcript; its {count ?? ''} {plural(count || 0, 'stroke')} stay on the page (never deleted).</p>
-    <div class="rsp-ink"><DeletedInkChoice bind:value={ink} count={1} /></div>
+    <!-- TR-06: say what the default does, not only that nothing is deleted. -->
+    <p class="rsp-sub">The line goes from the transcript. Its {count ?? ''} {plural(count || 0, 'stroke')} stay on the page{ink === INK_TEXTLESS
+      ? ' as Not text: never sent to MyScript, so the drawing won’t come back as text.'
+      : ', unlinked: the next Transcribe sends them again.'}</p>
+    <div class="rsp-ink"><DeletedInkChoice bind:value={ink} count={1} noun="the sketch" /></div>
     <div class="rsp-actions">
       <button class="rsp-btn" on:click={onCancel}>Cancel</button>
       <button class="rsp-btn danger" bind:this={firstBtn} on:click={() => onConfirm(ink)}>Remove sketch</button>

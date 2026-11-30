@@ -77,14 +77,16 @@ function newLineId() {
  * pageGuardState() plus `suffixOnCanvas`.
  */
 export function sketchRefusal(s, doc) {
-  if (s.draft) return `${s.label} has unsaved transcript edits in the Library; save or cancel them first`;
-  if (s.editorOpen) return `${s.label} is open in a transcript editor; close it first`;
-  if (s.reset) return `${s.label} is marked to Re-transcribe in the Editor; transcribe and save it (or Undo there) first`;
-  if (s.pendingTranscription) return `${s.label} has an unsaved transcription in the Editor; save or discard it first`;
+  // The UI's page name ("JPI Dotted · P12", D2); `label` (B388/P12) stays the MCP's.
+  const who = s.name || s.label;
+  if (s.draft) return `${who} has unsaved transcript edits in the Library; save or cancel them first`;
+  if (s.editorOpen) return `${who} is open in a transcript editor; close it first`;
+  if (s.reset) return `${who} is marked to Re-transcribe in the Editor; transcribe and save it (or Undo there) first`;
+  if (s.pendingTranscription) return `${who} has an unsaved transcription in the Editor; save or discard it first`;
   if (s.suffixOnCanvas) {
-    return `${s.label} is a letter-suffixed page and its page number is loaded in the Editor, which can't tell the two apart; remove it from the canvas first`;
+    return `${who} is a letter-suffixed page and its page number is loaded in the Editor, which can't tell the two apart; remove it from the canvas first`;
   }
-  if (doc === null) return `${s.label} was not found`;
+  if (doc === null) return `${who} was not found`;
   return null;
 }
 

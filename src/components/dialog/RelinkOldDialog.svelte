@@ -10,6 +10,10 @@
   that need no review saved at once, the rest queued for the per-page Relink
   dialog (Review). Stop finishes the page in hand. Runs are cached in
   <userData>/relink-cache/, so stopping or closing the app costs nothing twice.
+
+  `book` (v4.0.0, V4-21): one notebook's pages only — the Library's "↻ 12 to
+  relink · Relink all…" on a notebook card and in Contents. null = every notebook
+  (Settings → Maintenance).
 -->
 <script>
   import { get } from 'svelte/store';
@@ -25,6 +29,11 @@
   import { pageNameNow } from '$stores/book-aliases.js';
 
   export let open = false;
+  /** A book key to scope to one notebook, or null for all. */
+  export let book = null;
+
+  const inScope = (b) => book == null || String(b) === String(book);
+  $: queue = $relinkQueue.filter((q) => inScope(q.book));
 
   /** 'idle' | 'planning' | 'ready' | 'running' | 'done' */
   let phase = 'idle';
@@ -39,7 +48,7 @@
   async function plan() {
     phase = 'planning';
     const docs = [];
-    for (const r of get(savedPages).filter((p) => p.transcriptLineCount > 0 || p.transcriptionText)) {
+    for (const r of get(savedPages).filter((p) => inScope(p.book) && (p.transcriptLineCount > 0 || p.transcriptionText))) {
       try {
         docs.push({ book: String(r.book), pageId: String(r.pageId ?? r.page), doc: await getPage(r.book, r.pageId ?? r.page) });
       } catch (e) {
@@ -86,7 +95,7 @@
   <div class="backdrop" on:click={close} role="presentation"></div>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="relink-old-title">
     <div class="head">
-      <h2 id="relink-old-title">Relink old transcripts</h2>
+      <h2 id="relink-old-title">{book == null ? 'Relink old transcripts' : `Relink ${name(book)}`}</h2>
       <button class="x" on:click={close} aria-label="Close">✕</button>
     </div>
 
@@ -94,8 +103,8 @@
       <MyScriptBanner where="Relink" />
       {#if phase === 'planning'}
         <p class="note">Reading transcripts…</p>
-      {:else if phase === 'ready' && !candidates.length && !$relinkQueue.length}
-        <p class="note">Every saved transcript is already linked to its ink.</p>
+      {:else if phase === 'ready' && !candidates.length && !queue.length}
+        <p class="note">Every saved transcript{book == null ? '' : ` in ${name(book)}`} is already linked to its ink.</p>
       {:else if phase === 'ready' || phase === 'running' || phase === 'done'}
         {#if candidates.length && !result}
           <p class="note">
@@ -128,10 +137,10 @@
             <ul class="rows skipped">{#each result.skipped as s}<li><span class="nb">{s.label}</span><span class="why">{s.why}</span></li>{/each}</ul>
           {/if}
         {/if}
-        {#if $relinkQueue.length}
+        {#if queue.length}
           <p class="note">To review, newest first:</p>
           <ul class="rows">
-            {#each $relinkQueue as q (q.book + '/' + q.pageId)}
+            {#each queue as q (q.book + '/' + q.pageId)}
               <li>
                 <span class="nb" title={pageKeyLabel(q.book, q.pageId)}>{pageLabel(q.book, q.pageId, $bookAliases)}</span>
                 <span>{q.counts.matched} matched</span>
