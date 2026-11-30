@@ -56,7 +56,7 @@
     draft = detailsDraft(tag, $tagInfo);
   }
 
-  // Escape and × ask once the form has unsaved changes (V4-02); Revert stays immediate.
+  // Escape and ✕ ask once the form has unsaved changes (V4-02); Revert stays immediate.
   async function requestClose() {
     if (changed && !(await confirmDiscard('Your changes to these details aren’t saved.'))) return;
     onClose();
@@ -71,7 +71,7 @@
 <section class="td" aria-label="Details of {tag}" on:keydown={onKey}>
   <header>
     <TagChip {tag} />
-    <button type="button" class="x" aria-label="Close details" title="Close" on:click={requestClose}>×</button>
+    <button type="button" class="x" aria-label="Close" title="Close" on:click={requestClose}>✕</button>
   </header>
 
   <form on:submit|preventDefault={save}>

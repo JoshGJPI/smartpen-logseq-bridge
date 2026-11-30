@@ -5,7 +5,8 @@
 -->
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { volumeBadge, ncodeBookOf } from '$lib/volumes.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   /** A page preview: lib/storage/page-changes.js computePageChangesFolder plus pageKey, book, page, bookAlias, isMoveSource. */
   export let item;
@@ -13,11 +14,8 @@
 
   const dispatch = createEventDispatcher();
 
-  $: pageName = (() => {
-    const badge = volumeBadge(item.book);
-    const fallback = badge ? `Book ${ncodeBookOf(item.book)} ${badge}` : `Book ${item.book}`;
-    return `${item.bookAlias || fallback} / Page ${item.page}`;
-  })();
+  // "JPI Dotted · P42" (v3.32.0); the raw key in the tooltip.
+  $: pageName = pageLabel(item.book, item.page, $bookAliases);
 </script>
 
 <div class="change-item" class:selected>
@@ -31,7 +29,7 @@
         : ''}
       on:change={() => dispatch('toggle')}
     />
-    <div class="page-name">
+    <div class="page-name" title={pageKeyLabel(item.book, item.page)}>
       📄 {pageName}
       {#if item.isMoveSource}
         <span class="required-tag" title="Must be saved so the moved strokes don't remain here too">required</span>
@@ -49,7 +47,7 @@
     {/if}
     {#if item.strokeModifications > 0}
       <span class="stat modifications" title="Pressure ink or Not text flag changed on strokes already saved">
-        ✏️ {item.strokeModifications} restyled
+        {item.strokeModifications} Pressure ink / Not text
       </span>
     {/if}
     {#if item.strokeRetimes > 0}

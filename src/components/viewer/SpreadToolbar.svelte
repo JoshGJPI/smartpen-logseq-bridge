@@ -39,7 +39,7 @@
   {#if order}
     <div class="st-order" role="group" aria-label="Turn pages in">
       <button type="button" class:on={order === 'book'} aria-pressed={order === 'book'} on:click={() => onOrder('book')}
-        title="←/→ turn through this page's notebook">Book</button>
+        title="←/→ turn through this page's notebook">Notebook</button>
       <button type="button" class:on={order === 'tag'} aria-pressed={order === 'tag'} on:click={() => onOrder('tag')}
         title="←/→ turn through {orderLabel || 'the tagged pages'}, notebook then page">Tag</button>
     </div>

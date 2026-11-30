@@ -483,7 +483,7 @@ export function searchTaskRows(rows, query, bookLabel = (b) => b, info = {}) {
     if (!words.length) return true;
     const hay = [
       r.text, r.parentText, bookLabel(r.book), r.book,
-      `p.${r.pageId} page ${r.pageId}`, ...(r.projects || []), r.project,
+      `p.${r.pageId} page ${r.pageId} P${r.pageId}`, ...(r.projects || []), r.project,
       ...(r.people || []).map((t) => tagLabel(t, info)),
       dayWords(r.day), dayWords(r.lastDay)
     ].filter(Boolean).join(' | ').toLowerCase();
@@ -619,8 +619,8 @@ export function taskMenuChoices(state) {
   const CANCEL = { state: 'cancelled', label: 'Mark CANCELLED' };
   const NONE = { state: NOT_A_TASK, label: 'Not a task' };
   if (state === 'done') return [TODO, WAIT, CANCEL, NONE];
-  if (state === 'waiting') return [DONE, { state: 'todo', label: 'Clear WAITING (back to TODO)' }, CANCEL, NONE];
-  if (state === 'cancelled') return [{ state: 'todo', label: 'Restore (back to TODO)' }, DONE, WAIT, NONE];
+  if (state === 'waiting') return [DONE, TODO, CANCEL, NONE];
+  if (state === 'cancelled') return [TODO, DONE, WAIT, NONE];
   return [DONE, WAIT, CANCEL, NONE];
 }
 

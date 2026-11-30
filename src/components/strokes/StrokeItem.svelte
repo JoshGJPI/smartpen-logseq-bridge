@@ -13,7 +13,7 @@
   $: dotCount = stroke.dotArray?.length || stroke.dots?.length || 0;
   $: pageInfo = stroke.pageInfo || {};
   $: pageKey = pageInfo.page !== undefined 
-    ? `Page ${pageInfo.page}` 
+    ? `P${pageInfo.page}`
     : 'Unknown';
   
   function handleClick(event) {

@@ -1,10 +1,10 @@
 <!--
-  ActionBar.svelte - The capture controls: Save, Delete, Undo, Clear, Transcribe.
+  ActionBar.svelte - The capture controls: Save, Delete, Undo delete, Close all pages, Transcribe.
 
   Mounted in the header. In the Editor (v3.14.0) its row is drawn in the Editor
   pane's title row instead (stores/editor-actions.js `placeIn`), so the header
   keeps one width in every view. Elsewhere it shows only when there is capture
-  work (lib/capture-bar.js), and then only Save: Delete, Undo, Clear and
+  work (lib/capture-bar.js), and then only Save: Delete, Undo delete, Close all pages and
   Transcribe act on the canvas, which is the Editor's.
 
   Always mounted (it owns the save dialog and the progress popups); `visible`
@@ -69,14 +69,16 @@
 
   // Transcribe acts on the selection, else the whole canvas.
   $: strokesToTranscribe = $hasSelection ? $selectedStrokes : $strokes;
-  $: transcribeCount = $hasSelection ? $selectionCount : $strokeCount;
-  $: canTranscribe = $hasMyScriptCredentials && hasStrokes && !$isTranscribing;
   $: untranscribedCount = getUntranscribedStrokes($strokes).length;
   $: allTranscribed = hasStrokes && untranscribedCount === 0;
   $: selectedUntranscribedCount = $hasSelection ? getUntranscribedStrokes($selectedStrokes).length : untranscribedCount;
+  // Nothing left to send (v3.32.0): the button reads plain "Transcribe", disabled.
+  $: nothingToSend = hasStrokes && selectedUntranscribedCount === 0;
+  $: canTranscribe = $hasMyScriptCredentials && hasStrokes && !$isTranscribing && !nothingToSend;
   $: transcribeTitle = !$hasMyScriptCredentials ? 'Add MyScript credentials in Settings to transcribe'
     : !hasStrokes ? 'Nothing on the canvas to transcribe'
-    : allTranscribed ? 'All strokes already transcribed'
+    : allTranscribed ? 'Every stroke on the canvas is transcribed'
+    : nothingToSend ? 'Every selected stroke is transcribed'
     : `Transcribe ${selectedUntranscribedCount} untranscribed ${plural(selectedUntranscribedCount, 'stroke')}`
       + (untranscribedCount !== $strokeCount
         ? ` (${$strokeCount - untranscribedCount}/${$strokeCount} already transcribed)` : '');
@@ -85,11 +87,11 @@
     // The answer counts only for the canvas it was given about: ink that arrives from the pen while the
     // question is open asks again (confirmWhileUnchanged), never cleared unsaved by the earlier yes.
     if (($unsavedChanges || $hasPendingChanges) && !(await confirmWhileUnchanged(() => $strokes, (again) => confirmAction({
-      title: 'Clear the canvas?',
+      title: 'Close all pages?',
       message: again
-        ? 'New ink arrived while you were asking. The canvas has unsaved changes; clearing it drops them.'
-        : 'The canvas has unsaved changes. Clearing it drops them.',
-      confirmLabel: 'Clear canvas',
+        ? 'New ink arrived while you were asking. The canvas has unsaved changes; closing its pages drops them. Saved pages are untouched.'
+        : 'The canvas has unsaved changes. Closing its pages drops them. Saved pages are untouched.',
+      confirmLabel: 'Close all pages',
       cancelLabel: 'Keep'
     })))) return;
     clearStrokes();
@@ -109,7 +111,7 @@
     // Nothing left on the canvas → nothing to save. Clear the indicator too, or
     // it stays latched with no way to clear it (Save is disabled at 0 strokes).
     clearUnsavedChanges();
-    log('Canvas cleared', 'info');
+    log('Closed all pages (saved pages are untouched)', 'info');
   }
 
   function handleDeleteSelected() {
@@ -118,12 +120,12 @@
   }
 
   function handleUndo() {
-    if (undoLastDeletion()) log('Undid last deletion', 'info');
+    if (undoLastDeletion()) log('Undid the last delete', 'info');
   }
 
   function handleShowSaveDialog() {
     if (!$dataRoot || !$dataFolderReady) {
-      log('Please pick a Data Folder in Settings before saving', 'warning');
+      log('Pick a data folder in Settings before saving', 'warning');
       return;
     }
     if (!$strokeCount) {
@@ -201,28 +203,28 @@
     class="action-btn undo-btn minor"
     on:click={handleUndo}
     disabled={!$canUndo}
-    title="Undo last deletion"
-    aria-label="Undo last deletion"
+    title="Undo the last delete (until you save)"
+    aria-label="Undo delete"
   >
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M3 7v6h6"/>
       <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
     </svg>
-    <span class="lbl">Undo</span>
+    <span class="lbl">Undo delete</span>
   </button>
 
   <button
     class="action-btn clear-btn minor"
     on:click={handleClearCanvas}
     disabled={!hasStrokes}
-    title="Clear all strokes from the canvas (saved pages are untouched)"
-    aria-label="Clear canvas"
+    title="Take every page off the canvas (saved pages are untouched)"
+    aria-label="Close all pages"
   >
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <polyline points="3 6 5 6 21 6"/>
       <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
     </svg>
-    <span class="lbl">Clear</span>
+    <span class="lbl">Close all pages</span>
   </button>
 
   <div class="divider"></div>
@@ -241,10 +243,12 @@
     <span class="lbl">
       {#if $isTranscribing}
         Transcribing…
-      {:else if allTranscribed}
-        Transcribed ✓
+      {:else if nothingToSend}
+        Transcribe
+      {:else if $hasSelection}
+        Transcribe selection ({selectedUntranscribedCount})
       {:else}
-        Transcribe {selectedUntranscribedCount}/{transcribeCount}
+        Transcribe {selectedUntranscribedCount} {plural(selectedUntranscribedCount, 'stroke')}
       {/if}
     </span>
   </button>
@@ -269,7 +273,7 @@
     display: none;
   }
 
-  /* In the Editor pane: Undo, Clear, Delete, then Transcribe, Save last (v3.14.0). */
+  /* In the Editor pane: Undo delete, Close all pages, Delete, then Transcribe, Save last (v3.14.0). */
   .action-bar.in-pane .undo-btn { order: 1; }
   .action-bar.in-pane .clear-btn { order: 2; }
   .action-bar.in-pane .delete-btn { order: 3; }

@@ -8,8 +8,7 @@
   each page's header names its own.
 -->
 <script>
-  import { bookAliases, applyTranscriptToRecord } from '$stores';
-  import { formatBookName } from '$utils/formatting.js';
+  import { applyTranscriptToRecord } from '$stores';
   import { pageIdOf as idOf } from '$lib/viewer/page-reader.js';
   import { loadPageIntoEditor } from '$lib/viewer/load-into-editor.js';
   import PageSpreadView from './PageSpreadView.svelte';
@@ -29,7 +28,7 @@
   export let hasPrev = false;
   export let hasNext = false;
   /** What the empty right slot says at the end: "End of book" / "End of tag". */
-  export let endLabel = 'End of book';
+  export let endLabel = 'End of notebook';
   /** ('prev'|'next') => void */
   export let onTurn = () => {};
   /** ('left'|'right', boolean) => void */
@@ -40,8 +39,6 @@
 
   let pageA = null;
   let pageB = null;
-
-  const aliasFor = (book) => formatBookName(book, $bookAliases, 'alias-only');
 
   /** Shared zoom: 'in' | 'out' | 'fit', applied to every page showing ink. */
   export function zoomAll(op) {
@@ -61,7 +58,6 @@
         bind:this={pageA}
         bind:zoom={zoomA}
         record={slotA.record}
-        bookAlias={aliasFor(slotA.record.book)}
         contentMode={slotA.mode}
         layout={showSlotB ? 'stack' : 'side'}
         hasPrev={canTurn && hasPrev}
@@ -84,7 +80,6 @@
             bind:this={pageB}
             bind:zoom={zoomB}
             record={slotB.record}
-            bookAlias={aliasFor(slotB.record.book)}
             contentMode={slotB.mode}
             layout="stack"
             hasPrev={false}

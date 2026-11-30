@@ -30,6 +30,7 @@ import {
   setStorageSaving, recordSuccessfulSave, recordStorageError, clearUnsavedChanges
 } from './storage.js';
 import { log } from './ui.js';
+import { pageNameNow } from './book-aliases.js';
 import { savePageToFolder, finalizePageMoves } from '$lib/storage/save-page.js';
 import { refreshAfterSave } from '$lib/storage/refresh.js';
 import {
@@ -49,7 +50,7 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
     return;
   }
   if (!get(dataRoot) || !get(dataFolderReady)) {
-    log('No data folder configured. Pick one in Settings.', 'error');
+    log('No data folder. Pick one in Settings.', 'error');
     return;
   }
 
@@ -72,7 +73,8 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
     const savedKeys = new Set(); // pages whose deletion marks the save settled
 
     for (const [key, { book, page }] of pagesToSave) {
-      const label = `B${book}/P${page}`;
+      const label = `B${book}/P${page}`; // pendingChanges / save-status key
+      const name = pageNameNow(book, page); // what the Activity Log says (v3.32.0)
       const activeStrokes = getActiveStrokesForPage(book, page);
       const deletedOnPage = getDeletedStrokeIdsForPage(book, page);
       const movedAwayIds = getMovedAwayStrokeIdsForPage(book, page);
@@ -84,7 +86,7 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
       // A page emptied by a move has no active strokes but still owes the
       // deletions, so "nothing to do" means nothing to add AND nothing to remove.
       if (activeStrokes.length === 0 && movedAwayIds.size === 0 && deletedOnPage.size === 0) {
-        log(`Skipping ${label} (no active strokes)`, 'info');
+        log(`Skipping ${name} (no active strokes)`, 'info');
         continue;
       }
 
@@ -115,14 +117,14 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
 
         if (!result.success) {
           recordStorageError(result.error);
-          log(`Failed to save ${label}: ${result.error}`, 'error');
+          log(`Failed to save ${name}: ${result.error}`, 'error');
           errorCount++;
           continue;
         }
 
         recordSuccessfulSave(label, result);
         if (result.reIded) {
-          log(`${label}: ${result.reIded} ${plural(result.reIded, 'stroke')} shared a start time with another and ${result.reIded === 1 ? 'was' : 'were'} saved 1 ms later`, 'warning');
+          log(`${name}: ${result.reIded} ${plural(result.reIded, 'stroke')} shared a start time with another and ${result.reIded === 1 ? 'was' : 'were'} saved 1 ms later`, 'warning');
         }
         writtenPages.push({ book, page });
         savedKeys.add(key);
@@ -156,12 +158,12 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
           clearMovedFromMarkers(book, page);
         }
 
-        log(describePageSave(label, result, { retimed: retimedCount, movedAway: movedAwayIds.size }), 'success');
+        log(describePageSave(name, result, { retimed: retimedCount, movedAway: movedAwayIds.size }), 'success');
         savedPagesCount++;
         if (pageTranscription && result.transcriptChanged) savedTranscriptionCount++;
       } catch (error) {
         recordStorageError(error.message);
-        log(`Error saving ${label}: ${error.message}`, 'error');
+        log(`Error saving ${name}: ${error.message}`, 'error');
         errorCount++;
       }
     }

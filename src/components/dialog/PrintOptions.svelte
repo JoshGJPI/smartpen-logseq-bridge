@@ -22,7 +22,7 @@
   /** selected-strokes items in the list (they print ink only) */
   export let selectionCount = 0;
 
-  const CONTENT_CHOICES = [['strokes', 'Strokes'], ['transcript', 'Transcript'], ['both', 'Both']];
+  const CONTENT_CHOICES = [['both', 'Ink + text'], ['strokes', 'Ink'], ['transcript', 'Text']];
 </script>
 
 <div class="form">

@@ -34,8 +34,11 @@
     removeAlias as folderRemoveAlias
   } from '$lib/storage/local-store.js';
   import { makeBookKey, ncodeBookOf, bookDirName } from '$lib/volumes.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { formatBookName, notebookName } from '$utils/formatting.js';
   import BookTypeField from './BookTypeField.svelte';
+
+  /** The notebook's id with its volume, for logs and tooltips: "B388", "B388 · Vol 2". */
+  const idName = (key) => notebookName(key, {});
 
   /** Book keys currently being renamed. */
   let editingKeys = new Set();
@@ -69,7 +72,7 @@
         volume,
         pages: pageCounts[key] || 0,
         ownAlias: $bookAliases[key] || '',
-        displayName: formatBookName(key, $bookAliases, 'alias-only'),
+        displayName: notebookName(key, $bookAliases, { volume: false }),
         isActive: volume === active
       };
     });
@@ -103,7 +106,7 @@
   async function saveAlias(key) {
     const alias = (aliasInputs[key] || '').trim();
     if (!alias) {
-      log('Book name cannot be empty', 'warning');
+      log('Notebook name cannot be empty', 'warning');
       return;
     }
 
@@ -112,21 +115,21 @@
     if ($dataFolderReady) {
       try {
         await folderSetAlias(key, alias);
-        log(`Named B${key}: ${alias}`, 'success');
+        log(`Named ${idName(key)}: ${alias}`, 'success');
       } catch (err) {
-        log(`Failed to save name for B${key}: ${err.message}`, 'error');
+        log(`Failed to save name for ${idName(key)}: ${err.message}`, 'error');
         removeBookAlias(key);   // roll back the in-memory change
         return;
       }
     } else {
-      log(`Named B${key} in memory. Set a Data Folder to keep it.`, 'info');
+      log(`Named ${idName(key)} in memory. Set a data folder to keep it.`, 'info');
     }
 
     cancelEditing(key);
   }
 
   async function clearAlias(key) {
-    if (!confirm(`Remove the name for B${key}?`)) return;
+    if (!confirm(`Remove the name for ${idName(key)}?`)) return;
 
     removeBookAlias(key);
     aliasInputs[key] = '';
@@ -134,9 +137,9 @@
     if ($dataFolderReady) {
       try {
         await folderRemoveAlias(key);
-        log(`Removed name for B${key}`, 'success');
+        log(`Removed name for ${idName(key)}`, 'success');
       } catch (err) {
-        log(`Failed to remove name for B${key}: ${err.message}`, 'error');
+        log(`Failed to remove name for ${idName(key)}: ${err.message}`, 'error');
       }
     }
   }
@@ -169,7 +172,7 @@
       Name your notebooks, give each a type (Work, Personal, …) to filter by, and
       choose which volume new strokes are saved to.
       {#if !$dataFolderReady}
-        <span class="warning">⚠️ Set a Data Folder to keep these settings between sessions.</span>
+        <span class="warning">⚠️ Set a data folder to keep these settings between sessions.</span>
       {/if}
     </p>
 
@@ -179,7 +182,7 @@
           <div class="book-head">
             <span class="book-id">B{book.ncodeBook}</span>
             <span class="book-summary">
-              {book.rows.length} volume{book.rows.length !== 1 ? 's' : ''}
+              {book.rows.length} {book.rows.length !== 1 ? 'volumes' : 'volume'}
               · {book.totalPages} page{book.totalPages !== 1 ? 's' : ''}
             </span>
           </div>
@@ -193,12 +196,12 @@
               on:change={(e) => handleVolumeChange(book.ncodeBook, e)}
               title={$dataFolderReady
                 ? 'Which physical notebook new strokes from this paper belong to'
-                : 'Volume routing needs a Data Folder to persist'}
+                : 'Choosing a volume needs a data folder to keep it'}
             >
               {#each book.rows as row (row.key)}
-                <option value={row.volume}>Volume {row.volume}</option>
+                <option value={row.volume}>Vol {row.volume}</option>
               {/each}
-              <option value={book.nextVolume}>➕ Start Volume {book.nextVolume}</option>
+              <option value={book.nextVolume}>New Vol {book.nextVolume}</option>
             </select>
             <code class="dest-path">pages/{bookDirName(makeBookKey(book.ncodeBook, book.active))}/</code>
           </div>
@@ -207,7 +210,7 @@
             {#each book.rows as row (row.key)}
               {@const isEditing = editingKeys.has(row.key)}
               <div class="volume-row" class:active={row.isActive}>
-                <span class="vol-tag">v{row.volume}</span>
+                <span class="vol-tag" title="Another copy of the same notebook paper. Pages are kept apart by volume.">Vol {row.volume}</span>
 
                 {#if isEditing}
                   <input
@@ -227,7 +230,7 @@
                   </span>
 
                   {#if row.isActive}
-                    <span class="capturing-chip">capturing</span>
+                    <span class="capturing-chip" title="New pen strokes from this paper are saved to this volume">capturing</span>
                   {/if}
 
                   <BookTypeField bookKey={row.key} />
@@ -239,7 +242,7 @@
                   <button
                     class="icon-btn"
                     on:click={() => startEditing(row.key, row.ownAlias)}
-                    title={row.ownAlias ? `Rename B${row.key}` : `Name B${row.key}`}
+                    title={row.ownAlias ? `Rename ${idName(row.key)}` : `Name ${idName(row.key)}`}
                   >
                     ✎
                   </button>
@@ -264,7 +267,7 @@
     <p class="footnote">
       Changing the capture volume only affects strokes written <em>after</em> the change.
       To move strokes already on the canvas, select them and use the
-      <strong>Volume</strong> menu above the canvas — that moves them properly rather
+      volume menu above the canvas: that moves them properly rather
       than leaving a copy behind.
     </p>
   {/if}

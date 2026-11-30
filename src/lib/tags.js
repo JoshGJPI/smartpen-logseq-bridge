@@ -929,11 +929,11 @@ export function untaggedCard(records, map, dates = null) {
   };
 }
 
-/** Sort chips in tag grouping. "Recent" uses the newest page written under the tag. */
+/** Sort chips in tag grouping. "Last written" uses the newest page written under the tag. */
 export const TAG_SORT_ORDERS = [
   { id: 'pages', label: 'Most pages' },
   { id: 'name', label: 'Name' },
-  { id: 'recent', label: 'Recent', title: 'Newest page written under the tag first' }
+  { id: 'recent', label: 'Last written', title: 'Newest page written under the tag first' }
 ];
 
 export const TAG_SORT_KEY = 'smartpen-library-tag-sort';
@@ -992,7 +992,7 @@ export function groupByTagType(items, info, tagOf = (x) => x.tag) {
 /** Sorts for the pages under one tag (or Untagged), in display order. */
 export const TAG_PAGE_SORT_ORDERS = [
   { id: 'notebook', label: 'Page order', title: 'By notebook, then page number' },
-  { id: 'recent', label: 'Recent', title: 'Most recently written first (a page written on several days counts its latest stroke)' }
+  { id: 'recent', label: 'Last written', title: 'Most recently written first (a page written on several days counts its latest stroke)' }
 ];
 export const TAG_PAGE_SORT_KEY = 'smartpen-tag-page-sort';
 

@@ -13,7 +13,7 @@
   import { scopeLines } from '$stores/tag-scope.js';
   import { sketchesOfTag } from '$lib/sketch-search.js';
   import { shortDay } from '$lib/library-home.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { pageLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
   import PageThumb from '../viewer/PageThumb.svelte';
 
@@ -42,10 +42,10 @@
     <h3>Sketches <span>{list.length} {plural(list.length, 'sketch', 'sketches')}</span></h3>
     <div class="ts-strip">
       {#each list as e (e.key + '#' + e.id)}
-        <button type="button" class="ts-card" on:click={() => open(e)} title="Open {formatBookName(e.record.book, $bookAliases, 'alias-only')} p.{idOf(e.record)} at this sketch">
+        <button type="button" class="ts-card" on:click={() => open(e)} title="Open {pageLabel(e.record.book, idOf(e.record), $bookAliases)} at this sketch">
           <PageThumb book={e.record.book} pageId={idOf(e.record)} lineId={e.id} height="96px" />
           <span class="ts-label">{e.label}</span>
-          <span class="ts-sub">{formatBookName(e.record.book, $bookAliases, 'alias-only')} p.{idOf(e.record)}{#if when(e)} · {when(e)}{/if}</span>
+          <span class="ts-sub">{pageLabel(e.record.book, idOf(e.record), $bookAliases)}{#if when(e)} · {when(e)}{/if}</span>
         </button>
       {/each}
     </div>

@@ -18,7 +18,7 @@
   import { savePageToFolder } from '$lib/storage/save-page.js';
   import { refreshAfterSave } from '$lib/storage/refresh.js';
   import { parsePageTarget, placeCopies, copiesLabel } from '$lib/create-page.js';
-  import { formatBookName, pageLabel, pageKeyLabel } from '$utils/formatting.js';
+  import { pageLabel, pageKeyLabel, notebookName } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
 
   export let isOpen = false;
@@ -67,7 +67,7 @@
       const result = await savePageToFolder({ book, page: pageId, activeStrokes: placed, deletedStrokeIds: new Set(), pageTranscription: null });
       if (!result.success) throw new Error(result.error || 'Failed to save the copies');
       const where = existing ? (placement === 'below' ? ' below its ink' : ' at its top left') : ' (new page)';
-      log(`Saved ${copiesLabel(placed.length)} to ${pageKeyLabel(book, pageId)}${where}`, 'success');
+      log(`Saved ${copiesLabel(placed.length)} to ${pageLabel(book, pageId, $bookAliases)}${where}`, 'success');
       refreshAfterSave([{ book, page: pageId }]);
       // The copies stay off the canvas (review fix): addOfflineStrokes() would remap them to the active
       // volume (copies saved to 388 showing, unsaved, under 388v2) and mark them unsaved. They are on
@@ -128,7 +128,7 @@
             Notebook
             <input list="cp-notebooks" bind:value={bookText} placeholder="388 or 388v2" disabled={isSaving} />
             <datalist id="cp-notebooks">
-              {#each notebooks as b}<option value={b}>{formatBookName(b, $bookAliases, 'alias-only')}</option>{/each}
+              {#each notebooks as b}<option value={b}>{notebookName(b, $bookAliases)}</option>{/each}
             </datalist>
           </label>
           <label>

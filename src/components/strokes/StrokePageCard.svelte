@@ -37,7 +37,7 @@
         <polyline points="6 9 12 15 18 9"/>
       </svg>
       <span class="page-icon">📄</span>
-      <span class="page-number">Page {page.page}</span>
+      <span class="page-number">P{page.page}</span>
     </div>
     
     <div class="page-stats">

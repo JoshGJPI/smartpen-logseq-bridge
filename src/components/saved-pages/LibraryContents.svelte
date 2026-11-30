@@ -23,7 +23,7 @@
   import { timelineIndex } from '$stores/timeline.js';
   import { scanLocalPages } from '$lib/storage/scan.js';
   import { buildContents } from '$lib/library-contents.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
   import { bookTypes, bookTypeFilter } from '$stores/book-types.js';
   import { matchesTypeFilter, typeFilterLabel } from '$lib/book-types.js';
@@ -32,7 +32,7 @@
 
   $: sel = $viewerSelection;
   $: shownBooks = $bookIds.filter((b) => matchesTypeFilter(b, $bookTypeFilter, $bookTypes) || (sel && String(sel.book) === String(b)));
-  $: contents = buildContents($pagesByBook, shownBooks, (b) => formatBookName(b, $bookAliases, 'alias-only'), $timelineIndex);
+  $: contents = buildContents($pagesByBook, shownBooks, (b) => notebookName(b, $bookAliases), $timelineIndex);
   $: totalPages = contents.reduce((n, b) => n + b.pages.length, 0);
   $: totalUnlinked = contents.reduce((n, b) => n + b.unlinked, 0);
 

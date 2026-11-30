@@ -33,7 +33,7 @@ import { pageDayGroups } from '../lib/viewer/page-sittings.js';
 import { writtenLabel } from '../lib/viewer/written-on.js';
 import { rotationFor } from '../lib/page-orientation.js';
 import { plural } from '../lib/plural.js';
-import { formatBookName } from '../utils/formatting.js';
+import { notebookName, pageLabel } from '../utils/formatting.js';
 import { bookAliases } from './book-aliases.js';
 import { pageOrientations } from './orientation.js';
 import { sketchProfile } from './sketch.js';
@@ -139,7 +139,7 @@ export function inPrintList(list, ref) {
 }
 
 function bookName(book) {
-  return formatBookName(book, get(bookAliases), 'alias-only') || `B${book}`;
+  return notebookName(book, get(bookAliases));
 }
 
 /** "JPI Dotted P42", "JPI Dotted P3–P20", or "Smartpen pages (12)" across notebooks. */
@@ -161,7 +161,7 @@ function toDataUrl(bytes, ext) {
   return `data:${ext === 'png' ? 'image/png' : 'image/jpeg'};base64,${btoa(bin)}`;
 }
 
-const pageTitle = (ref) => `${bookName(ref.book)} — P${ref.pageId}`;
+const pageTitle = (ref) => pageLabel(ref.book, ref.pageId, get(bookAliases));
 
 /** The page's ruling as a data URL, when asked for and installed; else null. */
 async function loadBackground(paper, opts) {

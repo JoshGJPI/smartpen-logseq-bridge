@@ -34,6 +34,8 @@
     exitPointEditMode
   } from '$stores/point-edit.js';
   import { formatPointCoords, pointKey, strokeDots } from '$lib/point-edit.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { pageLabel } from '$utils/formatting.js';
 
   const dispatch = createEventDispatcher();
 
@@ -43,12 +45,12 @@
   $: strokeCountLabel = `${$pointEditStrokes.length} stroke${$pointEditStrokes.length !== 1 ? 's' : ''}`;
   $: listedStrays = $strayPoints.slice(0, MAX_LISTED);
 
-  /** Describe where a point sits, e.g. "B3017/P124 · point 1/57". */
-  function describe(entry) {
+  /** Describe where a point sits, e.g. "JPI Dotted · P124 · point 1/57". */
+  function describe(entry, aliases) {
     const stroke = $pointEditStrokes.find(e => e.strokeIndex === entry.strokeIndex)?.stroke;
     const total = stroke ? strokeDots(stroke).length : 0;
     const pi = stroke?.pageInfo;
-    const where = pi ? `B${pi.book}/P${pi.page}` : 'unknown page';
+    const where = pi ? pageLabel(pi.book, pi.page, aliases) : 'unknown page';
     return `${where} · point ${entry.pointIndex + 1}/${total}`;
   }
 
@@ -130,8 +132,8 @@
 
 <div class="point-panel">
   <div class="pp-header">
-    <span class="pp-title">📍 Edit Points</span>
-    <button class="pp-close" on:click={exitPointEditMode} title="Leave point-edit mode (Esc)">✕</button>
+    <span class="pp-title">Edit points</span>
+    <button class="pp-close" on:click={exitPointEditMode} title="Leave point-edit mode (Esc)" aria-label="Close">✕</button>
   </div>
 
   <div class="pp-meta">
@@ -164,7 +166,7 @@
             >
               <span class="pp-row-coords">{formatPointCoords(entry.dot)}</span>
               <span class="pp-row-reason">{reasonLabel(entry.reason)}</span>
-              <span class="pp-row-where">{describe(entry)}</span>
+              <span class="pp-row-where">{describe(entry, $bookAliases)}</span>
             </button>
           </li>
         {/each}
@@ -201,7 +203,7 @@
       disabled={$selectedPointCount === 0}
       title="Clear the point selection"
     >
-      Clear
+      Select none
     </button>
   </div>
 

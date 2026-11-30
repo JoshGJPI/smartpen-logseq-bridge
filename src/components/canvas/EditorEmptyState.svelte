@@ -25,17 +25,17 @@
 
 <div class="ees" role="note">
   <h3>Nothing on the canvas</h3>
-  <p>{$penConnected ? 'Write with the pen, or bring saved pages in.' : 'Connect the pen and write, or bring saved pages in.'}</p>
+  <p>{$penConnected ? 'Write with the pen, or open saved pages.' : 'Connect the pen and write, or open saved pages.'}</p>
   <div class="acts">
     <button type="button" class="primary" on:click={() => navigateTo('timeline')}
       title="Pick a session, day or range on the Timeline and load it here">Load a day from the Timeline</button>
     <button type="button" on:click={() => revealLeftPanel('saved-pages')}
-      title="Choose saved pages to load (left panel, Pages)">Pick pages…</button>
+      title="Choose saved pages to open here (left panel, Pages)">Open pages in Editor…</button>
     {#if !$penConnected}
       <button type="button" on:click={connect} disabled={connecting}>{connecting ? 'Connecting…' : 'Connect pen'}</button>
     {/if}
   </div>
-  <p class="hint">In the Library, a page's ✎ button loads it here too.</p>
+  <p class="hint">In the Library, a page's ✎ button (Open in Editor) opens it here too.</p>
 </div>
 
 <style>

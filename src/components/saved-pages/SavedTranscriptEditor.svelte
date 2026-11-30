@@ -2,7 +2,7 @@
   SavedTranscriptEditor.svelte — edit a SAVED page's transcript in the Edit
   Transcription dialog (TranscriptionEditorModal), and write it straight to the
   PageDoc. Moved out of PageCard (v3.30.0) so the Editor's Transcripts tab
-  (RetranscribePages) can offer Edit beside Re-transcribe; the Pages tab's ✏️ uses
+  (RetranscribePages) can offer Edit… beside Re-transcribe…; the Pages tab's Edit… uses
   it as before.
 
   `open()` reads the page and opens the dialog; Save rebuilds the transcript
@@ -22,6 +22,7 @@
   import { withKindBounds } from '$lib/line-kinds.js';
   import { refreshAfterSave } from '$lib/storage/refresh.js';
   import { isViewerPageDirty, transcriptEditorHold, syncCanvasAfterPageWrite, log } from '$stores';
+  import { pageNameNow } from '$stores/book-aliases.js';
   import TranscriptionEditorModal from '../dialog/TranscriptionEditorModal.svelte';
 
   export let book;
@@ -56,7 +57,7 @@
       lines = savedLinesForEditor(doc.transcript.lines);
       visible = true;
     } catch (error) {
-      log(`Could not load the transcript of B${book}/P${pageId}: ${error.message}`, 'error');
+      log(`Could not load the transcript of ${pageNameNow(book, pageId)}: ${error.message}`, 'error');
       alert(`Failed to load transcription: ${error.message}`);
     } finally {
       loading = false;
@@ -67,13 +68,13 @@
     const { lines: editedLines, deletedLineIds, deletedInk } = event.detail;
     // A Library draft on this page would write its own copy over this one.
     if (isViewerPageDirty(String(book), String(pageId))) {
-      alert(`B${book}/P${pageId} has unsaved transcript edits in the Library. Save or cancel them first.`);
+      alert(`${pageNameNow(book, pageId)} has unsaved transcript edits in the Library. Save or cancel them first.`);
       return;
     }
     try {
       const doc = await getPage(book, pageId);
       if (!doc) {
-        alert(`Could not load page file for B${book}/P${pageId}`);
+        alert(`Could not read ${pageNameNow(book, pageId)} from the data folder`);
         return;
       }
       const { lines: newLines, lineIdRemap } = buildEditedTranscript(editedLines, base, doc.transcript?.lines || [], randomId);
@@ -95,10 +96,10 @@
       refreshAfterSave([{ book, pageId }])
         .catch((e) => log(`Could not refresh the Library after the save: ${e.message}`, 'warning'));
       visible = false;
-      log(`Updated transcript for B${book}/P${pageId}: ${newLines.length} line(s)`, 'success');
+      log(`Saved transcript of ${pageNameNow(book, pageId)} (${newLines.length} line${newLines.length === 1 ? '' : 's'})`, 'success');
       dispatch('saved', { lines: newLines });
     } catch (error) {
-      log(`Could not save the transcript of B${book}/P${pageId}: ${error.message}`, 'error');
+      log(`Could not save the transcript of ${pageNameNow(book, pageId)}: ${error.message}`, 'error');
       alert(`Failed to save: ${error.message}`);
     }
   }
@@ -114,4 +115,4 @@
   }
 </script>
 
-<TranscriptionEditorModal bind:visible {book} {page} {pageId} {lines} on:save={save} />
+<TranscriptionEditorModal bind:visible {book} {page} {pageId} {lines} confirmLabel="Save" on:save={save} />

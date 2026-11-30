@@ -108,8 +108,8 @@ describe('deleting a sketch asks first', () => {
   it('deletePrompt asks for a sketch line, naming it', () => {
     const p = deletePrompt(lines(), [1]);
     expect(p).toMatchObject({ askBlock: false, lineSketches: ['Floor plan'], lineTasks: [] });
-    expect(sketchConfirmText(p.lineSketches)).toBe("Delete the sketch 'Floor plan'?");
-    expect(sketchConfirmText(['a', 'b'])).toBe("Delete 2 sketches ('a', 'b')?");
+    expect(sketchConfirmText(p.lineSketches)).toBe("Remove the sketch 'Floor plan'?");
+    expect(sketchConfirmText(['a', 'b'])).toBe("Remove 2 sketches ('a', 'b')?");
     expect(sketchConfirmText([])).toBe('');
   });
   it('a block holding a sketch names it in the block choice', () => {

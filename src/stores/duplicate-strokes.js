@@ -10,6 +10,7 @@
 import { derived } from 'svelte/store';
 import { timelineIndex } from './timeline.js';
 import { log } from './ui.js';
+import { pageNameNow } from './book-aliases.js';
 import { compareBookKeys } from '$lib/volumes.js';
 
 /** @type {import('svelte/store').Readable<Array<{book:string, pageId:string, page:number, duplicateStrokes:number}>>} */
@@ -29,7 +30,7 @@ pagesWithDuplicateStrokes.subscribe((list) => {
   lastLogged = sig;
   if (!list.length) return;
   const n = list.reduce((sum, p) => sum + p.duplicateStrokes, 0);
-  const where = list.slice(0, 5).map((p) => `B${p.book}/P${p.pageId}`).join(', ') + (list.length > 5 ? ', …' : '');
+  const where = list.slice(0, 5).map((p) => pageNameNow(p.book, p.pageId)).join(', ') + (list.length > 5 ? ', …' : '');
   log(`${n} stroke${n === 1 ? '' : 's'} share${n === 1 ? 's' : ''} an id with another on the same page (${where}). `
     + 'Settings → Maintenance → Clean up duplicate strokes…', 'warning');
 });

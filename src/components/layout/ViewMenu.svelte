@@ -4,7 +4,7 @@
   Replaces the row of toggle buttons that sat above Book View. It shows only
   the options that apply to what is on screen (lib/pane-toolbar.js
   `viewOptionsFor`); each one drives the same store or BookViewer method the
-  old button did. Spread/Single and Strokes/Transcript/Ink + text go through BookViewer,
+  old button did. Spread/Single and Ink + text/Ink/Text go through BookViewer,
   which asks before dropping unsaved transcript edits.
 -->
 <script>
@@ -68,13 +68,16 @@
           <div class="vm-row">
             <span class="vm-label">Show</span>
             <div class="vm-seg" role="group" aria-label="Show">
-              <button type="button" class:active={contentMode === 'strokes'} aria-pressed={contentMode === 'strokes'}
-                on:click={() => choose(() => onContent('strokes'))}>Strokes</button>
-              <button type="button" class:active={contentMode === 'transcript'} aria-pressed={contentMode === 'transcript'}
-                on:click={() => choose(() => onContent('transcript'))}>Transcript</button>
+              <!-- v3.32.0: Ink + text · Ink · Text, default first; the stored values are unchanged. -->
               <button type="button" class:active={contentMode === 'inktext'} aria-pressed={contentMode === 'inktext'}
                 title="Ink beside its transcript (text under each page in a spread)"
                 on:click={() => choose(() => onContent('inktext'))}>Ink + text</button>
+              <button type="button" class:active={contentMode === 'strokes'} aria-pressed={contentMode === 'strokes'}
+                title="The ink only"
+                on:click={() => choose(() => onContent('strokes'))}>Ink</button>
+              <button type="button" class:active={contentMode === 'transcript'} aria-pressed={contentMode === 'transcript'}
+                title="The transcript only"
+                on:click={() => choose(() => onContent('transcript'))}>Text</button>
             </div>
           </div>
         {/if}

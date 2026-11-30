@@ -2,7 +2,7 @@
   SettingsDropdown.svelte - Settings panel dropdown for the header.
 
   v3.14.0: sections fold (SettingsSection) and are ordered by how often they
-  change: Pen, Notebooks, Data folder, Publish to LogSeq, Handwriting
+  change: Pen, Notebooks, Data folder, LogSeq export, Handwriting
   recognition (MyScript keys, set once), Maintenance. Each heading carries a
   one-line status, so a folded section still says whether it is set. Rescan
   is under Data folder (also the Library home's ⋯ menu). Maintenance (the
@@ -23,7 +23,7 @@
   import MaintenanceDialogs from '../settings/MaintenanceDialogs.svelte';
   import SettingsSection from '../settings/SettingsSection.svelte';
   import BooksTab from '../books/BooksTab.svelte';
-  import { dataRoot, dataFolderReady, graphFolderReady } from '$stores/settings.js';
+  import { dataRoot, dataFolderReady, graphFolderReady, graphRoot } from '$stores/settings.js';
   import { rescanLibrary } from '$lib/storage/rescan.js';
   import { modalOpen } from '$lib/left-panel.js';
 
@@ -40,6 +40,7 @@
 
   $: penName = $rememberedPen?.deviceName || ($rememberedPen?.deviceId ? 'a pen' : '');
   $: folderName = ($dataRoot || '').split(/[\\/]/).filter(Boolean).pop() || '';
+  $: graphName = ($graphRoot || '').split(/[\\/]/).filter(Boolean).pop() || '';
 
   // Close dropdown when clicking outside
   function handleClickOutside(event) {
@@ -129,9 +130,9 @@
         </button>
       </SettingsSection>
 
-      <!-- Export to LogSeq: the graph folder that chosen strokes are published into, additively -->
-      <SettingsSection title="Publish to LogSeq" storageKey="smartpen-settings-open-graph"
-        status={$graphFolderReady ? 'graph folder set' : 'off'}>
+      <!-- Send to LogSeq: the graph folder that chosen strokes are sent into, additively -->
+      <SettingsSection title="LogSeq export" storageKey="smartpen-settings-open-graph"
+        status={$graphFolderReady && graphName ? graphName : 'not set'}>
         <GraphFolderSettings />
       </SettingsSection>
 

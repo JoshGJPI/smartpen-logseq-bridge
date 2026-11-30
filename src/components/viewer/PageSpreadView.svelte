@@ -27,7 +27,8 @@
 <script>
   import { tick } from 'svelte';
   import { get } from 'svelte/store';
-  import { setTimelineRange, navigateTo, setActiveTab, readerFocus, lastTaskWrite, lastPageWrite } from '$stores';
+  import { setTimelineRange, navigateTo, setActiveTab, readerFocus, lastTaskWrite, lastPageWrite, bookAliases } from '$stores';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { withTaskState } from '$lib/tasks.js';
   import { matchingLineId } from '$lib/global-search.js';
   import { getCachedPage } from '$lib/viewer/page-cache.js';
@@ -42,7 +43,6 @@
 
   /** store record: lightweight { book, page, pageId, strokeCount, ... } — NO strokes */
   export let record;
-  export let bookAlias = '';
   export let contentMode = 'strokes'; // 'strokes' | 'transcript' | 'inktext'
   /** Ink + text arrangement: 'side' (single page) or 'stack' (spread). */
   export let layout = 'side';
@@ -145,7 +145,7 @@
   // pageId is the unique-within-book file identifier (incl. suffix).
   $: pageId = record ? idOf(record) : '';
   $: pageKey = record ? `${record.book}:${pageId}` : '';
-  $: title = `${bookAlias || `B${record?.book}`} — P${pageId}`;
+  $: title = record ? pageLabel(record.book, pageId, $bookAliases) : '';
 
   // Built once per page load and shared by the ribbon and the ink hover.
   $: dayModel = doc ? pageDayGroups(strokes) : null;
@@ -194,6 +194,7 @@
 <div class="page-view">
   <PageHeader
     {title}
+    titleTip={record ? pageKeyLabel(record.book, pageId) : ''}
     strokeCount={record.strokeCount}
     groups={dayModel ? dayModel.groups : null}
     onHoverDay={(g) => (dayHighlight = g)}

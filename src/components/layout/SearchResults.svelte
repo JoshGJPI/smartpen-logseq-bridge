@@ -14,7 +14,7 @@
 -->
 <script>
   import { bookAliases, searchDates } from '$stores';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName } from '$utils/formatting.js';
   import { snippetHtml } from '$lib/global-search.js';
   import { writtenRange, shortDay, pageKeyOf } from '$lib/library-home.js';
   import { plural } from '$lib/plural.js';
@@ -37,7 +37,7 @@
 
   const TITLES = { sketches: 'Sketches', tags: 'Tags', pages: 'Pages', notebooks: 'Notebooks', days: 'Days' };
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
-  const nameOf = (book) => formatBookName(book, $bookAliases, 'alias-only');
+  const nameOf = (book) => notebookName(book, $bookAliases);
 
   // Flat index of each row, in the same order as flattenResults().
   $: groups = (results.order || [])
@@ -63,7 +63,7 @@
   {#if !typed}
     <p class="sr-hint">
       Search transcribed text, a date (<b>Oct 14</b>, <b>2026-10-14</b>, <b>yesterday</b>), a notebook name, a tag, or <b>has:sketch</b> for sketches.
-      <br />↑ ↓ to choose · <b>Enter</b> opens · <b>Shift+Enter</b> loads a page into the Editor · <b>Esc</b> closes
+      <br />↑ ↓ to choose · <b>Enter</b> opens · <b>Shift+Enter</b> opens a page in the Editor · <b>Esc</b> closes
     </p>
   {:else if !groups.length}
     <p class="sr-hint">
@@ -88,7 +88,7 @@
             <div class="sr-main">
               <div class="sr-title"><span class="sr-badge">SKETCH</span>{item.label}</div>
               <div class="sr-snip">
-                {nameOf(item.record.book)} p.{idOf(item.record)}{#if written(item.record)} · {written(item.record)}{/if} · #{item.lineIndex + 1}
+                {nameOf(item.record.book)} · P{idOf(item.record)}{#if written(item.record)} · {written(item.record)}{/if} · #{item.lineIndex + 1}
                 {#each item.tags as t (t)}<span class="sr-tag"><TagChip tag={t} /></span>{/each}
               </div>
             </div>

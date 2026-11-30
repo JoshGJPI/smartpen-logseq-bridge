@@ -2,7 +2,8 @@
   TranscriptEditorFooter.svelte - The Edit Transcription dialog's footer
   (TranscriptionEditorModal): the page's tags, the selection and modified
   counts, the ink choice for deleted lines (v3.20.0, while any deleted line had
-  ink) and Cancel / Confirm. Writes nothing itself except page tags.
+  ink) and Cancel / Apply or Save (v3.32.0: Save where the caller writes to disk,
+  Apply where it only stages). Writes nothing itself except page tags.
 -->
 <script>
   import PageTagsInline from '../tags/PageTagsInline.svelte';
@@ -19,6 +20,8 @@
   export let deletedInk;
   export let onCancel = () => {};
   export let onConfirm = () => {};
+  /** The commit button: 'Save' when the caller writes, 'Apply' when it only stages. */
+  export let confirmLabel = 'Apply';
 </script>
 
 <div class="modal-footer">
@@ -38,7 +41,7 @@
   </div>
   <div class="footer-actions">
     <button class="btn btn-cancel" on:click={onCancel}>Cancel</button>
-    <button class="btn btn-primary" on:click={onConfirm}>Confirm</button>
+    <button class="btn btn-primary" on:click={onConfirm}>{confirmLabel}</button>
   </div>
 </div>
 

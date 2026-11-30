@@ -124,15 +124,64 @@ export function filterTranscriptionProperties(text) {
     .join('\n');
 }
 
+// NCode books that have more than one volume in this session (v3.32.0). Set from the known
+// book keys by `stores/book-aliases.js`; empty elsewhere (the MCP never sets it, and it never
+// calls `notebookName()`), so volume 1 of a single-volume notebook reads as before.
+let multiVolumeBooks = new Set();
+
 /**
- * A page's display name (decision D2, v3.31.0): "JPI Dotted · P42", the notebook's name with
- * " · Vol 2" when it inherits a volume, else its id ("B388 v2 · P12b"). The raw key belongs in
+ * Record which NCode books have a volume 2 or later, from the book keys seen.
+ * @param {Iterable<string|number>} bookKeys
+ * @returns {boolean} whether the set changed
+ */
+export function setKnownVolumes(bookKeys) {
+  const next = new Set();
+  for (const key of bookKeys || []) {
+    const parsed = parseBookKey(key);
+    if (parsed && parsed.volume > 1) next.add(parsed.ncodeBook);
+  }
+  const same = next.size === multiVolumeBooks.size && [...next].every((b) => multiVolumeBooks.has(b));
+  multiVolumeBooks = next;
+  return !same;
+}
+
+/**
+ * A notebook's display name (v3.32.0, one vocabulary): its name, else "B388", then " · Vol N"
+ * for volume 2 and later, and " · Vol 1" for volume 1 whenever the notebook has a Vol 2. A
+ * volume with a name of its own keeps it as typed. Never "Book", never "v2", never the raw key
+ * (that goes in tooltips). `{ volume: false }` leaves the volume off, for a view that shows it as
+ * a chip (`volumeLabel()`).
+ * @param {string|number} book  book key
+ */
+export function notebookName(book, aliases = {}, { volume = true } = {}) {
+  const parsed = parseBookKey(book);
+  if (!parsed) return `B${book}`;
+  const own = aliases[book] ?? aliases[String(book)];
+  const parent = aliases[parsed.ncodeBook] ?? aliases[String(parsed.ncodeBook)];
+  const base = own || parent || `B${parsed.ncodeBook}`;
+  if (!volume) return base;
+  if (own && parsed.volume > 1) return own;
+  const vol = volumeLabel(book);
+  return vol ? `${base} · ${vol}` : base;
+}
+
+/** "Vol 2" for volume 2+, "Vol 1" when the notebook has a Vol 2, else "". */
+export function volumeLabel(book) {
+  const parsed = parseBookKey(book);
+  if (!parsed) return '';
+  if (parsed.volume > 1 || multiVolumeBooks.has(parsed.ncodeBook)) return `Vol ${parsed.volume}`;
+  return '';
+}
+
+/**
+ * A page's display name (decision D2, v3.31.0): "JPI Dotted · P42", the notebook's name
+ * (`notebookName()`, so "Vol 2" when needed) and the page id, suffix kept. The raw key belongs in
  * tooltips: `pageKeyLabel()`.
  * @param {string|number} book  book key
  * @param {string|number} pageId  page id, suffix kept ("151b")
  */
 export function pageLabel(book, pageId, aliases = {}) {
-  return `${formatBookName(book, aliases, 'alias-only')} · P${pageId}`;
+  return `${notebookName(book, aliases)} · P${pageId}`;
 }
 
 /** The raw page key for tooltips: "B388v2/P12b". */

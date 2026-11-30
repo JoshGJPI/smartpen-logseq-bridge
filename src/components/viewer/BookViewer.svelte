@@ -309,7 +309,7 @@
       {canTurn}
       {hasPrev}
       {hasNext}
-      endLabel={inTagOrder ? 'End of tagged pages' : 'End of book'}
+      endLabel={inTagOrder ? 'End of tagged pages' : 'End of notebook'}
       onTurn={turn}
       onEditingChange={reportEditing}
     />

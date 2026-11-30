@@ -14,7 +14,7 @@
   canvas's context-ink grey — the same convention as a date load in the Editor.
   The header's actions are Open page plus a ⋯ menu (package C): Whole page /
   Strip, and whatever the card adds (`menuItems`) — a one-page card puts its
-  Load into Editor there instead of drawing a second header above.
+  Load sitting into Editor there instead of drawing a second header above.
 -->
 <script>
   import { NCODE_SCALE, DEFAULT_STROKE_WIDTH, strokeToPathD, strokeToWidthRuns } from '$lib/viewer/page-svg.js';

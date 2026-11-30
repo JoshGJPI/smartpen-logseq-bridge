@@ -14,6 +14,8 @@
   import { plural } from '$lib/plural.js';
   import { bookTypes } from '$stores/book-types.js';
   import { bookTypeOf } from '$lib/book-types.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { notebookName, volumeLabel } from '$utils/formatting.js';
 
   /** A card from notebookCards(). */
   export let card;
@@ -26,6 +28,9 @@
   $: lastLabel = card.last ? relativeDay(card.last) : '';
   $: meta = `${card.pageCount} ${plural(card.pageCount, 'page')}` + (lastLabel ? ` · last written ${lastLabel}` : '');
   $: type = bookTypeOf(card.book, $bookTypes);
+  // The volume shows as a chip, so the name leaves it off (v3.32.0; Vol 1 too when there's a Vol 2).
+  $: shortName = notebookName(card.book, $bookAliases, { volume: false });
+  $: vol = $bookAliases && volumeLabel(card.book); // read again when the names (and known volumes) change
   $: fan = card.fan.slice(0, 3).reverse(); // oldest at the back, newest on top
 </script>
 
@@ -45,8 +50,8 @@
 
   <div class="nc-body">
     <div class="nc-title">
-      <span class="nc-name">{card.name}</span>
-      {#if card.volume > 1}<span class="nc-vol" title="Volume {card.volume} of this notebook">Vol {card.volume}</span>{/if}
+      <span class="nc-name">{shortName}</span>
+      {#if vol}<span class="nc-vol" title="{vol} of this notebook">{vol}</span>{/if}
       {#if type}<span class="nc-type" title="Notebook type">{type}</span>{/if}
     </div>
     <div class="nc-meta">

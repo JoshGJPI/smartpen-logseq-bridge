@@ -15,7 +15,7 @@
 <script>
   import { createEventDispatcher, onDestroy } from 'svelte';
   import { pages, pageTranscriptionsArray, savedPages, bookAliases } from '$stores';
-  import { formatBookName } from '$utils/formatting.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { BOOK_KEY_FRAGMENT } from '$lib/volumes.js';
 
   const dispatch = createEventDispatcher();
@@ -61,12 +61,14 @@
         ? null
         : saved?.find(p => String(p.book) === book && p.page === page && p.transcriptionText);
 
-      const label = `${formatBookName(book, aliases, 'alias-only')} / P${page}`;
+      // "JPI Dotted · P42" (v3.32.0); the raw key still matches a typed "B388/P42".
+      const label = pageLabel(book, page, aliases);
       entries.push({
         pageKey,
         book,
         page,
         label,
+        rawKey: pageKeyLabel(book, page).toLowerCase(),
         strokeCount: Array.isArray(pageStrokes) ? pageStrokes.length : 0,
         text: fresh?.text || stored?.transcriptionText || ''
       });
@@ -83,7 +85,7 @@
 
     const out = [];
     for (const entry of entries) {
-      const labelHit = entry.label.toLowerCase().includes(q);
+      const labelHit = entry.label.toLowerCase().includes(q) || entry.rawKey.includes(q);
       const textLower = entry.text.toLowerCase();
       const textAt = textLower.indexOf(q);
 
@@ -190,7 +192,7 @@
     on:focus={() => { if (query.trim()) isOpen = true; }}
   />
   {#if query}
-    <button class="cs-clear" on:click={() => { query = ''; isOpen = false; focus(); }} title="Clear">✕</button>
+    <button class="cs-clear" on:click={() => { query = ''; isOpen = false; focus(); }} title="Clear search" aria-label="Clear search">✕</button>
   {/if}
 
   {#if isOpen && query.trim()}
@@ -198,7 +200,7 @@
       {#if results.length === 0}
         <div class="cs-empty">
           Nothing on the canvas matches “{query}”.
-          <span class="cs-empty-hint">Searching {index.length} loaded page{index.length !== 1 ? 's' : ''} — use Transcripts → Search for pages not yet loaded.</span>
+          <span class="cs-empty-hint">Searching {index.length} page{index.length !== 1 ? 's' : ''} on the canvas — use Transcripts → Search for pages not open here.</span>
         </div>
       {:else}
         {#each results as result, i (result.pageKey)}

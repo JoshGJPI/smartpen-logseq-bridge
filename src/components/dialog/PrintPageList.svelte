@@ -8,7 +8,7 @@
 -->
 <script>
   import { bookAliases } from '$stores';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName, pageLabel } from '$utils/formatting.js';
   import { moveRef, sortByBook, refKey, isSelectionItem } from '$lib/print/print-list.js';
 
   /** [{ book, pageId }] */
@@ -20,7 +20,7 @@
   let dragFrom = null;
   let dropAt = null;
 
-  const name = (r) => `${formatBookName(r.book, $bookAliases, 'alias-only') || `B${r.book}`} — P${r.pageId}` +
+  const name = (r) => pageLabel(r.book, r.pageId, $bookAliases) +
     (isSelectionItem(r) ? ` · ${r.strokes.length} selected stroke${r.strokes.length === 1 ? '' : 's'}` : '');
   $: books = new Set(pages.map((p) => p.book)).size;
 

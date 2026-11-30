@@ -759,10 +759,10 @@ export function buildRelinkSpec(run, model, decisions = defaultDecisions(model))
 export function relinkRefusal(s, doc, { again = false, ids = null } = {}) {
   if (s.draft) return `${s.label} has unsaved transcript edits in the Library; save or cancel them first`;
   if (s.editorOpen) return `${s.label} is open in a transcript editor; close it first`;
-  if (s.reset) return `${s.label} is reset for re-transcription in the Editor; transcribe and save it (or undo the reset) first`;
+  if (s.reset) return `${s.label} is marked to Re-transcribe in the Editor; transcribe and save it (or Undo there) first`;
   if (s.pendingTranscription) return `${s.label} has an unsaved transcription in the Editor; save or discard it first`;
   if (s.suffixOnCanvas) {
-    return `${s.label} is a letter-suffixed page and its page number is loaded in the Editor, which can't tell the two apart; unload it from the Editor first`;
+    return `${s.label} is a letter-suffixed page and its page number is on the Editor's canvas, which can't tell the two apart; remove it from the canvas first`;
   }
   if (!doc) return `${s.label} was not found`;
   if (!textLines(doc.transcript && doc.transcript.lines).length) return `${s.label} has no transcript lines to relink`;

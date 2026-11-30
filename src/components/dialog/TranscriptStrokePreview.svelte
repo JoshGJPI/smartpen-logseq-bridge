@@ -241,7 +241,7 @@
     {:else if !bounds}
       <div class="preview-empty">
         No strokes available for this page.
-        <span class="hint">Import the page onto the canvas to preview it here.</span>
+        <span class="hint">Open the page in the Editor to preview it here.</span>
       </div>
     {:else}
       <div

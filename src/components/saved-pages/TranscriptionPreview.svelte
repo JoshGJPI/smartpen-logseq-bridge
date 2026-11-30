@@ -14,7 +14,7 @@
 
 <div class="transcription-preview">
   {#if !displayText}
-    <div class="empty">No transcription text</div>
+    <div class="empty">No transcript text</div>
   {:else}
     <pre>{displayText}</pre>
   {/if}

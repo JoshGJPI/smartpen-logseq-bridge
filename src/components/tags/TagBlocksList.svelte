@@ -16,7 +16,7 @@
   import { scopeLines, openScopeLine } from '$stores/tag-scope.js';
   import { tagBlockEntries } from '$lib/tag-scope.js';
   import { writtenRange } from '$lib/library-home.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { pageLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
 
   export let tag;
@@ -31,7 +31,7 @@
   $: shown = all ? entries : entries.slice(0, FIRST);
 
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
-  $: where = (r) => `${formatBookName(r.book, $bookAliases, 'alias-only') || `B${r.book}`} · p.${idOf(r)}`;
+  $: where = (r) => pageLabel(r.book, idOf(r), $bookAliases);
 
   function open(e) {
     if (e.wholePage) openScopeLine(e.record, null, '');
@@ -48,7 +48,7 @@
           <button type="button" class="blk" class:whole={e.wholePage} on:click={() => open(e)}
             title={e.wholePage ? 'Open the page' : 'Open the page at this line'}>
             {#if e.wholePage}
-              <span class="root dim">Named nowhere on this page: the tag covers the whole page</span>
+              <span class="root dim">Whole page (name not written)</span>
             {:else}
               <span class="root">{e.rootText}</span>
               {#each e.children as c (c.index)}

@@ -51,7 +51,7 @@
   <div class="order" role="group" aria-label="Page order">
     <span class="order-label">Order</span>
     <button class="order-btn" class:active={$canvasPageOrder !== 'date'} aria-pressed={$canvasPageOrder !== 'date'}
-      on:click={() => setCanvasPageOrder('book')} title="Lay pages out by notebook and page number">Book</button>
+      on:click={() => setCanvasPageOrder('book')} title="Lay pages out by notebook and page number">Notebook</button>
     <button class="order-btn" class:active={$canvasPageOrder === 'date'} aria-pressed={$canvasPageOrder === 'date'}
       on:click={() => setCanvasPageOrder('date')} title="Lay pages out by when they were written">Date</button>
   </div>

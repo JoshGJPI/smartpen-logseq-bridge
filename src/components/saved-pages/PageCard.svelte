@@ -20,8 +20,10 @@
     resetPageTranscript,
     resetRefusalText,
     canvasPageKeys,
+    bookAliases,
     log
   } from '$stores';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   export let page; // lightweight page record (no strokes/pageDoc)
 
@@ -30,6 +32,7 @@
   // for this card go through pageRef. Records no longer embed the PageDoc, so
   // the editor loads it lazily on demand.
   $: pageRef = page.pageId != null ? page.pageId : page.page;
+  $: name = pageLabel(page.book, pageRef, $bookAliases);
 
   let importing = false;
   let importProgress = { current: 0, total: 0 };
@@ -50,7 +53,7 @@
   // strokes themselves, not stamped onto the record at import time (the old
   // imperative flag stayed lit after the canvas was cleared). Matched on the
   // integer page number, which is what canvas strokes carry in pageInfo.
-  // Shown by greying out Import Strokes rather than a badge: a badge in the
+  // Shown by greying out Open in Editor rather than a badge: a badge in the
   // header row squeezed the page title out of the card.
   $: inCanvas = $canvasPageKeys.has(`B${page.book}/P${page.page}`);
 
@@ -77,7 +80,7 @@
    */
   async function handleExportToGraph() {
     if (!$graphFolderReady) {
-      log('No LogSeq graph folder set — choose one in Settings → Publish to LogSeq Graph', 'warning');
+      log('No LogSeq graph folder set: choose one in Settings → LogSeq export', 'warning');
       return;
     }
 
@@ -85,23 +88,23 @@
     try {
       const doc = await getPage(page.book, pageRef);
       if (!doc) {
-        log(`Could not load page file for B${page.book}/P${pageRef}`, 'error');
+        log(`Could not read ${name}`, 'error');
         return;
       }
 
       const r = await exportPageDocToGraph(page.book, pageRef, doc);
       if (!r.success) {
-        log(`Export to LogSeq failed for B${r.book}/P${r.pageId}: ${r.error}`, 'error');
+        log(`Send to LogSeq failed for ${name}: ${r.error}`, 'error');
         return;
       }
 
       const dupNote = r.duplicates > 0 ? `, ${r.duplicates} already published` : '';
       log(
-        `Exported to LogSeq B${r.book}/P${r.pageId}: +${r.added} stroke(s)${dupNote} — ${r.total} total on page`,
+        `Sent ${name} to LogSeq: +${r.added} stroke(s)${dupNote}, ${r.total} total on the page`,
         r.added > 0 ? 'success' : 'info'
       );
     } catch (err) {
-      log(`Export to LogSeq failed: ${err.message}`, 'error');
+      log(`Send to LogSeq failed: ${err.message}`, 'error');
     } finally {
       exportingToGraph = false;
     }
@@ -129,10 +132,10 @@
     }
 
     if (count === 0) {
-      log(`B${page.book}/P${pageRef} has no ink on the canvas: import its strokes before resetting its transcript`, 'warning');
+      log(`${name} has no ink on the canvas: open it in the Editor before you re-transcribe it`, 'warning');
       return;
     }
-    log(`Reset transcript for B${page.book}/P${pageRef}: ${count} stroke(s) unlinked; the next Transcribe + Save replaces the saved transcript`, 'info');
+    log(`Re-transcribe ${name}: ${count} stroke(s) unlinked; the next Transcribe + Save replaces the saved transcript`, 'info');
   }
 
   // After the dialog's save: only the lightweight record fields (never the doc).
@@ -152,7 +155,7 @@
   <div class="page-header">
     <span class="page-icon">📄</span>
     <!-- pageRef, so P151 and P151b read apart (V4-06); the raw key in the tooltip (D2). -->
-    <span class="page-title" title="B{page.book}/P{pageRef}">P{pageRef}</span>
+    <span class="page-title" title={pageKeyLabel(page.book, pageRef)}>P{pageRef}</span>
     <span class="spacer"></span>
 
     {#if hasTranscription}
@@ -172,18 +175,18 @@
       on:click={handleImport}
       disabled={importing || inCanvas}
       title={inCanvas
-        ? 'Already in the canvas — clear the canvas to import it again'
-        : 'Import this page\'s strokes into the canvas'}
+        ? 'Already on the canvas: remove it from the canvas to open it again'
+        : 'Open this page in the Editor'}
     >
       {#if importing}
         <span class="spinner">⏳</span>
         {#if importProgress.total > 0}
           {importProgress.current}/{importProgress.total}
         {:else}
-          Importing…
+          Opening…
         {/if}
       {:else}
-        Import Strokes
+        Open in Editor
       {/if}
     </button>
 
@@ -192,13 +195,13 @@
       on:click={handleExportToGraph}
       disabled={exportingToGraph || !$graphFolderReady}
       title={$graphFolderReady
-        ? 'Publish this whole page to the LogSeq graph (adds to what\'s already there; no transcript)'
-        : 'Set a LogSeq graph folder in Settings first'}
+        ? 'Send this whole page to LogSeq (adds to what\'s already there; no transcript)'
+        : 'Set a LogSeq graph folder in Settings → LogSeq export first'}
     >
       {#if exportingToGraph}
         <span class="spinner">⏳</span>
       {:else}
-        ⇪ LogSeq
+        Send to LogSeq
       {/if}
     </button>
   </div>
@@ -216,22 +219,22 @@
   {#if transcriptExpanded && hasTranscription}
     <div class="transcription-section">
       <div class="section-header">
-        <span class="section-label">Transcription:</span>
+        <span class="section-label">Transcript</span>
         <div class="section-actions">
           <button
             class="action-btn"
             on:click={() => editor.open()}
             disabled={loadingLines}
-            title="Edit line structure and merge/split lines"
+            title="Edit the transcript's lines: merge, split, indent"
           >
-            {loadingLines ? '⏳' : 'Edit'}
+            {loadingLines ? '⏳' : 'Edit…'}
           </button>
           <button
             class="action-btn action-btn--warning"
             on:click={handleResetTranscript}
-            title="Unlink this page's loaded strokes from their lines so it can be re-transcribed; the next Transcribe + Save replaces the saved transcript"
+            title="Unlink this page's loaded strokes from their lines so it can be transcribed again; the next Transcribe + Save replaces the saved transcript"
           >
-            ↺ Reset
+            Re-transcribe…
           </button>
         </div>
       </div>
@@ -336,7 +339,7 @@
     opacity: 1;
   }
 
-  /* Secondary to Import Strokes — publishing is the occasional action. */
+  /* Secondary to Open in Editor — sending is the occasional action. */
   .graph-btn {
     flex-shrink: 0;
     display: flex;

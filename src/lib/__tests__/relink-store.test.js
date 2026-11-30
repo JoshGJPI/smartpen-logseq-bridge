@@ -170,7 +170,7 @@ describe('guards (B.6): the same set as Claude\'s edits, nothing sent or written
 
   it('a re-transcribe reset', async () => {
     resetPages.set(new Map([['B3017/P123', { links: new Map(), strokes: 1, at: 0 }]]));
-    await expectRefused(/reset for re-transcription/);
+    await expectRefused(/marked to Re-transcribe/);
   });
 
   it('a letter-suffixed page while its page number is on the canvas', async () => {
@@ -320,7 +320,7 @@ describe('runBulkRelink (B.5)', () => {
     ], { onProgress: (p) => progress.push(p) });
     expect(out.saved).toBe(1);
     expect(out.queued).toBe(2);
-    expect(out.skipped).toEqual([{ label: 'B3017/P126', why: expect.stringMatching(/no transcript lines/) }]);
+    expect(out.skipped).toEqual([{ label: 'B3017 · P126', why: expect.stringMatching(/no transcript lines/) }]);
     expect(out.requests).toBe(3);
     expect(isTrustworthyTranscript(disk.get('3017/123'))).toBe(true);
     expect(isTrustworthyTranscript(disk.get('3017/124'))).toBe(false);
@@ -357,7 +357,7 @@ describe('runBulkRelink (B.5)', () => {
     const out = await runBulkRelink([{ book: '3017', pageId: '123' }, { book: '3017', pageId: '124' }]);
     expect(out.failed).toBe(1);
     expect(out.saved).toBe(1);
-    expect(out.failedPages).toEqual([{ label: 'B3017/P123', why: expect.any(String) }]);
+    expect(out.failedPages).toEqual([{ label: 'B3017 · P123', why: expect.any(String) }]);
     expect(out.stoppedBy).toBe(null);
   });
 

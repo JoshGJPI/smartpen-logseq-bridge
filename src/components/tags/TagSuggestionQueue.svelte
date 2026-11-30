@@ -21,7 +21,7 @@
   } from '$stores/tag-suggestions.js';
   import { groupSuggestions } from '$lib/tag-suggestions.js';
   import { splitSuggestionLine } from '$lib/tags.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName, pageLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
   import PageThumb from '../viewer/PageThumb.svelte';
   import TagChip from './TagChip.svelte';
@@ -37,7 +37,7 @@
   $: pageCount = $pendingSuggestions.size;
 
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
-  const nameOf = (book) => formatBookName(book, $bookAliases, 'alias-only');
+  const nameOf = (book) => notebookName(book, $bookAliases);
 
   // Pages ticked that the action would change (V4-09: a page already tagged doesn't count).
   function ticked(g, ex, pages) {
@@ -97,7 +97,7 @@
               {#each g.pages as r, i (g.keys[i])}
                 {@const out = excluded[g.tag] && excluded[g.tag].has(g.keys[i])}
                 <div class="sq-page" class:out>
-                  <button type="button" class="sq-thumb" title="Open {nameOf(r.book)}, P{idOf(r)}" on:click={() => onOpen(r)}>
+                  <button type="button" class="sq-thumb" title="Open {pageLabel(r.book, idOf(r), $bookAliases)}" on:click={() => onOpen(r)}>
                     <PageThumb book={r.book} pageId={idOf(r)} height="78px" />
                   </button>
                   <button type="button" class="sq-tick" aria-pressed={!out} title={out ? 'Include this page' : 'Leave this page out'} on:click={() => toggle(g.tag, g.keys[i])}>{out ? '' : '✓'}</button>

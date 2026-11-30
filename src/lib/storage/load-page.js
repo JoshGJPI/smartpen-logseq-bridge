@@ -17,7 +17,7 @@
 
 import { get } from 'svelte/store';
 import { strokes, log, noteOnDiskStrokeIds } from '$stores';
-import { registerBookIds } from '$stores/book-aliases.js';
+import { registerBookIds, pageNameNow } from '$stores/book-aliases.js';
 import { toBookKey, bookKeyFromPageInfo, pageInfoWithBookKey } from '$lib/volumes.js';
 import { getPage } from './local-store.js';
 import { countDuplicateStrokes } from './duplicate-strokes.js';
@@ -192,7 +192,7 @@ export async function importStrokesForLoadedPagesFromFolder(onProgress = null) {
     let i = 0;
     for (const [, ref] of loadedPages) {
       i++;
-      if (onProgress) onProgress(`Importing B${ref.book}/P${ref.page}…`, i, loadedPages.size);
+      if (onProgress) onProgress(`Reading ${pageNameNow(ref.book, ref.page)}…`, i, loadedPages.size);
       const doc = await getPage(ref.book, ref.page);
       if (!doc) continue;
       const res = await importStrokesFromFolder({ book: ref.book, page: ref.page, pageDoc: doc });
@@ -203,13 +203,13 @@ export async function importStrokesForLoadedPagesFromFolder(onProgress = null) {
       }
     }
 
-    const msg = `Import complete: ${totalImported} new strokes from ${pagesProcessed} page(s)`
+    const msg = `Opened the saved strokes of the canvas pages: ${totalImported} new ${totalImported === 1 ? 'stroke' : 'strokes'} from ${pagesProcessed} ${pagesProcessed === 1 ? 'page' : 'pages'}`
       + (totalDuplicates > 0 ? ` (${totalDuplicates} duplicates skipped)` : '');
     log(msg, 'success');
     return { success: true, imported: totalImported, duplicatesSkipped: totalDuplicates, pagesProcessed };
   } catch (err) {
     console.error('Failed to import strokes for loaded pages:', err);
-    log(`Import failed: ${err.message}`, 'error');
+    log(`Couldn't open the saved strokes: ${err.message}`, 'error');
     return { success: false, error: err.message };
   }
 }
@@ -223,9 +223,9 @@ export async function importStrokesFromFolder(pageData, onProgress = null) {
     let doc = pageData.pageDoc;
     if (!doc) {
       const pageRef = pageData.pageId != null ? pageData.pageId : pageData.page;
-      log(`Loading B${pageData.book}/P${pageRef} from folder...`, 'info');
+      log(`Reading ${pageNameNow(pageData.book, pageRef)}…`, 'info');
       doc = await getPage(pageData.book, pageRef);
-      if (!doc) throw new Error(`Page file not found for B${pageData.book}/P${pageRef}`);
+      if (!doc) throw new Error(`Page file not found for ${pageNameNow(pageData.book, pageRef)}`);
       // Do NOT stash the doc back onto pageData — these records live in the
       // savedPages store, and caching the strokes there is the residency we're
       // removing. The doc is used locally below and then released.
@@ -250,13 +250,13 @@ export async function importStrokesFromFolder(pageData, onProgress = null) {
     // by id would hit them too. Say so; the cleanup is in Settings.
     const sharedIds = countDuplicateStrokes(doc.strokes);
     if (sharedIds > 0) {
-      log(`B${pageData.book}/P${pageData.pageId ?? pageData.page}: ${sharedIds} stroke${sharedIds === 1 ? '' : 's'} share${sharedIds === 1 ? 's' : ''} an id with another and ${sharedIds === 1 ? 'is' : 'are'} hidden in the Editor. `
+      log(`${pageNameNow(pageData.book, pageData.pageId ?? pageData.page)}: ${sharedIds} stroke${sharedIds === 1 ? '' : 's'} share${sharedIds === 1 ? 's' : ''} an id with another and ${sharedIds === 1 ? 'is' : 'are'} hidden in the Editor. `
         + 'Settings → Maintenance → Clean up duplicate strokes…', 'warning');
     }
 
     const canvasStrokes = transformStoredToCanvasFormat(doc, bookKey, onProgress);
     if (canvasStrokes.length === 0) {
-      log(`B${pageData.book}/P${pageData.page} has no strokes`, 'info');
+      log(`${pageNameNow(pageData.book, pageData.pageId ?? pageData.page)} has no strokes`, 'info');
       return { success: true, imported: 0, duplicatesSkipped: 0, total: 0 };
     }
 
@@ -274,7 +274,7 @@ export async function importStrokesFromFolder(pageData, onProgress = null) {
     const tail = result.duplicatesSkipped > 0
       ? ` (${result.duplicatesSkipped} duplicates skipped)`
       : '';
-    log(`Imported ${result.imported} strokes from B${pageData.book}/P${pageData.page}${tail}`, 'success');
+    log(`Opened ${pageNameNow(pageData.book, pageData.pageId ?? pageData.page)} in the Editor: ${result.imported} ${result.imported === 1 ? 'stroke' : 'strokes'}${tail}`, 'success');
 
     return {
       success: true,
@@ -284,7 +284,7 @@ export async function importStrokesFromFolder(pageData, onProgress = null) {
     };
   } catch (err) {
     console.error('Failed to import strokes from folder:', err);
-    log(`Import failed: ${err.message}`, 'error');
+    log(`Open in Editor failed: ${err.message}`, 'error');
     return { success: false, error: err.message };
   }
 }

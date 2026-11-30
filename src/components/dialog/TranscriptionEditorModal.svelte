@@ -52,6 +52,8 @@
   export let deletedInk = INK_TEXTLESS;
   /** Lines with ink deleted when this run was confirmed before (the choice covers them too). */
   export let priorInkCount = 0;
+  /** The commit button's label (v3.32.0): 'Save' when the caller writes to disk, 'Apply' when it only stages. */
+  export let confirmLabel = 'Apply';
 
   const dispatch = createEventDispatcher();
 
@@ -380,7 +382,7 @@
 <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
 <div class="modal-backdrop" on:click={requestClose}>
   <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-noninteractive-element-interactions -->
-  <div class="modal-container" role="dialog" aria-modal="true" aria-label="Edit transcription" on:click|stopPropagation>
+  <div class="modal-container" role="dialog" aria-modal="true" aria-label="Edit transcript" on:click|stopPropagation>
     <TranscriptEditorHeader {book} page={pageId ?? page} {stats} {showPreview} onTogglePreview={togglePreview} onClose={requestClose} />
 
     <TranscriptEditorToolbar
@@ -435,7 +437,7 @@
     </div>
 
     <TranscriptEditorFooter {book} pageId={previewPageId} lines={editedLines} {stats} {inkCount}
-      bind:deletedInk={inkChoice} onCancel={handleClose} onConfirm={handleSave} />
+      bind:deletedInk={inkChoice} {confirmLabel} onCancel={handleClose} onConfirm={handleSave} />
   </div>
 </div>
 {#if pendingDelete}

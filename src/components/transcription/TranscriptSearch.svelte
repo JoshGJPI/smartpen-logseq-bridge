@@ -15,6 +15,7 @@
   import { openPageInLibrary } from '$stores/viewer.js';
   import { importStrokesFromFolder } from '$lib/storage/load-page.js';
   import { searchPages } from '$lib/transcript-search.js';
+  import { pageNameNow } from '$stores/book-aliases.js';
   import SearchResultCard from './SearchResultCard.svelte';
 
   /** Bound by the parent so the toolbar's 🔍 can focus this input. */
@@ -47,10 +48,10 @@
     try {
       const result = await importStrokesFromFolder(page);
       if (!result?.success) {
-        log(`Could not import B${page.book}/P${page.pageId}`, 'error');
+        log(`Could not open ${pageNameNow(page.book, page.pageId)} in the Editor`, 'error');
       }
     } catch (error) {
-      log(`Import failed: ${error.message}`, 'error');
+      log(`Open in Editor failed: ${error.message}`, 'error');
     } finally {
       importingKey = null;
     }

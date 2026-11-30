@@ -28,6 +28,7 @@
 import { getPage, savePage } from '$lib/storage/local-store.js';
 import { invalidatePage } from '$lib/viewer/page-cache.js';
 import { isViewerPageDirty, noteTaskWritten, applyTaskStateToRecord } from '$stores';
+import { pageNameNow } from '$stores/book-aliases.js';
 import {
   isLineState, taskStateOf, withTaskState, stateLabel, NOT_A_TASK, buildTaskSummary, normalizeTaskSummary
 } from '$lib/tasks.js';
@@ -78,7 +79,7 @@ export function docWithTaskState(doc, lineId, state, now = new Date().toISOStrin
  * @throws {TaskStateError} a refusal (nothing written), or the write's own error
  */
 export async function setTaskState(book, pageId, lineId, state, { allowPlain = false } = {}) {
-  const where = `B${book}/P${pageId}`;
+  const where = pageNameNow(book, pageId);
   if (!isLineState(state)) throw new TaskStateError('bad-state', `Unknown task state: ${state}`);
   if (isViewerPageDirty(String(book), String(pageId))) {
     throw new TaskStateError('dirty', `${where} has unsaved transcript edits. Save or cancel them first.`);
@@ -107,10 +108,13 @@ export async function setTaskState(book, pageId, lineId, state, { allowPlain = f
   return { changed: true, prev: out.prev, state, lastUpdated: now };
 }
 
-/** "Marked DONE · B3017 p.142" (or "Not a task · …", "Made a task · …") for the toast. */
-export function taskChangeLabel(state, book, pageId, prev = null) {
+/**
+ * "Marked DONE · JPI Dotted · P142" (or "Not a task · …", "Made a task · …") for the toast.
+ * @param {string} pageName  the page's display name (`pageNameNow(book, pageId)`, v3.32.0)
+ */
+export function taskChangeLabel(state, pageName, prev = null) {
   const what = state === NOT_A_TASK ? 'Not a task'
     : prev === NOT_A_TASK ? 'Made a task'
       : `Marked ${stateLabel(state)}`;
-  return `${what} · B${book} p.${pageId}`;
+  return `${what} · ${pageName}`;
 }

@@ -128,7 +128,7 @@ describe('runEdit', () => {
     expect(undoLog[0]).toMatchObject({ revisionBefore: revision, revisionAfter: doc.metadata.lastUpdated, scrubbed: [['s2', 's'], ['s3', 's']] });
     expect(undoLog[0].transcript).toEqual(makeDoc().transcript);
     expect(refreshAfterSave).toHaveBeenCalledWith([{ book: '3017', pageId: '180' }]);
-    expect(get(lastMcpEdit).label).toBe('Claude edited B3017/P180: 1 changed, 1 inserted, 1 deleted');
+    expect(get(lastMcpEdit).label).toBe('Claude edited B3017 · P180: 1 changed, 1 inserted, 1 deleted');
   });
 
   it('undo restores the page exactly, links included, then has nothing left', async () => {

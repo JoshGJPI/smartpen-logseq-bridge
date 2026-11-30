@@ -27,7 +27,7 @@
   import { bookAliases } from '$stores';
   import { feedDayInView, feedOrder, requestFeedJump } from '$stores/viewer.js';
   import { dayStart } from '$lib/timeline.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
 
   $: range = $timelineRange;
@@ -59,10 +59,9 @@
     }) || day;
   }
 
-  // 'alias-only' rather than the default 'full' — "Study Notes 2 (B388)" turns
-  // a chip into a paragraph, and the book id is already in the tooltip.
+  // The page's name ("JPI Dotted · P42"); the raw key goes in the tooltip.
   function chipLabel(entry) {
-    return `${formatBookName(entry.book, $bookAliases, 'alias-only')} · P${entry.pageId}`;
+    return pageLabel(entry.book, entry.pageId, $bookAliases);
   }
 
   const fmt = n => (n || 0).toLocaleString();
@@ -85,15 +84,15 @@
       {#each dayList as day (day.day)}
         <div class="day" class:in-view={inView === day.day}>
           <button type="button" class="day-head jump" on:click={() => requestFeedJump(day.day)}
-            title="Scroll the timeline to this day">
+            title="Scroll the Timeline to this day">
             <b>{longDate(day.day)}{#if inView === day.day}<span class="in-view-pill">In view</span>{/if}</b>
             <span>{fmt(day.strokes)} {plural(day.strokes, 'stroke')} · {day.pages} pg</span>
           </button>
           <div class="chips">
             {#each day.entries as entry (entry.book + '/' + entry.pageId)}
               <span class="chip" class:partial={entry.spansOtherDays} title={entry.spansOtherDays
-                ? `${chipLabel(entry)} — ${fmt(entry.strokes)} of ${fmt(entry.totalStrokes)} strokes were written this day`
-                : `${chipLabel(entry)} — ${fmt(entry.strokes)} ${plural(entry.strokes, 'stroke')}`}>
+                ? `${chipLabel(entry)} (${pageKeyLabel(entry.book, entry.pageId)}): ${fmt(entry.strokes)} of ${fmt(entry.totalStrokes)} strokes were written this day`
+                : `${chipLabel(entry)} (${pageKeyLabel(entry.book, entry.pageId)}): ${fmt(entry.strokes)} ${plural(entry.strokes, 'stroke')}`}>
                 {chipLabel(entry)} <em>{fmt(entry.strokes)}</em>
               </span>
             {/each}

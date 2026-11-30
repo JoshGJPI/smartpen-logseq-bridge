@@ -12,7 +12,7 @@
 <script>
   import { createEventDispatcher } from 'svelte';
   import { highlightMatches } from '$lib/transcript-search.js';
-  import { filterTranscriptionProperties, formatBookName } from '$utils/formatting.js';
+  import { filterTranscriptionProperties, notebookName, pageKeyLabel } from '$utils/formatting.js';
   import { bookAliases } from '$stores';
 
   export let page;
@@ -24,8 +24,9 @@
 
   let expanded = false;
 
-  $: bookName = formatBookName(page.book, $bookAliases, 'alias-only');
-  $: transcript = filterTranscriptionProperties(page.transcriptionText || '');
+  $: bookName = notebookName(page.book, $bookAliases);
+  // The scan text writes a sketch line as "[sketch] label"; show it as "Sketch: label" (v3.32.0).
+  $: transcript = filterTranscriptionProperties(page.transcriptionText || '').replace(/^(\s*)\[sketch\] /gm, '$1Sketch: ');
   $: highlighted = highlightMatches(transcript, query);
 
   // Only offer "show more" when there is meaningfully more to show.
@@ -43,8 +44,8 @@
 
 <div class="result-card">
   <div class="result-head">
-    <span class="result-title">
-      <span class="book">{bookName}</span><span class="page">/ P{page.pageId}</span>
+    <span class="result-title" title={pageKeyLabel(page.book, page.pageId)}>
+      <span class="book">{bookName}</span><span class="page">· P{page.pageId}</span>
     </span>
     <span class="result-meta">
       {#if formatDate(page.lastUpdated)}{formatDate(page.lastUpdated)} · {/if}{page.strokeCount} strokes
@@ -68,9 +69,9 @@
       disabled={inCanvas || busy}
       title={inCanvas
         ? 'This page is already on the canvas'
-        : 'Load this page\'s strokes into the Editor'}
+        : 'Open this page on the Editor\'s canvas'}
     >
-      {inCanvas ? '✓ In canvas' : 'Import strokes'}
+      {inCanvas ? '✓ On canvas' : 'Open in Editor'}
     </button>
     <button
       class="act-btn"

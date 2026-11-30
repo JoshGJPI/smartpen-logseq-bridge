@@ -26,13 +26,14 @@ import { getPage } from '../lib/storage/local-store.js';
 import { saveSketchLine, sketchTargets } from '../lib/viewer/sketch-lines.js';
 import { sketchPrintItem } from '../lib/print/print-selection.js';
 import { plural } from '../lib/plural.js';
+import { pageNameNow } from './book-aliases.js';
 
 export const sketchDialog = writable(null);
 export const sketchMark = writable(null);
 export const sketchHover = writable(null);
 export const readerSketches = writable(new Map());
 
-const where = (book, pageId) => `B${book}/P${pageId}`;
+const where = (book, pageId) => pageNameNow(book, pageId);
 
 /** The Editor's selection ⋯ → Make sketch…: refused (with the reason logged) for unsaved strokes. */
 export function openMakeSketchFromSelection() {
@@ -94,7 +95,7 @@ function describe(op, r, book, pageId) {
     case 'create': return `Made sketch ${label} on ${where(book, pageId)} (${n} ${plural(n, 'stroke')}); Transcribe won't send its ink`;
     case 'rename': return `Renamed the sketch to ${label} (${where(book, pageId)})`;
     case 'add-strokes': return `Added ${r.taken} ${plural(r.taken, 'stroke')} to ${label} (${where(book, pageId)})`;
-    case 'remove-strokes': return `Took ${r.taken} ${plural(r.taken, 'stroke')} out of ${label} (${where(book, pageId)}); they are unlinked, not deleted`;
+    case 'remove-strokes': return `Removed ${r.taken} ${plural(r.taken, 'stroke')} from ${label} (${where(book, pageId)}); they are unlinked, not deleted`;
     case 'remove': return `Removed a sketch from ${where(book, pageId)}; its ${r.taken} ${plural(r.taken, 'stroke')} ${op.ink === 'retry'
       ? 'are unlinked (the next Transcribe sends them), not deleted' : 'are left out as Not text, not deleted'}`;
     default: return `Sketch saved (${where(book, pageId)})`;

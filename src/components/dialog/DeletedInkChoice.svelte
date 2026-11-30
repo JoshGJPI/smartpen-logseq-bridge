@@ -18,8 +18,8 @@
 
 <fieldset class="dic" title="What happens to the handwriting of the lines you deleted. No stroke is deleted.">
   <legend>Ink of {count === 1 ? 'the deleted line' : `${count} deleted lines`}:</legend>
-  <label><input type="radio" {name} bind:group={value} value={INK_TEXTLESS} /> Not text, never transcribe it</label>
-  <label><input type="radio" {name} bind:group={value} value={INK_RETRY} /> Transcribe it again next time</label>
+  <label><input type="radio" {name} bind:group={value} value={INK_TEXTLESS} /> Not text (never sent to MyScript)</label>
+  <label><input type="radio" {name} bind:group={value} value={INK_RETRY} /> Transcribe again</label>
 </fieldset>
 
 <style>

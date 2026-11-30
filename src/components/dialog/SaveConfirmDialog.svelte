@@ -147,10 +147,10 @@
   <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
   <div class="dialog-backdrop" on:click={handleCancel}></div>
 
-  <div class="dialog" role="dialog" aria-modal="true" aria-label="Confirm save">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label="Save changes">
     <div class="dialog-header">
-      <h2>💾 Confirm Save</h2>
-      <button class="close-btn" on:click={handleCancel} title="Cancel (Esc)" aria-label="Cancel">✕</button>
+      <h2>Save changes</h2>
+      <button class="close-btn" on:click={handleCancel} title="Close (Esc)" aria-label="Close">✕</button>
     </div>
 
     <div class="dialog-body">
@@ -165,15 +165,15 @@
       </div>
     {:else if changesList.length === 0}
       <div class="no-changes">
-        <p>Nothing to save: the loaded pages match the data folder.</p>
+        <p>Nothing to save: the pages on the canvas match the data folder.</p>
       </div>
     {:else}
       <div class="selection-controls">
         <button class="select-btn" on:click={selectAll} disabled={allSelected}>
-          ✓ Select all
+          Select all
         </button>
         <button class="select-btn" on:click={deselectAll} disabled={selectedPages.size <= moveSourceCount}>
-          ✗ Deselect all
+          Select none
         </button>
         <span class="selection-info">
           {selectedPages.size} of {changesList.length} selected
@@ -194,7 +194,7 @@
           <span class="summary-value">✎{totals.strokeEdits} {plural(totals.strokeEdits, 'stroke')}</span>
         </div>
         <div class="summary-item modifications" class:zero={totals.strokeModifications === 0}>
-          <span class="summary-label">Restyling:</span>
+          <span class="summary-label">Pressure ink / Not text:</span>
           <span class="summary-value">~{totals.strokeModifications} {plural(totals.strokeModifications, 'stroke')}</span>
         </div>
         <div class="summary-item retimes" class:zero={totals.strokeRetimes === 0}>
@@ -257,7 +257,7 @@
         Cancel
       </button>
       <button class="btn btn-confirm" on:click={handleConfirm} disabled={isLoading || !hasSelection}>
-        {isLoading ? 'Loading…' : hasSelection ? `Confirm & Save (${selectedPages.size})` : 'Select pages to save'}
+        {isLoading ? 'Loading…' : hasSelection ? `Save ${selectedPages.size} ${plural(selectedPages.size, 'page')}` : 'Select pages to save'}
       </button>
     </div>
   </div>

@@ -18,7 +18,7 @@
 
   Block scope (v3.23.0, docs/TRANSCRIPT-STRUCTURE-SPEC.md D.4): with task markers
   on, a line's ⋯ menu also offers Tag this block… (TagBlockDialog) and, on a
-  root, Not this person / Not this project (stores/tags.js untagBlock); and when
+  root, Not Tom’s block (stores/tags.js untagBlock); and when
   a Person or Project tag is picked in the page's tag strip (scopeTagShown), a
   faint bar in the tag's colour marks the lines it covers (lib/tag-scope.js).
 
@@ -79,7 +79,7 @@
   $: blockItems = (line) => [
     { label: 'Tag this block…', title: 'Make this line the head of a tag’s block', onSelect: () => openTagBlockDialog(taskBook, taskPageId, line) },
     ...rootsOnLine(lines, line.id, onPage, $tagInfo, corrections).map((r) => ({
-      label: `Not this ${tagTypeOf(r.tag, $tagInfo)} (${tagLabel(r.tag, $tagInfo)})`,
+      label: `Not ${tagLabel(r.tag, $tagInfo)}’s block`,
       title: 'This line names the tag by accident: it no longer heads a block',
       onSelect: () => untagBlock(taskBook, taskPageId, r.tag, line.id, { byText: r.byText })
     }))
@@ -198,12 +198,12 @@
       <div class="tl-actions">
         {#if onTranscribe}
           <button class="tl-btn primary" on:click={() => onTranscribe()}
-            title="Load this page into the Editor, where Transcribe in the capture bar sends it to MyScript">Transcribe in Editor</button>
+            title="Open this page in the Editor, where Transcribe in the capture bar sends it to MyScript">Transcribe in Editor</button>
         {/if}
         <button class="tl-btn" on:click={onAddTranscript}>Type one</button>
       </div>
     {:else}
-      <p class="tl-sub">To transcribe handwriting, add your MyScript keys in Settings (gear) → MyScript Configuration.</p>
+      <p class="tl-sub">To transcribe handwriting, add your MyScript keys in Settings → Handwriting recognition.</p>
       <button class="tl-btn" on:click={onAddTranscript}>Type one</button>
     {/if}
   </div>

@@ -79,7 +79,7 @@
 
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="activity-log-title">
     <div class="dialog-header">
-      <h2 id="activity-log-title">🩺 Activity Log</h2>
+      <h2 id="activity-log-title">Activity log</h2>
       <button class="close-btn" on:click={closeActivityLogDialog} aria-label="Close">✕</button>
     </div>
 

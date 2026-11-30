@@ -11,7 +11,7 @@
 -->
 <script>
   import { savedPages, bookAliases } from '$stores';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName, pageLabel } from '$utils/formatting.js';
   import { compareBookKeys } from '$lib/volumes.js';
   import { refKey } from '$lib/print/print-list.js';
 
@@ -31,7 +31,7 @@
   $: books = groupBooks($savedPages || [], $bookAliases);
   $: picked = new Set(pages.map(refKey));
   $: selPicked = selectionItems.filter((s) => picked.has(refKey(s))).length;
-  const selName = (s) => `${formatBookName(s.book, $bookAliases, 'alias-only') || `B${s.book}`} — P${s.pageId}`;
+  const selName = (s) => pageLabel(s.book, s.pageId, $bookAliases);
   // Open the notebooks the job already draws from, once.
   $: if (!openedFor && books.length) {
     openedFor = true;
@@ -50,7 +50,7 @@
       .sort((a, b) => compareBookKeys(a[0], b[0]))
       .map(([book, list]) => ({
         book,
-        name: formatBookName(book, aliases, 'alias-only') || `B${book}`,
+        name: notebookName(book, aliases),
         pages: list.sort((a, b) => a.pageId.localeCompare(b.pageId, undefined, { numeric: true }))
       }));
   }

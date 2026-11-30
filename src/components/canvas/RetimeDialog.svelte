@@ -17,6 +17,14 @@
   import { getPage } from '$lib/storage/local-store.js';
   import { dayStart } from '$lib/timeline.js';
   import { planRetime, findRetimeCollisions, formatShift, RETIME_MIN_MS } from '$lib/retime.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { pageLabel } from '$utils/formatting.js';
+
+  /** A canvas page key ("B388v2/P41") as "JPI Dotted · Vol 2 · P41" (v3.32.0). */
+  function keyName(key, aliases) {
+    const m = /^B(.+)\/P(.+)$/.exec(key || '');
+    return m ? pageLabel(m[1], m[2], aliases) : key;
+  }
 
   export let open = false;
 
@@ -138,7 +146,7 @@
 
     <div class="dialog-body">
       {#if base.indices.length === 0}
-        <p class="note">None of the selected strokes can be retimed (pasted strokes have no real time until placed).</p>
+        <p class="note">None of the selected strokes can be retimed (copies have no real time until placed).</p>
       {:else}
         <p class="note">Moves the earliest stroke to the time you pick. The others keep their spacing.</p>
         <dl class="kv">
@@ -146,7 +154,7 @@
           <dt>Latest stroke</dt><dd>{fmt(base.latest)}</dd>
           <dt>Span</dt>
           <dd>{formatShift(span).slice(1)} · {base.pages.length} page{base.pages.length === 1 ? '' : 's'}
-            {#if base.skipped}<span class="dim">· {base.skipped} pasted skipped</span>{/if}</dd>
+            {#if base.skipped}<span class="dim">· {base.skipped} {base.skipped === 1 ? 'copy' : 'copies'} skipped</span>{/if}</dd>
         </dl>
 
         <div class="field">
@@ -180,7 +188,7 @@
           <tbody>
             {#each plan.pages as p (p.key)}
               <tr>
-                <td>{p.key.replace('/', ' / ')}</td>
+                <td title={p.key}>{keyName(p.key, $bookAliases)}</td>
                 <td>{p.selected} of {p.total}</td>
                 <td>{fmtDays(p.daysBefore)}</td>
                 <td class="arrow">→</td>
@@ -196,7 +204,7 @@
         {:else if collisions.length}
           <div class="err">
             {collisions.length} stroke{collisions.length === 1 ? '' : 's'} would land on the same millisecond as another
-            stroke on {collisions[0].page} and be lost on save.
+            stroke on {keyName(collisions[0].page, $bookAliases)} and be lost on save.
             <button class="btn-sm" on:click={() => nudge(1)}>+1 ms</button>
           </div>
         {:else if future}

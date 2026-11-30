@@ -1,5 +1,5 @@
 <!--
-  BookTypeField.svelte — one notebook's type in the Books tab (v3.15.0).
+  BookTypeField.svelte — one notebook's type in Settings → Notebooks (v3.15.0).
 
   Free text with the types already in use offered as suggestions; saved on
   Enter or when the field loses focus (empty clears it), Escape puts it back.
@@ -9,6 +9,7 @@
 <script>
   import { bookTypes, bookTypeNames, setNotebookType } from '$stores/book-types.js';
   import { bookTypeOf, isInheritedType, MAX_TYPE_LENGTH } from '$lib/book-types.js';
+  import { notebookName } from '$utils/formatting.js';
 
   /** The notebook's book key ("388", "388v2"). */
   export let bookKey;
@@ -47,9 +48,9 @@
   list={listId}
   maxlength={MAX_TYPE_LENGTH}
   bind:value={draft}
-  placeholder={inherited ? `${inherited} (from v1)` : 'Type…'}
+  placeholder={inherited ? `${inherited} (from Vol 1)` : 'Type…'}
   title={own ? `Notebook type: ${own} (clear the field to remove it)` : 'Notebook type, e.g. Work or Personal'}
-  aria-label="Notebook type for B{bookKey}"
+  aria-label="Notebook type for {notebookName(bookKey, {})}"
   on:focus={() => (focused = true)}
   on:blur={() => { focused = false; commit(); }}
   on:keydown={onKeydown}

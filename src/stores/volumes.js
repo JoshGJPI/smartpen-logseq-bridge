@@ -105,7 +105,7 @@ export async function setActiveVolume(ncodeBook, volume) {
       version: registry?.version || 1,
       active: registry?.active || {}
     });
-    log(`New strokes from book ${n} will be saved as Volume ${v}`, 'success');
+    log(`New strokes from notebook ${n} (NCode) will be saved as Vol ${v}`, 'success');
     return true;
   } catch (err) {
     log(`Could not set volume: ${err.message}`, 'error');

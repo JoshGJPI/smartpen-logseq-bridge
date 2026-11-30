@@ -16,6 +16,8 @@
   import { dataFolderReady } from '$stores/settings.js';
   import { tileDateRange, writtenRange } from '$lib/library-home.js';
   import { plural } from '$lib/plural.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { pageLabel } from '$utils/formatting.js';
   import PageThumb from '../viewer/PageThumb.svelte';
   import TagChip from './TagChip.svelte';
   import TagInput from './TagInput.svelte';
@@ -43,7 +45,8 @@
   $: labelTags = hideTag ? tags.filter((t) => t !== hideTag) : tags;
   $: shown = labelTags.slice(0, 2);
   $: book = tile.record.book;
-  $: title = `${notebook ? `${notebook}, ` : ''}P${tile.pageId} · ${(tile.record.strokeCount || 0).toLocaleString()} strokes · ${tile.first ? `${writtenRange(tile.first, tile.last)}${tile.days > 1 ? ` (${tile.days} ${plural(tile.days, 'day')})` : ''}` : 'no dated ink'}${tile.transcribed ? (linked === false ? ' · transcribed, not linked to ink' : ' · transcribed') : ''}${tags.length ? ` · ${tags.join(', ')}` : ''}`;
+  $: name = pageLabel(book, tile.pageId, $bookAliases);
+  $: title = `${name} · ${(tile.record.strokeCount || 0).toLocaleString()} strokes · ${tile.first ? `${writtenRange(tile.first, tile.last)}${tile.days > 1 ? ` (${tile.days} ${plural(tile.days, 'day')})` : ''}` : 'no dated ink'}${tile.transcribed ? (linked === false ? ' · transcribed, not linked to ink' : ' · transcribed') : ''}${tags.length ? ` · ${tags.join(', ')}` : ''}`;
   $: if (selecting) popOpen = false;
 
   async function openPop() {
@@ -76,7 +79,7 @@
   {#if selecting}
     <span class="pt-tick" aria-hidden="true">{selected ? '✓' : ''}</span>
   {:else if $dataFolderReady}
-    <button type="button" class="pt-add" class:shift={pending} on:click={openPop} title="Tag P{tile.pageId}">+ tag</button>
+    <button type="button" class="pt-add" class:shift={pending} on:click={openPop} title="Tag {name}">+ tag</button>
   {/if}
   {#if pending && !selecting}<span class="pt-dot" title="Suggested project number to review"></span>{/if}
 
@@ -85,7 +88,7 @@
       <TagInput
         bind:this={input}
         {tags}
-        label="Tags for P{tile.pageId}"
+        label="Tags for {name}"
         onAdd={(t, typeAs) => setPageTagList(book, tile.pageId, [...tags, t], { typeAs })}
         onRemove={(t) => setPageTagList(book, tile.pageId, tags.filter((x) => x !== t))}
       />

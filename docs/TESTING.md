@@ -146,15 +146,15 @@ When making changes, also verify manually:
   (toolbar), Ctrl+Shift+K and Backspace on an emptied line each ask **Delete line** / **Delete block**; Delete line
   moves its children up a level, Delete block removes them. Tick two lines → Delete: no line / block question, each
   goes alone. A TODO line asks "Delete the task '…'?". Undo brings the line back (and the ink choice goes if it was the
-  only one), Redo deletes it again. The footer shows *Ink of the deleted line:* with **Not text** picked. Confirm:
+  only one), Redo deletes it again. The footer shows *Ink of the deleted line:* with **Not text** picked. Apply (Review) or Save (Pages tab):
   the page's file has no stroke fewer; the deleted line's strokes have `"lineId": null, "textless": true` (Transcribe
   again: only `lineId: null`). Library → the page → Ink + text: that ink draws like other unlinked ink. Load the page
   into the Editor → Transcribe sends none of it (the count in the button's tooltip leaves it out). Select some
-  strokes → ⋯ (after Set time…) or right-click the canvas → **Leave out of transcripts**: the unsaved dot lights and
-  the save dialog lists the page with N modified; Save, then ⋯ → **Include in transcripts** → modified again. Library
+  strokes → ⋯ (after Set time…) or right-click the canvas → **Mark as Not text**: the unsaved dot lights and
+  the save dialog lists the page with N modified; Save, then ⋯ → **Clear Not text** → modified again. Library
   Edit: Delete a saved line with children → the same question; the ink choice shows above the rows; Save → its ink is
   flagged. With the page also loaded in the Editor, save the Editor afterwards: the flag stays. Review tab (needs a
-  MyScript run, ask Josh first): delete a new line of the run → Confirm → Save: the strokes it covered are textless.
+  MyScript run, ask Josh first): delete a new line of the run → Apply → Save: the strokes it covered are textless.
   `check_transcript` on that page: "(N left out as Not text)" and no PARTLY TRANSCRIBED for them
 - Relink (v3.21.0), on a **copy** of the data folder with its own profile. Each page sent is one MyScript request:
   ask Josh before any. Library → a JPI Dotted page from before Aug 2026 (P42–P187) → the header shows **Relink…**;
@@ -216,9 +216,9 @@ When making changes, also verify manually:
   box's strokes unlinked (the file keeps them); **Print this sketch** → the Print dialog lists the sketch's ink as a
   selection item (look at its preview only; never Print… / Save PDF…); Remove sketch… → the prompt offers Not text (default) or Transcribe it
   again → Remove: the line goes, the strokes stay with `lineId: null` and `textless: true` (with the page also in the
-  Editor: no Unsaved marker, Transcribe's count unchanged); again with Transcribe it again → `lineId: null` only, and
+  Editor: no Unsaved marker, Transcribe's count unchanged); again with Transcribe again → `lineId: null` only, and
   Transcribe's count grows by the sketch's strokes. **Mark sketch** (top left of the ink) → drag a box over a drawing that a text line
-  swallowed → "N strokes … taken" and "14 strokes are in line #16 …": Leave in #16 / Take them → Make sketch… → the
+  swallowed → "N strokes … taken" and "14 strokes are in line #16 …": Leave in #16 / Take into sketch → Make sketch… → the
   dialog. (v3.29.0) The pick shows on the page: orange = into the sketch, blue = left in its line, the rest grey;
   the panel opens on the half away from the box. Ctrl-drag adds, Shift-drag takes away, click a stroke to take or drop
   it (the row reads "N strokes, 1 taken"), middle-drag pans. Take a line in the reader → the dialog starts with it
@@ -226,12 +226,12 @@ When making changes, also verify manually:
   the toolbar shows 🖼 Make sketch… where Duplicate was (off with nothing selected); ⋯ lists Duplicate (Ctrl+D). Esc leaves box mode. **Library Edit**: the sketch row has a small thumbnail and an editable label; move and
   indent it; clear the label and save → "Sketch"; Delete → asks first, and the ink choice appears; save → its strokes
   Not text (default) or only unlinked (Transcribe again). Make sketch… on a selection that includes a text line's ink
-  (Editor) → the dialog shows "N strokes are in line #N …" with Leave in #N (default) / Take them; Make sketch with
+  (Editor) → the dialog shows "N strokes are in line #N …" with Leave in #N (default) / Take into sketch; Make sketch with
   Leave writes only the other strokes. Mark strokes for deletion, select them with others → Make sketch leaves them out
-  ("… marked for deletion are left out" in the log). Reset a page whose file is unreadable (rename it away on the copy
-  after loading) → "could not be read … Reset refused" in the log, its strokes keep their links.
-  The Editor's **Edit Transcription** (Review → Edit Structure on that page): same row, merge / split off. Copy (the
-  line's copy button) → `[sketch: Floor plan]`. **Re-transcribe** that page (Reset, Transcribe the text with the plan
+  ("… marked for deletion are left out" in the log). Re-transcribe… a page whose file is unreadable (rename it away on the copy
+  after loading) → "could not be read … Re-transcribe refused" in the log, its strokes keep their links.
+  The Editor's **Edit transcript** dialog (Review → Edit… on that page): same row, merge / split off. Copy (the
+  line's copy button) → `[sketch: Floor plan]`. **Re-transcribe…** that page (Transcribe the text with the plan
   deselected, Save): the sketch stays, under the new line above it, its ink still linked. **Search**: `has:sketch`
   → Sketches first; `has:sketch 6226-001`, `has:sketch person:isaiah` (after tagging isaiah on a page with a sketch
   in his block), `has:sketch weld`; a card opens the reader at the sketch line. The 6226-001 tag page → **Sketches**
@@ -243,10 +243,10 @@ When making changes, also verify manually:
   MyScript. Manage tags → a person's Details: Display name `Rich`. A meeting page with "10:00 5444-006 Rich update" and
   tasks under it, and another line reading "rich mix": tag the page `rich` and `5444-006`. Reader strip → **Block
   scope** lists both with "1 block"; pick Rich → a faint violet bar beside the Rich update line and its children, none
-  beside "rich mix"; pick it again → gone. A page tagged `rich` that never names Rich reads "named nowhere: whole
+  beside "rich mix"; pick it again → gone. A page tagged `rich` that never names Rich reads "whole page (name not written)
   page" and the bar covers every line. On a line under another heading → ⋯ → **Tag this block…** → Rich → the bar
   now covers that block too; `_tags.json` gains `"blocks": { "<page>": { "rich": { "add": ["<lineId>"] } } }` and
-  `pages` / `info` are unchanged; no Unsaved marker. ⋯ on the Rich update line → **Not this person (Rich)** → its
+  `pages` / `info` are unchanged; no Unsaved marker. ⋯ on the Rich update line → **Not Rich's block** → its
   bar goes and `remove` holds its id. Tag this block… on a page without the tag → the tag is added in the same write
   (one `_tags.json` change). Type a new name in the dialog → "Add … as a person" → the page, the person and the root in
   one write. Library → the `rich` tag page: heading **Person**, **Open items** lists the open tasks in Rich's blocks
@@ -265,8 +265,8 @@ When making changes, also verify manually:
   items and `scrollWidth <= innerWidth`. Editor: empty canvas shows only the three load buttons; load a day → the
   tool rows return, Undo · Clear · Delete · Transcribe · Save sit in the Editor's title row. Mark a deletion, go to
   the Library → the header shows Save only. Library tab from a tag page / Tasks / a notebook → the home. Tasks → the
-  left tab is **Groups** and a click scrolls to that group; toggle Done → **Reset** appears and restores Open +
-  Waiting. A project heading → its page: the left tab is **Tags** (the tag marked), the filter reads **Also tagged**
+  left tab is **Groups** and a click scrolls to that group; toggle DONE → **Open only** appears and restores TODO +
+  WAITING. A project heading → its page: the left tab is **Tags** (the tag marked), the filter reads **Also tagged**
   without the tag itself, tiles don't repeat it. A notebook with many tags: one filter row, "+N tags ▾" lists the
   rest with a find box. Reader: crumb "P179 · P192" with a muted "130–131 of 131"; rotation is a ⟳ on hover.
   Timeline: the left tab is **Days** (no range fields). Settings: Pen first, Handwriting recognition folded once the
@@ -318,7 +318,7 @@ When making changes, also verify manually:
 - Transcription with MyScript
 - Save to data folder (file timestamps update; the Library, its thumbnails, search and the Timeline show the saved
   ink without a Rescan, and a brand-new page appears in the Library)
-- Re-import a saved page from the Pages tab (Import Strokes greys out while
+- Re-open a saved page from the Pages tab (Open in Editor greys out while
   that page is loaded, re-enables after Clear)
 - Clear the canvas, then import a page with **fewer** strokes than were cleared —
   pages must lay out side by side without needing Reset Layout
@@ -329,7 +329,7 @@ When making changes, also verify manually:
   With two pages shown, confirm each page's button copies just that page and the
   header button copies both under labelled parent bullets; pan/zoom and confirm
   the buttons track their pages
-- Export to LogSeq: select strokes → ⇪ LogSeq → asset appears under
+- Send to LogSeq: select strokes → Send to LogSeq → asset appears under
   `<graph>/assets/storages/logseq-plugin-jpi-tools/`; export a second, different
   selection on the same page and confirm both stroke sets are present (additive);
   re-export the same selection and confirm it adds nothing; confirm no transcript
@@ -337,7 +337,7 @@ When making changes, also verify manually:
 - Sketch strokes: draw something with varying pressure → select it → **✏️ Mark as
   Sketch** → confirm the line tapers with pressure and that a hard jab widens
   gradually rather than bulging. Save, Clear, re-import → taper survives the
-  round-trip. **Unmark Sketch** returns it to a uniform line. Settings → **Sketch
+  round-trip. Unticking **Pressure ink** returns it to a uniform line. Settings → **Sketch
   Style**: presets and each slider update the live preview *and* the canvas
   immediately; check a page saved before this feature renders at one flat width
   rather than a hairline. Confirm the same taper appears in the Library and in an
@@ -345,7 +345,7 @@ When making changes, also verify manually:
 - Sketch flag reported as a change: save a page, then mark one of its strokes as a
   sketch **without** drawing anything new — the page label gains its `*`, and Save
   lists the page with "✏️ 1 restyled" (not `+1 strokes`) and a "Restyling" total.
-  Save, reopen the dialog → the page is gone from the list. Unmark and repeat.
+  Save, reopen the dialog → the page is gone from the list. Untick Pressure ink and repeat.
   Marking a *freshly drawn* stroke must still read as `+1 strokes` only
 - Point snapping (a pen tap: one real dot + an origin dot, which Delete refuses): select the stroke → **📍 Edit
   Points** → **Snap all** (or click the `0.00, 0.00` row → **📍 Snap selected**). The line to the corner disappears, the tap stays a dot, the page
@@ -386,7 +386,7 @@ When making changes, also verify manually:
   written across two days → **Load range into Editor**: the Editor opens on the **Strokes** tab, only that
   range's ink draws in black, the rest of each
   page draws grey, and the canvas lays pages out one row per day with the date
-  in each page label. Confirm the grey ink cannot be selected (Select All,
+  in each page label. Confirm the grey ink cannot be selected (Select all,
   box-select), is not counted by the stroke count, and that Save reports nothing
   pending for a page you haven't edited. Click **Order: Book** on the bar below the canvas and
   confirm the layout returns to book order (**Date** brings it back). Unload one of those pages from the
@@ -403,7 +403,7 @@ When making changes, also verify manually:
   save a page written today → the feed moves to today; pick a range first → it stays. In the Library open a notebook:
   pages run most recently written first; **Page ↑** / **Page ↓** reorder by number (P151b after P151) and the choice
   is kept after a restart; opening a page still turns through it in page order
-- **Timeline feed** (v2.9; since package C **Whole page** and **Load into Editor** are in each card's ⋯, the order toggle is in View ▾, and in the Timeline the books filter is in the feed head only): **Timeline**. The feed shows the Dates
+- **Timeline feed** (v2.9; since package C **Whole page** and **Load sitting into Editor** are in each card's ⋯, the order toggle is in View ▾, and in the Timeline the books filter is in the feed head only): **Timeline**. The feed shows the Dates
   range, newest day on top, a card per sitting with its start time on the rail
   and "N min later" between cards (within a day the cards run oldest to
   newest, whichever way the days are ordered). A meeting that turned a page is ONE card
@@ -442,7 +442,7 @@ When making changes, also verify manually:
   and confirm both survive a reload and appear throughout the app; confirm the
   destination folder next to the volume picker tracks the selection; set a book
   to a volume with no pages and confirm the row appears and can be named
-- **Canvas search** (v2.7): load several pages → type in the canvas panel's search (beside Deselect) →
+- **Canvas search** (v2.7): load several pages → type in the canvas panel's search (beside Select none) →
   results rank name matches above text matches; picking one pans to it. Hide a
   page with the Filter control, then find it — it must be revealed *and* centred.
   Switch to 📝 Text and confirm matches are highlighted amber on the page itself
@@ -469,7 +469,7 @@ When making changes, also verify manually:
   up; Group by Project tag / Date written / Notebook regroups. Tick a box: the row leaves Open, the badge drops, the
   toast says "Marked DONE · B… p.…" with Undo, and the PageDoc differs from before ONLY in that line's `checked` and
   `metadata.lastUpdated` (strokes byte-identical, `lastTranscribed` unchanged). ⋯ → Mark WAITING writes
-  `"marker": "WAITING"`; Undo puts the previous state back; Clear WAITING removes the key. The page link opens the
+  `"marker": "WAITING"`; Undo puts the previous state back; Mark TODO removes the key. The page link opens the
   reader in Ink + text with the line marked (and its ink lit on a trusted page). In the reader, the ☐ / ☑ / ◷ marker
   ticks and the ⋯ beside it sets WAITING; the Tasks view agrees without Rescan. Copy all gives `- WAITING …`. (Checked
   2026-10-22 on a copy of the real folder. The unsaved-draft refusal is unit-tested only: in today's UI a draft hides

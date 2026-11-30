@@ -97,5 +97,6 @@
     font: inherit;
   }
   .cf-btn:focus-visible { outline: 2px solid var(--accent, #4a7cf7); outline-offset: 1px; }
-  .cf-btn.danger { background: #c0392b; border-color: #c0392b; color: #fff; }
+  .cf-btn.danger { background: var(--destructive); border-color: var(--destructive); color: #fff; }
+  .cf-btn.danger:hover { background: var(--destructive-hover); border-color: var(--destructive-hover); }
 </style>

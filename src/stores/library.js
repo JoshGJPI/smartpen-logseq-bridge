@@ -14,7 +14,7 @@ import { bookTypes, bookTypeFilter } from './book-types.js';
 import { matchesTypeFilter } from '$lib/book-types.js';
 import { timelineIndex, timelineIndexFiltered, loadTimeline } from './timeline.js';
 import { dataFolderReady } from './settings.js';
-import { formatBookName } from '$utils/formatting.js';
+import { notebookName } from '$utils/formatting.js';
 import {
   pageDates, notebookCards, parseSortOrder, LIBRARY_SORT_KEY, parsePageSort, PAGE_SORT_KEY
 } from '$lib/library-home.js';
@@ -55,7 +55,7 @@ export function setLibrarySort(id) {
  */
 export const libraryPageDates = derived(timelineIndex, ($index) => pageDates($index));
 
-const nameOf = ($aliases) => (b) => formatBookName(b, $aliases, 'alias-only');
+const nameOf = ($aliases) => (b) => notebookName(b, $aliases);
 
 /**
  * One card per notebook (book key), unsorted: those of the chosen notebook type

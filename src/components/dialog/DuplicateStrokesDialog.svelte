@@ -19,6 +19,8 @@
   import { getPage, savePage } from '$lib/storage/local-store.js';
   import { refreshAfterSave } from '$lib/storage/refresh.js';
   import { planDuplicateCleanup, cleanPageDoc } from '$lib/storage/duplicate-strokes.js';
+  import { bookAliases, pageNameNow } from '$stores/book-aliases.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   export let open = false;
 
@@ -48,7 +50,7 @@
             copies: copies.map((c) => ({ ...c, startTime: times.get(c.index) })) });
         }
       } catch (err) {
-        log(`Duplicate strokes: could not read B${r.book}/P${r.pageId}: ${err.message}`, 'error');
+        log(`Duplicate strokes: could not read ${pageNameNow(r.book, r.pageId)}: ${err.message}`, 'error');
       }
     }
     plans = next;
@@ -82,7 +84,7 @@
         written.push({ book: p.book, pageId: p.pageId });
       } catch (err) {
         failed++;
-        log(`Duplicate strokes: B${p.book}/P${p.pageId} failed: ${err.message}`, 'error');
+        log(`Duplicate strokes: ${pageNameNow(p.book, p.pageId)} failed: ${err.message}`, 'error');
       }
     }
     if (written.length) await refreshAfterSave(written);
@@ -153,7 +155,7 @@
           {#each plans as p (p.book + '/' + p.pageId)}
             {#each p.copies as c (rowKey(p, c))}
               <li>
-                <span class="where">B{p.book}/{p.pageId}</span>
+                <span class="where" title={pageKeyLabel(p.book, p.pageId)}>{pageLabel(p.book, p.pageId, $bookAliases)}</span>
                 <span class="when" title={c.id}>{clock(c.startTime)}</span>
                 {#if c.exact}
                   <span class="what">Exact copy ({c.pointCount} points)</span>
@@ -178,7 +180,7 @@
         <button class="btn btn-secondary" on:click={close} disabled={phase === 'planning'}>Close</button>
       {:else}
         <button class="btn btn-secondary" on:click={close} disabled={phase === 'writing'}>Cancel</button>
-        <button class="btn btn-primary" on:click={clean} disabled={phase !== 'ready'}>
+        <button class="btn btn-primary btn-destructive" on:click={clean} disabled={phase !== 'ready'}>
           {phase === 'writing' ? 'Cleaning…' : `Clean up ${total} stroke${total === 1 ? '' : 's'}`}
         </button>
       {/if}
@@ -243,4 +245,7 @@
   .btn-secondary:hover:not(:disabled) { background: var(--bg-secondary); }
   .btn-primary { background: var(--success); color: var(--bg-primary); }
   .btn-primary:hover:not(:disabled) { background: #16a34a; }
+  /* It removes strokes from disk (v3.32.0 dialog style). */
+  .btn-destructive { background: var(--destructive); color: #fff; }
+  .btn-destructive:hover:not(:disabled) { background: var(--destructive-hover); }
 </style>

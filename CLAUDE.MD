@@ -40,7 +40,7 @@ src/lib/           pure logic, no UI, testable without DOM (tags: also tag types
                    box, scan text and placement (v3.24.0), sketch-pick: the reader's Mark sketch pick stroke by stroke (v3.29.0),
                    sketch-search: sketches by tag and label; timeline-tags: the Timeline's tag filter and block scope (v3.25.0, v3.26.0); one line each in
                    docs/ARCHITECTURE.md "Key Libraries")
-src/components/saved-pages/SavedTranscriptEditor.svelte   a saved page's Edit Transcription dialog and its write
+src/components/saved-pages/SavedTranscriptEditor.svelte   a saved page's Edit transcript dialog and its write
                    (v3.30.0): the Pages tab's Edit and the Transcripts tab's ✎ Edit beside Re-transcribe
 src/lib/storage/   PageDoc layer: local-store (IPC facade), save-page, load-page, load-range, scan, page-changes, graph-export,
                    convert-task-boxes (one-off conversion of old transcripts), line-match (stroke ↔ MyScript line, v3.21.0)
@@ -212,7 +212,7 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   updated in place by id, dropped ones removed (`applyEditorLines`). `save-page.js` `planTranscript()` decides both,
   and the save dialog (`page-changes.js`) asks it too, so never compare transcript text there. A saved page's
   transcription is cleared from `pageTranscriptions` (otherwise it stays "changed" and pending in Review).
-- **Re-transcribing a saved page** (v3.17.0, `stores/transcript-reset.js`): Reset unlinks a loaded page's strokes in
+- **Re-transcribing a saved page** (v3.17.0, `stores/transcript-reset.js`; the button is **Re-transcribe…** since v3.32.0, the code says reset): Reset unlinks a loaded page's strokes in
   memory and marks its next transcription `replace`; that save drops the old lines, relinks every stroke of the page
   from the new run (left-out ink, such as a drawing, ends up unlinked) and carries task state by text
   (`carryTaskState`). Reset is refused while only part of the page is loaded, and on a letter-suffixed page
@@ -326,7 +326,7 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 ### Deleted lines and Not text (v3.20.0, docs/TRANSCRIPT-STRUCTURE-SPEC.md Phase A)
 
 - **No stroke is ever deleted by deleting a line.** Its ink is unlinked and, with the ink choice's default
-  **Not text**, flagged `textless`; with *Transcribe it again* only unlinked. The Edit Transcription dialog reports
+  **Not text**, flagged `textless`; with *Transcribe again* only unlinked. The Edit transcript dialog reports
   its deletes on its result (`deletedLineIds`, `deletedLines` for lines of an unsaved run, `deletedInk`);
   `planTranscript()` returns `textlessIds` and the save applies them beside `lineIdAssignments` in the same write.
   Library Edit and the Pages tab's Edit structure go through `lib/deleted-ink.js` `relinkAfterEdit()`. Only lines the
@@ -337,12 +337,12 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - **A textless stroke is in no line.** The save drops a link on any textless stroke (a stale canvas link
   included), leaves textless strokes out of new-line matching (Reset's replace too), and Transcribe never sends them
   (`groupStrokesForTranscription`, `getUntranscribedStrokes`).
-- **Three-way on the canvas.** A loaded stroke has `textless: true` only when stored so; Leave out / Include
+- **Three-way on the canvas.** A loaded stroke has `textless: true` only when stored so; Mark as Not text / Clear Not text (v3.32.0 labels; the code's `textlessFrom` calls them leave out / include)
   (`stores/textless.js` `setStrokesTextless`) set `true` / `false`. Only an explicit `true` / `false` is synced by the
   save and counted as a **modification**, in both `pendingChanges` and `computePageChangesFolder()` (change both). A
   stroke without the key has no say, so a page loaded before Library Edit flagged its ink can't clear the flag.
 - After a save, `applySavedDeletedInk()` brings the canvas copies in line with the disk (not an unsaved edit), and
-  `clearTextlessMarkers()` spends the `textlessFrom` links Leave out keeps so an Include before the save restores
+  `clearTextlessMarkers()` spends the `textlessFrom` links Mark as Not text keeps so a Clear Not text before the save restores
   the link. Library Edit and the Pages tab call `syncCanvasAfterPageWrite()` after their direct writes (the deleted
   lines' ink and the on-disk state index of a page also on the canvas).
 - **A canvas link never replaces a live disk link with a dead one.** The save syncs a canvas `lineId` only if it is a
@@ -410,15 +410,15 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   transcription, a Reset) and `suffixOnCanvas`; re-checked after the read. The only other writer of a new sketch line
   is Relink's Make sketch, inside Relink's own `savePageToFolder({ relink })`.
 - **No stroke is ever deleted, no point moved.** **Removing a sketch never leaves its drawing to be re-sent**: Remove
-  sketch (`docWithSketch` `remove`, `ink`) and deleting a sketch row in Edit Transcription or Library Edit give its
+  sketch (`docWithSketch` `remove`, `ink`) and deleting a sketch row in Edit transcript or Library Edit give its
   ink the same choice as a deleted line: **Not text** by default (`textless: true`, `lineId: null`; the Editor's copy
-  takes the flag through `syncCanvasAfterPageWrite` `textlessIds`, nothing reads as unsaved), or Transcribe it again
+  takes the flag through `syncCanvasAfterPageWrite` `textlessIds`, nothing reads as unsaved), or Transcribe again
   (only unlinked). Remove strokes… only unlinks (the strokes may go elsewhere). A stroke taken into a sketch loses
   `textless` (a textless stroke is in no line). Pressure ink (`sketch: true`) only from Make sketch's checkbox (off by
   default). Strokes marked for deletion (`deletedIndices`) are never taken (`sketchTargets`).
 - **Make sketch never takes a text line's ink silently**: the reader's box (`boxPick`) and the Editor's selection
   (`selectionPick`, MakeSketchDialog) offer strokes already in a text line or another sketch per line, with the warning
-  "N strokes are in line #N …", left there unless the user picks Take them (or, in the reader, clicks the stroke,
+  "N strokes are in line #N …", left there unless the user picks Take into sketch (or, in the reader, clicks the stroke,
   v3.29.0: `lib/viewer/sketch-pick.js`). Ink taken in the reader reaches the dialog already taken
   (`openMakeSketch(…, { decided: true })`); never re-ask with Leave as the default there, which dropped it.
 - **Every transcript path keeps sketch lines**: the merge (kept in place; ink linked to a kind line is never matched to
@@ -453,7 +453,7 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   is not a fifth state: no row, count or filter shows it. Making a plain line a task needs `allowPlain`: the reader's
   ⋯ Make task on a plain line (v3.7.1), and the Undo of Not a task. In Library Edit, a box typed in front of a new or edited
   plain line (`TODO`, `[ ]`, ☐, `DONE`, `[x]`, ☑) makes it a task on save (`parseTypedTasks`), as in the Editor's dialog.
-- **Edits never change task state.** The Edit Transcription dialog's merge / split carry it (`lib/editor-lines.js`),
+- **Edits never change task state.** The Edit transcript dialog's merge / split carry it (`lib/editor-lines.js`),
   and every editor save takes the disk's state for lines whose state it didn't change (`keepDiskTaskState`: Library
   Edit via `saveTranscriptLines(…, { base })`, Editor Pages tab via `buildEditedTranscript`).
 - It refreshes its own copies instead of calling `refreshAfterSave()`: the scan record (`applyTaskStateToRecord`), the
@@ -597,6 +597,11 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   (`defaultPrevented`) and under a modal (`modalOpen()`: anything with `aria-modal="true"`). A menu or dialog that
   handles Escape calls `preventDefault()` so the reader / canvas behind it leaves the key alone.
 - Tracing goes through `debug()` (`lib/debug.js`), not `console.log`.
+- **One vocabulary** (v3.32.0, docs/v4-review/wave-2-report.md): name a page with `utils/formatting.js` `pageLabel()`
+  ("JPI Dotted · P42"; `stores/book-aliases.js` `pageNameNow()` outside components) and a notebook with
+  `notebookName()` (Vol N, Vol 1 when a Vol 2 exists); the raw key (`pageKeyLabel()`) only in tooltips. Never in
+  text the MCP returns, and never through `formatBookName()`, which the MCP uses. Say Notebook, Open in Editor,
+  Remove from canvas, Re-transcribe…, Edit… (Save writes, Apply stages), Not text / Transcribe again, Pressure ink.
 - Before a major change, settle: which stores change, where it persists, rendering cost at 1,000+ strokes, and what
   happens when MyScript fails or the data folder is missing.
 

@@ -31,8 +31,9 @@ import {
   widthsForStrokeSeries
 } from './sketch-width.js';
 import {
-  BOOK_KEY_FRAGMENT, compareBookKeys, volumeBadge, ncodeBookOf
+  BOOK_KEY_FRAGMENT, compareBookKeys
 } from './volumes.js';
+import { pageLabel } from '../utils/formatting.js';
 import { NOMINAL_FRAME, normalizeRotation, rotationMatrix, rotateBox } from './page-orientation.js';
 
 // Page keys are `S#/O#/B<bookKey>/P#`, where the book portion may carry a volume
@@ -1596,12 +1597,11 @@ export class CanvasRenderer {
       if (parts) {
         const book = parts[1];
         const page = parts[2];
-        // Volume 2+ shows its volume, or two same-numbered pages from different
-        // physical notebooks are indistinguishable side by side. Volume 1 renders
-        // exactly as before.
-        const badge = volumeBadge(book);
-        const ncode = badge ? ncodeBookOf(book) : book;
-        let label = badge ? `B${ncode} ${badge} / P${page}` : `B${book} / P${page}`;
+        // "B388 · Vol 2 · P12" (v3.32.0): the page-name form without notebook
+        // names (the renderer has no aliases). Volume 2+ shows its volume, or two
+        // same-numbered pages from different physical notebooks are
+        // indistinguishable side by side; Vol 1 shows when there is a Vol 2.
+        let label = pageLabel(book, page, {});
 
         // In date order the notebook is no longer what places a page, so the
         // label has to say which day put it here — rows break on a change of
@@ -1958,7 +1958,7 @@ export class CanvasRenderer {
       if (y + lineHeight > maxY) {
         // Draw ellipsis if text still doesn't fit (shouldn't happen often now)
         this.ctx.fillStyle = '#000000';
-        this.ctx.fillText('...', left + padding, y);
+        this.ctx.fillText('…', left + padding, y);
         break;
       }
 

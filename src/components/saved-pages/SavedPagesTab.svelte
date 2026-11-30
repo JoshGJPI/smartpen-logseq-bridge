@@ -48,7 +48,7 @@
       <div class="icon">⚠️</div>
       <p class="title">Data folder unavailable</p>
       <p class="hint">Check that <code>{$dataRoot}</code> exists and is readable.</p>
-      <button class="retry-btn" on:click={handleRefresh}>Retry</button>
+      <button class="retry-btn" on:click={handleRefresh}>Rescan data folder</button>
     </div>
   {:else if $isScanning}
     <div class="scanning">

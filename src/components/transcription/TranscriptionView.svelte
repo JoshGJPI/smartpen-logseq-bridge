@@ -18,7 +18,8 @@
   // v2.0: folder-backed transcript edits
   import { getPage } from '$lib/storage/local-store.js';
   import { savedLinesForEditor, mergeExistingAndNewLines } from '$lib/editor-lines.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName, pageLabel as pageName, pageKeyLabel } from '$utils/formatting.js';
+  import { pageNameNow } from '$stores/book-aliases.js';
 
   import TranscriptionEditorModal from '$components/dialog/TranscriptionEditorModal.svelte';
   import PageTagsInline from '$components/tags/PageTagsInline.svelte';
@@ -28,7 +29,9 @@
   import MyScriptBanner from './MyScriptBanner.svelte';
   import { linesToLogseqMarkdown, reviewLinesForCopy } from '$lib/viewer/transcript-markdown.js';
 
-  const pageLabel = (pi) => `B${pi.book}/P${pi.page}`;
+  // "JPI Dotted · P42" for text people read; the raw key only in tooltips (v3.32.0).
+  const pageLabel = (pi) => pageName(pi.book, pi.page, $bookAliases);
+  const pageKey = (pi) => pageKeyLabel(pi.book, pi.page);
 
   // The whole run as LogSeq markdown, task boxes read as the save reads them.
   function copyPage(pageData) {
@@ -56,10 +59,7 @@
   function getPageStats(pageData) {
     return {
       lines: pageData.lines?.length || 0,
-      words: pageData.words?.length || 0,
-      characters: pageData.text?.length || 0,
-      hasIndentation: pageData.lines?.some(l => l.indentLevel > 0) || false,
-      commands: pageData.commands?.length || 0
+      words: pageData.words?.length || 0
     };
   }
 
@@ -134,7 +134,7 @@
       deletedInk
     });
 
-    log(`Updated structure for Book ${book}/Page ${page} (use Save to persist changes)`, 'success');
+    log(`Edited ${pageNameNow(book, page)}'s transcript; Save to keep it`, 'success');
 
     // Close modal
     showEditorModal = false;
@@ -161,7 +161,7 @@
       return;
     }
     clearPageTranscription(pageData.pageKey);
-    log(`Reset transcript for B${book}/P${page} — ${n} stroke(s) unlinked; the next Transcribe + Save replaces the saved transcript`, 'info');
+    log(`Re-transcribe ${pageNameNow(book, page)}: ${n} stroke(s) unlinked; the next Transcribe + Save replaces the saved transcript`, 'info');
   }
 </script>
 
@@ -170,14 +170,14 @@
   {#if $isTranscribing}
     <div class="loading-state">
       <div class="spinner"></div>
-      <p>Transcribing handwriting...</p>
+      <p>Transcribing handwriting…</p>
     </div>
   {:else if !$hasPageTranscriptions}
     <div class="empty-state">
       {#if $viewerMode === 'book'}
         <p>No new transcripts to review. Saved transcripts are read in the Library.</p>
       {:else}
-        <p>Select strokes and click "Transcribe" to convert handwriting to text.</p>
+        <p>Click <strong>Transcribe</strong> to turn the ink on the canvas into text, or select strokes first to transcribe only those.</p>
       {/if}
       <p class="hint">
         <a href="https://developer.myscript.com/" target="_blank" rel="noopener">
@@ -207,8 +207,8 @@
         <div class="page-card">
           <!-- Page Header -->
           <div class="page-header">
-            <span class="page-title" title={pageLabel(pageData.pageInfo)}>
-              <span class="book-name">{formatBookName(pageData.pageInfo.book, $bookAliases, 'alias-only')}</span>
+            <span class="page-title" title={pageKey(pageData.pageInfo)}>
+              <span class="book-name">{notebookName(pageData.pageInfo.book, $bookAliases)}</span>
               <span class="page-number">· P{pageData.pageInfo.page}</span>
             </span>
 
@@ -242,7 +242,8 @@
               <button
                 class="btn-icon reset-btn"
                 on:click={() => handleResetTranscript(pageData)}
-                title="Reset transcript — removes block associations from strokes so this page can be re-transcribed"
+                title="Re-transcribe… — unlinks this page's ink so it can be transcribed again; the next Transcribe + Save replaces the saved transcript"
+                aria-label="Re-transcribe…"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
@@ -252,7 +253,8 @@
               <button
                 class="btn-icon delete-btn"
                 on:click={() => clearPageTranscription(pageData.pageKey)}
-                title="Remove this transcription (keeps block associations on strokes)"
+                title="Remove this transcription from the review (the saved transcript and ink links stay as they are)"
+                aria-label="Remove this transcription"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M18 6L6 18M6 6l12 12"/>
@@ -271,22 +273,6 @@
               <span class="stat-value">{stats.words}</span>
               <span class="stat-label">words</span>
             </div>
-            <div class="stat-item">
-              <span class="stat-value">{stats.characters}</span>
-              <span class="stat-label">chars</span>
-            </div>
-            {#if stats.hasIndentation}
-              <div class="stat-item">
-                <span class="stat-value">✓</span>
-                <span class="stat-label">indented</span>
-              </div>
-            {/if}
-            {#if stats.commands > 0}
-              <div class="stat-item">
-                <span class="stat-value">{stats.commands}</span>
-                <span class="stat-label">commands</span>
-              </div>
-            {/if}
           </div>
 
           <!-- Page tags: tag the page right after transcribing (saved at once, not by Save) -->
@@ -297,44 +283,27 @@
           <!-- Expanded Details -->
           {#if isExpanded}
             <div class="page-details">
-              <!-- Edit Structure Button -->
+              <!-- Edit… opens the Edit transcript dialog -->
               <div class="detail-section">
                 <button 
                   class="btn btn-edit"
                   on:click={() => handleEditStructure(pageData)}
-                  title="Edit line structure, merge lines, adjust hierarchy"
+                  title="Edit the lines: text, merge, split, indent"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                   </svg>
-                  Edit Structure
+                  Edit…
                 </button>
               </div>
 
               <!-- Transcribed Text -->
               <div class="detail-section">
-                <h4>Transcribed Text</h4>
+                <h4>Transcribed text</h4>
                 <!-- Hover a top- or second-level line to copy it with its children. -->
                 <ReviewTranscriptLines lines={pageData.lines || []} label={pageLabel(pageData.pageInfo)} />
               </div>
-
-              <!-- Commands (if any) -->
-              {#if pageData.commands && pageData.commands.length > 0}
-                <div class="detail-section">
-                  <h4>Detected Commands</h4>
-                  <div class="command-list">
-                    {#each pageData.commands as cmd}
-                      <div class="command-item">
-                        <span class="command-name">[{cmd.command}]</span>
-                        {#if cmd.value}
-                          <span class="command-value">{cmd.value}</span>
-                        {/if}
-                      </div>
-                    {/each}
-                  </div>
-                </div>
-              {/if}
             </div>
           {/if}
         </div>
@@ -608,30 +577,6 @@
     letter-spacing: 0.5px;
   }
 
-  .command-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .command-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
-    background: var(--bg-secondary);
-    border-radius: 4px;
-    font-size: 0.85rem;
-  }
-
-  .command-name {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .command-value {
-    color: var(--text-primary);
-  }
 
   /* Scrollbar styling */
   .transcription-view::-webkit-scrollbar {

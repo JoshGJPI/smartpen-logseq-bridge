@@ -19,6 +19,7 @@ import { writable, get } from 'svelte/store';
 import { dataRoot, dataFolderReady, allowClaudeEdits } from './settings.js';
 import { pageGuardState } from './page-guards.js';
 import { log } from './ui.js';
+import { pageNameNow } from './book-aliases.js';
 import { getPage, savePage } from '$lib/storage/local-store.js';
 import { saveTranscriptLines } from '$lib/viewer/save-transcript.js';
 import { refreshAfterSave } from '$lib/storage/refresh.js';
@@ -29,6 +30,7 @@ import {
 /** The last edit applied or undone, for the toast: `{ label, n }`. */
 export const lastMcpEdit = writable(null);
 
+/** The raw key: text returned to the MCP keeps it (the app-side toast and log name the page, v3.32.0). */
 const label = (book, page) => `B${book}/P${page}`;
 
 function newId() {
@@ -139,9 +141,9 @@ export async function runEdit(req) {
 
   await refreshAfterSave([{ book, pageId: page }])
     .catch((e) => log(`Could not refresh the Library after Claude's edit: ${e.message}`, 'warning'));
-  announce(`Claude edited ${label(book, page)}: ${summary}`);
+  announce(`Claude edited ${pageNameNow(book, page)}: ${summary}`);
 
-  for (const w of warnings) log(`Claude's edit to ${label(book, page)}: ${w}`, 'warning');
+  for (const w of warnings) log(`Claude's edit to ${pageNameNow(book, page)}: ${w}`, 'warning');
   const warn = warnings.map((w) => `\nWARNING: ${w}.`).join('');
   return {
     ok: true, dry_run: false, revision: revisionAfter, summary,
@@ -184,12 +186,12 @@ export async function runUndo(req) {
     await editLog('pop', book, page);
   } catch (e) {
     warn = `\nWARNING: the undo log entry could not be removed (${e.message}).`;
-    log(`Undo of Claude's edit to ${label(book, page)}: ${e.message}`, 'warning');
+    log(`Undo of Claude's edit to ${pageNameNow(book, page)}: ${e.message}`, 'warning');
   }
 
   await refreshAfterSave([{ book, pageId: page }])
     .catch((e) => log(`Could not refresh the Library after the undo: ${e.message}`, 'warning'));
-  announce(`Undid Claude's edit to ${label(book, page)}`);
+  announce(`Undid Claude's edit to ${pageNameNow(book, page)}`);
   const lines = (entry.transcript && entry.transcript.lines) || [];
   return {
     ok: true,

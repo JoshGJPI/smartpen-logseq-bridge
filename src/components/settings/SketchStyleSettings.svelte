@@ -261,8 +261,8 @@
   <button class="btn btn-secondary" on:click={resetSketchProfile}>↺ Reset to defaults</button>
 
   <p class="hint">
-    Applies to strokes marked <strong>✏️ Pressure ink</strong> in the canvas
-    header (stored as the strokes' sketch flag). Everything else renders as a uniform line.
+    Applies to strokes with <strong>Pressure ink</strong> ticked on the Editor's bottom bar.
+    Everything else renders as a uniform line.
   </p>
 </div>
 

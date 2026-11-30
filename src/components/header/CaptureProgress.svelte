@@ -7,6 +7,8 @@
   import { transferProgress, transferPercent } from '$stores';
   import { transcriptionProgress } from '$stores/canvas-transcribe.js';
   import { cancelOfflineTransfer } from '$lib/pen-sdk.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   $: t = $transcriptionProgress;
   $: transcribePercent = t.totalPages > 0 ? (t.currentPage / t.totalPages) * 100 : 0;
@@ -24,7 +26,7 @@
       <span class="accent">
         Page {t.currentPage}/{t.totalPages}
         {#if t.currentPageNum > 0}
-          · B{t.currentBook}/P{t.currentPageNum}
+          · <span title={pageKeyLabel(t.currentBook, t.currentPageNum)}>{pageLabel(t.currentBook, t.currentPageNum, $bookAliases)}</span>
         {/if}
       </span>
       <span>{t.elapsedSeconds}s</span>
@@ -45,7 +47,7 @@
 {#if $transferProgress.active}
   <div class="progress-popup transfer" role="status" aria-live="polite">
     <div class="popup-header">
-      <span>📥 Importing from pen</span>
+      <span>📥 Importing from pen…</span>
       {#if $transferProgress.canCancel}
         <button class="cancel-btn" on:click={cancelOfflineTransfer} title="Cancel transfer" aria-label="Cancel transfer">✕</button>
       {/if}
@@ -60,7 +62,7 @@
     <div class="progress-stats">
       <span class="ok">
         {#if $transferProgress.currentBook > 0}
-          Book {$transferProgress.currentBook}/{$transferProgress.totalBooks}
+          Notebook {$transferProgress.currentBook}/{$transferProgress.totalBooks}
           {#if $transferProgress.expectedStrokes > 0}
             · {$transferProgress.currentBookStrokes}/{$transferProgress.expectedStrokes} strokes ({$transferPercent}%)
           {:else}

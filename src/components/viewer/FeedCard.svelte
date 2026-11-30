@@ -7,7 +7,7 @@
   two pages reads as one card with two strips rather than two cards.
 
   A one-page sitting — most of them — gets no extra header: the part's own
-  header carries the sitting's time, and Load into Editor sits in its ⋯ menu.
+  header carries the sitting's time, and Load sitting into Editor sits in its ⋯ menu.
   A multi-page sitting gets a header of its own for the time and a ⋯ with the
   Load, and each part heads itself with its page and share of the strokes.
   Load lives in an overflow (package C): Open page is the card's one plain
@@ -19,7 +19,7 @@
   import { addToPrintList } from '$stores/print.js';
   import { formatDuration } from '$lib/timeline-feed.js';
   import { bookAliases } from '$stores';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName, pageLabel } from '$utils/formatting.js';
 
   /** A session from daySessions(). */
   export let session;
@@ -32,7 +32,7 @@
 
   const clock = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const strokesLabel = (n) => `${n.toLocaleString()} stroke${n === 1 ? '' : 's'}`;
-  const bookName = (book, aliases) => formatBookName(book, aliases, 'alias-only');
+  const bookName = (book, aliases) => notebookName(book, aliases);
 
   // A part whose page couldn't be read is left out rather than drawn empty.
   $: shown = session.parts.filter((p) => pages.get(`${p.book}/${p.pageId}`));
@@ -91,7 +91,7 @@
       <FeedPart
         {part}
         page={pages.get(`${part.book}/${part.pageId}`)}
-        title={`${bookName(part.book, $bookAliases)} · P${part.pageId}`}
+        title={pageLabel(part.book, part.pageId, $bookAliases)}
         meta={`${clock(part.firstStart)} · ${strokesLabel(part.count)}`}
         divided={i > 0}
         {onOpen}
@@ -101,7 +101,7 @@
     <FeedPart
       part={shown[0]}
       page={pages.get(`${shown[0].book}/${shown[0].pageId}`)}
-      title={`${bookName(shown[0].book, $bookAliases)} · P${shown[0].pageId}`}
+      title={pageLabel(shown[0].book, shown[0].pageId, $bookAliases)}
       meta={timeMeta}
       menuItems={[loadItem, printItem]}
       {onOpen}

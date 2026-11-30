@@ -1,7 +1,7 @@
 <!--
   GraphFolderSettings.svelte — LogSeq graph target for stroke export.
 
-  Picks the LogSeq graph root that "Export to LogSeq" publishes into as JPI Tools
+  Picks the LogSeq graph root that "Send to LogSeq" writes into as JPI Tools
   plugin assets (PageDoc + smartpen-index.json). Mirrors DataFolderSettings
   (a draft box applied on Enter / Use / Browse after a verify, V4-01;
   Open in Explorer); the folder picker, availability check,
@@ -96,15 +96,15 @@
   </div>
 
   <p class="hint">
-    Target for <strong>Export to LogSeq</strong>. Exported strokes are written to
+    Target for <strong>Send to LogSeq</strong>. Strokes you send are written to
     <code>&lt;graph&gt;/assets/storages/logseq-plugin-jpi-tools/</code> (a PageDoc
     asset per page + <code>smartpen-index.json</code>) so the JPI Tools plugin can
     render them.
   </p>
   <p class="hint">
-    Export is additive — each export adds to what that page already has in the
-    graph, so you can publish sketches one at a time. Transcript text is never
-    exported. Your data folder stays the complete notebook;
+    Sending is additive: each send adds to what that page already has in the
+    graph, so you can send sketches one at a time. Transcript text is never
+    sent. Your data folder stays the complete notebook;
     the graph only gets what you send it.
   </p>
 </div>

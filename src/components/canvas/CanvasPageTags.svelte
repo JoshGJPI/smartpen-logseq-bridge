@@ -23,6 +23,8 @@
   import { tagKey } from '$lib/tags.js';
   import { tagTargetPages, suggestionLinesFor } from '$lib/canvas-page-targets.js';
   import PageTagsInline from '../tags/PageTagsInline.svelte';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { pageLabel } from '$utils/formatting.js';
 
   /** `"<book>/<page>"` ids of the selected strokes' pages. */
   export let selectionIds = [];
@@ -59,9 +61,9 @@
   }));
 
   $: title = !enabled
-    ? 'Load a page onto the canvas to tag it'
+    ? 'Open a page in the Editor to tag it'
     : target.pages.length === 1
-      ? `Tags for B${target.pages[0].book}/P${target.pages[0].pageId} (saved at once, nothing to Save)`
+      ? `Tags for ${pageLabel(target.pages[0].book, target.pages[0].pageId, $bookAliases)} (saved at once, nothing to Save)`
       : `Tags for the ${target.pages.length}${target.more ? '+' : ''} ${target.fromSelection ? 'pages of the selection' : 'pages shown'}`;
   $: fullTitle = enabled && tagCount > 0
     ? `${title}. The number is how many different tags ${target.pages.length === 1 ? 'the page has' : 'these pages have'}.`
@@ -144,7 +146,7 @@
     </div>
     {#each rows as r (r.id)}
       <div class="cpt-row">
-        <PageTagsInline book={r.book} pageId={r.pageId} lines={r.lines} heading={`B${r.book} / P${r.pageId}`} />
+        <PageTagsInline book={r.book} pageId={r.pageId} lines={r.lines} heading={pageLabel(r.book, r.pageId, $bookAliases)} />
       </div>
     {/each}
     {#if target.more > 0}

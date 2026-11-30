@@ -2,7 +2,8 @@
  * Book Aliases Store - Track user-friendly names for books
  * Aliases are stored in <dataRoot>/pages/_aliases.json
  */
-import { writable, derived } from 'svelte/store';
+import { writable, derived, get } from 'svelte/store';
+import { setKnownVolumes, pageLabel, notebookName } from '../utils/formatting.js';
 
 /**
  * Book aliases map: { bookId: alias }
@@ -14,6 +15,12 @@ export const bookAliases = writable({});
  * List of known book IDs (from current session + saved pages)
  */
 export const knownBookIds = writable(new Set());
+
+// "Vol 1" is shown whenever a notebook has a Vol 2 (v3.32.0). The formatter keeps the set; a
+// change hands `bookAliases` a fresh copy so every label that reads `$bookAliases` redraws.
+knownBookIds.subscribe((ids) => {
+  if (setKnownVolumes(ids)) bookAliases.update((a) => ({ ...a }));
+});
 
 /**
  * Set book aliases (typically loaded from _aliases.json)
@@ -83,3 +90,16 @@ export function registerBookIds(bookIds) {
   });
 }
 
+
+/**
+ * A page's display name for code outside a component (stores, logs, toasts), v3.32.0:
+ * "JPI Dotted · P42" through the D2 formatter with the current names.
+ */
+export function pageNameNow(book, pageId) {
+  return pageLabel(book, pageId, get(bookAliases));
+}
+
+/** A notebook's display name for code outside a component ("JPI Dotted · Vol 2"). */
+export function notebookNameNow(book) {
+  return notebookName(book, get(bookAliases));
+}

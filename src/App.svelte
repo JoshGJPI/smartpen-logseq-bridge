@@ -74,7 +74,7 @@
     }
   }
 
-  // "Export to LogSeq": check the graph folder at boot so the status dot is
+  // "Send to LogSeq": check the graph folder at boot so the status dot is
   // accurate before the user reaches for the export button.
   async function checkGraphFolder() {
     const root = getGraphRoot();
@@ -87,7 +87,7 @@
       if (ok) {
         const basename = root.split(/[\\/]/).pop() || root;
         setGraphFolderStatus(true, `Graph: ${basename}`);
-        log(`LogSeq graph export target ready: ${root}`, 'info');
+        log(`LogSeq graph folder ready: ${root}`, 'info');
       } else {
         setGraphFolderStatus(false, 'Graph: missing');
         log(`Graph folder not accessible: ${root}`, 'warning');

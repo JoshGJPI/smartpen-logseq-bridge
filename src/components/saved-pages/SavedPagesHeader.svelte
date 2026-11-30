@@ -28,10 +28,10 @@
     class="refresh-btn"
     on:click={handleRefresh}
     disabled={scanning || !connected}
-    title="Re-scan the data folder"
+    title="Read the data folder again"
   >
     <span class="icon" class:spinning={scanning}>🔄</span>
-    Refresh
+    Rescan data folder
   </button>
 
   <div class="status">

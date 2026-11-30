@@ -70,7 +70,7 @@
     }
     
     isImporting = true;
-    importProgress = { message: 'Starting import...', current: 0, total: 0 };
+    importProgress = { message: 'Reading saved strokes…', current: 0, total: 0 };
     
     try {
       await importStrokesForLoadedPages((message, current, total) => {
@@ -91,7 +91,7 @@
   {:else}
     <div class="list-header">
       <span>
-        {$strokeCount} strokes across {strokesByBook.length} {strokesByBook.length === 1 ? 'book' : 'books'}
+        {$strokeCount} strokes across {strokesByBook.length} {strokesByBook.length === 1 ? 'notebook' : 'notebooks'}
         ({totalPages} {totalPages === 1 ? 'page' : 'pages'})
       </span>
       <div class="header-actions">
@@ -102,13 +102,13 @@
           class="import-button"
           on:click={handleImportFromFolder}
           disabled={!$dataFolderReady || isImporting}
-          title={!$dataFolderReady ? 'Pick a Data Folder first' : 'Merge additional strokes from disk for loaded pages'}
+          title={!$dataFolderReady ? 'Pick a data folder first' : 'Add the saved strokes of the pages on the canvas that the canvas is missing'}
         >
           {#if isImporting}
             <span class="spinner"></span>
-            Importing...
+            Opening…
           {:else}
-            ⬇ Import from Folder
+            ⬇ Open saved strokes
           {/if}
         </button>
       </div>

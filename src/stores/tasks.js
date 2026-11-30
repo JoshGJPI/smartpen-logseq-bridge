@@ -18,7 +18,7 @@ import { writable, derived, get } from 'svelte/store';
 import { savedPages } from './saved-pages.js';
 import { pageTags, tagInfo, tagBlocks } from './tags.js';
 import { scopeLines } from './tag-scope.js';
-import { bookAliases } from './book-aliases.js';
+import { bookAliases, pageNameNow } from './book-aliases.js';
 import { formatBookName } from '$utils/formatting.js';
 import { libraryPageDates } from './library.js';
 import { isViewerPageDirty, openPageInLibrary, focusReaderLineId } from './viewer.js';
@@ -131,7 +131,7 @@ export function changeTask(book, pageId, lineId, state, { from = null, undoable 
   pageId = String(pageId);
   if (!isLineState(state)) return Promise.resolve(false);
   if (isViewerPageDirty(book, pageId)) {
-    log(`B${book}/P${pageId} has unsaved transcript edits. Save or cancel them before changing a task there.`, 'warning');
+    log(`${pageNameNow(book, pageId)} has unsaved transcript edits. Save or cancel them before changing a task there.`, 'warning');
     return Promise.resolve(false);
   }
   const key = taskKey(book, pageId, lineId);
@@ -140,7 +140,7 @@ export function changeTask(book, pageId, lineId, state, { from = null, undoable 
 
   setOverride(key, state);
   const change = undoable && prev
-    ? { label: taskChangeLabel(state, book, pageId, prev), book, pageId, lineId, prev, state }
+    ? { label: taskChangeLabel(state, pageNameNow(book, pageId), prev), book, pageId, lineId, prev, state }
     : null;
   taskUndo.set(change);
 
@@ -154,7 +154,7 @@ export function changeTask(book, pageId, lineId, state, { from = null, undoable 
     } catch (err) {
       if (get(taskOverrides).get(key) === state) setOverride(key, null);
       if (change && get(taskUndo) === change) taskUndo.set(null);
-      log(`Could not change the task on B${book}/P${pageId}: ${err?.message || err}`, 'error');
+      log(`Could not change the task on ${pageNameNow(book, pageId)}: ${err?.message || err}`, 'error');
       return false;
     }
   });
@@ -176,7 +176,7 @@ export function undoTaskChange() {
   // Refused on a page with a draft: keep the undo so it can be used after the
   // draft is saved or cancelled (changeTask would refuse it and lose it).
   if (isViewerPageDirty(u.book, u.pageId)) {
-    log(`B${u.book}/P${u.pageId} has unsaved transcript edits. Save or cancel them, then Undo.`, 'warning');
+    log(`${pageNameNow(u.book, u.pageId)} has unsaved transcript edits. Save or cancel them, then Undo.`, 'warning');
     return Promise.resolve(false);
   }
   taskUndo.set(null);

@@ -9,7 +9,7 @@
   (P151b) sit after their integer page. Thumbnails load only when on screen
   (PageThumb).
 
-  Sort (v3.10.0): Recent (last written day, newest first; the default), Page ↑
+  Sort (v3.10.0): Last written (last written day, newest first; the default), Page ↑
   or Page ↓ (lib/library-home.js sortPageTiles), kept per viewer. It orders the
   grid only: the reader still turns through the notebook in page order.
 -->
@@ -18,8 +18,7 @@
   import {
     pagesByBook, bookAliases, libraryPageDates, ensureTimelineLoaded, notebookPageSort, setNotebookPageSort
   } from '$stores';
-  import { formatBookName } from '$utils/formatting.js';
-  import { parseBookKey } from '$lib/volumes.js';
+  import { notebookName, volumeLabel } from '$utils/formatting.js';
   import { pageTiles, writtenRange, sortPageTiles, PAGE_SORT_ORDERS } from '$lib/library-home.js';
   import { plural } from '$lib/plural.js';
   import PageGrid from '../tags/PageGrid.svelte';
@@ -31,8 +30,9 @@
 
   $: records = $pagesByBook[book] || [];
   $: tiles = sortPageTiles(pageTiles(records, book, $libraryPageDates), $notebookPageSort);
-  $: name = formatBookName(book, $bookAliases, 'alias-only');
-  $: volume = parseBookKey(book)?.volume || 1;
+  // The volume shows as a chip, so the name leaves it off (v3.32.0; Vol 1 too when there's a Vol 2).
+  $: name = notebookName(book, $bookAliases, { volume: false });
+  $: vol = $bookAliases && volumeLabel(book); // read again when the names (and known volumes) change
   $: transcribed = tiles.filter((t) => t.transcribed).length;
   $: firsts = tiles.map((t) => t.first).filter(Boolean).sort();
   $: lasts = tiles.map((t) => t.last).filter(Boolean).sort();
@@ -44,7 +44,7 @@
 <div class="np">
   <div class="np-head">
     <h2>{name}</h2>
-    {#if volume > 1}<span class="np-vol">Vol {volume}</span>{/if}
+    {#if vol}<span class="np-vol">{vol}</span>{/if}
     <span class="np-sum">
       {[`${tiles.length} ${plural(tiles.length, 'page')}`, `${transcribed} transcribed`, range].filter(Boolean).join(' · ')}
     </span>

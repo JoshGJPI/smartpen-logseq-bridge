@@ -19,6 +19,8 @@
     mightHaveTaskBoxes, planPageConversion, applyPageConversion, summarizeConversion
   } from '$lib/storage/convert-task-boxes.js';
   import { compareBookKeys } from '$lib/volumes.js';
+  import { bookAliases, pageNameNow } from '$stores/book-aliases.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   export let open = false;
 
@@ -42,7 +44,7 @@
         const p = planPageConversion(doc);
         if (p.changes.length || p.conflicts.length) next.push({ book: r.book, pageId: r.pageId, ...p });
       } catch (err) {
-        log(`Convert task boxes: could not read B${r.book}/P${r.pageId}: ${err.message}`, 'error');
+        log(`Convert task boxes: could not read ${pageNameNow(r.book, r.pageId)}: ${err.message}`, 'error');
       }
     }
     next.sort((a, b) => compareBookKeys(a.book, b.book)
@@ -69,7 +71,7 @@
         written.push({ book: p.book, pageId: p.pageId });
       } catch (err) {
         failed++;
-        log(`Convert task boxes: B${p.book}/P${p.pageId} failed: ${err.message}`, 'error');
+        log(`Convert task boxes: ${pageNameNow(p.book, p.pageId)} failed: ${err.message}`, 'error');
       }
     }
     if (written.length) await refreshAfterSave(written);
@@ -131,7 +133,7 @@
         <ul class="rows">
           {#each summary.rows as r (r.book + '/' + r.pageId + '/' + r.lineId)}
             <li>
-              <span class="where">B{r.book}/{r.pageId}</span>
+              <span class="where" title={pageKeyLabel(r.book, r.pageId)}>{pageLabel(r.book, r.pageId, $bookAliases)}</span>
               <span class="tag" class:done={r.checked}>{label(r.checked)}</span>
               <span class="old" title={r.oldText}>{r.oldText}</span>
               <span class="arrow">→</span>
@@ -147,7 +149,7 @@
           <ul class="rows">
             {#each conflictRows as r (r.book + '/' + r.pageId + '/' + r.lineId)}
               <li>
-                <span class="where">B{r.book}/{r.pageId}</span>
+                <span class="where" title={pageKeyLabel(r.book, r.pageId)}>{pageLabel(r.book, r.pageId, $bookAliases)}</span>
                 <span class="tag" class:done={r.checked}>{label(r.checked)}</span>
                 <span class="old" title={r.text}>{r.text}</span>
               </li>

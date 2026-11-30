@@ -8,7 +8,7 @@
 <script>
   import { viewerDirtyPages, bookAliases } from '$stores';
   import { toggleTask, changeTask, openTaskLine } from '$stores/tasks.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { dayStart } from '$lib/timeline.js';
   import { isClosedState, stateLabel, TASK_DRAFT_LOCK } from '$lib/tasks.js';
   import TaskBox from './TaskBox.svelte';
@@ -35,8 +35,7 @@
   }
 
   $: lock = $viewerDirtyPages.has(`${row.book}:${row.pageId}`) ? TASK_DRAFT_LOCK : '';
-  $: alias = formatBookName(row.book, $bookAliases, 'alias-only');
-  $: where = `${alias || `B${row.book}`} · p.${row.pageId}`;
+  $: where = pageLabel(row.book, row.pageId, $bookAliases);
   $: when = dayLabel(row.day, row.lastDay);
 </script>
 
@@ -55,7 +54,7 @@
   </span>
   <span class="ctx">
     {#if row.parentText}<span class="under" title={row.parentText}>under “{row.parentText}”</span>{/if}
-    <button type="button" class="pg" on:click={() => onOpenPage(row)} title="Open this page with the line marked">{where}</button>
+    <button type="button" class="pg" on:click={() => onOpenPage(row)} title="Open this page with the line marked ({pageKeyLabel(row.book, row.pageId)})">{where}</button>
     {#if when}<span>{when}</span>{/if}
   </span>
 </div>

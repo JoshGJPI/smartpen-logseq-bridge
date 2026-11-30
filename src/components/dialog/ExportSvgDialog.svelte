@@ -6,7 +6,7 @@
 <script>
   import { svgExportDialog, closeSvgExportDialog } from '$stores';
   import { bookAliases } from '$stores';
-  import { formatBookName } from '$utils/formatting.js';
+  import { formatBookName, pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   export let renderer = null;
 
@@ -59,9 +59,8 @@
     }
   }
 
-  function formatPageName(group) {
-    const bookName = formatBookName(group.book, $bookAliases, 'full');
-    return `${bookName} / Page ${group.page}`;
+  function formatPageName(group, aliases) {
+    return pageLabel(group.book, group.page, aliases);
   }
 </script>
 
@@ -76,7 +75,7 @@
   <div class="dialog" role="dialog" aria-modal="true" aria-label="Export SVG">
     <div class="dialog-header">
       <h2>Export SVG</h2>
-      <button class="close-btn" on:click={handleCancel} title="Cancel">&times;</button>
+      <button class="close-btn" on:click={handleCancel} title="Close" aria-label="Close">✕</button>
     </div>
 
     <div class="dialog-body">
@@ -98,7 +97,7 @@
 
       <!-- Stroke Width Control -->
       <div class="width-control">
-        <label class="width-label" for="stroke-width">Stroke Width</label>
+        <label class="width-label" for="stroke-width">Stroke width</label>
         <div class="width-input-row">
           <input
             id="stroke-width"
@@ -135,7 +134,7 @@
       <div class="page-list">
         {#each pageGroups as group}
           <div class="page-item">
-            <span class="page-name">{formatPageName(group)}</span>
+            <span class="page-name" title={pageKeyLabel(group.book, group.page)}>{formatPageName(group, $bookAliases)}</span>
             <span class="page-strokes">{group.strokes.length} strokes</span>
           </div>
         {/each}
@@ -151,7 +150,7 @@
     <div class="dialog-footer">
       <button class="btn btn-cancel" on:click={handleCancel}>Cancel</button>
       <button class="btn btn-confirm" on:click={handleExport} disabled={totalStrokes === 0}>
-        Export {pageGroups.length} {pageGroups.length === 1 ? 'File' : 'Files'}
+        Export {pageGroups.length} {pageGroups.length === 1 ? 'file' : 'files'}
       </button>
     </div>
   </div>

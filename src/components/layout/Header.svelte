@@ -6,7 +6,7 @@
   ActionBar, drawn inline in this row (compact) and only when there is capture
   work to do (see lib/capture-bar.js), so a connected pen never adds a second
   header line. It stays mounted either way: it owns the save dialog and the
-  in-flight save/transcribe handlers. Fetch Notes is in the pen chip's menu.
+  in-flight save/transcribe handlers. Import from pen is in the pen chip's menu.
 
   The "Unsaved" button is here, not in ActionBar, so it is visible from every view
   even with the capture bar hidden (v3.31.0, V4-03): it names the unsaved work

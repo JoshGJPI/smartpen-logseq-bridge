@@ -21,6 +21,8 @@
   import { getPage } from '$lib/storage/local-store.js';
   import { relinkCandidates, groupCandidates } from '$lib/relink.js';
   import { compareBookKeys } from '$lib/volumes.js';
+  import { notebookName, pageLabel, pageKeyLabel } from '$utils/formatting.js';
+  import { pageNameNow } from '$stores/book-aliases.js';
 
   export let open = false;
 
@@ -41,7 +43,7 @@
       try {
         docs.push({ book: String(r.book), pageId: String(r.pageId ?? r.page), doc: await getPage(r.book, r.pageId ?? r.page) });
       } catch (e) {
-        log(`Relink: could not read B${r.book}/P${r.pageId}: ${e.message}`, 'error');
+        log(`Relink: could not read ${pageNameNow(r.book, r.pageId ?? r.page)}: ${e.message}`, 'error');
       }
     }
     candidates = relinkCandidates(docs);
@@ -73,7 +75,7 @@
     close();
   }
 
-  const name = (book) => ($bookAliases && $bookAliases[book]) || `B${book}`;
+  const name = (book) => notebookName(book, $bookAliases);
   $: total = groups.reduce((a, g) => ({ pages: a.pages + g.pages, lines: a.lines + g.lines, tasks: a.tasks + g.tasks }), { pages: 0, lines: 0, tasks: 0 });
 </script>
 
@@ -130,7 +132,7 @@
           <ul class="rows">
             {#each $relinkQueue as q (q.book + '/' + q.pageId)}
               <li>
-                <span class="nb">{name(q.book)} P{q.pageId}</span>
+                <span class="nb" title={pageKeyLabel(q.book, q.pageId)}>{pageLabel(q.book, q.pageId, $bookAliases)}</span>
                 <span>{q.counts.matched} matched</span>
                 <span class:attn={q.counts.confirm}>{q.counts.confirm} to confirm</span>
                 <span class:attn={q.counts.noink || q.counts.leftover}>{q.counts.noink} no ink · {q.counts.leftover} left over</span>

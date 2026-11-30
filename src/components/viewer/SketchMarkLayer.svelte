@@ -6,8 +6,8 @@
   "Mark sketch" puts the page in box mode (stores/sketch-lines.js sketchMark;
   PageInk draws the box). A box picks the strokes wholly inside it: those in no
   text line are taken; those in a text line (or another sketch) are offered per
-  line with a warning ("14 strokes are in line #16 …"): Leave them in #16
-  (default) or Take them. Then Make sketch… opens the dialog. A sketch row's Add
+  line with a warning ("14 strokes are in line #16 …"): Leave in #16
+  (default) or Take into sketch. Then Make sketch… opens the dialog. A sketch row's Add
   strokes… / Remove strokes… use the same box: added strokes join that sketch,
   removed ones are unlinked (never deleted). The page shown is the one on disk.
 
@@ -51,7 +51,7 @@
 
   function hintOf(m) {
     if (m.mode === 'add') return `Drag a box around the strokes to add to “${m.label}”`;
-    if (m.mode === 'remove') return `Drag a box around the strokes to take out of “${m.label}”`;
+    if (m.mode === 'remove') return `Drag a box around the strokes to remove from “${m.label}”`;
     return 'Drag a box around the sketch';
   }
 
@@ -119,7 +119,7 @@
     <button type="button" class="sml-move" on:click={() => (panelTop = !panelTop)}
       title={panelTop ? 'Move this panel to the foot of the page' : 'Move this panel to the head of the page'}>{panelTop ? '▼' : '▲'}</button>
     {#if mark.mode === 'remove'}
-      <p><span class="sw taken"></span><b>{ids.length} {plural(ids.length, 'stroke')}</b> of “{mark.label}” to take out of the sketch: unlinked, never deleted.</p>
+      <p><span class="sw taken"></span><b>{ids.length} {plural(ids.length, 'stroke')}</b> of “{mark.label}” to remove from the sketch: unlinked, never deleted.</p>
     {:else}
       <p><span class="sw taken"></span><b>{ids.length} {plural(ids.length, 'stroke')}</b> {mark.mode === 'add' ? `to add to “${mark.label}”` : 'go into the sketch'}{#if free > 0 && free < ids.length}{' '}({free} in no line){/if}.
         {#if sel.offered.size}<span class="sml-left"><span class="sw offered"></span>{sel.offered.size} left in {plural(sel.offered.size, 'its line', 'their lines')}</span>{/if}</p>
@@ -128,8 +128,8 @@
         <div class="sml-warn" title={groupWarning(g)}>
           <span class="sml-gl"><b>#{g.n}</b>{g.sketch ? ' sketch' : ''} “{g.text.length > 28 ? `${g.text.slice(0, 27)}…` : g.text}”: {g.ids.length} {plural(g.ids.length, 'stroke')}{#if g.taken && g.taken < g.ids.length}, {g.taken} taken{/if}</span>
           <span class="sml-choice">
-            <button type="button" class:sel={g.taken === 0} on:click={() => setLine(g.lineId, false)} title="Leave them in #{g.n}">Leave</button>
-            <button type="button" class:sel={g.taken === g.ids.length} on:click={() => setLine(g.lineId, true)} title="Take them out of #{g.n} into the sketch">Take</button>
+            <button type="button" class:sel={g.taken === 0} on:click={() => setLine(g.lineId, false)} title="Leave them in #{g.n}">Leave in #{g.n}</button>
+            <button type="button" class:sel={g.taken === g.ids.length} on:click={() => setLine(g.lineId, true)} title="Take them out of #{g.n} into the sketch">Take into sketch</button>
           </span>
         </div>
       {/each}
@@ -139,7 +139,7 @@
       <button type="button" on:click={stopSketchMark}>Cancel</button>
       <button type="button" on:click={clear} title="Clear the pick and draw again">Clear</button>
       <button type="button" class="primary" disabled={!ids.length || busy} on:click={apply}>
-        {mark.mode === 'create' ? `Make sketch… (${ids.length})` : mark.mode === 'add' ? `Add ${ids.length}` : `Take out ${ids.length}`}
+        {mark.mode === 'create' ? `Make sketch… (${ids.length})` : mark.mode === 'add' ? `Add ${ids.length}` : `Remove ${ids.length}`}
       </button>
     </div>
   </div>

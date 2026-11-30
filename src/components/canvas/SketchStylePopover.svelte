@@ -50,7 +50,7 @@
     aria-haspopup="dialog"
     aria-expanded={isOpen}
   >
-    🎚 Style…
+    Pressure ink style…
   </button>
 
   {#if isOpen}

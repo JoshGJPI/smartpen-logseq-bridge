@@ -8,8 +8,8 @@
               reading is elsewhere on the page (stored out of place; linking keeps its place)
     no ink    the stored line is kept, with no ink ("not in this selection" on a
               selection pass over a page already linked: it keeps its ink)
-    leftover  ink MyScript read that no stored line matches: Leave unlinked
-              (default), Add as new line, Not text, Make sketch (v3.24.0: every row
+    leftover  ink MyScript read that no stored line matches: Transcribe again
+              (default, saved unlinked), Add as new line, Not text, Make sketch (v3.24.0: every row
               marked so becomes one sketch line, in the same write), or Add to #N,
               any stored line, listed in page order under "Add to line" (v3.28.0;
               none pulled to the top). The line takes the ink beside its own (a no-ink
@@ -165,7 +165,7 @@
           {:else}
             <select value={leftoverValue(r)} {disabled}
               on:change={(e) => setLeftover(r, e.currentTarget.value)} aria-label="Ink left over">
-              <option value={LEFTOVER_LEAVE}>Leave unlinked</option>
+              <option value={LEFTOVER_LEAVE} title="Saved unlinked: the next Transcribe sends it again">Transcribe again</option>
               <option value={LEFTOVER_ADD}>Add as new line</option>
               <option value={LEFTOVER_TEXTLESS}>Not text</option>
               <option value={LEFTOVER_SKETCH} title="A drawing: every row marked so becomes one sketch line, labelled Sketch (rename it in the reader)">Make sketch</option>

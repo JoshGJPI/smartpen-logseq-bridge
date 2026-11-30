@@ -24,7 +24,7 @@
   import { dayStart } from '$lib/timeline.js';
   import { debug } from '$lib/debug.js';
   import { bookAliases } from '$stores';
-  import { formatBookName } from '$utils/formatting.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { timelineTagFilter } from '$stores/timeline.js';
   import { pageTags, tagInfo, tagBlocks } from '$stores/tags.js';
   import { narrowDayPages } from '$lib/timeline-tags.js';
@@ -200,7 +200,7 @@
     <div class="fd-placeholder">
       <div class="fd-chips">
         {#each item.entries as e (e.book + '/' + e.pageId)}
-          <span class="fd-chip">{formatBookName(e.book, $bookAliases, 'alias-only')} · P{e.pageId} <em>{fmt(e.strokes)}</em></span>
+          <span class="fd-chip" title={pageKeyLabel(e.book, e.pageId)}>{pageLabel(e.book, e.pageId, $bookAliases)} <em>{fmt(e.strokes)}</em></span>
         {/each}
       </div>
       <span>Loads as you scroll closer</span>

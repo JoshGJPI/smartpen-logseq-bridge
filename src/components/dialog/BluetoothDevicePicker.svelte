@@ -96,13 +96,13 @@
           {#if status === 'connected'}
             Connected
           {:else if status === 'connecting'}
-            Connecting...
+            Connecting…
           {:else}
-            Connect Smartpen
+            Connect smartpen
           {/if}
         </h2>
         {#if status !== 'connecting'}
-          <button class="close-btn" on:click={handleCancel} aria-label="Close">×</button>
+          <button class="close-btn" on:click={handleCancel} aria-label="Close">✕</button>
         {/if}
       </div>
 
@@ -110,14 +110,14 @@
         {#if status === 'scanning' || (status === 'scanning' && devices.length === 0)}
           <div class="status-section">
             <div class="spinner"></div>
-            <p class="status-text">Scanning for Bluetooth devices...</p>
+            <p class="status-text">Scanning for Bluetooth devices…</p>
             <p class="hint-text">Make sure your pen is awake (tap on paper or press button)</p>
           </div>
         {/if}
 
         {#if devices.length > 0 && status !== 'connected'}
           <div class="device-list">
-            <p class="list-label">Available Devices ({devices.length})</p>
+            <p class="list-label">Available devices ({devices.length})</p>
             {#each devices as device}
               <label
                 class="device-item"
@@ -139,7 +139,7 @@
                 </div>
                 <div class="device-info">
                   <div class="device-name">{device.deviceName}</div>
-                  <div class="device-id">{device.deviceId.slice(0, 17)}...</div>
+                  <div class="device-id">{device.deviceId.slice(0, 17)}…</div>
                 </div>
               </label>
             {/each}
@@ -149,7 +149,7 @@
         {#if status === 'connecting'}
           <div class="status-section connecting">
             <div class="spinner"></div>
-            <p class="status-text">Connecting to {selectedDeviceName}...</p>
+            <p class="status-text">Connecting to {selectedDeviceName}…</p>
             <p class="hint-text">Please wait — this can take up to 45 seconds</p>
           </div>
         {/if}
@@ -187,7 +187,7 @@
             disabled={!selectedDeviceId || status === 'connecting'}
           >
             {#if status === 'connecting'}
-              Connecting...
+              Connecting…
             {:else}
               Connect
             {/if}

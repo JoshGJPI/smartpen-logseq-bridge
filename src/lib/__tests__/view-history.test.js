@@ -78,7 +78,7 @@ describe('recordView', () => {
 
 describe('viewLabel and historyGesture', () => {
   it('labels', () => {
-    expect(viewLabel(page('388', '12'))).toBe('B388 p.12');
+    expect(viewLabel(page('388', '12'))).toBe('B388 · P12');
     expect(viewLabel(lib({ view: { kind: 'tag', tag: 'A' } }))).toBe('Tag: A');
     expect(viewLabel({ dest: 'editor' })).toBe('Editor');
     expect(viewLabel(lib({ notebook: '3' }), (b) => `Book ${b}`)).toBe('Book 3');

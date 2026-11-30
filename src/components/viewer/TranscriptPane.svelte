@@ -34,6 +34,7 @@
   import { tick, onDestroy } from 'svelte';
   import { log, markViewerDirtyPage, clearViewerDirtyPage, viewerDirtyPages, transcriptEditorHold, syncCanvasAfterPageWrite } from '$stores';
   import { confirmDiscard } from '$stores/confirm.js';
+  import { pageNameNow } from '$stores/book-aliases.js';
   import { linesToLogseqMarkdown, subtreeLines } from '$lib/viewer/transcript-markdown.js';
   import { copyMarkdown } from '$lib/clipboard.js';
   import { deleteLines, deletePrompt } from '$lib/delete-lines.js';
@@ -141,7 +142,7 @@
       onEditingChange(false);
       onSaved(book, page, saved);
       const count = saved.filter((l) => l.text.trim() !== '').length;
-      log(`Saved transcript B${book}/P${page} (${count} line${count === 1 ? '' : 's'})`, 'success');
+      log(`Saved transcript of ${pageNameNow(book, page)} (${count} line${count === 1 ? '' : 's'})`, 'success');
     } catch (e) {
       log(`Transcript save failed: ${e.message}`, 'error');
     } finally {
@@ -150,14 +151,14 @@
   }
 
   function copy() {
-    copyMarkdown(linesToLogseqMarkdown(editing ? draft : lines), `transcript B${book}/P${page}`, log);
+    copyMarkdown(linesToLogseqMarkdown(editing ? draft : lines), `transcript of ${pageNameNow(book, page)}`, log);
   }
 
   // One node and its children, e.g. a meeting's notes at the foot of a page.
   function copyBranch(i) {
     const branch = subtreeLines(lines, i);
     const n = branch.filter((l) => (l.text || '').trim() !== '').length;
-    copyMarkdown(linesToLogseqMarkdown(branch), `"${(lines[i].text || '').trim()}" (${n} line${n === 1 ? '' : 's'}) from B${book}/P${page}`, log);
+    copyMarkdown(linesToLogseqMarkdown(branch), `"${(lines[i].text || '').trim()}" (${n} line${n === 1 ? '' : 's'}) from ${pageNameNow(book, page)}`, log);
   }
 
   /* ---- edit operations (the line maths is lib/viewer/transcript-draft.js) ---- */

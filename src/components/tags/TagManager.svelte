@@ -213,7 +213,8 @@
   .acts button + button { margin-left: 4px; }
   button:hover:not(:disabled) { background: #f0f0f0; color: #222; }
   button:disabled { opacity: 0.45; cursor: default; }
-  button.del:hover:not(:disabled) { border-color: #c0392b; background: #fdecea; color: #a32e22; }
+  button.del { color: var(--destructive); }
+  button.del:hover:not(:disabled) { border-color: var(--destructive-hover); background: var(--destructive); color: #fff; }
   input { width: 100%; cursor: text; color: #222; }
   input:focus, select:focus { outline: none; border-color: #4a7cf7; }
   .foot { margin-top: 12px; }

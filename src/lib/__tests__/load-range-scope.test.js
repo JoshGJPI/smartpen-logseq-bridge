@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('$stores', () => ({ strokes: { subscribe: () => () => {} }, log: () => {}, noteOnDiskStrokeIds: () => {} }));
-vi.mock('$stores/book-aliases.js', () => ({ registerBookIds: () => {} }));
+vi.mock('$stores/book-aliases.js', () => ({ registerBookIds: () => {}, pageNameNow: (b, p) => `B${b}/P${p}` }));
 vi.mock('$stores/context-ink.js', () => ({ addContextInk: () => 0, pruneContextInk: () => {} }));
 vi.mock('$lib/storage/local-store.js', () => ({ getPage: async () => null, getTimelineIndex: async () => null }));
 

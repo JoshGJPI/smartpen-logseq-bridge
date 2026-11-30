@@ -72,8 +72,8 @@
     const n = setStrokesTextless($selectedIndices, on);
     if (n === 0) return;
     log(on
-      ? `Left ${n} ${plural(n, 'stroke')} out of transcripts (Not text): Transcribe won't send ${n === 1 ? 'it' : 'them'}. Save to keep it.`
-      : `Took ${n} ${plural(n, 'stroke')} back into transcripts: the next Transcribe sends ${n === 1 ? 'it' : 'them'}. Save to keep it.`, 'info');
+      ? `Marked ${n} ${plural(n, 'stroke')} as Not text: Transcribe won't send ${n === 1 ? 'it' : 'them'}. Save to keep it.`
+      : `Cleared Not text on ${n} ${plural(n, 'stroke')}: the next Transcribe sends ${n === 1 ? 'it' : 'them'}. Save to keep it.`, 'info');
   }
 
   function onWindowPointer(e) {
@@ -101,7 +101,7 @@
   bind:this={btnEl}
   on:click|stopPropagation={toggle}
   disabled={!hasSelection}
-  title={hasSelection ? 'More for the selected strokes: leave them out of transcripts, take them back in, relink them or duplicate them (also right-click the canvas)' : 'Select strokes first'}
+  title={hasSelection ? 'More for the selected strokes: mark them as Not text, clear Not text, relink them or duplicate them (also right-click the canvas)' : 'Select strokes first'}
   aria-haspopup="menu"
   aria-expanded={!!at}
 >⋯</button>
@@ -112,12 +112,12 @@
     on:click|stopPropagation>
     <div class="stm-label">{hasSelection ? `${counts.textless + counts.other} selected ${plural(counts.textless + counts.other, 'stroke')}` : 'No strokes selected'}</div>
     <button class="stm-item" role="menuitem" on:click={() => apply(true)} disabled={counts.other === 0}
-      title="Not text: never send these strokes to MyScript, and take them out of their transcript line">
-      Leave out of transcripts{#if counts.other > 0}<span class="stm-n">{counts.other}</span>{/if}
+      title="Not text (never sent to MyScript): take these strokes out of their transcript line">
+      Mark as Not text{#if counts.other > 0}<span class="stm-n">{counts.other}</span>{/if}
     </button>
     <button class="stm-item" role="menuitem" on:click={() => apply(false)} disabled={counts.textless === 0}
       title="Send these strokes to MyScript again on the next Transcribe">
-      Include in transcripts{#if counts.textless > 0}<span class="stm-n">{counts.textless}</span>{/if}
+      Clear Not text{#if counts.textless > 0}<span class="stm-n">{counts.textless}</span>{/if}
     </button>
     <div class="stm-sep"></div>
     <button class="stm-item" role="menuitem" on:click={relink} disabled={counts.other === 0}
@@ -125,7 +125,7 @@
       Relink selection…
     </button>
     <button class="stm-item" role="menuitem" on:click={duplicate} disabled={!hasSelection}
-      title="Copy the selected strokes as movable strokes beside them (Ctrl+D)">
+      title="Make copies of the selected strokes beside them, to move or save as a page (Ctrl+D)">
       Duplicate<span class="stm-n">Ctrl+D</span>
     </button>
   </div>

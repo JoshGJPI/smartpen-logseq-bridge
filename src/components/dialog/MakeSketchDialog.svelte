@@ -15,7 +15,7 @@
 
   Selected strokes already in a text line or another sketch are offered per line
   with the reader box's warning (lib/viewer/sketch-lines.js selectionPick): Leave
-  them in #N (the default) or Take them; only what is taken is written. From the
+  them in #N (the default) or Take into sketch; only what is taken is written. From the
   reader (`decided`, v3.29.0) they start taken: they were picked there, stroke by
   stroke.
 
@@ -37,6 +37,8 @@
   import { plural } from '$lib/plural.js';
   import TagChip from '../tags/TagChip.svelte';
   import { confirmDiscard } from '$stores/confirm.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   let label = '';
   let pressure = false;
@@ -162,7 +164,7 @@
         <h2 id="msk-title">Make sketch</h2>
         <span class="msk-sub">
           {#if $sketchDialog.pages.length === 1}
-            B{$sketchDialog.pages[0].book}/P{$sketchDialog.pages[0].pageId} · {$sketchDialog.pages[0].ids.length} saved {plural($sketchDialog.pages[0].ids.length, 'stroke')}
+            <span title={pageKeyLabel($sketchDialog.pages[0].book, $sketchDialog.pages[0].pageId)}>{pageLabel($sketchDialog.pages[0].book, $sketchDialog.pages[0].pageId, $bookAliases)}</span> · {$sketchDialog.pages[0].ids.length} saved {plural($sketchDialog.pages[0].ids.length, 'stroke')}
           {:else}
             {$sketchDialog.pages.length} pages: one sketch per page
           {/if}
@@ -173,7 +175,7 @@
           {#each pages as p (p.book + '/' + p.pageId)}
             {@const pv = previewOf(p)}
             <div class="msk-pair">
-              <div class="msk-prev" role="img" aria-label="B{p.book}/P{p.pageId}: the sketch's strokes in orange on the page">
+              <div class="msk-prev" role="img" aria-label="{pageLabel(p.book, p.pageId, $bookAliases)}: the sketch's strokes in orange on the page">
                 {#if pv}{@html pv.page}{:else}<span class="msk-err">{p.error || '…'}</span>{/if}
               </div>
               {#if pv && pv.close}
@@ -201,13 +203,13 @@
         <span class="msk-small">(Pressure ink, off by default)</span></label>
       <div class="msk-where">
         {#each pages as p (p.book + '/' + p.pageId)}
-          <p>{#if pages.length > 1}<b>B{p.book}/P{p.pageId}</b> ({idsOf(p).length}): {/if}{#if !p.error && !idsOf(p).length}Nothing to take on this page: every stroke stays in its line.{:else}Goes in the transcript {p.error ? '(page could not be read)' : placeText(p)}, as <code>[sketch] {shown}</code>.{/if}</p>
+          <p>{#if pages.length > 1}<b title={pageKeyLabel(p.book, p.pageId)}>{pageLabel(p.book, p.pageId, $bookAliases)}</b> ({idsOf(p).length}): {/if}{#if !p.error && !idsOf(p).length}Nothing to take on this page: every stroke stays in its line.{:else}Goes in the transcript {p.error ? '(page could not be read)' : placeText(p)}, as a sketch line labelled “{shown}”.{/if}</p>
           {#each (p.pick && p.pick.inLines) || [] as g (g.lineId)}
             <div class="msk-warn">
               <span>{inLineWarning(g)}. Leave them in that {g.sketch ? 'sketch' : 'line'}, or take them into the sketch?</span>
               <span class="msk-seg">
                 <button type="button" class:sel={!(taken[keyOf(p)] || new Set()).has(g.lineId)} on:click={() => setTake(p, g.lineId, false)}>Leave in #{g.n}</button>
-                <button type="button" class:sel={(taken[keyOf(p)] || new Set()).has(g.lineId)} on:click={() => setTake(p, g.lineId, true)}>Take them</button>
+                <button type="button" class:sel={(taken[keyOf(p)] || new Set()).has(g.lineId)} on:click={() => setTake(p, g.lineId, true)}>Take into sketch</button>
               </span>
             </div>
           {/each}

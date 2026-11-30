@@ -9,7 +9,7 @@
   cache; on a page already linked, lines this pass doesn't link read "not in this
   selection" (they keep their ink).
   Decorative ink the run held back (underlines, boxes, circles) is listed with
-  "Mark them Not text", ticked by default; either way it is saved unlinked. Opening it reads the page and the
+  "Not text (never sent to MyScript)", ticked by default; either way it is saved unlinked. Opening it reads the page and the
   cached MyScript run. Without one it asks
   before sending (one request of the free tier's 2,000 a month). The review
   shows the counts and RelinkRows; Save writes yBounds, stroke links, the word
@@ -30,6 +30,8 @@
   import { confirmDiscard } from '$stores/confirm.js';
   import MyScriptBanner from '../transcription/MyScriptBanner.svelte';
   import { transcriptEditorHold } from '$stores/viewer.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { classifyRelink, defaultDecisions, decisionsChanged, buildRelinkSpec, reviewCounts, reviewSummary, NO_LINKS, afterRelinkSave, heldBackLabel } from '$lib/relink.js';
   import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
   import { relinkInk, newLinePreview } from '$lib/relink-plan.js';
@@ -193,7 +195,7 @@
   <div class="backdrop" on:click={requestClose} role="presentation"></div>
   <div class="dialog" class:wide={!!model && (phase === 'review' || phase === 'saving')} role="dialog" aria-modal="true" aria-labelledby="relink-title">
     <div class="head">
-      <h2 id="relink-title">Relink {selection ? 'selection on ' : ''}B{target.book}/P{target.pageId}</h2>
+      <h2 id="relink-title" title={pageKeyLabel(target.book, target.pageId)}>Relink {selection ? 'selection on ' : ''}{pageLabel(target.book, target.pageId, $bookAliases)}</h2>
       <button class="x" on:click={requestClose} aria-label="Close">✕</button>
     </div>
 
@@ -239,8 +241,7 @@
           <label class="held">
             <span class="hov" on:mouseenter={() => hoverHeld(true)} on:mouseleave={() => hoverHeld(false)}>{heldBackLabel(run.heldBackStats, held)} not sent.</span>
             <input type="checkbox" bind:checked={decisions.heldBackTextless} disabled={phase === 'saving'} />
-            Mark them Not text
-            <span class="dim">(otherwise left unlinked)</span>
+            Not text (never sent to MyScript)
           </label>
         {/if}
         {#if error}<p class="note warn">{error}</p>{/if}

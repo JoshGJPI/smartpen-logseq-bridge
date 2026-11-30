@@ -10,6 +10,7 @@ import { hasMyScriptCredentials, getMyScriptCredentials } from './settings.js';
 import { pageOrientations } from './orientation.js';
 import { contextInkPageKeys } from './context-ink.js';
 import { log, setActiveTab } from './ui.js';
+import { pageNameNow } from './book-aliases.js';
 import { transcribeStrokes } from '$lib/myscript-api.js';
 import { myscriptFailureKind, describeMyScriptFailure, stopsBatch, batchStopText } from '$lib/myscript-errors.js';
 import { setMyScriptFailure, clearMyScriptFailure, noteMyScriptRequest } from './myscript-status.js';
@@ -41,7 +42,7 @@ export const transcriptionProgress = writable({ ...IDLE });
  */
 export async function transcribeCanvas(strokesToSend, { selection = false } = {}) {
   if (!get(hasMyScriptCredentials)) {
-    log('Please configure MyScript API credentials in Settings', 'warning');
+    log('Add MyScript credentials in Settings to transcribe', 'warning');
     return;
   }
   if (!strokesToSend || strokesToSend.length === 0) {
@@ -90,7 +91,7 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
       transcriptionProgress.update((p) => ({ ...p, currentPage: index + 1, currentBook: book, currentPageNum: page }));
 
       try {
-        log(`Transcribing ${pageData.untranscribedStrokes.length} new ${plural(pageData.untranscribedStrokes.length, 'stroke')} on B${book}/P${page}…`, 'info');
+        log(`Transcribing ${pageData.untranscribedStrokes.length} new ${plural(pageData.untranscribedStrokes.length, 'stroke')} on ${pageNameNow(book, page)}…`, 'info');
 
         // A page written with the notebook sideways is sent turned upright
         // (copies; the canvas keeps raw Ncode), or MyScript reads it as
@@ -115,13 +116,13 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
         );
 
         const lineCount = result.lines?.length || 0;
-        log(`✓ B${book}/P${page}: ${result.text?.length || 0} characters, ${lineCount} ${plural(lineCount, 'line')}`, 'success');
+        log(`✓ ${pageNameNow(book, page)}: ${result.text?.length || 0} characters, ${lineCount} ${plural(lineCount, 'line')}`, 'success');
         successCount++;
         transcriptionProgress.update((p) => ({ ...p, successCount }));
       } catch (error) {
         // Plain words in the log, the raw body only in the debug trace (V4-10).
         const message = describeMyScriptFailure(error);
-        log(`✗ Failed to transcribe B${book}/P${page}: ${message}`, 'error');
+        log(`✗ Failed to transcribe ${pageNameNow(book, page)}: ${message}`, 'error');
         if (error && error.body) debug('[transcribe] MyScript said', error.status, error.body);
         errorCount++;
         transcriptionProgress.update((p) => ({ ...p, errorCount }));

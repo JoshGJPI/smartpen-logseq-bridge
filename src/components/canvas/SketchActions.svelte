@@ -1,6 +1,7 @@
 <!--
-  SketchActions.svelte — the bar below the Editor's canvas: mark the selected
-  strokes as sketches (pressure-varying thickness) or unmark them, then tune
+  SketchActions.svelte — the bar below the Editor's canvas: one Pressure ink
+  checkbox for the selected strokes (v3.32.0; ticking marks them, unticking
+  unmarks them, indeterminate when mixed), then Pressure ink style… to tune
   how marked strokes are drawn (SketchStylePopover). Split out of StrokeCanvas
   (v3.20.0); `onChanged` asks the canvas to repaint, since $strokes changing
   does not by itself schedule one there.
@@ -8,6 +9,7 @@
 <script>
   import { strokes } from '$stores/strokes.js';
   import { selectedIndices, hasSelection } from '$stores/selection.js';
+  import { tick } from 'svelte';
   import { log, sketchProfileSummary, markStrokesAsSketch, unmarkStrokesAsSketch, selectionCount } from '$stores';
   import SketchStylePopover from './SketchStylePopover.svelte';
 
@@ -21,6 +23,21 @@
     ? Array.from($selectedIndices).reduce((n, i) => n + ($strokes[i]?.sketch ? 1 : 0), 0)
     : 0;
   $: selectedPlainCount = $selectionCount - selectedSketchCount;
+  $: allPressure = $hasSelection && selectedSketchCount > 0 && selectedPlainCount === 0;
+  $: mixed = selectedSketchCount > 0 && selectedPlainCount > 0;
+
+  let boxEl;
+
+  // Ticking (also from indeterminate) marks, unticking unmarks. The box then
+  // shows the strokes' state again, also when nothing changed.
+  async function onToggle(event) {
+    applySketchFlag(event.currentTarget.checked);
+    await tick();
+    if (boxEl) {
+      boxEl.checked = allPressure;
+      boxEl.indeterminate = mixed;
+    }
+  }
 
   /**
    * Flag or unflag the current selection as sketch strokes.
@@ -40,7 +57,7 @@
     log(
       sketch
         ? `Marked ${changed} ${noun} as Pressure ink (${$sketchProfileSummary})`
-        : `Unmarked ${changed} ${noun} — back to uniform width`,
+        : `Cleared Pressure ink on ${changed} ${noun}: back to uniform width`,
       'success'
     );
     onChanged();
@@ -53,26 +70,25 @@
      Grouped here rather than in the top bar so the style popover opens
      beside the controls that produce the strokes it restyles. -->
 <div class="sketch-actions" role="group" aria-label="Pressure ink">
-  <button
-    class="btn btn-secondary small tone-sketch"
-    on:click={() => applySketchFlag(true)}
-    disabled={selectedPlainCount === 0}
-    title={selectedPlainCount > 0
-      ? `Render ${selectedPlainCount} selected stroke${selectedPlainCount !== 1 ? 's' : ''} with pressure-varying thickness (${$sketchProfileSummary})`
-      : 'Select strokes that are not already Pressure ink'}
+  <label
+    class="pi-check"
+    class:disabled={!$hasSelection}
+    title={!$hasSelection
+      ? 'Select strokes to mark them as Pressure ink'
+      : allPressure
+        ? `Untick to return ${selectedSketchCount} selected stroke${selectedSketchCount !== 1 ? 's' : ''} to a uniform width`
+        : `Tick to draw ${selectedPlainCount} selected stroke${selectedPlainCount !== 1 ? 's' : ''} with pressure-varying thickness (${$sketchProfileSummary})${mixed ? `; ${selectedSketchCount} already are` : ''}`}
   >
-    ✏️ Pressure ink{#if selectedPlainCount > 0} ({selectedPlainCount}){/if}
-  </button>
-  <button
-    class="btn btn-secondary small tone-sketch"
-    on:click={() => applySketchFlag(false)}
-    disabled={selectedSketchCount === 0}
-    title={selectedSketchCount > 0
-      ? `Return ${selectedSketchCount} selected Pressure ink stroke${selectedSketchCount !== 1 ? 's' : ''} to a uniform width`
-      : 'Select Pressure ink strokes to return them to a uniform width'}
-  >
-    ✒️ Unmark{#if selectedSketchCount > 0} ({selectedSketchCount}){/if}
-  </button>
+    <input
+      type="checkbox"
+      bind:this={boxEl}
+      checked={allPressure}
+      indeterminate={mixed}
+      disabled={!$hasSelection}
+      on:change={onToggle}
+    />
+    Pressure ink
+  </label>
   <SketchStylePopover />
 </div>
 
@@ -84,28 +100,31 @@
     align-items: center;
   }
 
-  /* The look of StrokeCanvas's small bar buttons, repeated: styles are scoped. */
-  .btn.small {
-    padding: 6px 10px;
-    font-size: 0.75rem;
-    border: 1px solid var(--border);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border-radius: 4px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-
-  /* Sketch marking. Distinguished from the neutral toolbar actions because it
+  /* Pressure ink. Tinted apart from the neutral toolbar actions because it
      changes how strokes render and is a saved, page-level annotation. */
-  .tone-sketch:not(:disabled) {
-    border-color: rgba(139, 92, 246, 0.55);
+  .pi-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    border: 1px solid rgba(139, 92, 246, 0.55);
+    border-radius: 4px;
     color: #c4b5fd;
+    cursor: pointer;
+    user-select: none;
   }
 
-  .tone-sketch:hover:not(:disabled) {
-    background: #7c5cff;
-    color: white;
-    border-color: #7c5cff;
+  .pi-check input {
+    margin: 0;
+    accent-color: #7c5cff;
+    cursor: inherit;
+  }
+
+  .pi-check.disabled {
+    border-color: var(--border);
+    color: var(--text-secondary);
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 </style>

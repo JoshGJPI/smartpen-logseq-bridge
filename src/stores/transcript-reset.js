@@ -18,6 +18,7 @@ import { strokes, clearStrokeBlockUuids, updateStrokeBlockUuids } from './stroke
 import { savedPages } from './saved-pages.js';
 import { getPage } from '../lib/storage/local-store.js';
 import { kindLineIds } from '../lib/line-kinds.js';
+import { pageNameNow } from './book-aliases.js';
 
 /** `B{book}/P{page}` (the canvasPageKeys form) → { links: Map<startTime, blockUuid>, strokes, at } */
 export const resetPages = writable(new Map());
@@ -34,11 +35,12 @@ export const RESET_UNREADABLE = -2;
  */
 export const RESET_SUFFIXED = -3;
 
-/** The log line for a refused Reset, or null. */
+/** The log line for a refused Re-transcribe (a Reset), or null. Names the page as the UI does (v3.32.0). */
 export function resetRefusalText(n, book, page) {
-  if (n === RESET_PARTLY_LOADED) return `B${book}/P${page} is only partly loaded: load the whole page (Pages tab) before re-transcribing it`;
-  if (n === RESET_UNREADABLE) return `B${book}/P${page} could not be read, so its sketch lines can't be kept: Reset refused (check the data folder, then try again)`;
-  if (n === RESET_SUFFIXED) return `B${book}/P${page} is a letter-suffixed page, which the Editor can't tell from P${parseInt(page, 10)}: Reset refused. Use Relink (keeps the text) or Edit instead`;
+  const name = pageNameNow(book, page);
+  if (n === RESET_PARTLY_LOADED) return `${name} is only partly open in the Editor: open the whole page (Pages tab) before re-transcribing it`;
+  if (n === RESET_UNREADABLE) return `${name} could not be read, so its sketch lines can't be kept: Re-transcribe refused (check the data folder, then try again)`;
+  if (n === RESET_SUFFIXED) return `${name} is a letter-suffixed page, which the Editor can't tell from P${parseInt(page, 10)}: Re-transcribe refused. Use Relink… (keeps the text) or Edit… instead`;
   return null;
 }
 

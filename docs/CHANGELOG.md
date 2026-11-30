@@ -6,6 +6,68 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v3.32.0 — One vocabulary: the v4.0 review's Wave 2 (November 2026)
+
+The six area reviews found the same concept under up to nine names: a page was "JPI Dotted · P42", "Field notes /
+Page 12", "B388/P12", "S3/O1012/B388/P12" and "p.42"; re-transcribing was Reset, ↺ Reset, Reset transcript and
+Re-transcribe; the LogSeq export had five names and one message pointed to a Settings section that didn't exist. A
+user can't learn an app whose words change from panel to panel, and a wrong name sends them to the wrong control.
+This release (V4-13) applies the proposal's merged vocabulary table, labels only. No id, stored value, store,
+localStorage key, file name or sidecar changes, and no control moves (that is Wave 3, v4.0.0). Task markers stay
+TODO / DONE / WAITING / CANCELLED.
+
+- **One page name** (decision D2): every view, dialog title, toast and Activity Log line names a page through
+  `utils/formatting.js` `pageLabel()` ("JPI Dotted · P42"); the raw key (`pageKeyLabel()`, "B388v2/P12b") only in
+  tooltips. Code outside components uses `stores/book-aliases.js` `pageNameNow()`. A notebook is named by the new
+  `notebookName()`: "Vol N" for volume 2 and later, and **Vol 1 whenever the notebook has a Vol 2**, so the two
+  volumes never read as one notebook and an unlabelled one. The formatter learns which notebooks have volumes from
+  `knownBookIds` (`setKnownVolumes()`), and a change hands `bookAliases` a fresh copy so every label redraws.
+  `formatBookName()` is unchanged because the MCP uses it, and every string the MCP returns to Claude keeps its
+  `B3017/P180` keys (`stores/mcp-edits.js` names pages only in the app's toast and log; `stores/page-guards.js`'s
+  refusal label feeds both sides, so it keeps the raw key). The Editor's drawn page labels use the formatter
+  without names ("B388 · Vol 2 · P12"): the renderer has no aliases, and giving it some is a Wave 3 job.
+- **Notebook, never Book**; **Vol N**, never Volume 2, v2 or 📚.
+- **Canvas verbs**: one page goes on with **Open in Editor**, a notebook with **Load all…**, the Timeline keeps
+  **Load day / sitting / range into Editor**; a page comes off with **Remove from canvas**, all of them with **Close
+  all pages** (was Clear, which read as deleting); the page selector's filter reads **Show:**. The pen transfer is
+  **Import from pen** everywhere.
+- **Transcript verbs**: **Re-transcribe…** (was Reset; "removes block associations" is gone, a LogSeq-era phrase),
+  **Edit…** for the dialog, titled "Edit transcript · <page>". Its commit button says what it does: **Save** where it
+  writes the page (SavedTranscriptEditor) and **Apply** where it only stages the Review card (`confirmLabel`; "Confirm"
+  meant both). **Not text (never sent to MyScript)** / **Transcribe again** for a deleted line's ink (Relink's "Leave
+  unlinked" is the same choice and now says so); on the canvas **Mark as Not text** / **Clear Not text**.
+- **Sketches**: Make sketch (the action), Mark sketch (the reader's mode), Remove sketch, **Remove N** (was Take out N),
+  **Leave in #N** / **Take into sketch**. The UI no longer shows the scan text's `[sketch] label` form.
+- **Pressure ink is one checkbox** (with **Pressure ink style…** beside it): ticked when every selected stroke is
+  Pressure ink, indeterminate when mixed. It calls the same mark / unmark functions as the old "✏️ Pressure ink" and
+  "✒️ Unmark" buttons, so nothing about the stored `sketch` flag changes. ✏️ is retired for it; the save dialog's
+  modifications row reads "Pressure ink / Not text", since that bucket counts both flags.
+- **Smaller ones**: Duplicate makes **copies** (Save copies as page…, Discard copies); **Undo delete** (it only ever
+  undid deletes); view modes **Ink + text · Ink · Text**, default first (stored `inktext / strokes / transcript`
+  unchanged; Print's choices follow); **Mark TODO** for every way back to TODO; the line ⋯ menu is "Line actions";
+  block scope reads **Where on this page**, **whole page (name not written)** and **Not Tom's block**; **Select all ·
+  Select none** and the tag grid's **Select pages**; **Recently opened** (the home row) vs **Last written** (the sort,
+  which was "Recent"; the tag page's sort is "Page order / Last written", not the "Notebook / Last edited" the v3.11.0
+  entry names); the **Days panel**; **Rescan data folder** (was 🔄 Refresh and Retry on the Pages tab).
+- **Send to LogSeq** (decision D1: kept, one name). Its Settings section is **LogSeq export**, its status the graph
+  folder's name or "not set", and every message that needs the folder points there.
+- **Transcribe** says what it will send: "Transcribe 3 strokes", or "Transcribe selection (3)" with a selection. With
+  nothing left it stays a disabled **Transcribe** with a tooltip instead of "Transcribed ✓", which read like a status
+  rather than a button. One small behaviour change came with it: a selection with nothing untranscribed now disables
+  the button too (it used to click through to an "already transcribed" log line).
+- **Dialog style**: sentence-case titles, no emoji in titles, "…" never "...", one close glyph ✕ (aria "Close"), and
+  destructive buttons on `--destructive` (pen memory, confirm host, Delete line / Remove sketch prompts, Manage tags'
+  Delete, Clean up duplicate strokes).
+- **Review card leftovers** (TR-13): the chars and "indented" stats and "Detected Commands" are gone. `myscript-api.js`
+  still fills `commands`, but they were LogSeq-era `[word]` detection that nothing acted on (even "[x]" showed as a
+  command); the data is untouched.
+- Task search also matches "P142", since rows now show that form.
+
+Kept on purpose: internal keys (`B{book}/P{page}` maps, canvasPageKeys, file names, SVG export file names); the
+clipboard markdown's "Name (B388)" heading (pasted data, not a label); "P42" alone where the notebook is already
+the context (Pages tab cards, Contents, tiles); "Retry" in the Timeline and Days panel, which re-read the
+capture-date index or a day's pages rather than scan the data folder; "Duplicate" as the verb (Ctrl D).
+
 ## v3.31.0 — Fix first: the v4.0 review's Wave 1 (November 2026)
 
 Six area reviews of the UI (docs/v4-review/, 99 findings, merged into 28 cleanups) found twelve things that lose

@@ -12,13 +12,13 @@
   import { shownTaskGroups, taskGroupBy } from '$stores/tasks.js';
   import { taskGroupDomId, TASK_GROUPS } from '$lib/tasks.js';
   import { dayStart } from '$lib/timeline.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName } from '$utils/formatting.js';
 
   $: groups = $shownTaskGroups;
   $: heading = (TASK_GROUPS.find((g) => g.id === $taskGroupBy) || TASK_GROUPS[0]).label;
 
   function label(g) {
-    if (g.kind === 'book') return formatBookName(g.id, $bookAliases, 'alias-only');
+    if (g.kind === 'book') return notebookName(g.id, $bookAliases);
     if (g.kind === 'person' && g.id) return tagLabel(g.id, $tagInfo);
     if (g.kind === 'date' && g.id) {
       return dayStart(g.id)?.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) || g.id;

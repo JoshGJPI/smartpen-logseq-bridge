@@ -15,6 +15,7 @@ import { pageTranscriptions, clearPageTranscription } from './transcription.js';
 import { forgetReset } from './transcript-reset.js';
 import { removeContextInkForPage } from './context-ink.js';
 import { log } from './ui.js';
+import { pageNameNow } from './book-aliases.js';
 
 /**
  * What unloading this page would cost — unsaved work that only exists on the
@@ -83,7 +84,7 @@ export function unloadPageFromCanvas(book, page, options = {}) {
   const before = get(strokes).length;
   const removed = removeStrokesForPage(bookKey, pageNum);
   if (removed.length === 0) {
-    if (!options.silent) log(`No strokes loaded for B${bookKey}/P${pageNum}`, 'warning');
+    if (!options.silent) log(`${pageNameNow(bookKey, pageNum)} is not on the canvas`, 'warning');
     return 0;
   }
 
@@ -110,7 +111,7 @@ export function unloadPageFromCanvas(book, page, options = {}) {
 
   if (!options.silent) {
     log(
-      `Removed B${bookKey}/P${pageNum} from the canvas — ${removed.length} stroke(s). ` +
+      `Removed ${pageNameNow(bookKey, pageNum)} from the canvas — ${removed.length} stroke(s). ` +
       `Saved data is untouched.`,
       'info'
     );

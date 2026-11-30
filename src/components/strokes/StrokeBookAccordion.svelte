@@ -3,7 +3,7 @@
 -->
 <script>
   import { bookAliases } from '$stores';
-  import { formatBookName, getBookColor } from '$utils/formatting.js';
+  import { notebookName, getBookColor } from '$utils/formatting.js';
   import StrokePageCard from './StrokePageCard.svelte';
   
   export let bookId;  // Book number
@@ -21,8 +21,8 @@
   // Get book color
   $: bookColor = getBookColor(bookId, 1.0); // Full opacity for text
   
-  // Format book name parts
-  $: bookAlias = $bookAliases[bookId];
+  // The notebook's name (v3.32.0); its raw key only in the tooltip.
+  $: bookName = notebookName(bookId, $bookAliases);
   $: bookIdText = `B${bookId}`;
 </script>
 
@@ -33,12 +33,8 @@
     on:click={toggleExpanded}
   >
     <span class="book-icon">📚</span>
-    <span class="book-title">
-      {#if bookAlias}
-        {bookAlias} <span class="book-id" style="color: {bookColor}">({bookIdText})</span>
-      {:else}
-        <span class="book-id" style="color: {bookColor}">{bookIdText}</span>
-      {/if}
+    <span class="book-title" title={bookIdText}>
+      <span class="book-id" style="color: {bookColor}">{bookName}</span>
     </span>
     <span class="page-count">
       {pages.length} {pages.length === 1 ? 'page' : 'pages'}

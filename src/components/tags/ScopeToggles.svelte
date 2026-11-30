@@ -1,5 +1,5 @@
 <!--
-  ScopeToggles.svelte — "Block scope" in the reader's tag strip (v3.23.0,
+  ScopeToggles.svelte — "Where on this page" (block scope) in the reader's tag strip (v3.23.0,
   docs/TRANSCRIPT-STRUCTURE-SPEC.md D.4). One toggle per tag (any type since v3.26.0) on
   the page; picking one marks the lines it covers with a faint bar beside the
   transcript (TranscriptLines reads scopeTagShown). Each says how many blocks
@@ -9,6 +9,7 @@
 -->
 <script>
   import { tagInfo, tagBlocks } from '$stores/tags.js';
+  import { tagLabel } from '$lib/tags.js';
   import { scopeLines, scopeTagShown, toggleScopeTag } from '$stores/tag-scope.js';
   import { pageScopes, linesFromText } from '$lib/tag-scope.js';
   import { plural } from '$lib/plural.js';
@@ -24,19 +25,20 @@
   $: scopes = pageScopes(lines, tags, $tagInfo, $tagBlocks[tagKeyOf] || {});
   $: list = Object.values(scopes);
   $: shown = $scopeTagShown && $scopeTagShown.key === tagKeyOf ? $scopeTagShown.tag : null;
+  $: hintName = list.length ? tagLabel(shown || list[0].tag, $tagInfo) : '';
 </script>
 
 {#if list.length && lines.length}
   <section class="sc">
-    <h6><span>Block scope</span><span class="note">show in transcript</span></h6>
+    <h6><span>Where on this page</span><span class="note">show in transcript</span></h6>
     {#each list as s (s.tag)}
       <div class="row">
         <TagChip tag={s.tag} on={shown === s.tag} onClick={() => toggleScopeTag(tagKeyOf, s.tag)}
           title={shown === s.tag ? 'Hide the lines it covers' : 'Mark the lines it covers in the transcript'} />
-        <span class="what">{s.wholePage ? 'named nowhere: whole page' : `${s.blocks.length} ${plural(s.blocks.length, 'block')}`}</span>
+        <span class="what">{s.wholePage ? 'whole page (name not written)' : `${s.blocks.length} ${plural(s.blocks.length, 'block')}`}</span>
       </div>
     {/each}
-    <p class="hint">A line’s ⋯ menu: Tag this block…, Not this tag.</p>
+    <p class="hint">A line’s ⋯ menu: Tag this block…, Not {hintName}’s block.</p>
   </section>
 {/if}
 

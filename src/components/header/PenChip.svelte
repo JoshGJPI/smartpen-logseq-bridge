@@ -96,11 +96,11 @@
       aria-haspopup="menu"
       aria-expanded={menuOpen}
       on:click={toggleMenu}
-      title="Pen: fetch notes, manage pen memory, disconnect"
+      title="Pen: import from pen, manage pen memory, disconnect"
     >
       <span class="dot" aria-hidden="true"></span>
       <span class="label">
-        {penModel}{#if fetching}<span class="battery"> · Fetching…</span>{:else if batteryPercent !== null && !Number.isNaN(batteryPercent)}<span
+        {penModel}{#if fetching}<span class="battery"> · Importing…</span>{:else if batteryPercent !== null && !Number.isNaN(batteryPercent)}<span
           class="battery"
           class:low={batteryPercent < 20}
         > · {batteryPercent}%</span>{/if}
@@ -117,7 +117,7 @@
       class="chip-action connect"
       on:click={handleConnect}
       disabled={isConnecting}
-      title="Connect to SmartPen via Bluetooth"
+      title="Connect the smartpen via Bluetooth"
     >{isConnecting ? 'Connecting…' : 'Connect'}</button>
   {/if}
 </div>

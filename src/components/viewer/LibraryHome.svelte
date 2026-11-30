@@ -1,7 +1,7 @@
 <!--
   LibraryHome.svelte — the Library with no notebook or page open (reading-first
-  package E): a Recent pages row, the Tasks card (v3.4.0, TasksCard), then one card per notebook (NotebookCard),
-  sorted by the chips (Recently written / Name / Most pages). Grouped by Tag
+  package E): a Recently opened row, the Tasks card (v3.4.0, TasksCard), then one card per notebook (NotebookCard),
+  sorted by the chips (Last written / Name / Most pages). Grouped by Tag
   (v3.1.0) the cards are tags instead (TagCardGrid). The header row is
   LibraryHomeHead.
 
@@ -17,7 +17,7 @@
   } from '$stores';
   import { dataFolderReady } from '$stores/settings.js';
   import { scanLocalPages } from '$lib/storage/scan.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName, pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { bookTypeFilter, setBookTypeFilter } from '$stores/book-types.js';
   import { typeFilterLabel } from '$lib/book-types.js';
   import { sortNotebooks, recentRecords } from '$lib/library-home.js';
@@ -38,7 +38,7 @@
   $: recent = recentRecords($recentViews, $pagesByBook);
 
   function aliasFor(book) {
-    return formatBookName(book, $bookAliases, 'alias-only');
+    return notebookName(book, $bookAliases);
   }
 
   onMount(() => {
@@ -69,11 +69,11 @@
     </div>
   {:else}
     {#if recent.length}
-      <section class="lh-recent" aria-label="Recent pages">
-        <h3>Recent pages</h3>
+      <section class="lh-recent" aria-label="Recently opened">
+        <h3>Recently opened</h3>
         <div class="lh-row">
           {#each recent as r (`${r.book}/${idOf(r)}`)}
-            <button type="button" class="rp" on:click={() => onOpen(r)} title="{aliasFor(r.book)}, P{idOf(r)}">
+            <button type="button" class="rp" on:click={() => onOpen(r)} title="{pageLabel(r.book, idOf(r), $bookAliases)} ({pageKeyLabel(r.book, idOf(r))})">
               <PageThumb book={r.book} pageId={idOf(r)} height="96px" />
               <span class="rp-label"><span class="rp-book">{aliasFor(r.book)}</span> P{idOf(r)}</span>
             </button>

@@ -87,7 +87,7 @@ export function viewLabel(e, bookName = (b) => `B${b}`) {
   if (!e) return '';
   if (e.dest === 'editor') return 'Editor';
   if (e.dest === 'timeline') return 'Timeline';
-  if (e.selection) return `${bookName(e.selection.book)} p.${e.selection.pageId}`;
+  if (e.selection) return `${bookName(e.selection.book)} · P${e.selection.pageId}`;
   if (e.notebook) return bookName(e.notebook);
   if (e.view) {
     if (e.view.kind === 'tag') return `Tag: ${e.view.tag}`;

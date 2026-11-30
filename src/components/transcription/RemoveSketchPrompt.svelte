@@ -55,5 +55,6 @@
   .rsp-ink { margin-bottom: 12px; padding: 6px 8px; background: #fff8eb; border: 1px solid #f3dfb5; border-radius: 5px; color: #555; }
   .rsp-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .rsp-btn { padding: 6px 12px; border: 1px solid var(--border, #ccc); border-radius: 6px; background: var(--bg-tertiary, #f2f2f2); color: inherit; font: inherit; cursor: pointer; }
-  .rsp-btn.danger { background: #c0392b; border-color: #c0392b; color: #fff; }
+  .rsp-btn.danger { background: var(--destructive); border-color: var(--destructive); color: #fff; }
+  .rsp-btn.danger:hover { background: var(--destructive-hover); border-color: var(--destructive-hover); }
 </style>

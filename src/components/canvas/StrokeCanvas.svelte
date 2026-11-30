@@ -23,7 +23,7 @@
   import { hasSelection } from '$stores/selection.js';
   import { sketchProfile, sketchStrokeCount } from '$stores';
   import { reassignVolume } from '$stores/strokes.js';
-  import { knownBookIds } from '$stores/book-aliases.js';
+  import { knownBookIds, pageNameNow } from '$stores/book-aliases.js';
   import { volumesForBook } from '$stores/volumes.js';
   import { ncodeBookOf, volumeOf } from '$lib/volumes.js';
   import { collectVisibleTranscriptions, findPageKey } from '$lib/canvas-text-view.js';
@@ -32,7 +32,7 @@
   import { pageOrientations } from '$stores/orientation.js';
   import OrientationControl from '../viewer/OrientationControl.svelte';
   import CanvasPageTags from './CanvasPageTags.svelte';
-  import { selectionPageIds as pageIdsOfSelection, shownPageIds as pageIdsShown, singlePageTarget } from '$lib/canvas-page-targets.js';
+  import { selectionPageIds as pageIdsOfSelection, shownPageIds as pageIdsShown, singlePageTarget, pageIdFromCanvasKey } from '$lib/canvas-page-targets.js';
   import { dataFolderReady, graphFolderReady } from '$stores/settings.js';
   import { buildJsonExportData, buildMdExportData } from '$lib/stroke-storage.js';
   import { exportSelectionToGraph } from '$lib/storage/graph-export.js';
@@ -73,7 +73,7 @@
   // Decorative detection state
   let isDetecting = false;
 
-  // "Export to LogSeq" in-flight guard (disk I/O in the graph folder)
+  // "Send to LogSeq" in-flight guard (disk I/O in the graph folder)
   let isExportingToGraph = false;
   
   // Text view toggle state
@@ -530,14 +530,14 @@
 
     const result = reassignVolume(indices, volume);
     if (result.moved === 0) {
-      log(`No change — selection is already in Volume ${volume}`, 'info');
+      log(`No change — selection is already in Vol ${volume}`, 'info');
       return;
     }
 
     const noun = `stroke${result.moved !== 1 ? 's' : ''}`;
-    log(`Moved ${result.moved} ${noun} to Volume ${volume}. Save to apply — the page they came from is saved too.`, 'success');
+    log(`Moved ${result.moved} ${noun} to Vol ${volume}. Save to apply — the page they came from is saved too.`, 'success');
     if (result.skipped > 0) {
-      log(`${result.skipped} stroke(s) skipped (no readable book)`, 'warning');
+      log(`${result.skipped} stroke(s) skipped (no readable notebook)`, 'warning');
     }
 
     previousStrokeCount = 0;   // treat the new page group as a first load
@@ -1070,7 +1070,7 @@
         setPageScale(resizePageKey, resizePreviewScale);
         setPagePosition(resizePageKey, adjustedOffset.x, adjustedOffset.y);
         
-        log(`Resized ${resizePageKey} to ${Math.round(resizePreviewScale * 100)}%`, 'info');
+        log(`Resized ${pageNameNow(...pageIdFromCanvasKey(resizePageKey).split('/'))} to ${Math.round(resizePreviewScale * 100)}%`, 'info');
       }
       
       endPageResize();
@@ -1096,7 +1096,7 @@
         const newNcodeY = pageOriginalNcodeY + ncodeDeltaY;
         
         setPagePosition(draggedPageKey, newNcodeX, newNcodeY);
-        log(`Moved ${draggedPageKey} to new position`, 'info');
+        log(`Moved ${pageNameNow(...pageIdFromCanvasKey(draggedPageKey).split('/'))} to a new position`, 'info');
       }
 
       endPageDrag();
@@ -1305,7 +1305,7 @@
     
     const count = deleteSelectedPasted();
     if (count > 0) {
-      log(`Deleted ${count} pasted stroke${count !== 1 ? 's' : ''}`, 'info');
+      log(`Deleted ${count} ${count === 1 ? 'copy' : 'copies'}`, 'info');
       renderStrokes(false);
     }
   }
@@ -1485,7 +1485,7 @@
       return;
     }
     if (!$graphFolderReady) {
-      log('No LogSeq graph folder set — choose one in Settings → Publish to LogSeq Graph', 'warning');
+      log('No LogSeq graph folder set — choose one in Settings → LogSeq export', 'warning');
       return;
     }
 
@@ -1494,22 +1494,22 @@
       const { results, orphans } = await exportSelectionToGraph(exportStrokes);
 
       if (orphans > 0) {
-        log(`${orphans} stroke(s) skipped — no page info to publish them under`, 'warning');
+        log(`${orphans} stroke(s) skipped — no page info to send them under`, 'warning');
       }
 
       for (const r of results) {
         if (!r.success) {
-          log(`Export to LogSeq failed for B${r.book}/P${r.pageId}: ${r.error}`, 'error');
+          log(`Send to LogSeq failed for ${pageNameNow(r.book, r.pageId)}: ${r.error}`, 'error');
           continue;
         }
-        const dupNote = r.duplicates > 0 ? `, ${r.duplicates} already published` : '';
+        const dupNote = r.duplicates > 0 ? `, ${r.duplicates} already sent` : '';
         log(
-          `Exported to LogSeq B${r.book}/P${r.pageId}: +${r.added} stroke(s)${dupNote} — ${r.total} total on page`,
+          `Sent ${pageNameNow(r.book, r.pageId)} to LogSeq: +${r.added} stroke(s)${dupNote} — ${r.total} total on page`,
           r.added > 0 ? 'success' : 'info'
         );
       }
     } catch (err) {
-      log(`Export to LogSeq failed: ${err.message}`, 'error');
+      log(`Send to LogSeq failed: ${err.message}`, 'error');
     } finally {
       isExportingToGraph = false;
     }
@@ -1680,7 +1680,7 @@
     const transcriptions = getVisibleTranscriptions();
     
     if (transcriptions.length === 0) {
-      log('No transcription data available for selected pages. Transcribe strokes first or import pages with transcription data.', 'warning');
+      log('No transcription data available for selected pages. Transcribe strokes first or open pages that have a transcript.', 'warning');
       return;
     }
     
@@ -1808,7 +1808,7 @@
       await navigator.clipboard.writeText(md);
 
       const what = entries.length === 1
-        ? `transcript B${entries[0].pageInfo.book}/P${entries[0].pageId}`
+        ? `the transcript of ${pageNameNow(entries[0].pageInfo.book, entries[0].pageId)}`
         : `${entries.length} page transcripts`;
       log(`Copied ${what} to clipboard (LogSeq format)`, 'success');
 
@@ -1865,7 +1865,7 @@
           ? `Select all ${visibleStrokes.length} visible strokes`
           : 'No strokes on the canvas'}
       >
-        Select All
+        Select all
       </button>
       <button
         class="hdr-btn"
@@ -1873,7 +1873,7 @@
         disabled={$selectionCount === 0}
         title={$selectionCount > 0 ? 'Clear the stroke selection' : 'Nothing selected'}
       >
-        Deselect
+        Select none
       </button>
 
       <CanvasSearch
@@ -1890,7 +1890,7 @@
         <span class="pasted-indicator">{$pastedCount} {$pastedCount === 1 ? 'copy' : 'copies'}</span> •
       {/if}
       {#if $sketchStrokeCount > 0}
-        <span class="sketch-indicator" title="Strokes drawn with pen pressure (Pressure ink)">✏️ {$sketchStrokeCount} pressure ink</span> •
+        <span class="sketch-indicator" title="Strokes drawn with pen pressure (Pressure ink)">{$sketchStrokeCount} Pressure ink</span> •
       {/if}
       {#if $selectionCount > 0}
         <span class="selection-indicator">{$selectionCount} of {$strokeCount} selected</span>
@@ -1901,7 +1901,7 @@
       {/if}
     </span>
 
-    <!-- Save, Delete, Undo, Clear, Transcribe: ActionBar's row, moved here (v3.14.0). -->
+    <!-- Save, Delete, Undo delete, Close all pages, Transcribe: ActionBar's row, moved here (v3.14.0). -->
     <div class="editor-actions" use:editorActionsHost></div>
   </div>
 
@@ -1930,7 +1930,7 @@
          trailing tools stay put, and the ⋯ menu stays out of a clipping
          container so it can overhang the toolbar. -->
     <div class="tb-scroll">
-      <!-- Select All / Deselect moved to the panel header, beside the count.
+      <!-- Select all / Select none moved to the panel header, beside the count.
            Decorative stayed: it is a bulk *deselect* by shape, closer to the
            per-stroke actions here than to the two blunt selection buttons. -->
       <div class="tb-group" role="group" aria-label="Selected strokes">
@@ -1953,7 +1953,7 @@
             ? `Make the ${$selectionCount} selected stroke(s) a sketch line in the transcript (one per page), saved at once. Save the strokes first.`
             : 'Select the strokes of a drawing to make it a sketch'}
         >
-          🖼 Make sketch…
+          Make sketch…
         </button>
         <button
           class="tb-btn tone-point"
@@ -1966,7 +1966,7 @@
               ? `Show the individual points of the ${$selectionCount} selected stroke(s) so single stray points can be deleted`
               : 'Select the stroke(s) you want to edit first'}
         >
-          {$pointEditMode ? '📍 Exit Points' : '📍 Edit Points'}
+          {$pointEditMode ? '📍 Exit points' : '📍 Edit points'}
         </button>
         <!-- Sketch marking lives on the bar below the canvas, beside the style
              popover that tunes it. Volume stays here: it decides which physical
@@ -1983,13 +1983,13 @@
         >
           {#if canReassignVolume}
             {#each volumeChoices as v}
-              <option value={v}>📚 Volume {v}{v === selectionVolume ? ' (current)' : ''}</option>
+              <option value={v}>Vol {v}{v === selectionVolume ? ' (current)' : ''}</option>
             {/each}
             {#if !volumeChoices.includes(maxVolume + 1)}
-              <option value={maxVolume + 1}>➕ New Volume {maxVolume + 1}</option>
+              <option value={maxVolume + 1}>New Vol {maxVolume + 1}</option>
             {/if}
           {:else}
-            <option value="">📚 Volume</option>
+            <option value="">Vol</option>
           {/if}
         </select>
         <!-- Set time…: shift the selection so its earliest stroke starts at a
@@ -2018,7 +2018,7 @@
               ? `Save the ${$pastedSelection.size} selected copies to a page`
               : `Save all ${$pastedCount} copies to a page`}
           >
-            📄 Save copies as page…
+            Save copies as page…
           </button>
           <button
             class="tb-btn tone-danger"
@@ -2053,9 +2053,9 @@
           disabled={$strokeCount === 0}
           title={$strokeCount === 0
             ? 'No strokes on the canvas'
-            : showTextView ? 'Show stroke view' : 'Show transcribed text'}
+            : showTextView ? 'Show the ink' : 'Show the transcribed text'}
         >
-          {showTextView ? '✏️ Strokes' : '📝 Text'}
+          {showTextView ? 'Ink' : 'Text'}
         </button>
         <button
           class="tb-btn"
@@ -2169,7 +2169,7 @@
         style="left: {overlay.left + overlay.width - 8}px; top: {overlay.top + 6}px;"
         on:click|stopPropagation={() => copyTranscripts([overlay.entry], overlay.key)}
         disabled={isCopyingTranscript}
-        title={`Copy B${overlay.entry.pageInfo.book}/P${overlay.entry.pageId} transcript as LogSeq markdown`}
+        title={`Copy the transcript of ${pageNameNow(overlay.entry.pageInfo.book, overlay.entry.pageId)} as LogSeq markdown`}
       >
         {copiedPageKey === overlay.key ? '✅ Copied' : '📋 Copy'}
       </button>
@@ -2262,10 +2262,10 @@
             on:click={() => runExport(exportToGraph)}
             disabled={isExportingToGraph || !$graphFolderReady}
             title={$graphFolderReady
-              ? 'Publish to the LogSeq graph (adds to what\'s already there)'
-              : 'Set a LogSeq graph folder in Settings first'}
+              ? 'Send to the LogSeq graph (adds to what\'s already there)'
+              : 'Set a LogSeq graph folder in Settings → LogSeq export first'}
           >
-            {isExportingToGraph ? '⏳ Exporting…' : '⇪ LogSeq'}
+            {isExportingToGraph ? '⏳ Sending…' : 'Send to LogSeq'}
           </button>
         </div>
       {/if}
@@ -2503,7 +2503,7 @@
     background: var(--bg-secondary);
   }
 
-  /* Fixed width so swapping between "Volume" and "Volume 2 (current)" — and
+  /* Fixed width so swapping between "Vol" and "Vol 2 (current)" — and
      between enabled and disabled — doesn't resize the toolbar. */
   .volume-select {
     width: 148px;

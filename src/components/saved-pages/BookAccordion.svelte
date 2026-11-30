@@ -4,7 +4,7 @@
 <script>
   import { debug } from '$lib/debug.js';
   import { bookAliases, log } from '$stores';
-  import { formatBookName, getBookColor } from '$utils/formatting.js';
+  import { getBookColor, notebookName } from '$utils/formatting.js';
   import { importStrokesFromFolder } from '$lib/storage/load-page.js';
   import PageCard from './PageCard.svelte';
   
@@ -21,6 +21,7 @@
   // Format book name parts
   $: bookAlias = $bookAliases[bookId];
   $: bookIdText = `B${bookId}`;
+  $: name = notebookName(bookId, $bookAliases);
   
   function toggleExpanded() {
     expanded = !expanded;
@@ -64,7 +65,7 @@
     
     debug(`Import complete: ${successCount} successful, ${failCount} failed`);
     if (failCount > 0) {
-      log(`Import all B${bookId}: ${failCount} of ${totalPages} page(s) could not be imported`, 'warning');
+      log(`Load all ${name}: ${failCount} of ${totalPages} page(s) could not be opened in the Editor`, 'warning');
     }
   }
 </script>
@@ -76,18 +77,19 @@
     on:click={toggleExpanded}
   >
     <span class="book-icon">📚</span>
-    <span class="book-title">
+    <!-- The notebook's name (Vol N when needed); the raw key only in the tooltip (v3.32.0). -->
+    <span class="book-title" title={bookIdText}>
       {#if bookAlias}
-        {bookAlias} <span class="book-id" style="color: {bookColor}">({bookIdText})</span>
+        {name}
       {:else}
-        <span class="book-id" style="color: {bookColor}">{bookIdText}</span>
+        <span class="book-id" style="color: {bookColor}">{name}</span>
       {/if}
     </span>
     <button 
       class="page-count-btn"
       on:click|stopPropagation={handleImportAll}
       disabled={importingAll || pages.length === 0}
-      title="Import all pages from this book"
+      title="Open all {pages.length} {pages.length === 1 ? 'page' : 'pages'} of this notebook in the Editor"
     >
       {#if importingAll}
         <span class="spinner">⏳</span>
@@ -97,11 +99,10 @@
             ({importProgress.current}/{importProgress.total})
           {/if}
         {:else}
-          Loading...
+          Loading…
         {/if}
       {:else}
-        <span class="import-icon">📥</span>
-        {pages.length} {pages.length === 1 ? 'page' : 'pages'}
+        Load all…
       {/if}
     </button>
     <span class="toggle-icon">{expanded ? '▼' : '▶'}</span>
@@ -184,10 +185,6 @@
   .page-count-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-  }
-  
-  .import-icon {
-    font-size: 0.875rem;
   }
   
   .toggle-icon {

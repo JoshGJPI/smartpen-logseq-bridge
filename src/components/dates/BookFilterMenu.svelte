@@ -22,7 +22,7 @@
     timelineBooks, timelineExcludedBooks, setBookIncluded, includeAllBooks, includeOnlyBook
   } from '$stores/timeline.js';
   import { bookAliases } from '$stores';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName } from '$utils/formatting.js';
   import { bookTypeFilter, bookTypeNames } from '$stores/book-types.js';
   import { typeFilterLabel } from '$lib/book-types.js';
   import BookTypeFilterSelect from '../books/BookTypeFilterSelect.svelte';
@@ -63,7 +63,7 @@
   $: excluded = $timelineExcludedBooks;
   $: includedCount = books.filter((b) => !excluded.has(b.book)).length;
   $: filtering = includedCount < books.length;
-  $: booksLabel = !filtering ? 'All books' : `${includedCount} of ${books.length} books`;
+  $: booksLabel = !filtering ? 'All notebooks' : `${includedCount} of ${books.length} notebooks`;
   $: tagCount = $timelineTagFilter.size;
   $: tagsLabel = tagCount === 0 ? '' : tagCount === 1
     ? ` · ${tagLabel([...$timelineTagFilter][0], $tagInfo)}` : ` · ${tagCount} tags`;
@@ -94,7 +94,7 @@
   </button>
 
   {#if open}
-    <div class="bf-menu" role="group" aria-label="Books and tags to include" bind:this={menu}
+    <div class="bf-menu" role="group" aria-label="Notebooks and tags to include" bind:this={menu}
       style={shift ? `transform: translateX(${shift}px)` : ''}>
       {#if typed}
         <div class="bf-type"><BookTypeFilterSelect {theme} label="Notebook type" /></div>
@@ -102,7 +102,7 @@
       <div class="bf-cols">
       <div class="bf-books">
       <div class="bf-top">
-        <span>Include books</span>
+        <span>Include notebooks</span>
         <button type="button" class="bf-link" on:click={includeAllBooks} disabled={!filtering}>All</button>
       </div>
       {#each books as b (b.book)}
@@ -110,11 +110,11 @@
           <label>
             <input type="checkbox" checked={!excluded.has(b.book)}
               on:change={(e) => setBookIncluded(b.book, e.currentTarget.checked)} />
-            <span class="bf-name">{formatBookName(b.book, $bookAliases, 'alias-only')}</span>
+            <span class="bf-name">{notebookName(b.book, $bookAliases)}</span>
           </label>
           <em title="Strokes in the selected range">{b.inRange ? b.inRange.toLocaleString() : '—'}</em>
           <button type="button" class="bf-link only" on:click={() => includeOnlyBook(b.book)}
-            title="Show only this book">Only</button>
+            title="Show only this notebook">Only</button>
         </div>
       {/each}
       {#if books.length === 0}
@@ -123,7 +123,7 @@
       </div>
       <TagFilterColumn />
       </div>
-      <p class="bf-note">Book counts are strokes, tag counts pages, in the selected range. Ticked tags keep pages with any of them. Applies to the Days panel, the Timeline and loads into the Editor. The notebooks left out are kept from last time.</p>
+      <p class="bf-note">Notebook counts are strokes, tag counts pages, in the selected range. Ticked tags keep pages with any of them. Applies to the Days panel, the Timeline and loads into the Editor. The notebooks left out are kept from last time.</p>
     </div>
   {/if}
 </div>

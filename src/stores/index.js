@@ -238,7 +238,7 @@ export {
   dataFolderStatusText,
   setDataFolderStatus,
   getDataRoot,
-  // "Export to LogSeq" — publish curated strokes into a LogSeq graph
+  // "Send to LogSeq" — publish curated strokes into a LogSeq graph
   graphRoot,
   graphFolderReady,
   graphFolderStatusText,

@@ -96,9 +96,9 @@ export function sketchTexts(lines) {
 export function sketchConfirmText(labels) {
   const t = labels || [];
   if (t.length === 0) return '';
-  if (t.length === 1) return `Delete the sketch ${quote(t[0])}?`;
+  if (t.length === 1) return `Remove the sketch ${quote(t[0])}?`;
   const shown = t.slice(0, 3).map(quote).join(', ');
-  return `Delete ${t.length} sketches (${shown}${t.length > 3 ? ', …' : ''})?`;
+  return `Remove ${t.length} sketches (${shown}${t.length > 3 ? ', …' : ''})?`;
 }
 
 const quote = (t) => `'${t.length > 60 ? t.slice(0, 57) + '…' : t}'`;

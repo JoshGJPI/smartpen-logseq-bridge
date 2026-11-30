@@ -12,6 +12,8 @@
   import { get } from 'svelte/store';
   import { pageOrientations, setPageRotation } from '$stores/orientation.js';
   import { ROTATIONS, rotationFor, rotateBy, rotationLabel } from '$lib/page-orientation.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { pageLabel } from '$utils/formatting.js';
 
   /** Book key ("388", "388v2"), or null when there is no single page. */
   export let book = null;
@@ -27,7 +29,7 @@
 
   $: enabled = book != null && pageId != null && pageId !== '';
   $: rotation = enabled ? rotationFor($pageOrientations, book, pageId) : 0;
-  $: where = enabled ? `B${book}/P${pageId}` : '';
+  $: where = enabled ? pageLabel(book, pageId, $bookAliases) : '';
 
   // Steps from the store, not from `rotation`: a `$:` value updates only at the
   // next flush, so two quick clicks would both start from the same angle.

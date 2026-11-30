@@ -132,7 +132,7 @@
                 on:change={() => toggleBook(i)}
               />
               <div class="book-info">
-                <div class="book-title" title="Section {note.Section} / Owner {note.Owner} / Book {note.Note}">{rows[i]?.name}</div>
+                <div class="book-title" title={rows[i]?.name}>{rows[i]?.name}</div>
                 <div class="book-meta">NCode {note.Note}{formatPageCount(note) ? ` · ${formatPageCount(note)}` : ''} · {rows[i] ? folderText(rows[i].st) : ''}</div>
               </div>
             </label>

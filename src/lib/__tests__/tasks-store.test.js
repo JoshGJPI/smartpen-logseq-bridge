@@ -111,7 +111,7 @@ describe('changeTask', () => {
     expect(stateOf('a')).toBe('done');
     expect(disk['3017/142'].transcript.lines[1].checked).toBe(true);
     expect(disk['3017/142'].transcript.lastTranscribed).toBe('T0');
-    expect(get(taskUndo)).toMatchObject({ prev: 'todo', state: 'done', label: 'Marked DONE · B3017 p.142' });
+    expect(get(taskUndo)).toMatchObject({ prev: 'todo', state: 'done', label: 'Marked DONE · B3017 · P142' });
   });
 
   it('rolls back that task on a failed write and says why', async () => {
@@ -205,7 +205,7 @@ describe('undoTaskChange', () => {
     expect(stateOf('c')).toBeUndefined();
     expect(disk['3017/170'].transcript.lines[0].checked).toBeNull();
     expect(disk['3017/170'].transcript.lines[0]).not.toHaveProperty('marker');
-    expect(get(taskUndo)).toMatchObject({ prev: 'waiting', state: 'none', label: 'Not a task · B3017 p.170' });
+    expect(get(taskUndo)).toMatchObject({ prev: 'waiting', state: 'none', label: 'Not a task · B3017 · P170' });
     expect(await undoTaskChange()).toBe(true);
     expect(stateOf('c')).toBe('waiting');
     expect(disk['3017/170'].transcript.lines[0]).toMatchObject({ checked: false, marker: 'WAITING' });
@@ -218,7 +218,7 @@ describe('undoTaskChange', () => {
     expect(await changeTask('3017', '142', 'h', 'todo', { from: 'none', allowPlain: true })).toBe(true);
     expect(disk['3017/142'].transcript.lines[0].checked).toBe(false);
     expect(stateOf('h')).toBe('todo');
-    expect(get(taskUndo)).toMatchObject({ prev: 'none', state: 'todo', label: 'Made a task · B3017 p.142' });
+    expect(get(taskUndo)).toMatchObject({ prev: 'none', state: 'todo', label: 'Made a task · B3017 · P142' });
     expect(await undoTaskChange()).toBe(true);
     expect(disk['3017/142'].transcript.lines[0].checked).toBeNull();
     expect(stateOf('h')).toBeUndefined();

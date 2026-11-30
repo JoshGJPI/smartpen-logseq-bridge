@@ -49,8 +49,8 @@ describe('resetPageTranscript', () => {
     expect(await resetPageTranscript('3017', 182, { readPage: async () => { throw new Error('x'); } })).toBe(RESET_UNREADABLE);
     expect(get(strokes).map((x) => x.blockUuid)).toEqual(['L1', 'SK', null]);
     expect(isPageReset('3017', 182)).toBe(false);
-    expect(resetRefusalText(RESET_UNREADABLE, '3017', 182)).toMatch(/could not be read.*Reset refused/);
-    expect(resetRefusalText(RESET_PARTLY_LOADED, '3017', 182)).toMatch(/partly loaded/);
+    expect(resetRefusalText(RESET_UNREADABLE, '3017', 182)).toMatch(/could not be read.*Re-transcribe refused/);
+    expect(resetRefusalText(RESET_PARTLY_LOADED, '3017', 182)).toMatch(/partly open in the Editor/);
     expect(resetRefusalText(3, '3017', 182)).toBeNull();
   });
   it('refuses a letter-suffixed page: its ink on the canvas is the plain page’s (v3.31.0, V4-06)', async () => {
@@ -58,7 +58,7 @@ describe('resetPageTranscript', () => {
     expect(await reset('3017', '182b')).toBe(RESET_SUFFIXED);
     expect(get(strokes).map((x) => x.blockUuid)).toEqual(['L1', 'L1', null, 'M1']);
     expect(isPageReset('3017', '182b')).toBe(false);
-    expect(resetRefusalText(RESET_SUFFIXED, '3017', '182b')).toMatch(/P182b is a letter-suffixed page.*P182: Reset refused/);
+    expect(resetRefusalText(RESET_SUFFIXED, '3017', '182b')).toMatch(/P182b is a letter-suffixed page.*P182: Re-transcribe refused/);
   });
   it('refuses a partly loaded page and a page with no ink', async () => {
     expect(await reset('3017', 183)).toBe(-1);

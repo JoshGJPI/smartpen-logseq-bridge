@@ -13,9 +13,9 @@
   } from '$stores/view-history.js';
   import { viewLabel, historyGesture } from '$lib/view-history.js';
   import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName } from '$utils/formatting.js';
 
-  const name = (b) => formatBookName(b, $bookAliases, 'full');
+  const name = (b) => notebookName(b, $bookAliases);
   $: backTitle = $backTarget ? `Back to ${viewLabel($backTarget, name)} (Alt+←)` : 'Back (Alt+←)';
   $: forwardTitle = $forwardTarget ? `Forward to ${viewLabel($forwardTarget, name)} (Alt+→)` : 'Forward (Alt+→)';
 

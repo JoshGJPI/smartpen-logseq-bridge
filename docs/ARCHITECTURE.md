@@ -46,9 +46,9 @@ App.svelte (Root)
 │   │   `lib/capture-bar.js`; Save runs in `stores/canvas-save.js`, Transcribe in `stores/canvas-transcribe.js`;
 │   │   CaptureProgress draws the transfer / transcription progress popups)
 │   ├── PenChip (pen state + battery; Connect; while connected, the dot + name open the pen menu:
-│   │   Fetch notes (offline import) · Manage pen memory… (PenMemoryDialog) · Disconnect)
+│   │   Import from pen (offline import) · Manage pen memory… (PenMemoryDialog) · Disconnect)
 │   └── SettingsDropdown (gear, warning dot when the data folder is not ready; folding SettingsSections, v3.14.0:
-│       │                 Pen, Notebooks, Data folder, Publish to LogSeq, Handwriting recognition, Maintenance)
+│       │                 Pen, Notebooks, Data folder, LogSeq export, Handwriting recognition, Maintenance)
 │       ├── BooksTab (Settings → Notebooks: per-notebook aliases + volume routing)
 │       ├── settings/MaintenanceSettings (the Maintenance section, v3.21.0 split; its buttons set
 │       │   `maintenanceTool`, and settings/MaintenanceDialogs, mounted outside the dropdown, opens:)
@@ -74,29 +74,29 @@ App.svelte (Root)
     │   └── SpreadToolbar (open Library page or page grid: Book | Tag order (when there is a sequence) ·
     │                      Go to page · − % + Fit for both pages)
     ├── StrokeCanvas (Editor — live capture/edit)
-    │   ├── panel header ("Editor"): Select All · Deselect · CanvasSearch · stroke count ·
-    │   │                ActionBar's row (Undo · Clear · Delete · Transcribe · Save, moved here, v3.14.0)
+    │   ├── panel header ("Editor"): Select all · Select none · CanvasSearch · stroke count ·
+    │   │                ActionBar's row (Undo delete · Close all pages · Delete · Transcribe · Save, moved here, v3.14.0)
     │   ├── top toolbar: Decorative · Make sketch… (v3.29.0, was Duplicate) · Edit Points · Volume ▾ · Set time… ·
-    │   │                ⋯ (SelectionTranscriptMenu, v3.20.0: Leave out of / Include in transcripts, Relink selection…,
+    │   │                ⋯ (SelectionTranscriptMenu, v3.20.0: Mark as Not text / Clear Not text, Relink selection…,
     │   │                Duplicate (v3.29.0, Ctrl+D); also on a right-click on the canvas) ·
     │   │                Text · Copy · rotate · 🏷 Tags (CanvasPageTags: a PageTagsInline row per target page,
 │   │                lib/canvas-page-targets.js, v3.19.0) · Layout ▾ (hidden with the bottom bar while the
 │   │                canvas is empty)
     │   ├── EditorEmptyState (empty canvas: Load a day from the Timeline · Pick pages… · Connect pen)
-    │   ├── bottom bar: zoom · Fit · Reset View · SketchActions (Sketch · Unmark · SketchStylePopover, v3.20.0) ·
+    │   ├── bottom bar: zoom · Fit · Reset View · SketchActions (the Pressure ink checkbox · Pressure ink style… (SketchStylePopover), v3.20.0, one checkbox since v3.32.0) ·
     │   │               PageSelector (chip tooltips list the page's tags) · Export ▾
     │   ├── Canvas Renderer (Drawing engine)
     │   └── PointEditPanel (Edit Points mode — stray-point list + delete)
     ├── BookViewer (Library — read/edit saved pages as a book; ←/→ turn pages through `readingList`)
     │   ├── LibraryBrowse (no page open: picks the home, a notebook's grid, a tag's grid, the queue or Manage tags)
-    │   │   ├── LibraryHome (Recent pages row, the Tasks card, then notebook cards or, grouped by Tag, tag cards)
+    │   │   ├── LibraryHome (Recently opened row, the Tasks card, then notebook cards or, grouped by Tag, tag cards)
     │   │   │   ├── TasksCard (v3.4.0: open / waiting / done counts, three newest open tasks → Tasks)
     │   │   │   ├── LibraryHomeHead (summary, Group by Notebook | Tag, sort chips, Suggestions (n), Manage tags, Rescan)
     │   │   │   ├── NotebookCard ×N (fan of 3 recent pages, name, Vol badge, pages, written, transcribed %)
     │   │   │   └── TagCardGrid (Projects / Keywords headings, each collapsible, v3.11.0) → TagCard ×N, or TagPill ×N in Pills (v3.11.0) + dashed Untagged card
-    │   │   ├── NotebookPages (a notebook's page grid; `libraryNotebook`; Recent | Page ↑ | Page ↓,
+    │   │   ├── NotebookPages (a notebook's page grid; `libraryNotebook`; Last written | Page ↑ | Page ↓,
     │   │   │   `notebookPageSort`, sortPageTiles, v3.10.0) → PageGrid
-    │   │   ├── TagPages (a tag's pages, or the Untagged pages, across notebooks; `libraryView`; Notebook | Last edited sort, `tagPageSort`, sortTagPageTiles, v3.11.0; Print…, v3.23.0) → PageGrid, TagTasksPanel (v3.12.0; since v3.31.0 one panel for every type: tasks by block scope plus a project's hint rows, `tagTaskRows`, chips and Copy agenda; a Person's WAITING that name them listed apart; PersonItems folded in); TagBlocksList (Person / Project: Blocks); MentionedPages (Person: Mentioned, not tagged)
+    │   │   ├── TagPages (a tag's pages, or the Untagged pages, across notebooks; `libraryView`; Page order | Last written sort, `tagPageSort`, sortTagPageTiles, v3.11.0; Print…, v3.23.0) → PageGrid, TagTasksPanel (v3.12.0; since v3.31.0 one panel for every type: tasks by block scope plus a project's hint rows, `tagTaskRows`, chips and Copy agenda; a Person's WAITING that name them listed apart; PersonItems folded in); TagBlocksList (Person / Project: Blocks); MentionedPages (Person: Mentioned, not tagged)
     │   │   │   PageGrid = TagFilterRow (tags in this grid, Any | All) · Select → BulkTagBar ·
     │   │   │              PageTile ×N (date badge, ✓, tag line, hover "+ tag" popover, amber suggestion dot)
     │   │   ├── TagSuggestionQueue (suggested project numbers by number: Tag all n, Dismiss all, Re-check)
@@ -111,7 +111,7 @@ App.svelte (Root)
     │       ├── ReaderTagsLayout (wraps the spread; a container query folds the strip into a bar under 900px)
     │       │   └── PageTagsStrip (P12 | P13 · TagInput: chips + type-ahead · Suggested from transcript ✓ ✕)
     │       └── PageSpreadView ×1–2 (one page: header + Strokes | Transcript | Ink + text)
-    │       ├── PageHeader (title, strokes, written-on date / day chips, Load into Editor icon; Relink… on a page
+    │       ├── PageHeader (title, strokes, written-on date / day chips, Open in Editor icon; Relink… on a page
     │       │   whose lines can't be linked to ink, v3.21.0 → RelinkDialog, mounted in App, rows in RelinkRows)
     │       ├── PageInk (SVG render, per-page zoom/pan/fit, refit on resize)
     │       │   ├── PageTurnButtons (‹ › edge strips over the ink)
@@ -159,7 +159,7 @@ Strokes/Transcript drive the bound `BookViewer` instance, whose `guardNav()`
 asks before dropping edits. The Editor has no pane toolbar. With a page open the
 toolbar also holds **SpreadToolbar** (Go to page, shared zoom); the crumb reads
 "P26–P27 of 13". Each page's header has the written-on chips (hover = that day's
-ink, click = that day in the Timeline) and **Load into Editor** (package D). Hovering ink in Times mode draws the day it was
+ink, click = that day in the Timeline) and **Load sitting into Editor** (package D). Hovering ink in Times mode draws the day it was
 written in black, the rest grey, with the date and time; clicking opens that day
 in the Timeline (`SittingHover` + `SittingInk`, `page-sittings.js`), guarded by
 `navigateTo`.
@@ -196,7 +196,7 @@ you move. Tab *ids* are unchanged from the pre-v2.7 nested version
 transcription run. `'books'` is in no set: notebook names and volume routing are
 in Settings → Notebooks (the same `BooksTab` component). Pages and Dates stay
 with the Editor because they load onto the canvas, and the Pages cards carry
-Export to graph, Edit structure and Reset transcript.
+Send to LogSeq, Edit… and Re-transcribe….
 
 **Three searches, deliberately separate.** `CanvasSearch` (panel header) searches
 only pages already loaded and *pans* to one — <kbd>Ctrl+F</kbd>, Editor only.
@@ -237,8 +237,8 @@ named nowhere), with hand corrections in `_tags.json` `blocks` (same patch and l
 Scope comes from the scan records' transcript text; only pages with corrections are
 read, once per write (`stores/tag-scope.js` `scopeLines`). The Person page (TagPages)
 shows Open items, Blocks and Mentioned, not tagged; task rows carry `people`; the
-reader's line ⋯ menu has Tag this block… / Not this person (TagBlockDialog, in App)
-and the tag strip's Block scope toggles (ScopeToggles) mark covered lines in
+reader's line ⋯ menu has Tag this block… / Not Tom's block (TagBlockDialog, in App)
+and the tag strip's Where on this page toggles (ScopeToggles) mark covered lines in
 TranscriptLines.
 
 **Sketch lines (v3.24.0).** A drawing becomes a transcript line with `kind: "sketch"`, its
@@ -295,7 +295,7 @@ All state is managed through Svelte stores located in `src/stores/`. Main-proces
   - `viewerDirty` (derived) + `markViewerDirtyPage()`/`clearViewerDirtyPage()` — per-page unsaved-transcript-edit tracking, kept **separate** from the canvas `unsavedChanges` so saving a transcript never masks unsaved stroke changes (App's `beforeunload` checks both)
   - `viewerSelection` — the open `{book, pageId}`, session-only (v3.2.0): the Library reopens it when you come back from the Timeline or Editor, but each launch starts on the Library home; `setViewerSelection()`/`clearViewerSelection()`
   - `readerSequence` / `readerOrder` (v3.2.0) — the grid a page was opened from (`buildSequence`: page keys, notebook then page, its filter and origin) and Book | Tag; `setReaderSequence(seq)` turns Tag order on (null → Book), `openPageInLibrary` clears it. `gridFilters` / `setGridFilter(key, {chosen, mode})` keep each page grid's tag filter for the session (`nb:<book>`, `tag:<tag>`, `untagged`)
-  - `recentViews` + `recordRecentView()` — recently-opened pages for the home's Recent pages row
+  - `recentViews` + `recordRecentView()` — recently-opened pages for the home's Recently opened row
   - **Library home + search (v3.0 package E), session-only:** `libraryNotebook` (book key of the page grid
     shown when no page is open) + `openNotebookInLibrary(book, {confirm?})` (asks before dropping an open
     page's transcript edits), `transcriptEditing` (a Library transcript is in edit mode; Ctrl K stays out),
@@ -396,7 +396,7 @@ All state is managed through Svelte stores located in `src/stores/`. Main-proces
 - `myscript-status.js` (v3.31.0) — `myscriptFailure` (the last failure that stopped Transcribe or Relink; `transcription/MyScriptBanner.svelte` shows it in the Transcripts tab and both Relink dialogs), `myscriptRequests` (this machine's monthly count, localStorage `myscriptRequestCount`), `noteMyScriptRequest()`
 - `transcript-reset.js` (v3.17.0) — re-transcribing a saved page: `resetPageTranscript()` / `undoResetPageTranscript()` (unlinks the loaded strokes in memory and marks the next transcription `replace`; refused on a partly loaded page), `isPageReset()`, `forgetReset()` / `forgetAllResets()`; UI `transcription/RetranscribePages` (✎ Edit beside Re-transcribe, v3.30.0, through `saved-pages/SavedTranscriptEditor`, which the Pages tab's PageCard uses too)
 - `canvas-save.js` — the Editor's Save (moved out of ActionBar): `saveCanvasPages(selectedPageKeys)` runs `savePageToFolder()` page by page, settles only the deletion marks of pages that were written, then exits point-edit mode; plan from `lib/canvas-save-plan.js`. After each page, `applySavedDeletedInk()` brings the canvas copies of the deleted lines' ink in line (v3.20.0)
-- `textless.js` (v3.20.0) — "Not text" on canvas strokes: `setStrokesTextless(indices, on)` (Leave out of / Include in transcripts; sets `true` / `false`, drops the line link when leaving out, marks unsaved), `countTextless()`, `applySavedDeletedInk(book, page, result)` (after a save; not an unsaved edit), `clearTextlessMarkers()` (after a save: spends the `textlessFrom` links Leave out keeps for an Include before saving), `syncCanvasAfterPageWrite(book, page, written)` (after Library Edit / the Pages tab write a page also on the canvas). The flag is three-way on the canvas (absent = no say); see CLAUDE.md "Deleted lines and Not text"
+- `textless.js` (v3.20.0) — "Not text" on canvas strokes: `setStrokesTextless(indices, on)` (Mark as Not text / Clear Not text; sets `true` / `false`, drops the line link when leaving out, marks unsaved), `countTextless()`, `applySavedDeletedInk(book, page, result)` (after a save; not an unsaved edit), `clearTextlessMarkers()` (after a save: spends the `textlessFrom` links Leave out keeps for an Include before saving), `syncCanvasAfterPageWrite(book, page, written)` (after Library Edit / the Pages tab write a page also on the canvas). The flag is three-way on the canvas (absent = no say); see CLAUDE.md "Deleted lines and Not text"
 - `canvas-transcribe.js` — the Editor's Transcribe: `transcribeCanvas(strokes, {selection})` (MyScript per page) and `transcriptionProgress`; switches the left panel to Transcripts
 - `editor-actions.js` (v3.14.0) — where ActionBar's capture buttons are drawn (`editorActionsSlot`, `placeIn` action: the Editor pane's title row)
 - `viewer.js` gains `viewerDirtyPages` / `isViewerPageDirty(book, pageId)` (the tick guard), `focusReaderLineId(book, pageId, lineId)` (a task's page link: marks that line on any page, lights its ink on trusted pages, and BookViewer moves Strokes to Ink + text), `lastTaskWrite` / `noteTaskWritten()` (the open reader page patches its doc)
@@ -444,7 +444,7 @@ All state is managed through Svelte stores located in `src/stores/`. Main-proces
     history is cleared rather than shifted. Tested — an unshifted mark silently
     deletes a different stroke from disk, which is the worst failure this store has
   - `onDiskStrokeIds` + `noteOnDiskStrokeIds()` — perf #3: since `savedPages` records no longer carry strokes, the diff uses a small `pageKey → Map<strokeId, {sketch, textless, points}>` map populated ONLY for pages currently on the canvas (primed by `load-page.js` import + `save-page.js` save; lazily backfilled and evicted by a `canvasPageKeys` subscription). Never reads strokes off `savedPages`. Entries are scalar-sized records, never strokes — `points` here is a *count*, not the array; keep any future field just as small. The count is what makes the edit diff **self-clearing**: the post-save refresh brings it in line and the page stops reporting an edit with no flag to reset
-- `settings.js` — persisted user settings (MyScript keys, `dataRoot`, `dataFolderReady`, `dataFolderStatusText`; **Export to LogSeq:** `graphRoot`, `graphFolderReady`, `graphFolderStatusText` — no publish-on-save flag, removed in v2.3)
+- `settings.js` — persisted user settings (MyScript keys, `dataRoot`, `dataFolderReady`, `dataFolderStatusText`; **Send to LogSeq** (Settings → LogSeq export): `graphRoot`, `graphFolderReady`, `graphFolderStatusText` — no publish-on-save flag, removed in v2.3)
 
 ## Key Libraries
 
@@ -551,7 +551,7 @@ All state is managed through Svelte stores located in `src/stores/`. Main-proces
 - `stroke-format.js` — `strokeToStored()` / `round2()`: canvas stroke → StoredStroke from a fixed key list (`sketch` and, v3.20.0, `textless` only when true; a textless stroke's `lineId` is null), with no imports so print code shares the exact conversion; `save-page.js` re-exports both
 - `save-page.js` — `savePageToFolder()` — append-only stroke merge with explicit deletions, Y-bounds-based transcript merge with checkbox preservation; each new MyScript line's leading task box becomes its `checked` (`parseTaskMarker()`), and the duplicate check compares marker-stripped text. `planTranscript()` also returns the ink of lines deleted in the Edit Transcription dialog (`deletedInkIds`, `textlessIds`, v3.20.0), applied in the same write; textless strokes are never matched to a line and their flag is synced only from an explicit canvas true / false
 - `convert-task-boxes.js` — **one-off conversion** (v3.3.0, pure) of transcripts saved while boxes stayed in the text: `mightHaveTaskBoxes(transcriptionText)` (scan-record pre-filter), `planPageConversion(doc)` → `{ changes: [{ lineId, oldText, newText, checked, wasSet }], conflicts: [{ lineId, text, checked, marker }] }` (a `checked` already set is kept; a glyph that disagrees with it is a conflict and left alone), `applyPageConversion(doc, changes, now)` → `{ doc, applied, skipped }` (applies a change only while the line still holds `oldText`; text and `checked` only, plus `metadata.lastUpdated`, never `lastTranscribed`), `summarizeConversion(pagePlans)` (preview rows and counts). Read and written by `ConvertTaskBoxesDialog`
-- `graph-index.js` — pure helpers for **Export to LogSeq**: `smartpenAssetName()`/`smartpenAssetRelPath()` (the `smartpen-B{book}-P{pageId}.json` asset convention), `buildSmartpenIndexEntry()`, `upsertSmartpenIndex()`, `emptySmartpenIndex()`. Mirrors the JPI Tools plugin's `tools/migrate-smartpen-assets.mjs` index logic (plugin spec §4.6/§6.1). Identity (`book`+`pageId`) comes from the bridge filename, never `doc.pageInfo`
+- `graph-index.js` — pure helpers for **Send to LogSeq**: `smartpenAssetName()`/`smartpenAssetRelPath()` (the `smartpen-B{book}-P{pageId}.json` asset convention), `buildSmartpenIndexEntry()`, `upsertSmartpenIndex()`, `emptySmartpenIndex()`. Mirrors the JPI Tools plugin's `tools/migrate-smartpen-assets.mjs` index logic (plugin spec §4.6/§6.1). Identity (`book`+`pageId`) comes from the bridge filename, never `doc.pageInfo`
 - `publish-graph.js` — graph **transport only**: `readGraphPage(book, pageId)` (the published asset, or null) and `writeGraphPage(book, pageId, doc)` (asset via `serializePageDoc` + `smartpen-index.json` upsert, both atomic via IPC). **Throws on failure** — export is a deliberate user action, so errors surface. No LogSeq runtime dependency (pure filesystem). Does *not* decide what to publish
 - `graph-export.js` — **what** to publish. Pure core (`stripTranscriptRefs`, `mergeGraphStrokes`, `resolveGraphPageInfo`, `buildGraphPageDoc`, `groupCanvasStrokesByPage`) + facades `exportSelectionToGraph(canvasStrokes)` (fans out one merge+write per page in the selection) and `exportPageDocToGraph(book, pageId, doc)` (whole-page backfill). Two invariants: **additive** (merge into what's already published, dedupe by stroke id — re-exporting is a safe no-op) and **transcript-free** (`transcript.lines` emptied, every `lineId` cleared). Tested in `graph-export.test.js`
 - `load-page.js` — `importStrokesFromFolder()`, `importStrokesForLoadedPagesFromFolder()` — converts StoredStroke → canvas dotArray format. `canvasPageInfoFor()` + `storedStrokesToCanvas()` are split out so a caller can convert a **subset** of a page against one shared `pageInfo` (what a date-range load needs); `mergeCanvasStrokes()` is the dedupe-by-id merge

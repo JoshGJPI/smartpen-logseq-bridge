@@ -13,7 +13,7 @@
     {#each $timelineFilterChips as c (c.id)}
       <span class="tfc-chip tfc-{c.kind}" title={c.title}>
         {c.label}
-        <button type="button" aria-label="Remove the filter {c.label}" on:click={() => removeFilterChip(c)}>×</button>
+        <button type="button" aria-label="Remove the filter {c.label}" on:click={() => removeFilterChip(c)}>✕</button>
       </span>
     {/each}
     <button type="button" class="tfc-clear" on:click={clearTimelineFilters}>Clear filters</button>

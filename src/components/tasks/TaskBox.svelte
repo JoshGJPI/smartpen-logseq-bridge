@@ -18,7 +18,7 @@
   /** 'box' | 'glyph' */
   export let variant = 'box';
 
-  $: title = lock || (state === 'cancelled' ? 'Reopen as TODO' : state === 'done' ? 'Mark TODO' : 'Mark DONE');
+  $: title = lock || (state === 'cancelled' || state === 'done' ? 'Mark TODO' : 'Mark DONE');
   $: glyph = state === 'done' ? '☑' : state === 'waiting' ? '◷' : state === 'cancelled' ? '⊘' : '☐';
 </script>
 

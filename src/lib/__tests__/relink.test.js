@@ -406,7 +406,7 @@ describe('relinkRefusal (B.6)', () => {
   });
 
   it('refuses a letter-suffixed page whose page number is on the canvas (Relink only, not an edit guard)', () => {
-    expect(relinkRefusal({ ...clear, label: 'B3017/P151b', suffixOnCanvas: true }, makeOldPage())).toMatch(/letter-suffixed.*unload it/);
+    expect(relinkRefusal({ ...clear, label: 'B3017/P151b', suffixOnCanvas: true }, makeOldPage())).toMatch(/letter-suffixed.*remove it from the canvas/);
   });
 
   it('refuses a missing page, one with no text lines, a trustworthy one and one with no ink to send', () => {

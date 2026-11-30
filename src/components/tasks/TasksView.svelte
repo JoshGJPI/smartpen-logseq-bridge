@@ -21,7 +21,7 @@
   import { scanLocalPages } from '$lib/storage/scan.js';
   import { rowsInStates, stateLabel, taskGroupDomId, TASK_GROUPS, NO_PROJECT, NO_PERSON } from '$lib/tasks.js';
   import { dayStart } from '$lib/timeline.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
   import TaskRow from './TaskRow.svelte';
   import TagChip from '../tags/TagChip.svelte';
@@ -36,7 +36,7 @@
   $: counts = $taskCountsStore;
 
   function groupLabel(g) {
-    if (g.kind === 'book') return formatBookName(g.id, $bookAliases, 'full');
+    if (g.kind === 'book') return notebookName(g.id, $bookAliases);
     if (g.kind === 'date' && g.id) {
       return dayStart(g.id).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
     }

@@ -20,7 +20,8 @@
   import { strokes, savedPages, bookAliases, log } from '$stores';
   import { resetPages, resetKey, resetPageTranscript, undoResetPageTranscript, strokesOnDisk, resetRefusalText } from '$stores/transcript-reset.js';
   import { compareBookKeys } from '$lib/volumes.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
+  import { pageNameNow } from '$stores/book-aliases.js';
   import SavedTranscriptEditor from '../saved-pages/SavedTranscriptEditor.svelte';
 
   /** Pages on the canvas: loaded and linked stroke counts, page-number order. */
@@ -60,17 +61,17 @@
     try { await editors[p.key].open(); } finally { opening = null; }
   }
 
-  const label = (p) => `${formatBookName(p.book, $bookAliases, 'full')} / P${p.page}`;
+  const label = (p) => pageLabel(p.book, p.page, $bookAliases);
 
   async function reset(p) {
     const n = await resetPageTranscript(p.book, p.page);
     if (n < 0) return log(resetRefusalText(n, p.book, p.page), 'warning');
-    log(`Re-transcribe B${p.book}/P${p.page}: ${n} stroke(s) unlinked. Select its text, Transcribe, then Save to replace the saved transcript.`, 'info');
+    log(`Re-transcribe ${pageNameNow(p.book, p.page)}: ${n} stroke(s) unlinked. Select its text, Transcribe, then Save to replace the saved transcript.`, 'info');
   }
 
   function undo(p) {
     undoResetPageTranscript(p.book, p.page);
-    log(`B${p.book}/P${p.page}: ink links restored; the saved transcript stays as it was`, 'info');
+    log(`${pageNameNow(p.book, p.page)}: ink links restored; the saved transcript stays as it was`, 'info');
   }
 </script>
 
@@ -82,7 +83,7 @@
       {#each rows as p (p.key)}
         {@const partial = p.total != null && p.loaded < p.total}
         <li class:reset={p.reset}>
-          <span class="name">{label(p)}</span>
+          <span class="name" title={pageKeyLabel(p.book, p.page)}>{label(p)}</span>
           {#if p.reset}
             <span class="state">Unlinked — select its text (leave drawings out), Transcribe, Save</span>
             <span class="acts"><button class="btn-small" on:click={() => undo(p)} title="Put the ink links back; the saved transcript is unchanged">Undo</button></span>
@@ -94,9 +95,9 @@
               on:click={() => edit(p)}
               disabled={!p.pageId || opening === p.key}
               title={p.pageId
-                ? 'Edit the saved transcript: text, indent, merge and split lines, task state (the Edit Transcription dialog)'
+                ? 'Edit the saved transcript: text, indent, merge and split lines, task state (the Edit transcript dialog)'
                 : 'Several saved variants share this page number (e.g. P151 and P151b): edit it from the Pages tab'}
-            >{opening === p.key ? '⏳' : '✎ Edit'}</button>
+            >{opening === p.key ? '⏳' : 'Edit…'}</button>
             <button
               class="btn-small"
               on:click={() => reset(p)}
@@ -104,7 +105,7 @@
               title={partial
                 ? 'Only part of this page is loaded (a load by date?). Load the whole page from the Pages tab first: the new transcript would have no lines for the rest.'
                 : 'Unlink this page\'s ink so it can be transcribed again; the new transcript replaces the saved one on Save'}
-            >↺ Re-transcribe</button>
+            >Re-transcribe…</button>
             </span>
             {#if p.pageId}
               <SavedTranscriptEditor bind:this={editors[p.key]} book={p.book} page={p.page} pageId={p.pageId}

@@ -118,5 +118,6 @@
     cursor: pointer;
     font: inherit;
   }
-  .dlp-btn.danger { background: #c0392b; border-color: #c0392b; color: #fff; }
+  .dlp-btn.danger { background: var(--destructive); border-color: var(--destructive); color: #fff; }
+  .dlp-btn.danger:hover { background: var(--destructive-hover); border-color: var(--destructive-hover); }
 </style>

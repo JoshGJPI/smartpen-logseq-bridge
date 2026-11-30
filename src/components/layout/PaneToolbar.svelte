@@ -23,7 +23,7 @@
   import { viewOptionsFor, pageCrumbParts } from '$lib/pane-toolbar.js';
   import { sequenceCrumb } from '$lib/viewer/reading-order.js';
   import { pageIdOf } from '$lib/viewer/page-reader.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName } from '$utils/formatting.js';
 
   export let contentMode = 'strokes';
   export let spread = true;
@@ -45,7 +45,7 @@
     backgroundsAvailable: $backgroundsAvailable
   });
   $: open = $destination === 'library' && openBook != null;
-  $: bookLabel = open ? formatBookName(openBook, $bookAliases, 'alias-only') : '';
+  $: bookLabel = open ? notebookName(openBook, $bookAliases) : '';
   $: pagesLabel = open && hasSelection && $viewerSelection ? pageCrumbParts($viewerSelection, $pagesByBook, spread) : null;
   // Tag order: where the open page sits among the tagged pages.
   $: tagOrder = open && hasSelection && $readingList.order === 'tag' && $viewerSelection;

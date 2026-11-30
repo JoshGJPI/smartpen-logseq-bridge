@@ -12,7 +12,7 @@
   import { dataFolderReady } from '$stores/settings.js';
   import { mentionedNotTagged } from '$lib/tag-scope.js';
   import { tagLabel } from '$lib/tags.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { pageLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
 
   export let tag;
@@ -27,7 +27,7 @@
   $: name = tagLabel(tag, $tagInfo);
 
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
-  $: where = (r) => `${formatBookName(r.book, $bookAliases, 'alias-only') || `B${r.book}`} · p.${idOf(r)}`;
+  $: where = (r) => pageLabel(r.book, idOf(r), $bookAliases);
 </script>
 
 {#if list.length}

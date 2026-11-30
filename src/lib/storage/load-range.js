@@ -32,7 +32,7 @@
 
 import { get } from 'svelte/store';
 import { strokes, log, noteOnDiskStrokeIds } from '$stores';
-import { registerBookIds } from '$stores/book-aliases.js';
+import { registerBookIds, pageNameNow } from '$stores/book-aliases.js';
 import { addContextInk, pruneContextInk } from '$stores/context-ink.js';
 import { pagesInRange, rangeBoundsMs } from '$lib/timeline.js';
 import { getPage, getTimelineIndex } from './local-store.js';
@@ -169,7 +169,7 @@ async function importWindow(targets, bounds, span, onProgress, scope = null) {
 
   for (let i = 0; i < targets.length; i++) {
     const t = targets[i];
-    if (onProgress) onProgress(`Loading B${t.book}/P${t.pageId}…`, i + 1, targets.length);
+    if (onProgress) onProgress(`Loading ${pageNameNow(t.book, t.pageId)}…`, i + 1, targets.length);
 
     const doc = await getPage(t.book, t.pageId);
     if (!doc) {

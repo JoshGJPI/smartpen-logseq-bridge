@@ -193,7 +193,7 @@ export async function connectPen(timeoutMs = 60000) {
   chosenDevice = null;
   armRememberedPen();
 
-  log('Scanning for pens...', 'info');
+  log('Scanning for pens…', 'info');
   log('💡 Make sure your pen is awake (tap on paper or press button)', 'info');
 
   // The full connection flow is:
@@ -344,12 +344,12 @@ export async function fetchOfflineData() {
   }
   
   try {
-    log('Requesting offline note list...', 'info');
+    log('Asking the pen which notebooks it holds…', 'info');
     controller.RequestOfflineNoteList();
     // The actual data will come via messageCallback
     return [];
   } catch (error) {
-    log(`Failed to fetch offline data: ${error.message}`, 'error');
+    log(`Import from pen failed: ${error.message}`, 'error');
     throw error;
   }
 }
@@ -475,7 +475,7 @@ function processMessage(mac, type, args) {
       
     case PenMessageType.OFFLINE_DATA_SEND_START:
       debug('%c🚀 OFFLINE_DATA_SEND_START received', 'background: #4CAF50; color: white; padding: 2px 6px; border-radius: 3px;');
-      log('Receiving offline data...', 'info');
+      log('Importing from pen…', 'info');
       break;
       
     case PenMessageType.OFFLINE_DATA_SEND_STATUS:
@@ -484,7 +484,7 @@ function processMessage(mac, type, args) {
       if (args % 25 < 5 || args > 95) {
         debug(`📊 Progress: ${Math.round(args)}%`);
       }
-      log(`Offline sync: ${Math.round(args)}%`, 'info');
+      log(`Importing from pen: ${Math.round(args)}%`, 'info');
       break;
       
     case PenMessageType.OFFLINE_DATA_SEND_SUCCESS:
@@ -503,7 +503,7 @@ function processMessage(mac, type, args) {
 
     case PenMessageType.OFFLINE_DATA_SEND_FAILURE:
       debug('%c❌ OFFLINE_DATA_SEND_FAILURE', 'background: #f44336; color: white; padding: 2px 6px; border-radius: 3px; font-weight: bold;');
-      log('Failed to receive offline data', 'error');
+      log('Import from pen failed: no data received', 'error');
       // Resolve the pending transfer with failure so we can move to the next book
       if (offlineTransferResolver) {
         const resolver = offlineTransferResolver;
@@ -700,7 +700,7 @@ export async function deleteBooksFromPen(books) {
     'background: #f59e0b; color: white; padding: 3px 8px; border-radius: 3px; font-weight: bold; font-size: 14px;');
   debug(`📋 Books to delete: ${books.length}`);
 
-  log(`🗑️ Deleting ${books.length} book(s) from pen memory...`, 'warning');
+  log(`🗑️ Deleting ${books.length} ${books.length === 1 ? 'notebook' : 'notebooks'} from pen memory…`, 'warning');
 
   const results = {
     success: true,
@@ -725,7 +725,7 @@ export async function deleteBooksFromPen(books) {
 
       debug(`%c🗑️ Deleting ${noteIds.length} book(s) from S${group.section}/O${group.owner}: [${noteIds.join(', ')}]`,
         'color: #f59e0b; font-weight: bold;');
-      log(`🗑️ Deleting ${noteIds.length} book(s) from Section ${group.section}...`, 'info');
+      log(`🗑️ Deleting ${noteIds.length} ${noteIds.length === 1 ? 'notebook' : 'notebooks'}…`, 'info');
 
       try {
         // Create promise that resolves when OFFLINE_DATA_DELETE_RESPONSE arrives
@@ -755,7 +755,7 @@ export async function deleteBooksFromPen(books) {
         group.books.forEach(book => {
           const bookId = normalizeBookId(book.Note);
           debug(`✅ Book ${bookId} deleted from pen`);
-          log(`✅ Book ${bookId} deleted`, 'success');
+          log(`✅ Notebook ${bookId} deleted from the pen`, 'success');
           results.deletedBooks.push(book);
         });
 
@@ -770,7 +770,7 @@ export async function deleteBooksFromPen(books) {
 
         group.books.forEach(book => {
           const bookId = normalizeBookId(book.Note);
-          log(`❌ Failed to delete Book ${bookId}: ${error.message}`, 'error');
+          log(`❌ Failed to delete notebook ${bookId} from the pen: ${error.message}`, 'error');
           results.failedBooks.push(book);
         });
         results.success = false;
@@ -788,10 +788,10 @@ export async function deleteBooksFromPen(books) {
   // Log final results
   if (results.success) {
     debug(`✅ Successfully deleted ${results.deletedBooks.length} books from pen`);
-    log(`✅ Successfully deleted ${results.deletedBooks.length} books from pen memory`, 'success');
+    log(`✅ Deleted ${results.deletedBooks.length} ${results.deletedBooks.length === 1 ? 'notebook' : 'notebooks'} from pen memory`, 'success');
   } else {
     console.warn(`⚠️ Deleted ${results.deletedBooks.length} books, ${results.failedBooks.length} failed`);
-    log(`⚠️ Deleted ${results.deletedBooks.length} books, ${results.failedBooks.length} failed`, 'warning');
+    log(`⚠️ Deleted ${results.deletedBooks.length} ${results.deletedBooks.length === 1 ? 'notebook' : 'notebooks'}, ${results.failedBooks.length} failed`, 'warning');
   }
 
   // Memory used has changed; ask for the new figure for the pen menu.
@@ -878,11 +878,11 @@ async function handleOfflineNoteList(noteList) {
   }
   
   if (!noteList || noteList.length === 0) {
-    log('No offline notes found', 'warning');
+    log('The pen holds no notebooks to import', 'warning');
     return;
   }
   
-  log(`Found ${noteList.length} offline note(s)`, 'info');
+  log(`The pen holds ${noteList.length} ${noteList.length === 1 ? 'notebook' : 'notebooks'}`, 'info');
   
   let controller;
   const unsubscribe = penController.subscribe(c => controller = c);
@@ -1279,7 +1279,7 @@ function handleOfflineDataReceived(data) {
   
   const elapsed = transferStartTime ? Math.round((Date.now() - transferStartTime) / 1000) : 0;
   const rate = elapsed > 0 ? Math.round(convertedStrokes.length / elapsed) : convertedStrokes.length;
-  log(`Received ${convertedStrokes.length} strokes from ${Object.keys(bookStats).length} book(s) (${elapsed}s, ~${rate} strokes/sec)`, 'success');
+  log(`Received ${convertedStrokes.length} strokes from ${Object.keys(bookStats).length} ${Object.keys(bookStats).length === 1 ? 'notebook' : 'notebooks'} (${elapsed}s, ~${rate} strokes/sec)`, 'success');
   debug('%c===== END OFFLINE DATA PROCESSING =====', 'background: #FF9800; color: white; font-size: 14px; padding: 4px;');
   
   // Track progress - running stroke total

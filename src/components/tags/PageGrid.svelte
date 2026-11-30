@@ -18,7 +18,7 @@
   import { bookAliases, savedPages, isScanning, gridFilters, setGridFilter } from '$stores';
   import { dataFolderReady } from '$stores/settings.js';
   import { pendingSuggestions, ensureSuggestionScan } from '$stores/tag-suggestions.js';
-  import { formatBookName } from '$utils/formatting.js';
+  import { notebookName } from '$utils/formatting.js';
   import { recordTagKey, filterByTags, filterChoices, rankFilterChoices } from '$lib/tags.js';
   import { buildSequence } from '$lib/viewer/reading-order.js';
   import { plural } from '$lib/plural.js';
@@ -68,7 +68,7 @@
   $: hasTags = items.some((it) => it.tags.length);
   $: selectedKeys = shown.filter((it) => selected.has(it.key)).map((it) => it.key);
 
-  const nameOf = (book) => formatBookName(book, $bookAliases, 'alias-only');
+  const nameOf = (book) => notebookName(book, $bookAliases);
 
   function setFilter(nextChosen, nextMode) {
     setGridFilter(filterKey, { chosen: nextChosen, mode: nextMode });
@@ -123,7 +123,7 @@
       {/if}
       {#if chosen.length}<span class="pg-count">{shown.length} of {items.length} {plural(items.length, 'page')}</span>{/if}
       <button type="button" class="pg-sel" class:on={selecting} aria-pressed={selecting} disabled={!$dataFolderReady} on:click={() => setSelecting(!selecting)}>
-        {selecting ? '☑ Selecting' : '☐ Select'}
+        {selecting ? 'Done' : 'Select pages'}
       </button>
     </div>
   {/if}

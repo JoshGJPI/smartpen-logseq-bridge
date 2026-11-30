@@ -30,6 +30,7 @@ import { pageOrientations } from './orientation.js';
 import { hasMyScriptCredentials, getMyScriptCredentials } from './settings.js';
 import { pageGuardState, suffixOnCanvas } from './page-guards.js';
 import { log } from './ui.js';
+import { pageNameNow } from './book-aliases.js';
 import { debug } from '$lib/debug.js';
 import { getPage } from '$lib/storage/local-store.js';
 import { savePageToFolder } from '$lib/storage/save-page.js';
@@ -88,7 +89,8 @@ export function closeRelink() {
   relinkTarget.set(null);
 }
 
-const label = (book, pageId) => `B${book}/P${pageId}`;
+/** A page's name in messages (v3.32.0): "JPI Dotted · P42". */
+const label = (book, pageId) => pageNameNow(book, pageId);
 
 function cacheCall(action, book, pageId, entry) {
   const api = typeof window !== 'undefined' ? window.relinkAPI : null;
@@ -210,7 +212,7 @@ export async function trySaveRelink(book, pageId, spec, opts = {}) {
   try {
     return await saveRelink(book, pageId, spec, opts);
   } catch (e) {
-    log(`Relink: saving B${book}/P${pageId} failed: ${e.message}`, 'error');
+    log(`Relink: saving ${label(book, pageId)} failed: ${e.message}`, 'error');
     return { ok: false, error: `Save failed: ${e.message}` };
   }
 }

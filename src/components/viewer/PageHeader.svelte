@@ -1,7 +1,7 @@
 <!--
   PageHeader.svelte — one page's header in the Library reader (reading-first
   package D): title, stroke count, when it was written, and the one quiet way
-  across to editing ("Load into Editor", an icon button).
+  across to editing ("Open in Editor", an icon button).
 
   Written on: one day shows as a single date chip; several show the range and a
   ribbon of day chips. Hovering a chip highlights that day's ink on the page
@@ -11,7 +11,7 @@
   hover uses, so chip, highlight and Timeline day agree.
 
   The row wraps rather than widening the page: at 1200 wide a spread page is
-  ~350 px, and the old per-page toolbar clipped "Load into Editor" there.
+  ~350 px, and the old per-page toolbar clipped its "Load into Editor" there.
 
   Relink… (v3.21.0) shows only on a page whose transcript can't be linked to its
   ink (`onRelink`, set by PageSpreadView); it opens the Relink dialog. A page
@@ -26,6 +26,8 @@
   import OverflowMenu from './OverflowMenu.svelte';
 
   export let title = '';
+  /** The raw page key ("B388v2/P12b"), shown only in the title's tooltip. */
+  export let titleTip = '';
   export let strokeCount = 0;
   /** pageDayGroups().groups, or null while the page is loading. */
   export let groups = null;
@@ -59,7 +61,7 @@
 </script>
 
 <div class="ph">
-  <span class="ph-title" title={title}>{title}</span>
+  <span class="ph-title" title={titleTip ? `${title} (${titleTip})` : title}>{title}</span>
   <span class="ph-meta">{strokeCount} {plural(strokeCount, 'stroke')}</span>
 
   {#if chips.length}
@@ -109,8 +111,8 @@
     type="button"
     class="ph-load"
     on:click={() => onLoadIntoEditor()}
-    title="Load this page into the Editor"
-    aria-label="Load this page into the Editor"
+    title="Open in Editor"
+    aria-label="Open in Editor"
   >
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M12 20h9"/>

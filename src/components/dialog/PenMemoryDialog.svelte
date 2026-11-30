@@ -37,7 +37,7 @@
     errorMessage = '';
 
     try {
-      log('🗑️ Requesting pen memory status...', 'info');
+      log('🗑️ Requesting pen memory status…', 'info');
 
       // Request note list from pen
       const controller = $penController;
@@ -65,7 +65,7 @@
       if (!noteList || noteList.length === 0) {
         books = [];
         state = 'selection';
-        log('ℹ️ No books found in pen memory', 'info');
+        log('ℹ️ No notebooks in pen memory', 'info');
         return;
       }
 
@@ -74,7 +74,7 @@
       anyway = new Set();
       state = 'selection';
 
-      log(`ℹ️ Found ${books.length} book(s) in pen memory`, 'info');
+      log(`ℹ️ Found ${books.length} ${books.length === 1 ? 'notebook' : 'notebooks'} in pen memory`, 'info');
 
     } catch (error) {
       console.error('Failed to load books:', error);
@@ -200,7 +200,7 @@
       </div>
       <div class="dialog-body centered">
         <div class="spinner"></div>
-        <p>Loading books from pen...</p>
+        <p>Loading notebooks from the pen…</p>
       </div>
 
     <!-- Selection State -->
@@ -213,7 +213,7 @@
       <div class="dialog-body">
         {#if books.length === 0}
           <div class="empty-state">
-            <p>📭 No books found in pen memory</p>
+            <p>📭 No notebooks in pen memory</p>
             <p class="helper-text">Your pen memory is empty.</p>
           </div>
         {:else}
@@ -237,7 +237,7 @@
                   on:change={() => toggleBook(i)}
                 />
                 <div class="book-info">
-                  <div class="book-title" title="Section {book.Section} / Owner {book.Owner} / Book {book.Note}">{names[i]}</div>
+                  <div class="book-title" title={names[i]}>{names[i]}</div>
                   <div class="book-meta">NCode {book.Note}</div>
                   <div class="book-status" class:risky={statuses[i]?.risky}>{penBookStatusText(statuses[i])}</div>
                 </div>
@@ -274,7 +274,7 @@
     <!-- Confirmation State -->
     {:else if state === 'confirming'}
       <div class="dialog-header">
-        <h2 id="dialog-title">⚠️ Permanently Delete from Pen?</h2>
+        <h2 id="dialog-title">Delete from the pen permanently?</h2>
       </div>
 
       <div class="dialog-body">
@@ -300,7 +300,7 @@
           Cancel
         </button>
         <button class="btn btn-danger" on:click={handleConfirmDelete}>
-          Yes, Delete from Pen
+          Yes, delete from the pen
         </button>
       </div>
 
@@ -315,13 +315,13 @@
           Deleting notebooks from the pen…
         </p>
         <div class="spinner"></div>
-        <p class="helper-text">Please wait...</p>
+        <p class="helper-text">Please wait…</p>
       </div>
 
     <!-- Success State -->
     {:else if state === 'success'}
       <div class="dialog-header">
-        <h2 id="dialog-title">✅ Deletion Complete</h2>
+        <h2 id="dialog-title">Deletion complete</h2>
         <button class="close-btn" on:click={handleClose} aria-label="Close">✕</button>
       </div>
 
@@ -354,7 +354,7 @@
     <!-- Error State -->
     {:else if state === 'error'}
       <div class="dialog-header">
-        <h2 id="dialog-title">❌ Error</h2>
+        <h2 id="dialog-title">Error</h2>
         <button class="close-btn" on:click={handleClose} aria-label="Close">✕</button>
       </div>
 
@@ -369,7 +369,7 @@
           Close
         </button>
         <button class="btn btn-primary" on:click={loadBooks}>
-          Try Again
+          Try again
         </button>
       </div>
     {/if}
@@ -708,12 +708,14 @@
   }
 
   .btn-danger {
-    background: var(--error);
+    background: var(--destructive);
+    border: 1px solid var(--destructive);
     color: white;
   }
 
   .btn-danger:hover:not(:disabled) {
-    background: #dc2626;
+    background: var(--destructive-hover);
+    border-color: var(--destructive-hover);
   }
 
   .spinner {

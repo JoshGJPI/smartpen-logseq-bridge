@@ -20,7 +20,7 @@ import { bookTypes, bookTypeFilter, setBookTypeFilter } from './book-types.js';
 import { bookAliases } from './book-aliases.js';
 import { timelineFilterChips as buildFilterChips } from '$lib/timeline-filters.js';
 import { typeFilterLabel } from '$lib/book-types.js';
-import { formatBookName } from '../utils/formatting.js';
+import { notebookName } from '../utils/formatting.js';
 import { booksOutsideType, matchesTypeFilter } from '$lib/book-types.js';
 import { filterIndexByTags, indexTags, scopedStrokes, dayHistogram, scopeIndex } from '$lib/timeline-tags.js';
 import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
@@ -321,7 +321,7 @@ export const timelineFilterChips = derived(
   [timelineBooks, timelineExcludedBooks, bookTypeFilter, timelineTagFilter, bookAliases, tagInfo],
   ([$books, $excluded, $type, $tags, $aliases, $info]) => buildFilterChips({
     books: $books, excluded: $excluded, typeFilter: $type, tags: $tags,
-    bookName: (b) => formatBookName(b, $aliases, 'alias-only'),
+    bookName: (b) => notebookName(b, $aliases),
     typeName: typeFilterLabel,
     tagName: (t) => tagLabel(t, $info)
   })

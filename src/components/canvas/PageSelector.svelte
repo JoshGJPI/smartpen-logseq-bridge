@@ -5,7 +5,9 @@
   import { createEventDispatcher } from 'svelte';
   import { pages } from '$stores';
   import { unloadPageFromCanvas, describePageUnload } from '$stores/canvas.js';
-  import { BOOK_KEY_FRAGMENT, volumeBadge, ncodeBookOf, compareBookKeys } from '$lib/volumes.js';
+  import { BOOK_KEY_FRAGMENT, compareBookKeys } from '$lib/volumes.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { notebookName, pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { pageTags } from '$stores/tags.js';
   import { pageIdFromCanvasKey } from '$lib/canvas-page-targets.js';
 
@@ -15,10 +17,11 @@
 
   // The chip's tooltip names the page's tags, read-only (v3.19.0); the
   // toolbar's Tags button edits them.
-  function chipTitle(key, tagsMap) {
+  // The tooltip's raw key is "B388v2/P12" (v3.32.0), never section / owner.
+  function chipTitle(key, book, page, tagsMap) {
     const id = pageIdFromCanvasKey(key);
     const tags = (id && tagsMap[id]) || [];
-    return `${key}\n${tags.length ? `Tags: ${tags.join(', ')}` : 'No tags'}`;
+    return `${pageKeyLabel(book, page)}\n${tags.length ? `Tags: ${tags.join(', ')}` : 'No tags'}`;
   }
   
   // Selected page keys (Set for efficient lookup)
@@ -69,13 +72,11 @@
         const [, section, owner, book, page] = match;
         const bookKey = `B${book}`;
         if (!grouped.has(bookKey)) {
-          const badge = volumeBadge(book);
+          // The notebook's name is drawn from `$bookAliases` in the markup (v3.32.0).
           grouped.set(bookKey, {
             section,
             owner,
             book,
-            // Volume 1 reads exactly as before; volume 2+ says so.
-            label: badge ? `B${ncodeBookOf(book)} ${badge}` : bookKey,
             pages: []
           });
         }
@@ -151,15 +152,15 @@
    * canvas is the only copy of — new strokes, point edits, sketch flags,
    * pending deletions or an untranscribed-to-disk transcript.
    */
-  function handleUnload(book, page, pageLabel, bookLabel) {
+  function handleUnload(book, page) {
     const state = describePageUnload(book, page);
-    const name = `${bookLabel} ${pageLabel}`;
+    const name = pageLabel(book, page, $bookAliases);
 
     if (state.hasUnsaved) {
       const lost = [];
       if (state.additions) lost.push(`${state.additions} unsaved stroke(s)`);
       if (state.edits) lost.push(`${state.edits} point edit(s)`);
-      if (state.modifications) lost.push(`${state.modifications} sketch flag change(s)`);
+      if (state.modifications) lost.push(`${state.modifications} Pressure ink change(s)`);
       if (state.deletions) lost.push(`${state.deletions} pending deletion(s)`);
       if (state.retimes) lost.push(`${state.retimes} time change(s)`);
       if (state.transcription) lost.push('an unsaved transcription');
@@ -227,7 +228,7 @@
 
 <div class="page-selector">
   <div class="selector-header">
-    <span class="label">Filter:</span>
+    <span class="label">Show:</span>
     <span class="count">
       {#if showingAll}
         All ({totalCount})
@@ -245,20 +246,20 @@
     <div class="books-container">
       {#each sortedBooks as [bookKey, bookData] (bookKey)}
         <div class="book-group">
-          <label class="book-header" title="Toggle all pages in {bookData.label}">
+          <label class="book-header" title="Show or hide every page of {notebookName(bookData.book, $bookAliases)}">
             <input
               type="checkbox"
               checked={isBookFullySelected(bookKey)}
               indeterminate={isBookPartiallySelected(bookKey)}
               on:change={() => toggleBook(bookKey)}
             />
-            <span class="book-label" style="color: {getBookColor(bookData.book)}">{bookData.label}</span>
+            <span class="book-label" style="color: {getBookColor(bookData.book)}">{notebookName(bookData.book, $bookAliases)}</span>
           </label>
           
           <div class="pages-list">
             {#each bookData.pages as pageInfo (pageInfo.key)}
               <span class="page-chip">
-                <label class="page-checkbox" title={chipTitle(pageInfo.key, $pageTags)}>
+                <label class="page-checkbox" title={chipTitle(pageInfo.key, bookData.book, pageInfo.page, $pageTags)}>
                   <input
                     type="checkbox"
                     checked={selectedPages.has(pageInfo.key)}
@@ -270,9 +271,9 @@
                      entirely. Saved data is untouched either way. -->
                 <button
                   class="page-unload"
-                  on:click|stopPropagation={() => handleUnload(bookData.book, pageInfo.page, pageInfo.label, bookData.label)}
-                  title="Remove {bookData.label} {pageInfo.label} from the canvas (saved data is not deleted)"
-                  aria-label="Remove {bookData.label} {pageInfo.label} from the canvas"
+                  on:click|stopPropagation={() => handleUnload(bookData.book, pageInfo.page)}
+                  title="Remove {pageLabel(bookData.book, pageInfo.page, $bookAliases)} from the canvas (saved data is not deleted)"
+                  aria-label="Remove {pageLabel(bookData.book, pageInfo.page, $bookAliases)} from the canvas"
                 >
                   ✕
                 </button>
