@@ -16,6 +16,7 @@
 
 import { writable, derived, get } from 'svelte/store';
 import { strokes, removeStrokePoints, snapStrokePoints } from './strokes.js';
+import { recordEdit } from './edit-history.js';
 import { selectedIndices } from './selection.js';
 import {
   detectStrayPointsForStrokes,
@@ -202,7 +203,7 @@ export function selectStrayPoints() {
  * Delete the currently selected points.
  * @returns {PointDeleteResult}
  */
-export function deleteSelectedPoints() {
+function deleteSelectedPointsNow() {
   const keys = get(selectedPoints);
   if (keys.size === 0) {
     return { removedPoints: 0, editedStrokes: 0, editedIds: [], refused: [] };
@@ -221,7 +222,7 @@ export function deleteSelectedPoints() {
  * origin-dot artifact.
  * @returns {PointDeleteResult}
  */
-export function deleteStrayPoints() {
+function deleteStrayPointsNow() {
   const edits = strayEdits();
   if (edits.size === 0) {
     return { removedPoints: 0, editedStrokes: 0, editedIds: [], refused: [] };
@@ -252,7 +253,7 @@ function strayEdits() {
  * other point is a stray origin dot.
  * @returns {{movedPoints:number, editedStrokes:number, editedIds:string[], refused:Array<{strokeIndex:number}>}}
  */
-export function snapSelectedPoints() {
+function snapSelectedPointsNow() {
   const keys = get(selectedPoints);
   if (keys.size === 0) {
     return { movedPoints: 0, editedStrokes: 0, editedIds: [], refused: [] };
@@ -271,7 +272,7 @@ export function snapSelectedPoints() {
  * (one real dot + the stray), and it never loses a point.
  * @returns {{movedPoints:number, editedStrokes:number, editedIds:string[], refused:Array<{strokeIndex:number}>}}
  */
-export function snapStrayPoints() {
+function snapStrayPointsNow() {
   const edits = strayEdits();
   if (edits.size === 0) {
     return { movedPoints: 0, editedStrokes: 0, editedIds: [], refused: [] };
@@ -280,4 +281,43 @@ export function snapStrayPoints() {
   const result = snapStrokePoints(edits);
   clearPointSelection();
   return result;
+}
+
+/* -----------------------------------------------------------------
+ *  On the undo stack (v4.0.0, V4-19): every point delete and snap is a
+ *  save-later edit, so it is recorded (stores/edit-history.js) and undoable
+ *  until Save. Labels say how many points.
+ * ----------------------------------------------------------------- */
+
+const pts = (k) => `${k} ${k === 1 ? 'point' : 'points'}`;
+
+function recordPoints(kind, verb, run) {
+  return recordEdit({
+    kind: 'points',
+    run,
+    describe: (r) => {
+      const k = kind === 'delete' ? r.removedPoints : r.movedPoints;
+      return k ? { label: `${verb} ${pts(k)}`, done: `${verb === 'delete' ? 'Deleted' : 'Snapped'} ${pts(k)} on ${r.editedStrokes} ${r.editedStrokes === 1 ? 'stroke' : 'strokes'}` } : null;
+    }
+  });
+}
+
+/** Delete the currently selected points. @returns {PointDeleteResult} */
+export function deleteSelectedPoints() {
+  return recordPoints('delete', 'delete', deleteSelectedPointsNow);
+}
+
+/** Delete every detected stray point. @returns {PointDeleteResult} */
+export function deleteStrayPoints() {
+  return recordPoints('delete', 'delete', deleteStrayPointsNow);
+}
+
+/** Snap the selected points onto their neighbours. */
+export function snapSelectedPoints() {
+  return recordPoints('snap', 'snap', snapSelectedPointsNow);
+}
+
+/** Snap every detected stray point onto its neighbour. */
+export function snapStrayPoints() {
+  return recordPoints('snap', 'snap', snapStrayPointsNow);
 }

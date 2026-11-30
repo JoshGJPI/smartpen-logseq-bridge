@@ -12,8 +12,9 @@
 <script>
   import { createEventDispatcher } from 'svelte';
   import { get } from 'svelte/store';
-  import { strokes, selectedIndices, log } from '$stores';
+  import { strokes, selectedIndices } from '$stores';
   import { retimeStrokes } from '$stores/strokes.js';
+  import { recordEdit } from '$stores/edit-history.js';
   import { getPage } from '$lib/storage/local-store.js';
   import { dayStart } from '$lib/timeline.js';
   import { planRetime, findRetimeCollisions, formatShift, RETIME_MIN_MS } from '$lib/retime.js';
@@ -113,10 +114,17 @@
 
   function apply() {
     if (!canApply) return;
-    const r = retimeStrokes(base.indices, delta);
-    if (r.retimed > 0) {
-      log(`Retimed ${r.retimed} stroke${r.retimed === 1 ? '' : 's'} by ${formatShift(delta)}. Save to apply.`, 'success');
-    }
+    // On the undo stack (v4.0.0): Ctrl Z or the toast's Undo takes it back until Save.
+    const indices = base.indices;
+    const shift = delta;
+    const r = recordEdit({
+      kind: 'retime',
+      run: () => retimeStrokes(indices, shift),
+      describe: (res) => {
+        const n = `${res.retimed} stroke${res.retimed === 1 ? '' : 's'}`;
+        return res.retimed > 0 ? { label: `set time for ${n}`, done: `Moved ${n} by ${formatShift(shift)}` } : null;
+      }
+    });
     dispatch('applied', r);
     close();
   }
@@ -217,7 +225,7 @@
     </div>
 
     <div class="dialog-footer">
-      <span class="footer-note">Unsaved until you Save the page</span>
+      <span class="footer-note">Not saved until you Save · Ctrl Z undoes</span>
       <button class="btn btn-secondary" on:click={close}>Cancel</button>
       <button class="btn btn-primary" on:click={apply} disabled={!canApply}>Apply</button>
     </div>

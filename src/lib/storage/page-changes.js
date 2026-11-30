@@ -42,6 +42,23 @@ function isPointEdited(canvasStroke, stored) {
 
 
 /**
+ * Did a stored stroke's Pressure ink or Not text flag change on the canvas?
+ * Counts each changed flag, and its direction, into `kinds`. Not text counts
+ * only an explicit true / false, as the save syncs it; pendingChanges
+ * (computePendingChangesMap) asks the same question, change both together.
+ * @returns {boolean}
+ */
+export function flagChanges(canvasStroke, stored, kinds = null) {
+  const pressure = !!canvasStroke.sketch !== !!stored.sketch;
+  const notText = typeof canvasStroke.textless === 'boolean' && canvasStroke.textless !== !!stored.textless;
+  if (kinds) {
+    if (pressure) kinds[canvasStroke.sketch ? 'pressureOn' : 'pressureOff']++;
+    if (notText) kinds[canvasStroke.textless ? 'notTextOn' : 'notTextOff']++;
+  }
+  return pressure || notText;
+}
+
+/**
  * @param {number} book
  * @param {number} page
  * @param {Array} activeStrokes      - Pen-format strokes (with dotArray)
@@ -64,6 +81,9 @@ export async function computePageChangesFolder(
     let strokeMoves = 0;
     let strokeRetimes = 0;
     let strokeTotal = activeStrokes.length;
+    // Which flag a modification changed, and which way (v4.0.0). Sub-counts of
+    // strokeModifications: a stroke with both flags changed counts once there.
+    const kinds = { pressureOn: 0, pressureOff: 0, notTextOn: 0, notTextOff: 0 };
 
     if (!existing || !existing.strokes) {
       strokeAdditions = activeStrokes.length;
@@ -90,8 +110,7 @@ export async function computePageChangesFolder(
           // data is overwritten — so it gets its own category and its own
           // warning, not the flag bucket.
           strokeEdits++;
-        } else if (!!s.sketch !== !!stored.sketch ||
-          (typeof s.textless === 'boolean' && s.textless !== !!stored.textless)) {
+        } else if (flagChanges(s, stored, kinds)) {
           // Already on disk, but the sketch flag, or "Not text" (v3.20.0, only
           // an explicit true / false, as the save syncs it), was toggled since.
           // The save syncs the flag onto the stored stroke, so it is a real
@@ -134,6 +153,10 @@ export async function computePageChangesFolder(
       strokeAdditions,
       strokeEdits,
       strokeModifications,
+      strokePressureOn: kinds.pressureOn,
+      strokePressureOff: kinds.pressureOff,
+      strokeNotTextOn: kinds.notTextOn,
+      strokeNotTextOff: kinds.notTextOff,
       strokeDeletions,
       strokeMoves,
       strokeRetimes,
@@ -147,6 +170,10 @@ export async function computePageChangesFolder(
       strokeAdditions: activeStrokes.length,
       strokeEdits: 0,
       strokeModifications: 0,
+      strokePressureOn: 0,
+      strokePressureOff: 0,
+      strokeNotTextOn: 0,
+      strokeNotTextOff: 0,
       strokeDeletions: 0,
       strokeMoves: 0,
       strokeRetimes: 0,
@@ -174,12 +201,14 @@ export function hasPageChanges(c) {
 export function sumSelectedChanges(items, selected) {
   const totals = {
     pages: 0, strokeAdditions: 0, strokeEdits: 0, strokeModifications: 0, strokeDeletions: 0,
-    strokeMoves: 0, strokeRetimes: 0, newTranscriptions: 0, changedTranscriptions: 0
+    strokeMoves: 0, strokeRetimes: 0, newTranscriptions: 0, changedTranscriptions: 0,
+    strokePressureOn: 0, strokePressureOff: 0, strokeNotTextOn: 0, strokeNotTextOff: 0
   };
   for (const item of items || []) {
     if (!selected?.has(item.pageKey)) continue;
     totals.pages++;
-    for (const k of ['strokeAdditions', 'strokeEdits', 'strokeModifications', 'strokeDeletions', 'strokeMoves', 'strokeRetimes']) {
+    for (const k of ['strokeAdditions', 'strokeEdits', 'strokeModifications', 'strokeDeletions', 'strokeMoves', 'strokeRetimes',
+      'strokePressureOn', 'strokePressureOff', 'strokeNotTextOn', 'strokeNotTextOff']) {
       totals[k] += item[k] || 0;
     }
     if (item.hasNewTranscription) totals.newTranscriptions++;

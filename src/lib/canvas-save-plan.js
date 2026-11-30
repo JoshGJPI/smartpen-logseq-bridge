@@ -162,3 +162,30 @@ export function countPartlyLoadedPages(strokes, contextInkPageKeys) {
   }
   return partial.size;
 }
+
+/**
+ * The pages the save dialog asks about (v4.0.0, moved out of SaveConfirmDialog):
+ * every page with strokes on the canvas, plus every page a reassigned stroke
+ * LEFT. Those may have no canvas strokes any more, and a page that isn't listed
+ * can't be ticked, so it would keep its copy of every moved stroke.
+ * @param {Array} strokes
+ * @returns {Array<{ key: string, book: string|number, page: number, isMoveSource: boolean }>}
+ *   key is `${book}-${page}`, the dialog's and canvas-save's page key
+ */
+export function savePageRefs(strokes) {
+  const map = new Map();
+  for (const s of strokes || []) {
+    const pi = s?.pageInfo;
+    if (!pi || pi.book === undefined || pi.page === undefined) continue;
+    const key = `${pi.book}-${pi.page}`;
+    if (!map.has(key)) map.set(key, { key, book: pi.book, page: pi.page, isMoveSource: false });
+  }
+  for (const s of strokes || []) {
+    const from = s?.movedFrom;
+    if (!from || from.book === undefined || from.page === undefined) continue;
+    const key = `${from.book}-${from.page}`;
+    if (!map.has(key)) map.set(key, { key, book: from.book, page: from.page, isMoveSource: false });
+    map.get(key).isMoveSource = true;
+  }
+  return [...map.values()];
+}

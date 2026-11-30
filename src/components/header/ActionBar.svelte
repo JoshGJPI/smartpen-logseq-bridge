@@ -1,11 +1,16 @@
 <!--
-  ActionBar.svelte - The capture controls: Save, Delete, Undo delete, Close all pages, Transcribe.
+  ActionBar.svelte - The capture controls: Undo, Redo, Transcribe, Save.
 
   Mounted in the header. In the Editor (v3.14.0) its row is drawn in the Editor
   pane's title row instead (stores/editor-actions.js `placeIn`), so the header
   keeps one width in every view. Elsewhere it shows only when there is capture
-  work (lib/capture-bar.js), and then only Save: Delete, Undo delete, Close all pages and
-  Transcribe act on the canvas, which is the Editor's.
+  work (lib/capture-bar.js), and then only Save: Undo, Redo and Transcribe act
+  on the canvas, which is the Editor's.
+
+  v4.0.0 (V4-18 / V4-19): Delete moved to the Editor's toolbar, Close all pages
+  to the page list's menu (Pages ▾); Undo / Redo are the one undo stack
+  (stores/edit-history.js), "↶ Undo set time for 40 strokes", Ctrl Z / Ctrl Y.
+  Ctrl S and a toast's "Save…" open the save dialog (stores/save-request.js canvasSaveRequest).
 
   Always mounted (it owns the save dialog and the progress popups); `visible`
   only decides whether the buttons are drawn. Header computes it with
@@ -16,38 +21,30 @@
 <script>
   import {
     log,
-    clearStrokes,
     strokeCount,
     hasSelection,
-    selectionCount,
     selectedStrokes,
-    clearSelection,
     strokes,
     hasMyScriptCredentials,
     isTranscribing,
-    clearTranscription,
     hasPageTranscriptions,
-    canUndo,
-    deleteSelectedStrokes,
-    undoLastDeletion,
-    clearDeletedIndices,
     hasPendingChanges,
     viewerMode,
     unsavedChanges
   } from '$stores';
   import { getUntranscribedStrokes } from '$stores/strokes.js';
-  import { clearContextInk } from '$stores/context-ink.js';
-  import { forgetAllResets } from '$stores/transcript-reset.js';
-  import { pointEditMode, exitPointEditMode } from '$stores/point-edit.js';
   import { dataRoot, dataFolderReady } from '$stores/settings.js';
-  import { clearUnsavedChanges } from '$stores/storage.js';
   import { editorActionsSlot, placeIn } from '$stores/editor-actions.js';
+  import { canvasSaveRequest } from '$stores/save-request.js';
+  import { onMount } from 'svelte';
+  import { get } from 'svelte/store';
+  import { undoEntry, redoEntry, undoEdit, redoEdit } from '$stores/edit-history.js';
+  import { undoButtonLabel } from '$lib/edit-history.js';
   import { saveCanvasPages } from '$stores/canvas-save.js';
   import { transcribeCanvas } from '$stores/canvas-transcribe.js';
   import { plural } from '$lib/plural.js';
   import SaveConfirmDialog from '$components/dialog/SaveConfirmDialog.svelte';
   import CaptureProgress from './CaptureProgress.svelte';
-  import { confirmAction, confirmWhileUnchanged } from '$stores/confirm.js';
 
   /** Whether the bar's row is drawn. The dialog and popups' logic run regardless. */
   export let visible = true;
@@ -83,45 +80,15 @@
       + (untranscribedCount !== $strokeCount
         ? ` (${$strokeCount - untranscribedCount}/${$strokeCount} already transcribed)` : '');
 
-  async function handleClearCanvas() {
-    // The answer counts only for the canvas it was given about: ink that arrives from the pen while the
-    // question is open asks again (confirmWhileUnchanged), never cleared unsaved by the earlier yes.
-    if (($unsavedChanges || $hasPendingChanges) && !(await confirmWhileUnchanged(() => $strokes, (again) => confirmAction({
-      title: 'Close all pages?',
-      message: again
-        ? 'New ink arrived while you were asking. The canvas has unsaved changes; closing its pages drops them. Saved pages are untouched.'
-        : 'The canvas has unsaved changes. Closing its pages drops them. Saved pages are untouched.',
-      confirmLabel: 'Close all pages',
-      cancelLabel: 'Keep'
-    })))) return;
-    clearStrokes();
-    // Every store that holds positions into the strokes array, now empty: a
-    // stale index would select (or delete) whatever lands there next.
-    clearSelection();
-    clearDeletedIndices();
-    if ($pointEditMode) exitPointEditMode();
-    // Context ink is drawn for pages on the canvas; with the canvas empty it
-    // would be the only thing left, which the user can do nothing with.
-    clearContextInk();
-    // Pending transcriptions and resets belong to pages no longer loaded: they
-    // can't be saved, and would list phantom pages in Transcripts → Review
-    // (as unloading a page does, stores/canvas.js).
-    clearTranscription();
-    forgetAllResets();
-    // Nothing left on the canvas → nothing to save. Clear the indicator too, or
-    // it stays latched with no way to clear it (Save is disabled at 0 strokes).
-    clearUnsavedChanges();
-    log('Closed all pages (saved pages are untouched)', 'info');
-  }
-
-  function handleDeleteSelected() {
-    const n = deleteSelectedStrokes();
-    if (n) log(`Marked ${n} ${plural(n, 'stroke')} for deletion`, 'info');
-  }
-
-  function handleUndo() {
-    if (undoLastDeletion()) log('Undid the last delete', 'info');
-  }
+  // Ctrl S in the Editor, an edit's toast "Save…" and the pen-import toast's
+  // "Save…" ask for the dialog (v4.0.0, stores/save-request.js).
+  let lastSaveRequest = get(canvasSaveRequest);
+  onMount(() => canvasSaveRequest.subscribe((n) => {
+    if (n > lastSaveRequest) {
+      lastSaveRequest = n;
+      handleShowSaveDialog();
+    }
+  }));
 
   function handleShowSaveDialog() {
     if (!$dataRoot || !$dataFolderReady) {
@@ -182,49 +149,33 @@
   </button>
 
   <button
-    class="action-btn delete-btn minor"
-    on:click={handleDeleteSelected}
-    disabled={!$hasSelection}
-    title={$hasSelection
-      ? `Delete ${$selectionCount} selected ${plural($selectionCount, 'stroke')} (Delete key; can be undone until you save)`
-      : 'Select strokes to delete them'}
-    aria-label="Delete selected strokes"
-  >
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-      <polyline points="3 6 5 6 21 6"/>
-      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-      <line x1="10" y1="11" x2="10" y2="17"/>
-      <line x1="14" y1="11" x2="14" y2="17"/>
-    </svg>
-    <span class="lbl">Delete</span>{#if $selectionCount}<span class="count">{$selectionCount}</span>{/if}
-  </button>
-
-  <button
     class="action-btn undo-btn minor"
-    on:click={handleUndo}
-    disabled={!$canUndo}
-    title="Undo the last delete (until you save)"
-    aria-label="Undo delete"
+    on:click={() => undoEdit()}
+    disabled={!$undoEntry}
+    title={$undoEntry
+      ? `${undoButtonLabel($undoEntry)} (Ctrl Z). Edits not saved yet can be undone until you save.`
+      : 'Nothing to undo: delete marks, Pressure ink, Not text, Set time, volume moves and point edits can be undone until you save'}
+    aria-label={undoButtonLabel($undoEntry)}
   >
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M3 7v6h6"/>
       <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
     </svg>
-    <span class="lbl">Undo delete</span>
+    <span class="lbl undo-lbl">{undoButtonLabel($undoEntry)}</span>
   </button>
 
   <button
-    class="action-btn clear-btn minor"
-    on:click={handleClearCanvas}
-    disabled={!hasStrokes}
-    title="Take every page off the canvas (saved pages are untouched)"
-    aria-label="Close all pages"
+    class="action-btn redo-btn minor"
+    on:click={() => redoEdit()}
+    disabled={!$redoEntry}
+    title={$redoEntry ? `${undoButtonLabel($redoEntry, 'Redo')} (Ctrl Y)` : 'Nothing to redo'}
+    aria-label={undoButtonLabel($redoEntry, 'Redo')}
   >
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-      <polyline points="3 6 5 6 21 6"/>
-      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+      <path d="M21 7v6h-6"/>
+      <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>
     </svg>
-    <span class="lbl">Close all pages</span>
+    <span class="lbl">Redo</span>
   </button>
 
   <div class="divider"></div>
@@ -273,10 +224,9 @@
     display: none;
   }
 
-  /* In the Editor pane: Undo delete, Close all pages, Delete, then Transcribe, Save last (v3.14.0). */
+  /* In the Editor pane: Undo, Redo, then Transcribe, Save last. */
   .action-bar.in-pane .undo-btn { order: 1; }
-  .action-bar.in-pane .clear-btn { order: 2; }
-  .action-bar.in-pane .delete-btn { order: 3; }
+  .action-bar.in-pane .redo-btn { order: 2; }
   .action-bar.in-pane .divider { order: 4; }
   .action-bar.in-pane .transcribe-btn { order: 5; }
   .action-bar.in-pane .save-btn { order: 6; }
@@ -361,19 +311,11 @@
     50%      { box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.25); }
   }
   
-  /* Dark red is for destruction only; the bright accent stays the primary action. */
-  .delete-btn {
-    background: var(--destructive);
-    color: white;
-    border-color: var(--destructive);
-  }
-  
-  .delete-btn:hover:not(:disabled) {
-    background: var(--destructive-hover);
-    border-color: var(--destructive-hover);
-  }
-  
-  .undo-btn:hover:not(:disabled) {
+  /* "Undo set time for 40 strokes" can be long: clipped, the tooltip has it all. */
+  .undo-lbl { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+
+  .undo-btn:hover:not(:disabled),
+  .redo-btn:hover:not(:disabled) {
     background: var(--accent);
     color: white;
     border-color: var(--accent);
@@ -391,15 +333,6 @@
   }
 
 
-  .count {
-    min-width: 16px;
-    padding: 0 4px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.22);
-    font-size: 0.6875rem;
-    line-height: 16px;
-    text-align: center;
-  }
 
   /* The header row is shared with navigation, search, Tasks and the pen chip:
      on a narrower window the minor buttons go icon-only first, then all. */

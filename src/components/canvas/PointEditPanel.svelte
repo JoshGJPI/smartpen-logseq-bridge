@@ -133,7 +133,7 @@
 <div class="point-panel">
   <div class="pp-header">
     <span class="pp-title">Edit points</span>
-    <button class="pp-close" on:click={exitPointEditMode} title="Leave point-edit mode (Esc)" aria-label="Close">✕</button>
+    <button class="pp-done" on:click={exitPointEditMode} title="Leave point editing (Esc)">Done</button>
   </div>
 
   <div class="pp-meta">
@@ -150,7 +150,7 @@
             Snap all
           </button>
           <button class="pp-btn danger" on:click={handleDeleteStrays} title="Delete every suspect point instead">
-            Delete
+            Delete all {$strayPoints.length}
           </button>
         </div>
       </div>
@@ -187,7 +187,7 @@
       disabled={$selectedPointCount === 0}
       title={$selectedPointCount > 0 ? 'Move the selected points onto their nearest unselected neighbour' : 'Click a point handle to select it'}
     >
-      📍 Snap selected{$selectedPointCount > 0 ? ` (${$selectedPointCount})` : ''}
+      Snap {$selectedPointCount > 0 ? `${$selectedPointCount} selected` : 'selected'}
     </button>
     <button
       class="pp-btn danger"
@@ -195,7 +195,7 @@
       disabled={$selectedPointCount === 0}
       title="Delete the selected points instead (Del)"
     >
-      Delete
+      Delete {$selectedPointCount > 0 ? `${$selectedPointCount} selected` : 'selected'}
     </button>
     <button
       class="pp-btn"
@@ -208,8 +208,8 @@
   </div>
 
   <div class="pp-hint">
-    Click a handle to select · Ctrl+click to add · drag a box to select many ·
-    <strong>Del</strong> to delete · <strong>Esc</strong> to exit
+    Click a handle to select · Ctrl+click toggles · drag a box to select many ·
+    <strong>Del</strong> deletes · <strong>Esc</strong> leaves. Kept until Save · <strong>Ctrl Z</strong> undoes
   </div>
 </div>
 
@@ -244,18 +244,18 @@
     font-size: 0.8rem;
   }
 
-  .pp-close {
-    border: none;
+  .pp-done {
+    border: 1px solid #d1d5db;
     background: transparent;
-    color: #6b7280;
-    font-size: 0.9rem;
+    color: #374151;
+    font-size: 0.75rem;
     line-height: 1;
     padding: 2px 4px;
     border-radius: 4px;
     cursor: pointer;
   }
 
-  .pp-close:hover {
+  .pp-done:hover {
     background: #f3f4f6;
     color: #111827;
   }

@@ -444,17 +444,13 @@ export {
   clearPagePositions
 } from './page-order.js';
 
-// Pending Changes (Deletions & Undo)
+// Pending Changes (deletion marks; the undo stack is stores/edit-history.js since v4.0.0)
 export {
   deletedIndices,
   deletedCount,
   hasPendingDeletions,
-  canUndo,
   pendingChanges,
   hasPendingChanges,
-  markStrokesDeleted,
-  deleteSelectedStrokes,
-  undoLastDeletion,
   clearDeletedIndices,
   getActiveStrokesForPage,
   getDeletedStrokeIdsForPage,

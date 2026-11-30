@@ -42,7 +42,7 @@
 
   // `icon` is an SVG path set (24×24, stroked) for the collapsed rail.
   const TAB_META = {
-    strokes: { label: 'Strokes', icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z' },
+    strokes: { label: 'On canvas', icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z' },
     transcription: { label: 'Transcripts', icon: 'M4 6h16M4 10h16M4 14h16M4 18h10' },
     'saved-pages': { label: 'Pages', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' },
     contents: { label: 'Contents',

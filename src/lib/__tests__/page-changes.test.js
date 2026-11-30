@@ -43,7 +43,8 @@ describe('hasPageChanges / sumSelectedChanges', () => {
     ];
     expect(sumSelectedChanges(items, new Set(['a', 'b']))).toEqual({
       pages: 2, strokeAdditions: 7, strokeEdits: 0, strokeModifications: 0, strokeDeletions: 1,
-      strokeMoves: 3, strokeRetimes: 0, newTranscriptions: 1, changedTranscriptions: 1
+      strokeMoves: 3, strokeRetimes: 0, newTranscriptions: 1, changedTranscriptions: 1,
+      strokePressureOn: 0, strokePressureOff: 0, strokeNotTextOn: 0, strokeNotTextOff: 0
     });
     expect(sumSelectedChanges(items, new Set()).pages).toBe(0);
     expect(sumSelectedChanges(null, null).pages).toBe(0);
@@ -110,6 +111,20 @@ describe('computePageChangesFolder', () => {
     getPage.mockResolvedValue(pageDoc([storedStroke('s1000', { sketch: true })]));
     const out = await computePageChangesFolder(1, 5, [canvasStroke(1000, { sketch: false })], null);
     expect(out.strokeModifications).toBe(1);
+    expect(out.strokePressureOff).toBe(1);
+    expect(out.strokePressureOn).toBe(0);
+  });
+
+  it('splits flag changes by kind and direction (v4.0.0), one modification per stroke', async () => {
+    getPage.mockResolvedValue(pageDoc([storedStroke('s1000'), storedStroke('s2000', { textless: true })]));
+    const out = await computePageChangesFolder(1, 5, [
+      canvasStroke(1000, { sketch: true, textless: true }),
+      canvasStroke(2000, { textless: false })
+    ], null);
+    expect(out.strokeModifications).toBe(2);
+    expect(out.strokePressureOn).toBe(1);
+    expect(out.strokeNotTextOn).toBe(1);
+    expect(out.strokeNotTextOff).toBe(1);
   });
 
   it('treats an absent flag and a false flag as the same state', async () => {

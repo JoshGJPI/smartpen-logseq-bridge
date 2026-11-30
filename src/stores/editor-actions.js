@@ -49,3 +49,10 @@ export function placeIn(node, target) {
     }
   };
 }
+
+/**
+ * Ask ActionBar to open the save dialog (v4.0.0): Ctrl S in the Editor and the
+ * "Save…" on an edit's toast. The same request as the pen-import toast's
+ * (stores/save-request.js); ActionBar answers it and checks the data folder.
+ */
+export { requestCanvasSave as requestSaveDialog } from './save-request.js';

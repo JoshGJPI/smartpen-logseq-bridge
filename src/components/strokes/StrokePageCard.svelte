@@ -1,173 +1,171 @@
 <!--
-  StrokePageCard.svelte - Display a single page with its strokes in a collapsible card
+  StrokePageCard.svelte - one page in the On canvas tab (StrokeList, v4.0.0):
+  show / hide tick, the page's name, its stroke count, unsaved work
+  (+new, −marked for deletion, ● other changes), tags, Load missing strokes
+  (adds the page's saved strokes the canvas doesn't have, e.g. after a
+  Timeline load of one day) and ✕ Remove from canvas (asks when unsaved,
+  stores/canvas.js confirmAndUnloadPage). Opened, it lists the strokes with
+  time, points and flags (lib/canvas-pages.js strokeRows); a click selects one
+  on the canvas, Ctrl+click toggles it.
 -->
 <script>
-  import { selectedIndices, handleStrokeClick } from '$stores';
-  import StrokeItem from './StrokeItem.svelte';
-  
-  export let page; // Page object with pageInfo, strokes, indices, book, page number
-  
-  let expanded = false; // Default: collapsed
-  
-  function toggleExpanded() {
-    expanded = !expanded;
+  import { strokes } from '$stores/strokes.js';
+  import { selectedIndices, selectFromBox } from '$stores/selection.js';
+  import { deletedIndices, pendingChanges } from '$stores/pending-changes.js';
+  import { togglePageShown } from '$stores/canvas-pages.js';
+  import { confirmAndUnloadPage } from '$stores/canvas.js';
+  import { dataFolderReady } from '$stores/settings.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { log } from '$stores/ui.js';
+  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
+  import { strokeRows, lineIndex } from '$lib/canvas-pages.js';
+  import { getPage } from '$lib/storage/local-store.js';
+  import { importStrokesFromFolder } from '$lib/storage/load-page.js';
+  import { plural } from '$lib/plural.js';
+
+  /** lib/canvas-pages.js canvasPageRows() row */
+  export let row;
+
+  const STEP = 300;
+  let open = false;
+  let limit = STEP;
+  let lines = new Map();
+  let loading = false;
+
+  $: name = pageLabel(row.book, row.page, $bookAliases);
+  $: list = open
+    ? strokeRows($strokes, row.indices, {
+        deleted: $deletedIndices,
+        selected: $selectedIndices,
+        change: $pendingChanges.get(`B${row.book}/P${row.page}`),
+        lines
+      })
+    : [];
+
+  async function toggleOpen() {
+    open = !open;
+    limit = STEP;
+    if (open) {
+      try {
+        const doc = await getPage(row.book, row.page);
+        lines = lineIndex(doc?.transcript?.lines);
+      } catch {
+        lines = new Map();
+      }
+    }
   }
-  
-  // Get selection count for this page
-  $: selectedCount = page.indices.filter(i => $selectedIndices.has(i)).length;
+
+  async function loadMissing() {
+    loading = true;
+    try {
+      const doc = await getPage(row.book, row.page);
+      if (!doc) {
+        log(`${name} isn't saved in the data folder yet`, 'info');
+        return;
+      }
+      const res = await importStrokesFromFolder({ book: row.book, page: row.page, pageDoc: doc });
+      if (res?.success && !res.imported) log(`${name}: every saved stroke is already on the canvas`, 'info');
+    } finally {
+      loading = false;
+    }
+  }
+
+  function pick(e, index) {
+    selectFromBox([index], e.ctrlKey || e.metaKey ? 'toggle' : 'replace');
+  }
 </script>
 
-<div class="page-card" class:expanded>
-  <!-- Page Header -->
-  <button 
-    class="page-header"
-    on:click={toggleExpanded}
-  >
-    <div class="page-title">
-      <svg 
-        width="14" 
-        height="14" 
-        viewBox="0 0 24 24" 
-        fill="none" 
-        stroke="currentColor" 
-        stroke-width="2"
-        class="expand-icon"
-        class:rotated={expanded}
-      >
-        <polyline points="6 9 12 15 18 9"/>
-      </svg>
-      <span class="page-icon">📄</span>
-      <span class="page-number">P{page.page}</span>
-    </div>
-    
-    <div class="page-stats">
-      {#if selectedCount > 0}
-        <span class="selected-indicator">{selectedCount}/{page.strokes.length} selected</span>
-      {:else}
-        <span class="stroke-count">{page.strokes.length} strokes</span>
+<div class="pc" class:hidden-page={!row.shown}>
+  <div class="pc-row">
+    <button class="pc-open" on:click={toggleOpen} aria-expanded={open} aria-label="{open ? 'Close' : 'Open'} the stroke list of {name}">{open ? '▾' : '▸'}</button>
+    <input type="checkbox" checked={row.shown} on:change={() => togglePageShown(row.key)} title="Show this page on the canvas" aria-label="Show {name}" />
+    <span class="pc-name" title={pageKeyLabel(row.book, row.page)}>{name}</span>
+    <span class="pc-n">{row.count}</span>
+    {#if row.added}<span class="pc-badge add" title="{row.added} new {plural(row.added, 'stroke')}, not saved">+{row.added}</span>{/if}
+    {#if row.deleted}<span class="pc-badge del" title="{row.deleted} {plural(row.deleted, 'stroke')} marked for deletion">−{row.deleted}</span>{/if}
+    {#if row.other}<span class="pc-badge other" title="{row.other} other unsaved {plural(row.other, 'change')} (points, flags, times, volume)">●</span>{/if}
+    {#if row.tagCount}<span class="pc-tags" title="{row.tagCount} {plural(row.tagCount, 'tag')}">🏷 {row.tagCount}</span>{/if}
+    <button class="pc-x" on:click={() => confirmAndUnloadPage(row.book, row.page)}
+      title="Remove {name} from the canvas (saved data is not deleted)" aria-label="Remove {name} from the canvas">✕</button>
+  </div>
+
+  {#if open}
+    <div class="pc-body">
+      <button class="pc-load" on:click={loadMissing} disabled={!$dataFolderReady || loading}
+        title={$dataFolderReady ? 'Add the saved strokes of this page that the canvas is missing' : 'Pick a data folder first'}>
+        {loading ? 'Loading…' : 'Load missing strokes'}
+      </button>
+      <ul class="pc-strokes">
+        {#each list.slice(0, limit) as s (s.index)}
+          <li>
+            <button class="pc-stroke" class:sel={s.selected} on:click={(e) => pick(e, s.index)} title="Select this stroke (Ctrl+click toggles)">
+              <span class="t">{s.time || '—'}</span>
+              <span class="p">{s.points} pts</span>
+              <span class="f">{s.flags.join(' · ')}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      {#if list.length > limit}
+        <button class="pc-more" on:click={() => (limit += STEP)}>Show {Math.min(STEP, list.length - limit)} more of {list.length - limit}</button>
       {/if}
-    </div>
-  </button>
-  
-  <!-- Stroke List (collapsible) -->
-  {#if expanded}
-    <div class="stroke-items">
-      {#each page.strokes as stroke, i (page.indices[i])}
-        <StrokeItem 
-          {stroke}
-          index={page.indices[i]}
-          selected={$selectedIndices.has(page.indices[i])}
-          on:click={(e) => handleStrokeClick(page.indices[i], e.detail.ctrlKey, e.detail.shiftKey)}
-        />
-      {/each}
     </div>
   {/if}
 </div>
 
 <style>
-  .page-card {
-    background: transparent;
-    border-radius: 6px;
-    margin-bottom: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    overflow: hidden;
-    transition: all 0.2s;
+  .pc { border: 1px solid var(--border); border-radius: 6px; background: var(--bg-secondary); }
+  .pc.hidden-page .pc-name { color: var(--text-secondary); }
+  .pc-row { display: flex; align-items: center; gap: 6px; padding: 5px 6px; font-size: 0.78rem; }
+  .pc-open, .pc-x {
+    border: none;
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 0 3px;
+    font-size: 0.72rem;
   }
-  
-  .page-card:last-child {
-    margin-bottom: 0;
+  .pc-x { margin-left: 2px; }
+  .pc-x:hover { color: var(--destructive); }
+  .pc-row input { margin: 0; }
+  .pc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .pc-n { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .pc-badge { font-size: 0.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pc-badge.add { color: var(--success); }
+  .pc-badge.del { color: var(--destructive); }
+  .pc-badge.other { color: #f59e0b; }
+  .pc-tags { font-size: 0.7rem; color: var(--text-secondary); }
+  .pc-body { padding: 0 6px 6px 26px; }
+  .pc-load, .pc-more {
+    margin: 2px 0 4px;
+    padding: 3px 8px;
+    font-size: 0.7rem;
+    font-family: inherit;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    cursor: pointer;
   }
-  
-  .page-card.expanded {
-    border-color: rgba(100, 150, 255, 0.3);
-  }
-  
-  .page-header {
-    width: 100%;
+  .pc-load:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pc-strokes { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+  .pc-stroke {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 12px;
+    gap: 8px;
+    width: 100%;
+    padding: 2px 4px;
+    text-align: left;
+    font-size: 0.7rem;
+    font-family: inherit;
     background: transparent;
     border: none;
-    cursor: pointer;
-    color: var(--text-primary);
-    transition: background 0.2s;
-  }
-  
-  .page-header:hover {
-    background: rgba(255, 255, 255, 0.03);
-  }
-  
-  .page-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 600;
-    font-size: 0.9rem;
-  }
-  
-  .expand-icon {
-    transition: transform 0.2s;
-    color: var(--text-secondary);
-    flex-shrink: 0;
-  }
-  
-  .expand-icon.rotated {
-    transform: rotate(180deg);
-  }
-  
-  .page-icon {
-    font-size: 1rem;
-  }
-  
-  .page-number {
-    color: var(--text-primary);
-    font-weight: 600;
-    font-size: 0.875rem;
-  }
-  
-  .page-stats {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  
-  .stroke-count {
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-  }
-  
-  .selected-indicator {
-    font-size: 0.75rem;
-    color: var(--success);
-    font-weight: 600;
-  }
-  
-  .stroke-items {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 8px 12px 12px 12px;
-    background: rgba(255, 255, 255, 0.02);
-    max-height: 400px;
-    overflow-y: auto;
-  }
-  
-  .stroke-items::-webkit-scrollbar {
-    width: 6px;
-  }
-  
-  .stroke-items::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  
-  .stroke-items::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
     border-radius: 3px;
+    color: var(--text-primary);
+    cursor: pointer;
   }
-  
-  .stroke-items::-webkit-scrollbar-thumb:hover {
-    background: var(--accent);
-  }
+  .pc-stroke:hover { background: var(--bg-tertiary); }
+  .pc-stroke.sel { background: rgba(33, 150, 243, 0.15); }
+  .pc-stroke .t { font-variant-numeric: tabular-nums; }
+  .pc-stroke .p { color: var(--text-secondary); min-width: 4em; }
+  .pc-stroke .f { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

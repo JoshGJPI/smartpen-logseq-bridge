@@ -1,12 +1,16 @@
 <!--
-  StrokeCanvas.svelte - Main canvas wrapper with controls
+  StrokeCanvas.svelte - The Editor: the canvas, its mouse handling and the
+  wiring of its bars. The top row is EditorToolbar (selection actions, the
+  More ▾ / right-click menu, page tools), the bottom EditorViewBar (view
+  controls, Pages ▾); keys are lib/editor-keys.js; save-later edits go through
+  stores/editor-edits.js onto the one undo stack (stores/edit-history.js).
 -->
 <script>
   import { debug } from '$lib/debug.js';
   import { onMount, onDestroy, tick } from 'svelte';
   import { strokes, strokeCount, pages, batchMode } from '$stores';
   import { selectedIndices, selectedStrokes, clearSelection, selectionCount, selectFromBox } from '$stores';
-  import { deletedIndices, pendingChanges, deleteSelectedStrokes } from '$stores';
+  import { deletedIndices, pendingChanges } from '$stores';
   import { plural } from '$lib/plural.js';
   import { pastedStrokes, pastedSelection, pastedCount, duplicateStrokes, movePastedStrokes, clearPastedStrokes, deleteSelectedPasted, selectPastedStroke, clearPastedSelection } from '$stores';
   import { canvasZoom, setCanvasZoom, log, penConnected } from '$stores';
@@ -18,24 +22,16 @@
   import { savedPages } from '$stores';
   import { bookAliases } from '$stores';
   import { formatBookName, filterTranscriptionProperties } from '$utils/formatting.js';
-  import { openTranscriptSearch, openSvgExportDialog } from '$stores';
+  import { openTranscriptSearch } from '$stores';
   import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
   import { hasSelection } from '$stores/selection.js';
+  import { pageNameNow } from '$stores/book-aliases.js';
   import { sketchProfile, sketchStrokeCount } from '$stores';
-  import { reassignVolume } from '$stores/strokes.js';
-  import { knownBookIds, pageNameNow } from '$stores/book-aliases.js';
-  import { volumesForBook } from '$stores/volumes.js';
-  import { ncodeBookOf, volumeOf } from '$lib/volumes.js';
   import { collectVisibleTranscriptions, findPageKey } from '$lib/canvas-text-view.js';
   import { contextInk } from '$stores/context-ink.js';
   import { canvasPageOrder } from '$stores/timeline.js';
   import { pageOrientations } from '$stores/orientation.js';
-  import OrientationControl from '../viewer/OrientationControl.svelte';
-  import CanvasPageTags from './CanvasPageTags.svelte';
   import { selectionPageIds as pageIdsOfSelection, shownPageIds as pageIdsShown, singlePageTarget, pageIdFromCanvasKey } from '$lib/canvas-page-targets.js';
-  import { dataFolderReady, graphFolderReady } from '$stores/settings.js';
-  import { buildJsonExportData, buildMdExportData } from '$lib/stroke-storage.js';
-  import { exportSelectionToGraph } from '$lib/storage/graph-export.js';
   import { pagesToLogseqMarkdown, textToTranscriptLines, reviewLinesForCopy } from '$lib/viewer/transcript-markdown.js';
   import { getCachedPage } from '$lib/viewer/page-cache.js';
   import {
@@ -53,12 +49,17 @@
     exitPointEditMode,
     MAX_POINT_EDIT_STROKES
   } from '$stores/point-edit.js';
-  import CanvasControls from './CanvasControls.svelte';
   import PointEditPanel from './PointEditPanel.svelte';
-  import PageSelector from './PageSelector.svelte';
-  import SketchActions from './SketchActions.svelte';
-  import SelectionTranscriptMenu from './SelectionTranscriptMenu.svelte';
+  import EditorToolbar from './EditorToolbar.svelte';
+  import EditorViewBar from './EditorViewBar.svelte';
   import { openMakeSketchFromSelection } from '$stores/sketch-lines.js';
+  import { openRelinkSelection } from '$stores/relink.js';
+  import { shownPages } from '$stores/canvas-pages.js';
+  import { deleteSelection, setSelectionPressure, setSelectionNotText, moveSelectionToVolume } from '$stores/editor-edits.js';
+  import { undoEdit, redoEdit, lastEdit } from '$stores/edit-history.js';
+  import { requestSaveDialog } from '$stores/editor-actions.js';
+  import { toast } from '$stores/toast.js';
+  import { editorKeyAction, editorHint } from '$lib/editor-keys.js';
   import CanvasSearch from './CanvasSearch.svelte';
   import EditorEmptyState from './EditorEmptyState.svelte';
   import { editorActionsHost } from '$stores/editor-actions.js';
@@ -73,9 +74,6 @@
   // Decorative detection state
   let isDetecting = false;
 
-  // "Send to LogSeq" in-flight guard (disk I/O in the graph folder)
-  let isExportingToGraph = false;
-  
   // Text view toggle state
   let showTextView = false;
 
@@ -87,9 +85,8 @@
   let copiedPageKey = null;
   let copiedResetTimer = null;
 
-  // Page filtering - now supports multiple selections
-  let selectedPages = new Set();
-  $: pageOptions = Array.from($pages.keys());
+  // The pages shown (the On canvas tab's ticks and Pages ▾, v4.0.0: one store).
+  $: selectedPages = $shownPages;
   
   // Visible strokes based on page selection (empty set = show all)
   // Also track mapping from visible index to full stroke array index
@@ -202,17 +199,9 @@
     const { CanvasRenderer } = await import('$lib/canvas-renderer.js');
     renderer = new CanvasRenderer(canvasElement);
 
-    // Initial render.
-    // If strokes were already in the store before this canvas mounted (e.g. via
-    // "Load into Editor" from Book View), the page filter starts empty so
-    // visibleStrokes is empty, and the PageSelector's auto-select may not yield a
-    // stroke-count change for the render reactive block to catch — leaving the
-    // canvas blank until a filter is toggled. Seed the selection from the pages
-    // that already exist, then do a full render (with bounds) and fit.
-    if (selectedPages.size === 0 && pageOptions.length > 0) {
-      selectedPages = new Set(pageOptions);
-      await tick(); // let visibleStrokes recompute from the new selection
-    }
+    // Initial render: the shown pages live in a store (stores/canvas-pages.js),
+    // already filled when strokes were loaded before the canvas mounted.
+    await tick();
     renderStrokes(true);
     if (visibleStrokes.length > 0) {
       previousStrokeCount = visibleStrokes.length; // avoid a redundant auto-fit
@@ -228,98 +217,16 @@
     });
     resizeObserver.observe(containerElement);
     
-    // Keyboard shortcuts
+    // Keyboard shortcuts (lib/editor-keys.js says what a key means here).
     const handleKeyDown = (e) => {
-      // A modal dialog owns the keyboard while it is open.
-      if (modalOpen()) return;
-
-      // Ctrl+F — find a page on the canvas. Shift adds "across everything
-      // saved", which is the left panel's Transcripts → Search. Checked before
-      // the mode-specific handling below: find is never what those keys mean.
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        if (e.shiftKey) openTranscriptSearch();
-        else canvasSearch?.focus();
-        return;
-      }
-
-      // Everything below is a canvas action: never while typing in a field
-      // (Ctrl+A, Delete and Backspace belong to the field), mid-IME, or when
-      // something else (a menu's Escape) already handled the key.
-      if (e.defaultPrevented || e.isComposing || isTypingTarget(e.target)) return;
-
-      // Point-edit mode owns Escape and Delete while it is active: it is a modal
-      // sub-state of the canvas, and its point selection is the thing on screen
-      // the user is aiming those keys at.
-      if ($pointEditMode) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          // Step out one level at a time: drop the point selection first, and
-          // only leave the mode on a second press.
-          if ($selectedPointCount > 0) clearPointSelection();
-          else exitPointEditMode();
-          renderStrokes(false);
-          return;
-        }
-        if ((e.key === 'Delete' || e.key === 'Backspace') && $selectedPointCount > 0) {
-          e.preventDefault();
-          handleDeletePoints();
-          return;
-        }
-      }
-
-      // Escape - close a toolbar menu, else cancel a drag / box selection /
-      // resize, or clear the pasted selection. preventDefault when it did
-      // something, so nothing else acts on the same press.
-      if (e.key === 'Escape') {
-        if (showMoreMenu || showExportMenu) {
-          showMoreMenu = false;
-          showExportMenu = false;
-          e.preventDefault();
-          return;
-        }
-        let handled = false;
-        if (isBoxSelecting || boxSelectPending) {
-          cancelBoxSelect();
-          handled = true;
-        }
-        if (isResizingPage) {
-          cancelPageResize();
-          handled = true;
-        }
-        if (isDraggingPage) {
-          cancelPageDrag();
-          handled = true;
-        }
-        if ($pastedSelection.size > 0) {
-          clearPastedSelection();
-          renderStrokes(false);
-          handled = true;
-        }
-        if (handled) e.preventDefault();
-        return;
-      }
-      
-      // Ctrl/Cmd+D - duplicate selected strokes
-      if ((e.ctrlKey || e.metaKey) && e.key === 'd' && $selectionCount > 0) {
-        e.preventDefault();
-        handleDuplicate();
-      }
-      
-      // Delete - delete the selected pasted strokes and mark the selected strokes
-      // for deletion (the Delete button's action, undoable until saved).
-      if (e.key === 'Delete' && ($pastedSelection.size > 0 || $selectionCount > 0)) {
-        e.preventDefault();
-        if ($pastedSelection.size > 0) handleDeletePasted();
-        const n = deleteSelectedStrokes();
-        if (n) log(`Marked ${n} ${plural(n, 'stroke')} for deletion`, 'info');
-      }
-      
-      // Ctrl/Cmd+A - select all visible strokes (using full indices)
-      if ((e.ctrlKey || e.metaKey) && e.key === 'a' && visibleStrokes.length > 0) {
-        e.preventDefault();
-        selectAllVisible();
-      }
+      const action = editorKeyAction(e, {
+        modal: modalOpen(),
+        typing: isTypingTarget(e.target),
+        pointEditMode: $pointEditMode,
+        selectedPointCount: $selectedPointCount,
+        toastUndo: !!$toast?.undo
+      });
+      if (action && runKey(action)) e.preventDefault();
     };
     
     window.addEventListener('keydown', handleKeyDown);
@@ -470,8 +377,100 @@
   }
 
 
-  /** The selection's ⋯ (Leave out of / Include in transcripts), also on right-click. */
-  let selectionMenu;
+  /** The top row; its More ▾ menu also opens on right-click. */
+  let toolbar;
+
+  // Notebook names on the page labels ("JPI Dotted · Vol 2 · P12"), redrawn on a rename.
+  $: if (renderer) {
+    renderer.setPageNames($bookAliases);
+    renderStrokes(false);
+  }
+
+  // An edit, undo or redo changed strokes (stores/edit-history.js). A volume
+  // move changes which page a stroke is on, so it needs a layout pass and a
+  // fit; a point edit's handles index points that may have moved.
+  $: if (renderer && $lastEdit) onEdited($lastEdit);
+
+  let seenEditTick = $lastEdit?.tick || 0;
+  function onEdited(e) {
+    if (e.tick <= seenEditTick) return;   // already drawn (or from before this canvas mounted)
+    seenEditTick = e.tick;
+    if (e.direction !== 'do' && $pointEditMode) clearPointSelection();
+    if (e.kind === 'volume') {
+      previousStrokeCount = 0;   // treat the new page group as a first load
+      renderStrokes(true);
+      fitContent();
+    } else {
+      renderStrokes(true);
+    }
+  }
+
+  /** Every selection action, from the toolbar, its menu and the keys. */
+  function handleAction(id, arg) {
+    switch (id) {
+      case 'delete':
+        if ($pastedSelection.size > 0) handleDeletePasted();
+        deleteSelection();
+        break;
+      case 'duplicate': handleDuplicate(); break;
+      case 'set-time': if ($selectionCount > 0) showRetimeDialog = true; break;
+      case 'volume': moveSelectionToVolume(arg); break;
+      case 'make-sketch': openMakeSketchFromSelection(); break;
+      case 'relink': openRelinkSelection(); break;
+      case 'not-text-on': setSelectionNotText(true); break;
+      case 'not-text-off': setSelectionNotText(false); break;
+      case 'pressure': setSelectionPressure(!!arg); break;
+      case 'point-edit': handleTogglePointEdit(); break;
+      case 'decorative': handleDeselectDecorative(); break;
+      case 'save-copies': showCreatePageDialog = true; break;
+      case 'delete-copies': handleDeletePasted(); break;
+      case 'discard-copies': {
+        const count = $pastedCount;
+        clearPastedStrokes();
+        log(`Discarded ${count} ${count === 1 ? 'copy' : 'copies'}`, 'info');
+        break;
+      }
+      default: break;
+    }
+  }
+
+  /** A key's action (lib/editor-keys.js). true when it did something. */
+  function runKey(action) {
+    switch (action) {
+      case 'find': canvasSearch?.focus(); return true;
+      case 'find-all': openTranscriptSearch(); return true;
+      case 'save': requestSaveDialog(); return true;
+      case 'undo': return undoEdit() || true;
+      case 'redo': return redoEdit() || true;
+      case 'points-deselect': clearPointSelection(); renderStrokes(false); return true;
+      case 'points-exit': exitPointEditMode(); renderStrokes(false); return true;
+      case 'points-delete': handleDeletePoints(); return true;
+      case 'duplicate':
+        if ($selectionCount === 0) return false;
+        handleDuplicate();
+        return true;
+      case 'select-all':
+        if (visibleStrokes.length === 0) return false;
+        selectAllVisible();
+        return true;
+      case 'delete':
+        if ($pastedSelection.size === 0 && $selectionCount === 0) return false;
+        handleAction('delete');
+        return true;
+      case 'escape': return escapeStep();
+      default: return false;
+    }
+  }
+
+  /** Escape steps out one level: a drag, then copies, then the stroke selection. */
+  function escapeStep() {
+    if (isBoxSelecting || boxSelectPending) { cancelBoxSelect(); return true; }
+    if (isResizingPage) { cancelPageResize(); return true; }
+    if (isDraggingPage) { cancelPageDrag(); return true; }
+    if ($pastedSelection.size > 0) { clearPastedSelection(); renderStrokes(false); return true; }
+    if ($selectionCount > 0) { clearSelection(); return true; }
+    return false;
+  }
 
   /* ---------------------------------------------------------------
    *  Page orientation — show a page written sideways upright
@@ -502,55 +501,6 @@
   $: shownPageIds = pageIdsShown(selectedPages, $pages);
   $: orientationTargetId = singlePageTarget(selectionPageIds, shownPageIds, selectionPageIds.length > 0);
   $: orientationTarget = orientationTargetId ? orientationTargetId.split('/') : [null, null];
-
-  /* ---------------------------------------------------------------
-   *  Volumes — move the selection to another physical notebook
-   * --------------------------------------------------------------- */
-
-  // Volumes offered for the selection, which must all belong to one NCode book:
-  // "move to volume N" is meaningless across two different books.
-  $: selectionBookKeys = $hasSelection
-    ? [...new Set(Array.from($selectedIndices)
-        .map(i => $strokes[i]?.pageInfo?.book)
-        .filter(b => b !== undefined))]
-    : [];
-  $: selectionNcodeBooks = [...new Set(selectionBookKeys.map(ncodeBookOf).filter(b => b != null))];
-  $: selectionVolume = selectionBookKeys.length === 1 ? volumeOf(selectionBookKeys[0]) : null;
-  $: canReassignVolume = $hasSelection && selectionNcodeBooks.length === 1;
-  $: volumeChoices = canReassignVolume
-    ? volumesForBook(selectionNcodeBooks[0], [...$knownBookIds])
-    : [];
-  $: maxVolume = volumeChoices.length ? Math.max(...volumeChoices) : 1;
-
-  /**
-   * Reassign the selection to another volume of the same book.
-   *
-   * The strokes land in a different page group, which changes the page layout —
-   * so this needs a full-reset render to recompute page offsets, the same way
-   * importing a page does. Without it the reassigned strokes draw at the origin
-   * on top of whatever else is there.
-   */
-  function applyVolumeReassign(volume) {
-    const indices = $selectedIndices;
-    if (!indices || indices.size === 0) return;
-
-    const result = reassignVolume(indices, volume);
-    if (result.moved === 0) {
-      log(`No change — selection is already in Vol ${volume}`, 'info');
-      return;
-    }
-
-    const noun = `stroke${result.moved !== 1 ? 's' : ''}`;
-    log(`Moved ${result.moved} ${noun} to Vol ${volume}. Save to apply — the page they came from is saved too.`, 'success');
-    if (result.skipped > 0) {
-      log(`${result.skipped} stroke(s) skipped (no readable notebook)`, 'warning');
-    }
-
-    previousStrokeCount = 0;   // treat the new page group as a first load
-    renderStrokes(true);
-    fitContent();
-  }
-
 
   /* ---------------------------------------------------------------
    *  Point editing
@@ -591,14 +541,10 @@
     renderStrokes(false);
   }
 
-  /** Delete the selected points (Del key, and the panel's button routes here). */
+  /** Delete the selected points (Del key). On the undo stack, with its toast. */
   function handleDeletePoints() {
     const result = deleteSelectedPoints();
 
-    if (result.removedPoints > 0) {
-      const pts = `${result.removedPoints} point${result.removedPoints !== 1 ? 's' : ''}`;
-      log(`Deleted ${pts} from ${result.editedStrokes} stroke(s) — save to write it to disk`, 'success');
-    }
     if (result.refused.length > 0) {
       log(
         `${result.refused.length} stroke(s) left untouched — fewer than 2 points would remain, ` +
@@ -1379,10 +1325,10 @@
     }
   }
 
-  /** A click on a stroke (FULL index): Shift removes, Ctrl/Cmd adds, neither replaces. */
+  /** A click on a stroke (FULL index): Shift removes, Ctrl/Cmd toggles (as in point edit, v4.0.0), neither replaces. */
   function applyStrokeClick(fullIndex, event) {
     if (event.shiftKey) deselectIndices([fullIndex]);
-    else if (event.ctrlKey || event.metaKey) selectFromBox([fullIndex], 'add');
+    else if (event.ctrlKey || event.metaKey) selectFromBox([fullIndex], 'toggle');
     else selectFromBox([fullIndex], 'replace');
   }
   
@@ -1418,11 +1364,6 @@
     }
   }
   
-  // Handle page selection change
-  function handlePageSelectionChange(event) {
-    selectedPages = event.detail.selectedPages;
-  }
-  
   // Zoom controls
   function zoomIn() {
     setCanvasZoom($canvasZoom + 0.5);
@@ -1449,86 +1390,6 @@
       renderer.resetView();
       renderStrokes();
     }
-  }
-  
-  // Export functions
-  function exportSvg() {
-    if (!renderer) return;
-    // Use selected strokes if any are selected, otherwise fall back to visible strokes
-    const exportStrokes = $hasSelection ? $selectedStrokes : visibleStrokes;
-    if (exportStrokes.length === 0) {
-      log('No strokes to export', 'warning');
-      return;
-    }
-    openSvgExportDialog(exportStrokes);
-  }
-
-  function exportJson() {
-    const exportStrokes = $hasSelection ? $selectedStrokes : visibleStrokes;
-    const { exportData, filename } = buildJsonExportData(exportStrokes);
-    downloadFile(JSON.stringify(exportData), filename, 'application/json');
-  }
-
-  function exportMd() {
-    const exportStrokes = $hasSelection ? $selectedStrokes : visibleStrokes;
-    const pages = buildMdExportData(exportStrokes);
-    pages.forEach(({ content, filename }) => downloadFile(content, filename, 'text/markdown'));
-  }
-
-  /**
-   * Publish the current selection (or, with nothing selected, the visible page)
-   * into the LogSeq graph for the JPI Tools plugin to render.
-   *
-   * Additive by design: this merges into whatever that page already has in the
-   * graph, so sketches can be published one at a time and the graph becomes a
-   * book of sketches rather than a mirror of the notebook. Transcript text is
-   * never included — see src/lib/storage/graph-export.js.
-   */
-  async function exportToGraph() {
-    const exportStrokes = $hasSelection ? $selectedStrokes : visibleStrokes;
-    if (exportStrokes.length === 0) {
-      log('No strokes to export', 'warning');
-      return;
-    }
-    if (!$graphFolderReady) {
-      log('No LogSeq graph folder set — choose one in Settings → LogSeq export', 'warning');
-      return;
-    }
-
-    isExportingToGraph = true;
-    try {
-      const { results, orphans } = await exportSelectionToGraph(exportStrokes);
-
-      if (orphans > 0) {
-        log(`${orphans} stroke(s) skipped — no page info to send them under`, 'warning');
-      }
-
-      for (const r of results) {
-        if (!r.success) {
-          log(`Send to LogSeq failed for ${pageNameNow(r.book, r.pageId)}: ${r.error}`, 'error');
-          continue;
-        }
-        const dupNote = r.duplicates > 0 ? `, ${r.duplicates} already sent` : '';
-        log(
-          `Sent ${pageNameNow(r.book, r.pageId)} to LogSeq: +${r.added} stroke(s)${dupNote} — ${r.total} total on page`,
-          r.added > 0 ? 'success' : 'info'
-        );
-      }
-    } catch (err) {
-      log(`Send to LogSeq failed: ${err.message}`, 'error');
-    } finally {
-      isExportingToGraph = false;
-    }
-  }
-
-  function downloadFile(content, filename, mimeType) {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
   }
   
   // Selection holds FULL indices; with a page hidden, 0..visible-1 would be the wrong strokes
@@ -1564,21 +1425,12 @@
       
     } catch (error) {
       log(`Failed to detect decorative strokes: ${error.message}`, 'error');
-      console.error('Decorative detection error:', error);
+      debug('Decorative detection error:', error);
     } finally {
       isDetecting = false;
     }
   }
   
-  /* ---------------------------------------------------------------
-   *  Toolbar overflow menu
-   *
-   *  Holds the layout resets — rare, and their enablement flips as pages are
-   *  dragged or scaled, so keeping them out of the row means the row's width
-   *  never depends on how the pages happen to be arranged.
-   * --------------------------------------------------------------- */
-  let showMoreMenu = false;
-
   /* Canvas search (panel header). Finds a page among those already loaded and
      pans to it — a navigation tool, distinct from the left panel's search over
      everything on disk. */
@@ -1606,6 +1458,15 @@
     setTimeout(() => fitContent(), 50);
   }
 
+  // A page can leave from the On canvas tab too (v4.0.0), which has no line to
+  // this component: re-lay out whenever the canvas holds fewer pages.
+  let lastPageCount;
+  $: if (renderer) {
+    const n = $pages.size;
+    if (lastPageCount !== undefined && n < lastPageCount && n > 0) handlePageUnloaded();
+    lastPageCount = n;
+  }
+
   /**
    * Jump to a page the search found. A page can be on the canvas but hidden by
    * the page filter, so reveal it first — otherwise the view pans to a page
@@ -1616,7 +1477,7 @@
     if (!renderer) return;
 
     if (!selectedPages.has(pageKey)) {
-      selectedPages = new Set([...selectedPages, pageKey]);
+      shownPages.set(new Set([...selectedPages, pageKey]));
     }
 
     // The page needs a layout offset before it can be centred, and a page just
@@ -1632,29 +1493,7 @@
     });
   }
 
-  /* Export menu (below-canvas bar). SVG / JSON / MD / LogSeq were four permanent
-     buttons; exports are occasional, and the width pays for the sketch controls
-     that moved down from the top bar. */
-  let showExportMenu = false;
-  let exportMenuWrapper;
-
-  function handleToolbarClickOutside(event) {
-    if (showMoreMenu && !event.target.closest('.tb-more')) {
-      showMoreMenu = false;
-    }
-    if (showExportMenu && exportMenuWrapper && !exportMenuWrapper.contains(event.target)) {
-      showExportMenu = false;
-    }
-  }
-
-  /** Run an export and close the menu — every item does both. */
-  function runExport(fn) {
-    showExportMenu = false;
-    fn();
-  }
-
   function resetPageLayout() {
-    showMoreMenu = false;
     clearPagePositions(); // Clear stored positions, not just disable
     if (renderer) {
       renderStrokes(true);
@@ -1664,7 +1503,6 @@
   }
 
   function resetPageSizes() {
-    showMoreMenu = false;
     resetAllPageScales();
     if (renderer) {
       renderer.setPageScales({});
@@ -1674,10 +1512,9 @@
     log('Reset all page sizes to 100%', 'info');
   }
 
-  // Toggle text view - check for data when clicked
-  function handleTextViewToggle() {
-    // If already showing text, just toggle back to strokes
-    if (showTextView) {
+  // Strokes | Text: text only when a shown page has a transcript.
+  function setTextView(on) {
+    if (!on) {
       showTextView = false;
       return;
     }
@@ -1776,7 +1613,7 @@
       const lines = doc && doc.transcript && doc.transcript.lines;
       if (Array.isArray(lines) && lines.length > 0) return lines;
     } catch (err) {
-      console.warn('Could not read PageDoc transcript for copy:', err);
+      debug('Could not read PageDoc transcript for copy:', err);
     }
 
     return textToTranscriptLines(filterTranscriptionProperties(entry.text));
@@ -1854,21 +1691,18 @@
   }
 </script>
 
-<svelte:window on:click={handleToolbarClickOutside} />
-
 <div class="canvas-panel panel">
   <div class="panel-header">
     <span class="header-title">Editor</span>
 
-    <!-- Selection lives beside the count it changes, rather than in the toolbar
-         below with the actions that operate on it. -->
+    <!-- Selection lives beside the count it changes. -->
     <div class="header-selection" role="group" aria-label="Selection">
       <button
         class="hdr-btn"
         on:click={selectAllVisible}
         disabled={visibleStrokes.length === 0}
         title={visibleStrokes.length > 0
-          ? `Select all ${visibleStrokes.length} visible strokes`
+          ? `Select all ${visibleStrokes.length} visible strokes (Ctrl+A)`
           : 'No strokes on the canvas'}
       >
         Select all
@@ -1877,7 +1711,7 @@
         class="hdr-btn"
         on:click={() => clearSelection()}
         disabled={$selectionCount === 0}
-        title={$selectionCount > 0 ? 'Clear the stroke selection' : 'Nothing selected'}
+        title={$selectionCount > 0 ? 'Clear the stroke selection (Esc)' : 'Nothing selected'}
       >
         Select none
       </button>
@@ -1896,258 +1730,34 @@
         <span class="pasted-indicator">{$pastedCount} {$pastedCount === 1 ? 'copy' : 'copies'}</span> •
       {/if}
       {#if $sketchStrokeCount > 0}
-        <span class="sketch-indicator" title="Strokes drawn with pen pressure (Pressure ink)">{$sketchStrokeCount} Pressure ink</span> •
+        <span class="sketch-indicator" title="Strokes drawn with pen pressure (Pressure ink)">{$sketchStrokeCount} with Pressure ink</span> •
       {/if}
       {#if $selectionCount > 0}
         <span class="selection-indicator">{$selectionCount} of {$strokeCount} selected</span>
       {:else if visibleStrokes.length < $strokeCount}
-        {visibleStrokes.length} of {$strokeCount} strokes (filtered)
+        {visibleStrokes.length} of {$strokeCount} strokes shown
       {:else}
         {$strokeCount} strokes
       {/if}
     </span>
 
-    <!-- Save, Delete, Undo delete, Close all pages, Transcribe: ActionBar's row, moved here (v3.14.0). -->
+    <!-- Undo, Redo, Transcribe, Save: ActionBar's row, moved here (v3.14.0). -->
     <div class="editor-actions" use:editorActionsHost></div>
   </div>
 
-  <!--
-    Canvas toolbar.
-
-    Every control is rendered at all times and toggles between enabled and
-    disabled rather than appearing and disappearing, so the row never reflows
-    while the selection changes — a button must not slide out from under the
-    pointer between deciding to click it and clicking it. Counts that track the
-    selection are left off the labels (the status line above already carries
-    them); the two counts that don't — how many of the selection are plain vs.
-    already-sketch — sit in fixed-width badges.
-
-    Grouped by what the control acts on: the selection itself, then the strokes
-    in it, then the view. Layout resets live in the ⋯ menu; their enablement
-    flips as pages are dragged or scaled, and they are rare enough that the row
-    shouldn't carry them.
-
-    The duplicated-strokes group is the one conditional block. It is a mode the
-    user enters deliberately, it doesn't react to the stroke selection, and it
-    appears as a whole group rather than as buttons interleaved with the others.
-  -->
-  <div class="canvas-toolbar" class:empty-hide={canvasEmpty} role="toolbar" aria-label="Canvas tools">
-    <!-- Only the canvas-action groups scroll when the window is too narrow; the
-         trailing tools stay put, and the ⋯ menu stays out of a clipping
-         container so it can overhang the toolbar. -->
-    <div class="tb-scroll">
-      <!-- Select all / Select none moved to the panel header, beside the count.
-           Decorative stayed: it is a bulk *deselect* by shape, closer to the
-           per-stroke actions here than to the two blunt selection buttons. -->
-      <div class="tb-group" role="group" aria-label="Selected strokes">
-        <button
-          class="tb-btn tone-accent"
-          on:click={handleDeselectDecorative}
-          disabled={isDetecting || $strokeCount === 0}
-          title={$strokeCount > 0
-            ? 'Deselect boxes, underlines and circles (selects every visible stroke first when nothing is selected)'
-            : 'No strokes on the canvas'}
-        >
-          {isDetecting ? '⏳ Detecting…' : '🎨 Decorative'}
-        </button>
-        <!-- Make sketch sits on the bar (v3.29.0); Duplicate moved into the ⋯ (Ctrl+D still works). -->
-        <button
-          class="tb-btn tone-accent"
-          on:click={openMakeSketchFromSelection}
-          disabled={$selectionCount === 0}
-          title={$selectionCount > 0
-            ? `Make the ${$selectionCount} selected stroke(s) a sketch line in the transcript (one per page), saved at once. Save the strokes first.`
-            : 'Select the strokes of a drawing to make it a sketch'}
-        >
-          Make sketch…
-        </button>
-        <button
-          class="tb-btn tone-point"
-          class:active={$pointEditMode}
-          on:click={handleTogglePointEdit}
-          disabled={!$hasSelection && !$pointEditMode}
-          title={$pointEditMode
-            ? 'Leave point-edit mode (Esc)'
-            : $hasSelection
-              ? `Show the individual points of the ${$selectionCount} selected stroke(s) so single stray points can be deleted`
-              : 'Select the stroke(s) you want to edit first'}
-        >
-          {$pointEditMode ? '📍 Exit points' : '📍 Edit points'}
-        </button>
-        <!-- Sketch marking lives on the bar below the canvas, beside the style
-             popover that tunes it. Volume stays here: it decides which physical
-             notebook a stroke belongs to, which is worth keeping in view. -->
-        <!-- Select every stroke on a page and this moves the whole page. -->
-        <select
-          class="tb-select volume-select"
-          value={selectionVolume ?? ''}
-          on:change={(e) => applyVolumeReassign(Number(e.currentTarget.value))}
-          disabled={!canReassignVolume}
-          title={canReassignVolume
-            ? "Which physical notebook these strokes belong to. NCode can't tell two identical notebooks apart, so volumes do."
-            : 'Select strokes from a single notebook to move them between volumes'}
-        >
-          {#if canReassignVolume}
-            {#each volumeChoices as v}
-              <option value={v}>Vol {v}{v === selectionVolume ? ' (current)' : ''}</option>
-            {/each}
-            {#if !volumeChoices.includes(maxVolume + 1)}
-              <option value={maxVolume + 1}>New Vol {maxVolume + 1}</option>
-            {/if}
-          {:else}
-            <option value="">Vol</option>
-          {/if}
-        </select>
-        <!-- Set time…: shift the selection so its earliest stroke starts at a
-             chosen time (lib/retime.js). -->
-        <button
-          class="tb-btn tone-accent"
-          on:click={() => showRetimeDialog = true}
-          disabled={$selectionCount === 0}
-          title={$selectionCount > 0
-            ? `Change the date and time of the ${$selectionCount} selected stroke(s), keeping their spacing`
-            : 'Select strokes to change their time'}
-        >
-          🕒 Set time…
-        </button>
-        <SelectionTranscriptMenu bind:this={selectionMenu} onDuplicate={handleDuplicate} />
-      </div>
-
-      {#if $pastedCount > 0}
-        <span class="tb-sep" aria-hidden="true"></span>
-
-        <div class="tb-group" role="group" aria-label="Copies">
-          <button
-            class="tb-btn tone-success"
-            on:click={() => showCreatePageDialog = true}
-            title={$pastedSelection.size > 0
-              ? `Save the ${$pastedSelection.size} selected copies to a page`
-              : `Save all ${$pastedCount} copies to a page`}
-          >
-            Save copies as page…
-          </button>
-          <button
-            class="tb-btn tone-danger"
-            on:click={handleDeletePasted}
-            disabled={$pastedSelection.size === 0}
-            title={$pastedSelection.size > 0
-              ? 'Delete the selected copies (Delete key)'
-              : 'Select copies to delete them'}
-          >
-            🗑️ Delete <span class="tb-count">{$pastedSelection.size}</span>
-          </button>
-          <button
-            class="tb-btn"
-            on:click={() => {
-              const count = $pastedCount;
-              clearPastedStrokes();
-              log(`Discarded ${count} ${count === 1 ? 'copy' : 'copies'}`, 'info');
-            }}
-            title="Discard all copies"
-          >
-            🗑️ Discard copies
-          </button>
-        </div>
-      {/if}
-
-      <span class="tb-sep" aria-hidden="true"></span>
-
-      <div class="tb-group" role="group" aria-label="View">
-        <button
-          class="tb-btn tone-accent"
-          on:click={handleTextViewToggle}
-          disabled={$strokeCount === 0}
-          title={$strokeCount === 0
-            ? 'No strokes on the canvas'
-            : showTextView ? 'Show the ink' : 'Show the transcribed text'}
-        >
-          {showTextView ? 'Ink' : 'Text'}
-        </button>
-        <button
-          class="tb-btn"
-          on:click={copyAllVisibleTranscripts}
-          disabled={!showTextView || isCopyingTranscript || textPageOverlays.length === 0}
-          title={!showTextView
-            ? 'Switch to text view to copy transcripts'
-            : textPageOverlays.length > 1
-              ? `Copy ${textPageOverlays.length} page transcripts as LogSeq markdown`
-              : 'Copy transcript as LogSeq markdown'}
-        >
-          {copiedPageKey === 'all' ? '✅ Copied' : '📋 Copy'}
-        </button>
-      </div>
-
-      <span class="tb-sep" aria-hidden="true"></span>
-
-      <!-- Display rotation for a page written with the notebook sideways. Acts
-           on the selection's page, or the only page shown; written straight to
-           pages/_orientation.json, so there is nothing to save. -->
-      <div class="tb-group" role="group" aria-label="Page orientation">
-        <OrientationControl
-          book={orientationTarget[0]}
-          pageId={orientationTarget[1]}
-          disabledReason="Select strokes on one page (or show a single page) to rotate it"
-        />
-      </div>
-    </div>
-
-    <span class="tb-sep" aria-hidden="true"></span>
-
-    <div class="tb-group" role="group" aria-label="Tools">
-      <!-- Page tags (v3.19.0): the selection's pages, else every page shown.
-           Written straight to pages/_tags.json, so nothing to save. Kept out
-           of the scrolling strip so it never scrolls out of sight. -->
-      <CanvasPageTags selectionIds={selectionPageIds} shownIds={shownPageIds} hasSelection={$hasSelection} />
-      <!-- Finding a page *on the canvas* is the search box in the header.
-           Searching every saved page on disk is Transcripts → Search in the
-           left panel, which Ctrl+F still reaches. -->
-      <div class="tb-more">
-        <button
-          class="tb-btn tb-more-btn"
-          class:active={showMoreMenu}
-          on:click|stopPropagation={() => showMoreMenu = !showMoreMenu}
-          title="Reset dragged page positions or page resizing"
-          aria-haspopup="true"
-          aria-expanded={showMoreMenu}
-        >
-          Layout ▾
-        </button>
-
-        {#if showMoreMenu}
-          <div class="tb-menu">
-            <!-- These act on the pages themselves. Resetting the *view* (zoom
-                 and pan) is the Reset View button on the bar below the canvas. -->
-            <div class="tb-menu-label">Page layout</div>
-            <button
-              class="tb-menu-item"
-              on:click={resetPageLayout}
-              disabled={!$useCustomPositions}
-              title={$useCustomPositions
-                ? 'Undo dragged page positions — back to automatic horizontal layout'
-                : 'No pages have been dragged out of automatic layout'}
-            >
-              📐 Reset Layout
-              <span class="tb-menu-hint">page positions</span>
-            </button>
-            <button
-              class="tb-menu-item"
-              on:click={resetPageSizes}
-              disabled={!$hasScaledPages}
-              title={$hasScaledPages
-                ? 'Reset all pages to original size (100%)'
-                : 'All pages are already at 100%'}
-            >
-              📏 Reset Sizes
-              <span class="tb-menu-hint">page scaling</span>
-            </button>
-          </div>
-        {/if}
-      </div>
-    </div>
-  </div>
+  <EditorToolbar
+    bind:this={toolbar}
+    hidden={canvasEmpty}
+    onAction={handleAction}
+    {isDetecting}
+    {selectionPageIds}
+    {shownPageIds}
+    {orientationTarget}
+    {visibleStrokes}
+  />
 
   <div class="canvas-container" bind:this={containerElement}>
-    <canvas 
+    <canvas
       bind:this={canvasElement}
       on:mousedown={handleMouseDown}
       on:mousemove={handleMouseMove}
@@ -2155,9 +1765,9 @@
       on:mouseleave={handleMouseLeave}
       on:click={handleCanvasClick}
       on:wheel={handleWheel}
-      on:contextmenu={(e) => selectionMenu?.openAt(e)}
+      on:contextmenu={(e) => toolbar?.openMenuAt(e)}
     ></canvas>
-    
+
     {#if canvasEmpty}
       <EditorEmptyState />
     {/if}
@@ -2177,7 +1787,7 @@
         disabled={isCopyingTranscript}
         title={`Copy the transcript of ${pageNameNow(overlay.entry.pageInfo.book, overlay.entry.pageId)} as LogSeq markdown`}
       >
-        {copiedPageKey === overlay.key ? '✅ Copied' : '📋 Copy'}
+        {copiedPageKey === overlay.key ? 'Copied' : 'Copy'}
       </button>
     {/each}
 
@@ -2192,91 +1802,32 @@
         "
       ></div>
     {/if}
-    
+
+    <!-- One line for the current mode (v4.0.0, lib/editor-keys.js editorHint). -->
     <div class="canvas-hint" class:empty-hide={canvasEmpty}>
-      {#if $pastedCount > 0}
-        <strong style="color: #4ade80;">Copies (green) are movable</strong> • Box select to choose • Drag to move group • 
-      {/if}
-      {#if $useCustomPositions}
-        <strong>Drag page labels to reposition</strong> • 
-      {/if}
-      {#if $hasScaledPages}
-        <strong>Drag corners to resize</strong> (Shift=aspect ratio) • 
-      {/if}
-      {#if $pointEditMode}
-        <strong style="color: #b45309;">Editing points</strong> • Click a handle • Drag a box •
-        Del to delete • Esc to exit •
-      {:else if showTextView}
-        Showing transcribed text •
-      {:else}
-        Drag to select • Ctrl+D to duplicate • Ctrl+click to add • Shift+click to remove •
-      {/if}
-      Alt+drag to pan • Ctrl+scroll to zoom
+      {editorHint({ pointEditMode: $pointEditMode, textView: showTextView, copies: $pastedCount > 0 })}
     </div>
   </div>
-  
-  <div class="canvas-controls-row" class:empty-hide={canvasEmpty}>
-    <CanvasControls 
-      zoom={$canvasZoom}
-      on:zoomIn={zoomIn}
-      on:zoomOut={zoomOut}
-      on:fit={fitContent}
-      on:reset={resetView}
-    />
-    
-    <PageSelector
-      {selectedPages}
-      on:change={handlePageSelectionChange}
-      on:unloaded={handlePageUnloaded}
-    />
-    
-    <!-- Sketch marking and its style popover (the flag changes how strokes draw). -->
-    <SketchActions onChanged={() => renderStrokes(false)} />
 
-    <!-- Four permanent export buttons was a poor trade for the width; exports
-         are occasional. -->
-    <div class="export-actions" bind:this={exportMenuWrapper}>
-      <button
-        class="btn btn-secondary small export-menu-btn"
-        class:active={showExportMenu}
-        on:click|stopPropagation={() => showExportMenu = !showExportMenu}
-        title={$hasSelection
-          ? `Export the ${$selectionCount} selected stroke(s)`
-          : 'Export the visible strokes'}
-        aria-haspopup="true"
-        aria-expanded={showExportMenu}
-      >
-        Export{#if $hasSelection} ({$selectionCount}){/if} ▾
-      </button>
-
-      {#if showExportMenu}
-        <div class="export-menu">
-          <div class="export-menu-label">
-            {$hasSelection ? `${$selectionCount} selected stroke${$selectionCount !== 1 ? 's' : ''}` : 'Visible strokes'}
-          </div>
-          <button class="export-menu-item" on:click={() => runExport(exportSvg)}>
-            🖼️ SVG
-          </button>
-          <button class="export-menu-item" on:click={() => runExport(exportJson)}>
-            📦 JSON
-          </button>
-          <button class="export-menu-item" on:click={() => runExport(exportMd)}>
-            📝 Markdown
-          </button>
-          <button
-            class="export-menu-item"
-            on:click={() => runExport(exportToGraph)}
-            disabled={isExportingToGraph || !$graphFolderReady}
-            title={$graphFolderReady
-              ? 'Send to the LogSeq graph (adds to what\'s already there)'
-              : 'Set a LogSeq graph folder in Settings → LogSeq export first'}
-          >
-            {isExportingToGraph ? '⏳ Sending…' : 'Send to LogSeq'}
-          </button>
-        </div>
-      {/if}
-    </div>
-  </div>
+  <EditorViewBar
+    hidden={canvasEmpty}
+    zoom={$canvasZoom}
+    {showTextView}
+    hasStrokes={$strokeCount > 0}
+    copyDisabled={isCopyingTranscript || textPageOverlays.length === 0}
+    copyLabel={copiedPageKey === 'all' ? 'Copied' : 'Copy'}
+    copyTitle={textPageOverlays.length > 1
+      ? `Copy ${textPageOverlays.length} page transcripts as LogSeq markdown`
+      : 'Copy the transcript as LogSeq markdown'}
+    onZoomIn={zoomIn}
+    onZoomOut={zoomOut}
+    onFit={fitContent}
+    onReset={resetView}
+    onView={setTextView}
+    onCopy={copyAllVisibleTranscripts}
+    onResetLayout={resetPageLayout}
+    onResetSizes={resetPageSizes}
+  />
 
   <!-- Create Page Dialog -->
   <CreatePageDialog bind:isOpen={showCreatePageDialog} />
@@ -2346,254 +1897,6 @@
     cursor: not-allowed;
   }
 
-  /* ---------------------------------------------------------------
-   *  Canvas toolbar
-   * --------------------------------------------------------------- */
-
-  .canvas-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding-bottom: 8px;
-    margin-bottom: 12px;
-    border-bottom: 1px solid var(--border);
-    /* Never wrap: a second row would change the header height and shift the
-       canvas below it, making a specific stroke hard to click. */
-    flex-wrap: nowrap;
-    min-width: 0;
-  }
-
-  /* Takes the whole row so the trailing tools group is pushed to the right
-     edge, and absorbs any overflow as a horizontal scroll rather than letting
-     the toolbar grow a second row. */
-  .tb-scroll {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    /* Dark track: the default is a white bar that read as a stray control now
-       that the row really scrolls at narrow widths. */
-    scrollbar-color: var(--border) transparent;
-  }
-
-  .tb-group {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-  }
-
-  .tb-sep {
-    width: 1px;
-    align-self: stretch;
-    margin: 2px 2px;
-    background: var(--border);
-    flex-shrink: 0;
-  }
-
-  .tb-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    font-size: 0.75rem;
-    font-family: inherit;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    font-weight: 500;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
-    white-space: nowrap;
-  }
-
-  .tb-btn:hover:not(:disabled) {
-    color: var(--text-primary);
-    border-color: var(--text-secondary);
-    background: var(--bg-secondary);
-  }
-
-  /* Disabled is the resting state for most of these — the toolbar shows the
-     full vocabulary of canvas actions and greys out what the current selection
-     can't do, rather than hiding it. So it has to read as "not now", not as
-     "broken": muted, but still legible enough to plan by. */
-  .tb-btn:disabled,
-  .tb-select:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    background: transparent;
-    color: var(--text-secondary);
-  }
-
-  /* Count of strokes this specific action would affect — not the same number as
-     the selection count in the status line. Fixed width so ticking 9 → 10 does
-     not shift the buttons to its right. */
-  .tb-count {
-    min-width: 2.1em;
-    padding: 0 4px;
-    text-align: center;
-    font-size: 0.68rem;
-    font-variant-numeric: tabular-nums;
-    border-radius: 999px;
-    background: rgba(127, 127, 127, 0.18);
-    color: inherit;
-  }
-
-  .tb-btn:disabled .tb-count {
-    background: rgba(127, 127, 127, 0.1);
-  }
-
-  .tone-accent:hover:not(:disabled) {
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
-  }
-
-  .tone-success {
-    background: var(--success);
-    color: var(--bg-primary);
-    font-weight: 600;
-    border-color: var(--success);
-  }
-
-  .tone-success:hover:not(:disabled) {
-    background: #16a34a;
-    border-color: #16a34a;
-    color: var(--bg-primary);
-  }
-
-  .tone-danger:hover:not(:disabled) {
-    background: var(--error);
-    color: white;
-    border-color: var(--error);
-  }
-
-  .sketch-indicator {
-    color: #7c5cff;
-    font-weight: 600;
-  }
-
-  /* Point editing. Amber like the suspect-point handles and the save dialog's
-     "Editing" total, so the whole feature reads as one thing. */
-  .tone-point:hover:not(:disabled) {
-    background: #f59e0b;
-    color: #1f2937;
-    border-color: #f59e0b;
-  }
-
-  .tone-point.active {
-    background: #f59e0b;
-    color: #1f2937;
-    border-color: #b45309;
-    font-weight: 600;
-  }
-
-  .tb-select {
-    padding: 4px 8px;
-    font-size: 0.75rem;
-    font-family: inherit;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
-  }
-
-  .tb-select:hover:not(:disabled) {
-    border-color: var(--text-secondary);
-    background: var(--bg-secondary);
-  }
-
-  /* Fixed width so swapping between "Vol" and "Vol 2 (current)" — and
-     between enabled and disabled — doesn't resize the toolbar. */
-  .volume-select {
-    width: 148px;
-    color: #8b5cf6;
-    border-color: rgba(139, 92, 246, 0.4);
-  }
-
-  /* ---------------------------------------------------------------
-   *  Overflow menu
-   * --------------------------------------------------------------- */
-
-  .tb-more {
-    position: relative;
-    flex-shrink: 0;
-  }
-
-  .tb-more-btn {
-    padding: 4px 9px;
-    font-size: 0.9rem;
-    line-height: 1;
-  }
-
-  .tb-more-btn.active {
-    background: var(--bg-secondary);
-    border-color: var(--text-secondary);
-  }
-
-  .tb-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 30;
-    min-width: 172px;
-    padding: 4px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  }
-
-  .tb-menu-label {
-    padding: 4px 8px 5px;
-    font-size: 0.65rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-  }
-
-  .tb-menu-item {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 14px;
-    width: 100%;
-    padding: 6px 8px;
-    text-align: left;
-    font-size: 0.75rem;
-    font-family: inherit;
-    background: transparent;
-    border: none;
-    border-radius: 4px;
-    color: var(--text-primary);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  /* Names what each reset acts on — "Reset Layout" alone read as if it might
-     cover the view too. */
-  .tb-menu-hint {
-    font-size: 0.65rem;
-    color: var(--text-secondary);
-  }
-
-  .tb-menu-item:hover:not(:disabled) {
-    background: var(--bg-tertiary);
-  }
-
-  .tb-menu-item:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    color: var(--text-secondary);
-  }
-
   .editor-actions { display: flex; align-items: center; align-self: center; margin-left: 12px; }
   .empty-hide { display: none !important; }
 
@@ -2609,6 +1912,11 @@
     font-weight: 600;
   }
   
+  .sketch-indicator {
+    color: #7c5cff;
+    font-weight: 600;
+  }
+
   .pasted-indicator {
     color: #4ade80;
     font-weight: 600;
@@ -2695,100 +2003,5 @@
     opacity: 0.5;
   }
 
-  .export-actions {
-    display: flex;
-    gap: 4px;
-    flex-shrink: 0;
-    position: relative;
-  }
-
-  .export-menu-btn.active {
-    border-color: var(--accent);
-    background: var(--bg-tertiary);
-  }
-
-  /* Opens upward — this bar sits at the bottom of the canvas panel. */
-  .export-menu {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    right: 0;
-    min-width: 190px;
-    padding: 5px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-    z-index: 200;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .export-menu-label {
-    padding: 4px 9px 6px;
-    font-size: 0.65rem;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 3px;
-  }
-
-  .export-menu-item {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 7px 9px;
-    font-size: 0.78rem;
-    background: transparent;
-    border: none;
-    border-radius: 5px;
-    color: var(--text-primary);
-    cursor: pointer;
-    transition: background 0.12s;
-  }
-
-  .export-menu-item:hover:not(:disabled) {
-    background: var(--bg-tertiary);
-  }
-
-  .export-menu-item:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-
-
-  .canvas-controls-row {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    margin-top: 8px;
-  }
-  
-  /* Let page selector grow but not too much */
-  .canvas-controls-row :global(.page-selector) {
-    flex: 1;
-    min-width: 150px;
-    max-width: 400px;
-  }
-
-  .btn.small {
-    padding: 6px 10px;
-    font-size: 0.75rem;
-    border: 1px solid var(--border);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border-radius: 4px;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  
-  .btn.small:hover {
-    background: var(--bg-tertiary);
-    border-color: var(--accent);
-  }
-  
   /* No additional text view styles needed - rendering on canvas */
 </style>

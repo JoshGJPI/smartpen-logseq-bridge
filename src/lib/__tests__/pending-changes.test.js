@@ -37,6 +37,20 @@ const strokeWithPoints = (book, page, startTime, pointCount, extra = {}) => ({
 });
 
 describe('computePendingChangesMap', () => {
+  it('says which flag a modification changed, without a second bucket (v4.0.0)', () => {
+    const disk = new Map([['B3/P1', new Map([
+      ['s1', { sketch: false, textless: false }], ['s2', { sketch: false, textless: false }]
+    ])]]);
+    const out = computePendingChangesMap([
+      stroke(3, 1, 1, { sketch: true, textless: true }),
+      stroke(3, 1, 2, { textless: true })
+    ], new Set(), disk, new Set()).get('B3/P1');
+    expect(out.modifications).toEqual([0, 1]);
+    expect(out.pressure).toEqual([0]);
+    expect(out.notText).toEqual([0, 1]);
+    expect(out.additions).toEqual([]);
+  });
+
   it('returns an empty map when there are no canvas strokes', () => {
     const m = computePendingChangesMap([], new Set(), new Map(), new Set());
     expect(m.size).toBe(0);

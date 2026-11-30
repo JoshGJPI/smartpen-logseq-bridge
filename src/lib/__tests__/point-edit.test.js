@@ -483,6 +483,8 @@ describe('point-edit store (mode + selection)', () => {
   beforeEach(async () => {
     vi.resetModules();
     vi.doMock('../../stores/storage.js', () => ({ markUnsavedChanges: vi.fn() }));
+    // Point deletes and snaps go on the undo stack (v4.0.0); its own tests are edit-history.test.js.
+    vi.doMock('../../stores/edit-history.js', () => ({ recordEdit: ({ run }) => run() }));
 
     const strokesMod = await import('$stores/strokes.js');
     const selectionMod = await import('$stores/selection.js');

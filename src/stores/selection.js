@@ -4,9 +4,22 @@
  */
 import { writable, derived, get } from 'svelte/store';
 import { strokes } from './strokes.js';
+import { remapByIdentity } from '../lib/index-remap.js';
 
 // Set of selected stroke indices
 export const selectedIndices = writable(new Set());
+
+// A page load re-sorts the strokes array by time: keep the selection on the
+// same strokes (v4.0.0, lib/index-remap.js). Removals are re-pointed by
+// adjustSelectionAfterDeletion, so only a longer or equal array is remapped.
+let prevStrokesForSelection = null;
+strokes.subscribe((next) => {
+  const prev = prevStrokesForSelection;
+  prevStrokesForSelection = next;
+  if (!prev) return;
+  const moved = remapByIdentity(prev, next, get(selectedIndices));
+  if (moved) selectedIndices.set(moved);
+});
 
 // Last selected index (for shift+click range selection)
 export const lastSelectedIndex = writable(null);

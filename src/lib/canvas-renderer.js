@@ -1534,6 +1534,15 @@ export class CanvasRenderer {
    * Set pending changes map (for showing unsaved indicators)
    * @param {Map} changes - Map of pageKey -> change info
    */
+  /**
+   * Notebook names for the page labels ("JPI Dotted · Vol 2 · P12", v4.0.0):
+   * StrokeCanvas passes `$bookAliases` whenever it changes, then re-renders.
+   * @param {Object<string, string>} aliases  book key → name
+   */
+  setPageNames(aliases) {
+    this.bookAliases = aliases || {};
+  }
+
   setPendingChanges(changes) {
     this.pendingChanges = changes;
   }
@@ -1601,7 +1610,7 @@ export class CanvasRenderer {
         // names (the renderer has no aliases). Volume 2+ shows its volume, or two
         // same-numbered pages from different physical notebooks are
         // indistinguishable side by side; Vol 1 shows when there is a Vol 2.
-        let label = pageLabel(book, page, {});
+        let label = pageLabel(book, page, this.bookAliases || {});
 
         // In date order the notebook is no longer what places a page, so the
         // label has to say which day put it here — rows break on a change of

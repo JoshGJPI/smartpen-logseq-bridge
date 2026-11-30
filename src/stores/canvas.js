@@ -7,13 +7,19 @@
  * would be an import cycle.
  */
 import { get } from 'svelte/store';
-import { strokes, removeStrokesForPage, strokeIndicesForPage } from './strokes.js';
-import { adjustSelectionAfterDeletion } from './selection.js';
-import { adjustDeletionsAfterRemoval, pendingChanges } from './pending-changes.js';
+import { strokes, removeStrokesForPage, strokeIndicesForPage, clearStrokes } from './strokes.js';
+import { adjustSelectionAfterDeletion, clearSelection } from './selection.js';
+import {
+  adjustDeletionsAfterRemoval, pendingChanges, hasPendingChanges, clearDeletedIndices
+} from './pending-changes.js';
 import { pointEditMode, exitPointEditMode } from './point-edit.js';
-import { pageTranscriptions, clearPageTranscription } from './transcription.js';
-import { forgetReset } from './transcript-reset.js';
-import { removeContextInkForPage } from './context-ink.js';
+import { pageTranscriptions, clearPageTranscription, clearTranscription } from './transcription.js';
+import { forgetReset, forgetAllResets } from './transcript-reset.js';
+import { removeContextInkForPage, clearContextInk } from './context-ink.js';
+import { unsavedChanges, clearUnsavedChanges } from './storage.js';
+import { confirmAction, confirmWhileUnchanged } from './confirm.js';
+import { clearEditHistory } from './edit-history.js';
+import { unloadLossParts } from '../lib/save-summary.js';
 import { log } from './ui.js';
 import { pageNameNow } from './book-aliases.js';
 
@@ -22,23 +28,30 @@ import { pageNameNow } from './book-aliases.js';
  * canvas and would be gone.
  *
  * Read from `pendingChanges`, the same diff the save dialog and the page
- * label's `*` use, so the warning cannot disagree with them.
+ * label's `*` use, so the warning cannot disagree with them. Strokes moved
+ * here from another volume (v4.0.0) are counted as moves, not as new strokes:
+ * unloading drops the move (the source page keeps its copy).
  *
  * @param {string|number} book - book KEY ("388" or "388v2")
  * @param {string|number} page - NCode page number
- * @returns {{strokes: number, additions: number, edits: number,
- *            modifications: number, deletions: number, retimes: number, transcription: boolean,
- *            hasUnsaved: boolean}}
+ * @returns {{strokes: number, additions: number, edits: number, modifications: number,
+ *            pressure: number, notText: number, deletions: number, retimes: number,
+ *            moves: number, transcription: boolean, hasUnsaved: boolean}}
  */
 export function describePageUnload(book, page) {
   const bookKey = String(book);
   const pageNum = Number(page);
   const indices = strokeIndicesForPage(bookKey, pageNum);
+  const all = get(strokes);
 
   const changes = get(pendingChanges)?.get(`B${bookKey}/P${pageNum}`);
-  const additions = changes?.additions?.length || 0;
+  const added = changes?.additions || [];
+  const moves = added.filter((i) => all[i]?.movedFrom).length;
+  const additions = added.length - moves;
   const edits = changes?.edits?.length || 0;
   const modifications = changes?.modifications?.length || 0;
+  const pressure = changes?.pressure?.length || 0;
+  const notText = changes?.notText?.length || 0;
   const deletions = changes?.deletions?.length || 0;
   const retimes = changes?.retimes?.length || 0;
 
@@ -51,11 +64,71 @@ export function describePageUnload(book, page) {
     additions,
     edits,
     modifications,
+    pressure,
+    notText,
     deletions,
     retimes,
+    moves,
     transcription,
-    hasUnsaved: additions > 0 || edits > 0 || modifications > 0 || deletions > 0 || retimes > 0 || transcription
+    hasUnsaved: additions > 0 || moves > 0 || edits > 0 || modifications > 0 || deletions > 0 || retimes > 0 || transcription
   };
+}
+
+/**
+ * Remove a page from the canvas, asking first (in the app's own dialog) when it
+ * holds work the canvas is the only copy of. The page list's ✕ and the On
+ * canvas tab's ✕ both call this.
+ * @returns {Promise<number>} how many strokes left the canvas (0 when kept)
+ */
+export async function confirmAndUnloadPage(book, page) {
+  const state = describePageUnload(book, page);
+  if (state.hasUnsaved) {
+    const name = pageNameNow(String(book), Number(page));
+    const lost = unloadLossParts(state);
+    const ok = await confirmWhileUnchanged(() => get(strokes), (again) => confirmAction({
+      title: 'Remove the page from the canvas?',
+      message: `${again ? 'The canvas changed while you were asking. ' : ''}${name} has changes that aren't saved: ${lost.join(', ')}. `
+        + 'Removing it from the canvas drops them. What is already saved in the data folder is untouched.',
+      confirmLabel: 'Remove from canvas',
+      cancelLabel: 'Keep'
+    }));
+    if (!ok) return 0;
+  }
+  return unloadPageFromCanvas(book, page);
+}
+
+/**
+ * Close all pages: take everything off the canvas (v4.0.0, the page list's
+ * menu; it was the title row's Clear). Asks when anything is unsaved, again if
+ * ink arrives while asking. Saved pages are untouched.
+ * @returns {Promise<boolean>} true when the canvas was emptied
+ */
+export async function closeAllPages() {
+  if ((get(unsavedChanges) || get(hasPendingChanges)) && !(await confirmWhileUnchanged(() => get(strokes), (again) => confirmAction({
+    title: 'Close all pages?',
+    message: again
+      ? 'New ink arrived while you were asking. The canvas has unsaved changes; closing its pages drops them. Saved pages are untouched.'
+      : 'The canvas has unsaved changes. Closing its pages drops them. Saved pages are untouched.',
+    confirmLabel: 'Close all pages',
+    cancelLabel: 'Keep'
+  })))) return false;
+  clearStrokes();
+  // Every store that holds positions into the strokes array, now empty: a
+  // stale index would select (or delete) whatever lands there next.
+  clearSelection();
+  clearDeletedIndices();
+  clearEditHistory();
+  if (get(pointEditMode)) exitPointEditMode();
+  // Context ink is drawn for pages on the canvas; with the canvas empty it
+  // would be the only thing left, which the user can do nothing with.
+  clearContextInk();
+  // Pending transcriptions and resets belong to pages no longer loaded.
+  clearTranscription();
+  forgetAllResets();
+  // Nothing left on the canvas → nothing to save.
+  clearUnsavedChanges();
+  log('Closed all pages (saved pages are untouched)', 'info');
+  return true;
 }
 
 /**

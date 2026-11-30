@@ -111,3 +111,20 @@ describe('countPartlyLoadedPages', () => {
     expect(countPartlyLoadedPages([stroke('388', 1)], null)).toBe(0);
   });
 });
+
+describe('savePageRefs', () => {
+  it('lists canvas pages and the pages moved strokes left', async () => {
+    const { savePageRefs } = await import('../canvas-save-plan.js');
+    const refs = savePageRefs([
+      { pageInfo: { book: '388', page: 1 } },
+      { pageInfo: { book: '388v2', page: 2 }, movedFrom: { book: '388', page: 2 } },
+      { pageInfo: { book: '388', page: 1 }, movedFrom: { book: '388', page: 1 } },
+      {}
+    ]);
+    expect(refs).toEqual([
+      { key: '388-1', book: '388', page: 1, isMoveSource: true },
+      { key: '388v2-2', book: '388v2', page: 2, isMoveSource: false },
+      { key: '388-2', book: '388', page: 2, isMoveSource: true }
+    ]);
+  });
+});

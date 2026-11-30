@@ -45,7 +45,7 @@
        menu's Reset Layout and Reset Sizes act on the pages themselves, and the
        bare label made this one look like it already covered them. -->
   <button class="view-btn" on:click={() => dispatch('reset')} title="Reset zoom to 100% and recentre">
-    Reset View
+    Reset view
   </button>
 
   <div class="order" role="group" aria-label="Page order">

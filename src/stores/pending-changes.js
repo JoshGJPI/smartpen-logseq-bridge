@@ -9,9 +9,24 @@ import { selectedIndices, clearSelection } from './selection.js';
 import { generateStrokeId } from '../lib/stroke-storage.js';
 import { BOOK_KEY_FRAGMENT, toBookKey } from '../lib/volumes.js';
 import { strokeDiskId } from '../lib/retime.js';
+import { remapByIdentity } from '../lib/index-remap.js';
 
 // Set of deleted stroke indices (local only, not yet written to disk)
 export const deletedIndices = writable(new Set());
+
+// A page load merges strokes in and re-sorts the array by time
+// (load-page.js mergeCanvasStrokes): a mark left at its old position would
+// delete a DIFFERENT stroke at the next save. Re-find each marked stroke by
+// identity (v4.0.0, lib/index-remap.js). Removals shorten the array and are
+// re-pointed by adjustDeletionsAfterRemoval, so they are left alone here.
+let prevStrokesForMarks = null;
+strokes.subscribe((next) => {
+  const prev = prevStrokesForMarks;
+  prevStrokesForMarks = next;
+  if (!prev) return;
+  const moved = remapByIdentity(prev, next, get(deletedIndices));
+  if (moved) deletedIndices.set(moved);
+});
 
 // Undo history - array of deletion operations
 // Each operation is { deletedSet: Set, timestamp: number }
@@ -316,6 +331,8 @@ canvasPageKeys.subscribe(($keys) => {
  *                     differs from the stored value (currently the sketch flag).
  *                     `savePageToFolder()` syncs those onto strokes already
  *                     stored, so they are genuine unsaved changes.
+ *                     `pressure` / `notText` (v4.0.0) are sub-lists of it
+ *                     saying which flag changed; not buckets of their own.
  *   - deletions     — indices explicitly marked for deletion
  *   - retimes       — id NOT on disk, but the id it had before an unsaved
  *                     retime (`retimedFrom`) is, on this page: saving replaces
@@ -381,6 +398,8 @@ export function computePendingChangesMap(strokesArr, deletedSet, onDiskIds, save
     let additionIndices = [];
     const editIndices = [];
     const modificationIndices = [];
+    const pressureIndices = [];
+    const notTextIndices = [];
     const retimeIndices = [];
     if (onDisk && onDisk.size > 0) {
       // Page exists on disk — an active stroke is an addition iff its id isn't
@@ -408,8 +427,19 @@ export function computePendingChangesMap(strokesArr, deletedSet, onDiskIds, save
         const countDiffers = stored.points != null && canvasPoints != null && canvasPoints !== stored.points;
         if (countDiffers || stroke.pointsEdited) {
           editIndices.push(canvasIndex);
-        } else if (!!stroke.sketch !== !!stored.sketch || textlessToggled(stroke, stored)) {
-          modificationIndices.push(canvasIndex);
+        } else {
+          // One modification per stroke; which flag(s) changed is kept apart
+          // (v4.0.0) so the save dialog and the unload prompt can say
+          // "Pressure ink" or "Not text". Sub-lists of `modifications`, not
+          // buckets: a stroke with both flags changed is in both, and still
+          // once in `modifications`.
+          const pressure = !!stroke.sketch !== !!stored.sketch;
+          const notText = textlessToggled(stroke, stored);
+          if (pressure || notText) {
+            modificationIndices.push(canvasIndex);
+            if (pressure) pressureIndices.push(canvasIndex);
+            if (notText) notTextIndices.push(canvasIndex);
+          }
         }
       });
     } else {
@@ -427,6 +457,8 @@ export function computePendingChangesMap(strokesArr, deletedSet, onDiskIds, save
         additions: additionIndices,
         edits: editIndices,
         modifications: modificationIndices,
+        pressure: pressureIndices,
+        notText: notTextIndices,
         deletions: deletedIndicesForPage,
         retimes: retimeIndices,
         moves: [],
@@ -460,6 +492,8 @@ export function computePendingChangesMap(strokesArr, deletedSet, onDiskIds, save
         additions: [],
         edits: [],
         modifications: [],
+        pressure: [],
+        notText: [],
         deletions: [],
         retimes: [],
         moves: [],
