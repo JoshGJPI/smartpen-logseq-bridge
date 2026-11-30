@@ -26,7 +26,7 @@
   import { dataFolderReady } from '$stores/settings.js';
   import { bookAliases } from '$stores';
   import { feedDayInView, feedOrder, requestFeedJump } from '$stores/viewer.js';
-  import { dayStart } from '$lib/timeline.js';
+  import { dayLabel } from '$lib/timeline.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
 
@@ -53,10 +53,9 @@
     ? longDate(range.from)
     : `${longDate(range.from)} – ${longDate(range.to)}`;
 
+  // With the year when it isn't this year (TL-11).
   function longDate(day) {
-    return dayStart(day)?.toLocaleDateString(undefined, {
-      weekday: 'short', day: 'numeric', month: 'short'
-    }) || day;
+    return dayLabel(day, { weekday: 'short', day: 'numeric', month: 'short' });
   }
 
   // The page's name ("JPI Dotted · P42"); the raw key goes in the tooltip.

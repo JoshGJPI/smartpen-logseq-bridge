@@ -40,6 +40,30 @@ export function rangePreset(kind, range, extent) {
 }
 
 /**
+ * A preset's button text with the dates it would pick (v4.0.0, TL-12): "Last day with ink" · "3 Nov",
+ * "Just 3 Nov" (the end day), "Week to 3 Nov" · "28 Oct – 3 Nov", "30 days to 3 Nov" · "5 Oct – 3 Nov".
+ * Falls back to the preset's plain label when there is no ink to anchor on.
+ * @param {'latest'|'day'|'week'|'month'} kind
+ * @returns {{ label: string, dates: string }}
+ */
+export function presetText(kind, range, extent, fmt = shortDay) {
+  const preset = RANGE_PRESETS.find((p) => p.id === kind);
+  const r = rangePreset(kind, range, extent);
+  if (!preset || !r) return { label: preset ? preset.label : '', dates: '' };
+  const end = fmt(r.to);
+  const span = r.from === r.to ? end : `${fmt(r.from)} – ${end}`;
+  if (kind === 'latest') return { label: 'Last day with ink', dates: end };
+  if (kind === 'day') return { label: `Just ${end}`, dates: '' };
+  if (kind === 'week') return { label: `Week to ${end}`, dates: span };
+  return { label: `30 days to ${end}`, dates: span };
+}
+
+function shortDay(day) {
+  const d = dayStart(day);
+  return d ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : String(day || '');
+}
+
+/**
  * The day the Timeline opens on (v3.10.0): today when today has ink on disk,
  * else the last day with ink. Never an empty day the user didn't ask for: the
  * Today button is how to look at today before anything is saved.

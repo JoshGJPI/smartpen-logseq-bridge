@@ -21,11 +21,11 @@
   import OverflowMenu from './OverflowMenu.svelte';
   import { addToPrintList } from '$stores/print.js';
   import { daySessions, indexPageStrokes, estimateDayHeight, formatDuration } from '$lib/timeline-feed.js';
-  import { dayStart } from '$lib/timeline.js';
+  import { dayLabel } from '$lib/timeline.js';
   import { debug } from '$lib/debug.js';
   import { bookAliases } from '$stores';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
-  import { timelineTagFilter } from '$stores/timeline.js';
+  import { timelineTagFilter, loadTimeline } from '$stores/timeline.js';
   import { pageTags, tagInfo, tagBlocks } from '$stores/tags.js';
   import { narrowDayPages } from '$lib/timeline-tags.js';
   import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
@@ -132,9 +132,8 @@
   const clock = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const fmt = (n) => (n || 0).toLocaleString();
 
-  $: heading = dayStart(item.day)?.toLocaleDateString(undefined, {
-    weekday: 'long', day: 'numeric', month: 'long'
-  }) || item.day;
+  // With the year when it isn't this year (TL-11).
+  $: heading = dayLabel(item.day);
 
   $: span = status === 'ready' && sessions.length
     ? ` · ${clock(sessions[0].startTime)} – ${clock(sessions[sessions.length - 1].endTime)}`
@@ -185,7 +184,7 @@
         />
       </div>
     {:else}
-      <p class="fd-note">No ink for this day on disk any more — the capture-date index may be out of date.</p>
+      <p class="fd-note">This day's ink isn't on disk any more. <button type="button" class="fd-link" on:click={() => loadTimeline({ force: true })}>Refresh dates</button></p>
     {/each}
   {:else if status === 'loading'}
     <div class="fd-status">

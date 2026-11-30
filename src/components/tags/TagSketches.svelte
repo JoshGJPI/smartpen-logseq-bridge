@@ -16,17 +16,21 @@
   import { pageLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
   import PageThumb from '../viewer/PageThumb.svelte';
+  import FoldHeading from './FoldHeading.svelte';
 
   export let tag;
   /** The scan records carrying the tag. */
   export let records = [];
+  /** Folding (v4.0.0, V4-26): the tag page passes its remembered state and a toggle. */
+  export let open = true;
+  export let onToggle = null;
 
   $: list = sketchesOfTag(records, tag, {
     pageTags: $pageTags, info: $tagInfo, blocks: $tagBlocks, scopeLines: $scopeLines, dates: $searchDates
   });
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
 
-  async function open(e) {
+  async function openSketch(e) {
     const r = e.record;
     if ((await openPageInLibrary(r.book, idOf(r))) === 'cancelled') return;
     focusReaderLineId(r.book, idOf(r), e.id);
@@ -39,23 +43,23 @@
 
 {#if list.length}
   <section class="ts">
-    <h3>Sketches <span>{list.length} {plural(list.length, 'sketch', 'sketches')}</span></h3>
+    <FoldHeading label="Sketches" count={`${list.length} ${plural(list.length, 'sketch', 'sketches')}`} {open} {onToggle} />
+    {#if open}
     <div class="ts-strip">
       {#each list as e (e.key + '#' + e.id)}
-        <button type="button" class="ts-card" on:click={() => open(e)} title="Open {pageLabel(e.record.book, idOf(e.record), $bookAliases)} at this sketch">
+        <button type="button" class="ts-card" on:click={() => openSketch(e)} title="Open {pageLabel(e.record.book, idOf(e.record), $bookAliases)} at this sketch">
           <PageThumb book={e.record.book} pageId={idOf(e.record)} lineId={e.id} height="96px" />
           <span class="ts-label">{e.label}</span>
           <span class="ts-sub">{pageLabel(e.record.book, idOf(e.record), $bookAliases)}{#if when(e)} · {when(e)}{/if}</span>
         </button>
       {/each}
     </div>
+    {/if}
   </section>
 {/if}
 
 <style>
-  .ts { margin: 18px 0 4px; }
-  .ts h3 { margin: 0 0 8px; font-size: 14px; color: #333; }
-  .ts h3 span { font-weight: 400; color: #999; font-size: 12px; margin-left: 6px; }
+  .ts { margin: 22px 0 4px; }
   .ts-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
   .ts-card {
     flex: 0 0 132px; display: flex; flex-direction: column; gap: 3px; padding: 6px;

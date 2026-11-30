@@ -13,7 +13,8 @@
 -->
 <script>
   import { tick } from 'svelte';
-  import { compareTags, FILTER_CHIPS_SHOWN } from '$lib/tags.js';
+  import { compareTags, tagNames, FILTER_CHIPS_SHOWN } from '$lib/tags.js';
+  import { tagInfo } from '$stores/tags.js';
   import TagChip from './TagChip.svelte';
 
   /** `[{ tag, count }]`, most recent first (rankFilterChoices) */
@@ -37,7 +38,8 @@
   $: visible = choices.slice(0, limit);
   $: rest = choices.slice(limit).sort((a, b) => compareTags(a.tag, b.tag));
   $: needle = find.trim().toLowerCase();
-  $: restShown = needle ? rest.filter((c) => c.tag.toLowerCase().includes(needle)) : rest;
+  // Key, display name or alias (TT-09): "Tom" finds tom-smith.
+  $: restShown = needle ? rest.filter((c) => tagNames(c.tag, $tagInfo).some((n) => n.toLowerCase().includes(needle))) : rest;
   $: if (!rest.length) moreOpen = false;
 
   async function openMore() {
@@ -101,6 +103,7 @@
   {#if !chosen.length && !choices.length}<span class="none">No tags on these pages yet.</span>{/if}
   <span class="grow"></span>
   {#if chosen.length > 1}
+    <span class="seg-label" aria-hidden="true">Match</span>
     <span class="seg" role="group" aria-label="How chosen tags combine">
       <button type="button" class:on={mode === 'any'} aria-pressed={mode === 'any'} title="Pages with at least one chosen tag" on:click={() => onMode('any')}>Any</button>
       <button type="button" class:on={mode === 'all'} aria-pressed={mode === 'all'} title="Pages with every chosen tag" on:click={() => onMode('all')}>All</button>
@@ -110,6 +113,7 @@
 </div>
 
 <style>
+  .seg-label { font-size: 12px; color: #888; margin-right: -2px; }
   .tfr {
     display: flex;
     flex-wrap: wrap;

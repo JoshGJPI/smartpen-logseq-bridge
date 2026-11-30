@@ -19,13 +19,19 @@
   them without the tag (MentionedPages, Tag page by click only). Print… prints
   the tag's pages through the usual Print dialog (stores/print.js).
 
-  Sketches (v3.24.0): a tag's page shows a Sketches strip (TagSketches) above
-  the Blocks list.
+  Sketches (v3.24.0): a tag's page shows a Sketches strip (TagSketches).
+
+  Order (v4.0.0, V4-26), the same for every tag type: Tasks and Blocks side by side
+  (what a tag's page is for: a person's page reads like a standing meeting), then
+  three folding groups, Sketches, Mentioned, not tagged (people) and Pages. Which
+  groups are shut is remembered per tag type (stores/tags.js tagPageGroups,
+  lib/tag-page-groups.js). The Untagged view is its pages only.
 -->
 <script>
   import { onMount } from 'svelte';
   import { savedPages, searchRecords, libraryPageDates, ensureTimelineLoaded, tagPageSort, setTagPageSort } from '$stores';
-  import { pageTags, tagIndex, tagInfo } from '$stores/tags.js';
+  import { pageTags, tagIndex, tagInfo, tagPageGroups, toggleTagPageGroupFor } from '$stores/tags.js';
+  import { tagPageGroupOpen } from '$lib/tag-page-groups.js';
   import { recordsForKeys, untaggedRecords, tagTypeOf, projectKind, sortTagPageTiles, TAG_PAGE_SORT_ORDERS } from '$lib/tags.js';
   import { openPrintDialog } from '$stores/print.js';
 
@@ -38,6 +44,7 @@
   import TagBlocksList from './TagBlocksList.svelte';
   import MentionedPages from './MentionedPages.svelte';
   import TagSketches from './TagSketches.svelte';
+  import FoldHeading from './FoldHeading.svelte';
 
   /** `{ kind: 'tag', tag }` or `{ kind: 'untagged' }` */
   export let view;
@@ -50,6 +57,10 @@
   $: tiles = sortTagPageTiles(pageTiles(records, null, $libraryPageDates), $tagPageSort);
   $: notebooks = new Set(records.map((r) => String(r.book))).size;
   $: type = view.kind === 'tag' ? tagTypeOf(view.tag, $tagInfo) : null;
+
+  // Folding groups: remembered per tag type; the Untagged view has none.
+  $: isOpen = (group) => tagPageGroupOpen($tagPageGroups, type, group);
+  $: toggler = (group) => (type ? () => toggleTagPageGroupFor(type, group) : null);
 
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
   function print() {
@@ -81,7 +92,21 @@
     {/if}
   </div>
 
-  <div class="tp-body">
+  {#if view.kind === 'tag'}
+    <div class="tp-lead">
+      <TagTasksPanel tag={view.tag} />
+      <TagBlocksList tag={view.tag} {records} />
+    </div>
+    <TagSketches tag={view.tag} {records} open={isOpen('sketches')} onToggle={toggler('sketches')} />
+    {#if type === 'person'}
+      <MentionedPages tag={view.tag} {onOpen} open={isOpen('mentioned')} onToggle={toggler('mentioned')} />
+    {/if}
+    <section class="tp-pages">
+      <FoldHeading label="Pages" count={`${records.length} ${plural(records.length, 'page')}`}
+        open={isOpen('pages')} onToggle={toggler('pages')} />
+    </section>
+  {/if}
+  {#if view.kind !== 'tag' || isOpen('pages')}
   <div class="tp-grid">
   <PageGrid
     {tiles}
@@ -93,11 +118,7 @@
     emptyText={view.kind === 'tag' ? 'No page carries this tag any more.' : 'Every page has a tag.'}
   />
   </div>
-  {#if view.kind === 'tag'}<TagTasksPanel tag={view.tag} />{/if}
-  </div>
-  {#if view.kind === 'tag'}<TagSketches tag={view.tag} {records} />{/if}
-  <TagBlocksList tag={view.tag} {records} />
-  {#if type === 'person'}<MentionedPages tag={view.tag} {onOpen} />{/if}
+  {/if}
 </div>
 
 <style>
@@ -105,8 +126,11 @@
   .tp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 16px; }
   .tp-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: #222; }
   .tp-head :global(.tg) { font-size: 14px; padding: 2px 10px; }
-  .tp-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px 24px; }
-  .tp-grid { flex: 999 1 520px; min-width: 0; }
+  /* Tasks and Blocks side by side, Blocks below Tasks when narrow. */
+  .tp-lead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px 24px; }
+  .tp-lead :global(.tb) { flex: 999 1 420px; min-width: 0; margin-top: 0; }
+  .tp-pages { margin-top: 22px; }
+  .tp-grid { min-width: 0; }
   .tp-sum { font-size: 13px; color: #888; }
   .tp-print { margin-left: auto; padding: 3px 10px; border: 1px solid #ddd; border-radius: 7px; background: #fff; color: #555; font-size: 12px; cursor: pointer; }
   .tp-print:hover { background: #f2f2f4; color: #333; }

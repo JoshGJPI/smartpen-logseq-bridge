@@ -6,24 +6,27 @@
   tags keeps pages with ANY of them; none ticked = no tag filter. The count is
   pages with ink in the selected range; tags with none there are dimmed and
   sorted with the rest. Session-only (`timelineTagFilter`).
+
+  v4.0.0 (TT-09): the reset reads "Clear" (it was "Any", which the Library grid uses for
+  how tags combine), and Find a tag matches the key, the display name and any alias.
 -->
 <script>
   import { timelineTags, timelineTagFilter, setTagIncluded, includeOnlyTag, clearTagFilter } from '$stores/timeline.js';
   import { tagInfo } from '$stores/tags.js';
-  import { tagLabel, tagTypeOf } from '$lib/tags.js';
+  import { tagLabel, tagTypeOf, tagNames } from '$lib/tags.js';
 
   let query = '';
 
   $: chosen = $timelineTagFilter;
   $: q = query.trim().toLowerCase();
-  $: rows = $timelineTags.filter((r) => !q || r.tag.includes(q) || tagLabel(r.tag, $tagInfo).toLowerCase().includes(q));
+  $: rows = $timelineTags.filter((r) => !q || tagNames(r.tag, $tagInfo).some((n) => n.toLowerCase().includes(q)));
 </script>
 
 <div class="tf">
   <div class="bf-top">
     <span>Tags</span>
     <button type="button" class="bf-link" on:click={clearTagFilter} disabled={chosen.size === 0}
-      title="Show pages with or without tags">Any</button>
+      title="No tag filter: show pages with or without tags">Clear</button>
   </div>
   {#if $timelineTags.length > 8}
     <input class="tf-search" type="search" placeholder="Find a tag" bind:value={query} aria-label="Find a tag" />
@@ -85,8 +88,9 @@
   .bf-row:hover { background: rgba(128, 128, 140, 0.08); }
   .bf-link { background: none; border: none; padding: 0 2px; font-size: 12px; font-weight: 600; cursor: pointer; color: inherit; }
   .bf-link:disabled { opacity: 0.4; cursor: default; }
-  .bf-link.only { visibility: hidden; }
+  .bf-link.only { opacity: 0.35; }
   .bf-row:hover .bf-link.only,
-  .bf-row:focus-within .bf-link.only { visibility: visible; }
+  .bf-row:focus-within .bf-link.only,
+  .bf-link.only:focus-visible { opacity: 1; }
   .bf-note { margin: 6px 12px 0; font-size: 11px; line-height: 1.4; opacity: 0.8; }
 </style>

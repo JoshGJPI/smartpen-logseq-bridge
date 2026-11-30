@@ -26,6 +26,7 @@ import { filterIndexByTags, indexTags, scopedStrokes, dayHistogram, scopeIndex }
 import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
 import { tagKey, infoOf, tagLabel } from '$lib/tags.js';
 import { pageTags, tagInfo, tagBlocks } from './tags.js';
+import { withPageShown } from '$lib/timeline-place.js';
 
 /** The raw index, or null before the first load. */
 export const timelineIndex = writable(null);
@@ -47,6 +48,12 @@ export const timelineRange = writable({ from: null, to: null });
  * for the session.
  */
 export const timelineRangeIsDefault = writable(true);
+
+/**
+ * The range the user (or the default) picked (v4.0.0, V4-25). Endless scroll widens `timelineRange`
+ * without touching this, so the head can say "grown by scrolling from 3 Nov · Back to 3 Nov".
+ */
+export const timelinePickedRange = writable({ from: null, to: null });
 
 /** How the canvas orders pages: 'book' (book then page) or 'date'. */
 export const canvasPageOrder = writable('book');
@@ -161,6 +168,19 @@ export const timelineFiltering = derived(
   ([$excluded, $byType, $tags]) => $excluded.size > 0 || $byType.size > 0 || $tags.size > 0
 );
 
+/** The filters as one string (book and type exclusions, tags): equal strings, same filter. */
+export const timelineFilterKey = derived(
+  [timelineExcludedBooks, timelineTypeExcludedBooks, timelineTagFilter],
+  ([$excluded, $byType, $tags]) => [...$excluded, ...$byType].map(String).sort().join(',') + '#' + [...$tags].sort().join(',')
+);
+
+let lastFilterKey = null;
+// Any filter change ends a "Show it this time" (an index refresh re-derives the same key, so it doesn't).
+timelineFilterKey.subscribe((key) => {
+  if (lastFilterKey !== null && key !== lastFilterKey) hidePageAgain();
+  lastFilterKey = key;
+});
+
 /** The index with excluded books (by hand or by type) removed, before the tag filter. */
 const timelineIndexByBooks = derived(
   [timelineIndex, timelineExcludedBooks, timelineTypeExcludedBooks],
@@ -180,7 +200,10 @@ function repickDefaultDay(idx) {
   const range = get(timelineRange);
   if (range.from && range.to && !get(timelineRangeIsDefault)) return;
   const day = defaultTimelineDay(dayTotals(idx), dayKey(Date.now()));
-  if (day && (range.from !== day || range.to !== day)) timelineRange.set({ from: day, to: day });
+  if (day && (range.from !== day || range.to !== day)) {
+    timelineRange.set({ from: day, to: day });
+    timelinePickedRange.set({ from: day, to: day });
+  }
 }
 // The type list loads after the index at start-up, so a type filter kept from
 // last time re-picks the day once the types are known.
@@ -223,8 +246,8 @@ async function readScope(key, entry, tags, $info, $blocks) {
   return { days: res.strokes ? dayHistogram(res.strokes) : { ...entry.days }, why: res.why };
 }
 
-/** The index as the date features see it — excluded books removed, tag filter and block scope applied. */
-export const timelineIndexFiltered = derived(
+/** The index with excluded books removed, tag filter and block scope applied. */
+const timelineIndexScoped = derived(
   [timelineIndexByBooks, timelineTagFilter, pageTags, tagInfo, tagBlocks],
   ([$index, $chosen, $pageTags, $info, $blocks], set) => {
     const run = ++scopeRun;
@@ -264,6 +287,27 @@ export const timelineIndexFiltered = derived(
     });
   },
   null
+);
+
+/**
+ * "Show it this time" (v4.0.0, V4-25): one page the filters hide, shown whole anyway after a click
+ * on its ink in the Library. `{ book, pageId }` or null; session-only, and dropped as soon as any
+ * filter changes or the Timeline is opened on another sitting.
+ */
+export const timelineShowOnce = writable(null);
+
+export function showPageThisTime(book, pageId) {
+  timelineShowOnce.set({ book: String(book), pageId: String(pageId) });
+}
+
+export function hidePageAgain() {
+  if (get(timelineShowOnce)) timelineShowOnce.set(null);
+}
+
+/** The index as the date features see it — excluded books removed, tag filter and block scope applied. */
+export const timelineIndexFiltered = derived(
+  [timelineIndexScoped, timelineIndex, timelineShowOnce],
+  ([$scoped, $raw, $once]) => withPageShown($scoped, $raw, $once)
 );
 
 /**
@@ -412,13 +456,77 @@ export async function loadTimeline(options = {}) {
   }
 }
 
-/** Set the range, normalising the ends so `from` is never after `to`. */
-export function setTimelineRange(from, to) {
+/**
+ * Set the range, normalising the ends so `from` is never after `to`. `grown`: endless scroll
+ * widening it, which keeps the picked range (V4-25); anything else is a new pick.
+ */
+export function setTimelineRange(from, to, { grown = false } = {}) {
   if (!from && !to) return;
   const a = from || to;
   const b = to || from;
+  const next = a <= b ? { from: a, to: b } : { from: b, to: a };
   timelineRangeIsDefault.set(false);
-  timelineRange.set(a <= b ? { from: a, to: b } : { from: b, to: a });
+  timelineRange.set(next);
+  if (!grown) timelinePickedRange.set(next);
+}
+
+/* ------------------------------------------------------------------
+ * Keeping your place (v4.0.0, V4-25; shapes in lib/timeline-place.js).
+ * Session-only. The feed writes `timelinePlace` as it scrolls and when a card
+ * is opened; view history records it with the Timeline entry and Back puts it
+ * back (restoreTimelinePlace). `timelineFocus` asks the feed to scroll to and
+ * outline one sitting; the matching card answers it once (claimTimelineFocus).
+ * ------------------------------------------------------------------ */
+
+/** `{ feedKey, range, picked, day, card }` or null. */
+export const timelinePlace = writable(null);
+
+/** `{ n, day, startTime, book, pageId, at }`; n = 0 before the first request. */
+export const timelineFocus = writable({ n: 0 });
+
+let focusClaimed = 0;
+
+/** Ask the feed for one sitting: `{ day, startTime, book?, pageId? }`. */
+export function focusTimelineSitting({ day = null, startTime = null, book = null, pageId = null } = {}) {
+  timelineFocus.update((f) => ({
+    n: (f.n || 0) + 1, day, startTime: Number.isFinite(Number(startTime)) && startTime != null ? Number(startTime) : null,
+    book: book == null ? null : String(book), pageId: pageId == null ? null : String(pageId), at: Date.now()
+  }));
+}
+
+/** True the first time request `n` is claimed (the card that answers it scrolls and outlines once). */
+export function claimTimelineFocus(n) {
+  if (!n || n <= focusClaimed) return false;
+  focusClaimed = n;
+  return true;
+}
+
+/**
+ * Open the Timeline on one day, at one sitting (the Library's "Timeline ›" on ink, V4-25). The
+ * caller navigates first (navigateTo('timeline')). `startTime` is optional: without it the feed opens
+ * at the top of the day, as before. A page the filters hide is offered "Show it this time" by the feed.
+ * @param {{ day: string, startTime?: number, book?: string, pageId?: string }} at
+ */
+export function openTimelineAt({ day, startTime = null, book = null, pageId = null } = {}) {
+  if (!day) return;
+  hidePageAgain();
+  // A place from an earlier visit must not ride along with this new Timeline view.
+  timelinePlace.set(null);
+  setTimelineRange(day, day);
+  if (startTime != null || (book != null && pageId != null)) focusTimelineSitting({ day, startTime, book, pageId });
+}
+
+/** Back / Forward to a Timeline view: its range, its place, and the card that was opened. */
+export function restoreTimelinePlace(place) {
+  if (!place) return;
+  const range = get(timelineRange);
+  if (place.range && place.range.from && (range.from !== place.range.from || range.to !== place.range.to)) {
+    timelineRangeIsDefault.set(false);
+    timelineRange.set({ from: place.range.from, to: place.range.to });
+  }
+  if (place.picked && place.picked.from) timelinePickedRange.set({ from: place.picked.from, to: place.picked.to });
+  timelinePlace.set(place);
+  if (place.card) focusTimelineSitting({ day: place.day, ...place.card });
 }
 
 /** The Today button: today's day, ink or not (the feed says when it is empty). */

@@ -6,10 +6,13 @@
   opened the left panel. The button's own text is the range, so the feed head
   says it once. Writes go through `setTimelineRange`, the same store the Dates
   tab, the heat grid and the strip use.
+
+  v4.0.0 (TL-12): each preset names the dates it picks ("Week to 3 Nov · 28 Oct – 3 Nov",
+  "Just 3 Nov" for the end day), and To has the same max as From.
 -->
 <script>
   import { timelineRange, timelineRangeExtent, setTimelineRange } from '$stores';
-  import { RANGE_PRESETS, rangePreset } from '$lib/timeline-range.js';
+  import { RANGE_PRESETS, rangePreset, presetText } from '$lib/timeline-range.js';
 
   /** The formatted range, e.g. "12–18 October 2026". */
   export let label = '';
@@ -63,12 +66,14 @@
         </label>
         <label>
           <span>To</span>
-          <input type="date" value={range.to || ''} on:change={onTo} />
+          <input type="date" value={range.to || ''} max={extent?.last || null} on:change={onTo} />
         </label>
       </div>
       <div class="rm-presets">
         {#each RANGE_PRESETS as p (p.id)}
-          <button type="button" on:click={() => applyPreset(p.id)} disabled={!extent}>{p.label}</button>
+          {@const t = presetText(p.id, range, extent)}
+          <button type="button" on:click={() => applyPreset(p.id)} disabled={!extent}>
+            {t.label}{#if t.dates}<span class="rm-dates">{t.dates}</span>{/if}</button>
         {/each}
       </div>
     </div>
@@ -152,4 +157,5 @@
 
   .rm-presets button:hover:not(:disabled) { background: #eef3ff; border-color: #4a7cf7; }
   .rm-presets button:disabled { opacity: 0.5; cursor: default; }
+  .rm-dates { margin-left: 6px; color: #75757f; font-variant-numeric: tabular-nums; }
 </style>

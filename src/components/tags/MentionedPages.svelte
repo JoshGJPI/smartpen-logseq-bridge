@@ -14,10 +14,14 @@
   import { tagLabel } from '$lib/tags.js';
   import { pageLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
+  import FoldHeading from './FoldHeading.svelte';
 
   export let tag;
   /** (record) => void: open the page */
   export let onOpen = () => {};
+  /** Folding (v4.0.0, V4-26): the tag page passes its remembered state and a toggle. */
+  export let open = true;
+  export let onToggle = null;
 
   const FIRST = 10;
   let all = false;
@@ -32,7 +36,8 @@
 
 {#if list.length}
   <section class="mp" aria-label="Mentioned, not tagged">
-    <h3>Mentioned, not tagged <span class="n">{list.length} {plural(list.length, 'page')}</span></h3>
+    <FoldHeading label="Mentioned, not tagged" count={`${list.length} ${plural(list.length, 'page')}`} {open} {onToggle} />
+    {#if open}
     <ul>
       {#each shown as m (m.key)}
         <li>
@@ -46,13 +51,12 @@
     {#if list.length > FIRST}
       <button type="button" class="more" on:click={() => (all = !all)}>{all ? 'Show fewer' : `Show all ${list.length}`}</button>
     {/if}
+    {/if}
   </section>
 {/if}
 
 <style>
   .mp { margin-top: 22px; max-width: 980px; }
-  h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.06em; }
-  .n { color: #999; font-weight: 400; letter-spacing: 0; text-transform: none; }
   ul { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; overflow: hidden; }
   li { display: flex; align-items: center; gap: 10px; padding: 7px 12px; font-size: 12.5px; }
   li + li { border-top: 1px solid #f0f0f0; }

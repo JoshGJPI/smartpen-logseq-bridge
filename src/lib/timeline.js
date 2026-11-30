@@ -39,6 +39,18 @@ export function dayStart(day) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/**
+ * A day key written out with `opts` (toLocaleDateString), adding the year when it isn't the
+ * current one (v4.0.0, TL-11): "Tuesday, 28 October", but "Tuesday, 30 December 2025".
+ * The day key itself when unparseable.
+ */
+export function dayLabel(day, opts = { weekday: 'long', day: 'numeric', month: 'long' }, now = Date.now()) {
+  const d = dayStart(day);
+  if (!d) return day || '';
+  const other = d.getFullYear() !== new Date(now).getFullYear();
+  return d.toLocaleDateString(undefined, other && !opts.year ? { ...opts, year: 'numeric' } : opts);
+}
+
 /** Day key n days after `day` (n may be negative). */
 export function addDays(day, n) {
   const d = dayStart(day);

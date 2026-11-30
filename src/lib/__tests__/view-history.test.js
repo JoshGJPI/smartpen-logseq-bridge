@@ -16,6 +16,9 @@ import {
   viewHistory, startViewHistory, stopViewHistory, clearViewHistory, goBack, goForward, canGoBack, canGoForward,
   replaceNextView, currentView
 } from '$stores/view-history.js';
+import {
+  timelinePlace, timelineRange, timelinePickedRange, timelineFocus, setTimelineRange, openTimelineAt
+} from '$stores/timeline.js';
 
 const lib = (extra = {}) => ({ dest: 'library', notebook: null, view: null, selection: null, ...extra });
 const page = (book, pageId, extra = {}) => lib({ selection: { book, pageId }, ...extra });
@@ -186,5 +189,40 @@ describe('the view history store', () => {
   it('nothing to step to', () => {
     expect(goForward()).toBe('none');
     expect(currentView().dest).toBe('timeline');
+  });
+
+  it('Open page → Back returns the Timeline to its range, day and card (V4-25)', async () => {
+    setTimelineRange('2026-11-03', '2026-11-03');
+    setTimelineRange('2026-10-24', '2026-11-03', { grown: true });
+    const place = {
+      feedKey: 'k', range: { ...get(timelineRange) }, picked: { ...get(timelinePickedRange) },
+      day: '2026-10-28', card: { startTime: 1000, book: '388', pageId: '42' }
+    };
+    timelinePlace.set(place);
+    // The place is taken at once, before Open page moves on.
+    expect(get(viewHistory).entries[0].place).toEqual(place);
+    openPageInLibrary('388', '42');
+    await tick();
+    expect(get(viewHistory).entries.map(viewKey)).toEqual(['timeline', 'page:388/42']);
+
+    // Elsewhere the range changes; Back puts the Timeline's back, with its card asked for.
+    setTimelineRange('2026-09-01', '2026-09-01');
+    timelinePlace.set(null);
+    const n = get(timelineFocus).n;
+    expect(goBack()).toBe('moved');
+    await tick();
+    expect(get(destination)).toBe('timeline');
+    expect(get(timelineRange)).toEqual({ from: '2026-10-24', to: '2026-11-03' });
+    expect(get(timelinePickedRange)).toEqual({ from: '2026-11-03', to: '2026-11-03' });
+    expect(get(timelinePlace)).toEqual(place);
+    expect(get(timelineFocus)).toMatchObject({ n: n + 1, day: '2026-10-28', startTime: 1000, book: '388', pageId: '42' });
+  });
+
+  it('openTimelineAt drops an old place so it never rides along with the new view', async () => {
+    timelinePlace.set({ feedKey: 'old', range: { from: '2026-01-01', to: '2026-01-01' }, day: '2026-01-01' });
+    openTimelineAt({ day: '2026-11-03', startTime: 5, book: '388', pageId: '1' });
+    expect(get(timelinePlace)).toBeNull();
+    expect(get(timelineRange)).toEqual({ from: '2026-11-03', to: '2026-11-03' });
+    expect(get(timelineFocus)).toMatchObject({ day: '2026-11-03', startTime: 5, book: '388', pageId: '1' });
   });
 });

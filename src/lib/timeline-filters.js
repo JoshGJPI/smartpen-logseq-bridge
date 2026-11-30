@@ -50,3 +50,24 @@ export function timelineFilterChips({
 /** "Filter" / "Filter (2)". */
 export const filterButtonLabel = (n) => (n ? `Filter (${n})` : 'Filter');
 
+
+/**
+ * The head's summary line (v4.0.0, V4-25): "5 days · 9 pages · 4,210 strokes", and under a tag filter
+ * "· only the blocks under P2026-141" (or "under Tom or P2026-141"), so block scope is said where the
+ * counts are. `tagNames` are display names, already sorted.
+ * @param {{days?: number, pages?: number, strokes?: number}} summary
+ * @param {string[]} [tagNames]
+ */
+export function timelineSummaryText(summary, tagNames = []) {
+  const s = summary || {};
+  const n = (k) => (k || 0).toLocaleString();
+  const one = (k, word) => `${n(k)} ${k === 1 ? word : `${word}s`}`;
+  let text = `${one(s.days, 'day')} · ${one(s.pages, 'page')} · ${one(s.strokes, 'stroke')}`;
+  const names = (tagNames || []).filter(Boolean);
+  if (names.length) {
+    const list = names.length === 1 ? names[0]
+      : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
+    text += ` · only the blocks under ${list}`;
+  }
+  return text;
+}

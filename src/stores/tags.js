@@ -49,6 +49,8 @@ import { bookAliases } from './book-aliases.js';
 import { tagChangeSummary, dismissLabel, keysWithout } from '../lib/tag-change.js';
 import { parseOrientationKey } from '../lib/page-orientation.js';
 import { pageLabel } from '../utils/formatting.js';
+import { readJson, write as writeStorage } from '../lib/safe-storage.js';
+import { parseTagPageGroups, toggleTagPageGroup, TAG_PAGE_GROUPS_KEY } from '../lib/tag-page-groups.js';
 
 export const pageTags = writable({});
 export const dismissedTags = writable({});
@@ -397,4 +399,18 @@ export function untagBlock(book, pageId, tag, lineId, { byText = false } = {}) {
 export function tagsFor(map, book, pageId) {
   const key = tagKey(book, pageId);
   return (key && map && map[key]) || [];
+}
+
+/* ----- A tag page's folding groups (v4.0.0, V4-26): a display preference, per tag type ----- */
+
+/** `{ type: [shut group ids] }` (lib/tag-page-groups.js), kept in localStorage. */
+export const tagPageGroups = writable(parseTagPageGroups(readJson(TAG_PAGE_GROUPS_KEY, {})));
+
+/** Fold or unfold one group (sketches, mentioned, pages) on every page of a tag type. */
+export function toggleTagPageGroupFor(type, group) {
+  tagPageGroups.update((s) => {
+    const next = toggleTagPageGroup(s, type, group);
+    writeStorage(TAG_PAGE_GROUPS_KEY, next);
+    return next;
+  });
 }

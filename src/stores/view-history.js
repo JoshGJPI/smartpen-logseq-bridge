@@ -12,6 +12,11 @@
  * draft asks first, and a No leaves the history where it was. A page turn in
  * the reader calls `replaceNextView()` first, so it replaces the current entry.
  * Pure rules: lib/view-history.js. Session-only.
+ *
+ * The Timeline's place (v4.0.0, V4-25): a Timeline entry carries `place` (the range, the day in
+ * view, the card opened; stores/timeline.js timelinePlace). The feed updates it as it scrolls and
+ * just before Open page, and the current Timeline entry takes it at once (not in the microtask, which
+ * would run after Open page has moved on), so Back returns to that day and outlines that card.
  */
 
 import { writable, derived, get } from 'svelte/store';
@@ -21,6 +26,7 @@ import {
 } from './viewer.js';
 import { DISCARD_PROMPT, modesFor, afterConfirm } from '$lib/navigation.js';
 import { confirmDiscard } from './confirm.js';
+import { timelinePlace, restoreTimelinePlace } from './timeline.js';
 import {
   emptyHistory, recordView, refreshCurrent, stepTarget, stepped, canStep, viewKey
 } from '$lib/view-history.js';
@@ -46,8 +52,18 @@ export function currentView() {
     view: get(libraryView),
     selection: sel ? { book: String(sel.book), pageId: String(sel.pageId) } : null,
     sequence: get(readerSequence),
-    order: get(readerOrder)
+    order: get(readerOrder),
+    ...(get(destination) === 'timeline' ? { place: get(timelinePlace) } : {})
   };
+}
+
+/** The current entry takes the Timeline's place now, while it is the Timeline that is showing. */
+function notePlace(place) {
+  if (get(destination) !== 'timeline') return;
+  viewHistory.update((h) => {
+    const cur = h.entries[h.index];
+    return cur && cur.dest === 'timeline' ? refreshCurrent(h, { ...cur, place }) : h;
+  });
 }
 
 function flush() {
@@ -80,6 +96,7 @@ export function startViewHistory() {
   if (unsubscribers.length) return stopViewHistory;
   // Each subscribe calls back at once; the microtask records the start view.
   unsubscribers = [destination, libraryNotebook, libraryView, viewerSelection].map((s) => s.subscribe(schedule));
+  unsubscribers.push(timelinePlace.subscribe(notePlace));
   return stopViewHistory;
 }
 
@@ -115,6 +132,7 @@ function restore(entry) {
     readerSequence.set(entry.sequence ?? null);
     readerOrder.set(entry.sequence && entry.order === 'tag' ? 'tag' : 'book');
   }
+  if (entry.dest === 'timeline' && entry.place) restoreTimelinePlace(entry.place);
   const modes = modesFor(entry.dest);
   if (modes.bookViewMode) bookViewMode.set(modes.bookViewMode);
   viewerMode.set(modes.viewerMode);

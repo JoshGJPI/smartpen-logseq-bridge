@@ -124,7 +124,7 @@
       {/if}
       {#if chosen.length}<span class="pg-count">{shown.length} of {items.length} {plural(items.length, 'page')}</span>{/if}
       <button type="button" class="pg-sel" class:on={selecting} aria-pressed={selecting} disabled={!$dataFolderReady} on:click={() => setSelecting(!selecting)}>
-        {selecting ? 'Done' : 'Select pages'}
+        {selecting ? `Selecting ${selectedKeys.length} · Done` : '✓ Select pages'}
       </button>
     </div>
   {/if}

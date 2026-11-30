@@ -24,29 +24,33 @@
 
   Everything here reads the book-filtered index, so an excluded notebook is
   gone from the outline, the cards, the sittings and the loads alike.
+
+  v4.0.0 (V4-25): the feed keeps your place (timelinePlace: the day in view and
+  the card opened; Open page → Back returns to them and outlines the card), and
+  answers timelineFocus (a sitting asked for by Back or by ink clicked in the
+  Library). The loads live in stores/timeline-actions.js, the messages in
+  FeedStatus, the notes under the head in TimelineHeadNotes.
 -->
 <script>
   import { onMount, onDestroy, tick } from 'svelte';
   import FeedDay from './FeedDay.svelte';
   import TimelineHead from './TimelineHead.svelte';
   import FeedEnd from './FeedEnd.svelte';
+  import FeedStatus from './FeedStatus.svelte';
   import { feedSkeleton, nextFeedRange, extendFeedRange, PAGE_MIN_WIDTH } from '$lib/timeline-feed.js';
-  import { dayStart } from '$lib/timeline.js';
+  import { dayStart, dayTotals, dayLabel } from '$lib/timeline.js';
+  import { feedKeyOf, placeMatches, focusFresh } from '$lib/timeline-place.js';
   import { createFeedPageLoader } from '$lib/viewer/feed-pages.js';
   import {
-    importDateRangeFromFolder, importSessionFromFolder, LARGE_LOAD_STROKES
-  } from '$lib/storage/load-range.js';
-  import {
     timelineIndex, timelineIndexFiltered, timelineExcludedBooks, timelineTypeExcludedBooks, timelineTagFilter, timelineFiltering, timelineLoading, timelineError,
-    timelineRange, timelineDays, timelineSummary, loadTimeline, setTimelineRange,
-    setCanvasPageOrder, feedOrder, feedDayInView, feedJumpRequest, navigateTo,
-    openPageInLibrary, setActiveTab
+    timelineRange, timelineDays, loadTimeline, setTimelineRange,
+    feedOrder, feedDayInView, feedJumpRequest, openPageInLibrary
   } from '$stores';
   import { dataFolderReady } from '$stores/settings.js';
-  import { timelineLoadScope } from '$stores/timeline.js';
-  import { showToast } from '$stores/toast.js';
-  import { tagInfo } from '$stores/tags.js';
-  import { tagLabel } from '$lib/tags.js';
+  import { timelinePlace, timelinePickedRange, timelineFocus } from '$stores/timeline.js';
+  import {
+    timelineLoadBusy, loadTimelineSession, loadTimelineDay, loadTimelineRange
+  } from '$stores/timeline-actions.js';
 
   const RAIL = 84;
   // Days with ink added each time the feed runs out.
@@ -56,14 +60,19 @@
   let scrollEl;
   let endEl;
   let colWidth = 760;
-  let busy = false;
 
+  $: busy = $timelineLoadBusy;
   $: range = $timelineRange;
   $: order = $feedOrder;
   $: skeleton = feedSkeleton($timelineIndexFiltered, $timelineDays, range.from, range.to, order);
   $: pxPerUnit = Math.max(4, (colWidth - RAIL) / PAGE_MIN_WIDTH);
   $: more = extendFeedRange($timelineDays, range.from, range.to, order, EXTEND_DAYS);
   $: filtering = $timelineFiltering;
+  // What shows instead of days: no folder, an error, the first read, or no ink at all (V4-25 d).
+  $: status = !$dataFolderReady ? 'nofolder'
+    : $timelineError ? 'error'
+      : $timelineLoading && !$timelineIndex ? 'loading'
+        : $timelineIndex && !dayTotals($timelineIndex).length ? 'noink' : null;
 
   // ---- labels ---------------------------------------------------------------
   function spanLabel(from, to, opts) {
@@ -75,9 +84,7 @@
       return `${a.toLocaleDateString(undefined, opts)} – ${b.toLocaleDateString(undefined, opts)}`;
     }
   }
-  const fmt = (n) => (n || 0).toLocaleString();
   $: rangeLabel = spanLabel(range.from, range.to, { day: 'numeric', month: 'long', year: 'numeric' });
-  $: summary = $timelineSummary;
   // The far end of the ink the feed can reach, for the "that's everything" line.
   $: farDay = order === 'oldest'
     ? $timelineDays[$timelineDays.length - 1]?.day
@@ -127,13 +134,14 @@
   // Grow the range while the end is still within reach. One step can fall
   // short — three quiet days may be shorter than a screen — so it loops, with a
   // cap, re-measuring once the new days have mounted and pushed the end down.
+  // `grown`: the picked range stays, so the head can offer Back to it (V4-25 c).
   async function extendWhileNear(force = false) {
     if (extending) return;
     extending = true;
     try {
       for (let i = 0; i < 12 && more && (force || endIsNear()); i++) {
         force = false;
-        setTimelineRange(more.from, more.to);
+        setTimelineRange(more.from, more.to, { grown: true });
         await tick();
       }
     } finally {
@@ -159,6 +167,10 @@
     });
   }
 
+  // The place is written only once this mount has settled where it starts
+  // (top, or the place it came back to), so the first spy can't overwrite it.
+  let placeReady = false;
+
   function updateSpy() {
     if (!scrollEl) return;
     const top = scrollEl.getBoundingClientRect().top + 8;
@@ -168,6 +180,20 @@
       if (r.bottom > top && (!best || r.top < best.top)) best = { top: r.top, day };
     }
     feedDayInView.set(best ? best.day : null);
+    if (placeReady && best && best.day !== $timelinePlace?.day) savePlace({ day: best.day });
+  }
+
+  // ---- your place (V4-25 a): the day in view and the card opened -------------
+  function savePlace(change) {
+    const prev = $timelinePlace;
+    const same = prev && prev.feedKey === feedKey;
+    timelinePlace.set({
+      feedKey,
+      range: { from: range.from, to: range.to },
+      picked: { ...$timelinePickedRange },
+      day: change.day || (same ? prev.day : null),
+      card: change.card !== undefined ? change.card : (same ? prev.card || null : null)
+    });
   }
 
   // Scrolling goes through methods, never `scrollEl.scrollTop = …`: Svelte 4
@@ -188,19 +214,27 @@
   // Start from the top only when the feed genuinely changes: a new near end
   // (the day it opens on), a new order, or a new book filter. Growing the FAR
   // end — endless scroll, or dragging the grid further back — keeps your place.
-  // A tag filter change counts as a new book filter.
+  // A tag filter change counts as a new book filter. On mount, a place kept
+  // for this same feed (Open page → Back, or the Timeline tab) is returned to.
   let lastKey = '';
-  $: nearEnd = order === 'oldest' ? range.from : range.to;
-  $: filterKey = [...$timelineExcludedBooks, ...$timelineTypeExcludedBooks].sort().join(',')
-    + '#' + [...$timelineTagFilter].sort().join(',');
-  $: feedKey = `${nearEnd}|${order}|${filterKey}`;
-  $: if (feedKey !== lastKey) {
+  $: feedKey = feedKeyOf({
+    range, order, excluded: $timelineExcludedBooks, typeExcluded: $timelineTypeExcludedBooks, tags: $timelineTagFilter
+  });
+  $: if (feedKey !== lastKey) changedFeed();
+
+  function changedFeed() {
+    const back = !lastKey && placeMatches($timelinePlace, feedKey) ? $timelinePlace.day : null;
     lastKey = feedKey;
-    toTop();
-    tick().then(updateSpy);
+    if (!back) toTop();
+    tick().then(() => {
+      if (back) jumpTo(back);
+      placeReady = true;
+      updateSpy();
+    });
   }
 
   let lastJump = 0;
+  let lastFocus = 0;
   // The app opens on the feed, so it mounts before the boot-time folder check
   // has confirmed the data folder; load as soon as it does. The index load
   // defaults the range to the most recent day with ink.
@@ -212,6 +246,14 @@
     if (r.n === lastJump) return;
     lastJump = r.n;
     if (r.day) jumpTo(r.day);
+  });
+
+  // A sitting asked for (Back to the card opened, ink clicked in the Library):
+  // bring its day into view; the card itself scrolls to and outlines (FeedCard).
+  const unsubFocus = timelineFocus.subscribe((f) => {
+    if (!f.n || f.n === lastFocus) return;
+    lastFocus = f.n;
+    if (f.day && focusFresh(f)) tick().then(() => jumpTo(f.day));
   });
 
   onMount(() => {
@@ -240,6 +282,7 @@
 
   onDestroy(() => {
     unsubJump();
+    unsubFocus();
     loadObserver?.disconnect();
     keepObserver?.disconnect();
     loader.clear();
@@ -247,56 +290,9 @@
   });
 
   // ---- actions --------------------------------------------------------------
-  async function afterLoad(result, scoped) {
-    // Under a tag filter, say what came in live and what is grey context (V4-08).
-    if (scoped && result && result.success) {
-      const tags = [...$timelineTagFilter].sort().map((t) => tagLabel(t, $tagInfo)).join(', ');
-      const n = result.imported || 0;
-      showToast({
-        text: `Loaded ${n} ${n === 1 ? 'stroke' : 'strokes'} in the ${tags} blocks; the rest of ${result.pages === 1 ? 'the page' : 'the pages'} is grey context.`,
-        kind: n ? 'success' : 'info'
-      });
-    }
-    if (result && result.success && (result.imported > 0 || result.duplicatesSkipped > 0)) {
-      setCanvasPageOrder('date');
-      // Land on Strokes, not the Timeline's Dates / Transcripts carried over.
-      if ((await navigateTo('editor')) !== 'cancelled') setActiveTab('strokes');
-    }
-  }
-
-  // Under a tag filter a load brings in only the tags' blocks live, the rest as context (V4-08).
-  async function run(task) {
-    if (busy) return;
-    busy = true;
-    try {
-      const scope = timelineLoadScope();
-      afterLoad(await task(scope), !!scope);
-    } finally {
-      busy = false;
-    }
-  }
-
-  const loadSession = (s) => run((scope) => importSessionFromFolder({
-    pages: s.parts.map((p) => ({ book: p.book, pageId: p.pageId })),
-    startMs: s.startTime,
-    // One past the last stroke's START: the window filters on startTime.
-    endMs: s.lastStart + 1,
-    scope
-  }));
-
-  const loadDay = (day) => run((scope) => importDateRangeFromFolder({
-    from: day, to: day, index: $timelineIndexFiltered, scope
-  }));
-
-  function loadRange() {
-    if (summary.strokes > LARGE_LOAD_STROKES && !window.confirm(
-      `Load ${fmt(summary.strokes)} strokes into the Editor? That is a lot of ink for one canvas — `
-      + 'expect slow panning and zooming.'
-    )) return;
-    run((scope) => importDateRangeFromFolder({ from: range.from, to: range.to, index: $timelineIndexFiltered, scope }));
-  }
-
-  function openPage(p) {
+  // Remember the card first: view history takes the place while the Timeline is still showing.
+  function openPage(p, session) {
+    if (session) savePlace({ card: { startTime: session.startTime, book: String(p.book), pageId: String(p.pageId) } });
     openPageInLibrary(p.book, p.pageId);
   }
 
@@ -307,17 +303,12 @@
 </script>
 
 <div class="tf">
-  <TimelineHead {busy} onLoadRange={loadRange} onShift={shiftRange} />
+  <TimelineHead {busy} onLoadRange={loadTimelineRange} onShift={shiftRange} />
 
   <div class="tf-scroll" bind:this={scrollEl} on:scroll={onScroll} on:wheel|passive={onWheel}>
     <div class="tf-col" bind:clientWidth={colWidth}>
-      {#if !$dataFolderReady}
-        <p class="tf-msg">Choose a data folder in Settings to browse by date.</p>
-      {:else if $timelineError}
-        <p class="tf-msg">{$timelineError}
-          <button type="button" class="tf-link" on:click={() => loadTimeline({ force: true })}>Retry</button></p>
-      {:else if $timelineLoading && !$timelineIndex}
-        <p class="tf-msg">Reading capture dates…</p>
+      {#if status}
+        <FeedStatus kind={status} />
       {:else}
         {#each skeleton as entry (entry.kind === 'day' ? entry.day : `gap:${entry.from}`)}
           {#if entry.kind === 'day'}
@@ -329,14 +320,14 @@
               {busy}
               {register}
               onOpenPage={openPage}
-              onLoadSession={loadSession}
-              onLoadDay={loadDay}
+              onLoadSession={loadTimelineSession}
+              onLoadDay={loadTimelineDay}
             />
           {:else}
             <div class="tf-empty">
               <i></i>
               <span>{entry.count === 1
-                ? `${dayStart(entry.from)?.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })} — nothing written`
+                ? `${dayLabel(entry.from)} — nothing written`
                 : `${spanLabel(entry.from, entry.to, { day: 'numeric', month: 'short' })} — nothing written`}</span>
               <i></i>
             </div>
@@ -381,17 +372,6 @@
     margin: 0 auto;
     padding: 0 20px 12px;
     box-sizing: border-box;
-  }
-
-  .tf-msg { margin: 40px 0; text-align: center; font-size: 14px; color: #6b6b76; }
-
-  .tf-link {
-    background: none;
-    border: none;
-    color: #2f5fd8;
-    font-weight: 600;
-    cursor: pointer;
-    padding: 0 4px;
   }
 
   .tf-empty {

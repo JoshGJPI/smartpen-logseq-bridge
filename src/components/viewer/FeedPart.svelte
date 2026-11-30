@@ -24,6 +24,7 @@
   import { pageOrientations } from '$stores/orientation.js';
   import { rotationFor, rotateFrame, rotateBox, svgRotationTransform } from '$lib/page-orientation.js';
   import OverflowMenu from './OverflowMenu.svelte';
+  import ScopeNote from './ScopeNote.svelte';
 
   /** A part from daySessions(): { book, pageId, count, strokes, firstStart, lastStart }. */
   export let part;
@@ -101,9 +102,6 @@
   $: greyNote = page.scopeWhy === 'scoped' && views.some((v) => v.theirs.length)
     ? 'Grey: outside the tagged blocks, or other times'
     : describeGrey(views.flatMap((v) => v.theirs), part.firstStart);
-  // Under a tag filter (v3.26.0): a page whose ink couldn't be narrowed to the tag's blocks.
-  $: scopeNote = page.scopeWhy === 'untrusted' ? 'Whole sitting shown: relink this page to narrow it to the tag'
-    : page.scopeWhy === 'untranscribed' ? 'Whole sitting shown: not transcribed yet' : '';
 
   // Name when the grey ink was written, when that is one answer — "written
   // 12 Sep" explains a strip at a glance; "other times" is the honest fallback.
@@ -191,10 +189,9 @@
     {#if greyNote}
       <span class="fp-legend"><i></i>{greyNote}</span>
     {/if}
-    {#if scopeNote}
-      <span class="fp-legend scope">{scopeNote}</span>
-    {/if}
   </button>
+  <!-- Under a tag filter: why this page wasn't narrowed, with Relink… where that is the fix (V4-25). -->
+  <ScopeNote why={page.scopeWhy} book={part.book} pageId={part.pageId} />
 </div>
 
 <style>
@@ -313,7 +310,6 @@
     pointer-events: none;
   }
 
-  .fp-legend.scope { top: auto; bottom: 8px; color: #8a5a00; border-color: #f0dca6; }
   .fp-legend i {
     width: 14px;
     height: 3px;

@@ -6,15 +6,24 @@
   pages, strokes) is said here once; the Dates panel beside the feed no
   longer repeats it. "Load range into Editor" is a quiet secondary button: the
   deliberate crossing into editing, not the page's main action.
+
+  v4.0.0: the summary says block scope under a tag filter ("· only the blocks under
+  P2026-141", V4-25 e); Newest / Oldest first sits beside Today (TL-16); the notes
+  under the row (grown by scrolling, a page hidden by the filter) are TimelineHeadNotes.
 -->
 <script>
   import RangeMenu from './RangeMenu.svelte';
   import ActivityStrip from './ActivityStrip.svelte';
   import BookFilterMenu from '../dates/BookFilterMenu.svelte';
   import TimelineFilterChips from './TimelineFilterChips.svelte';
-  import { timelineRange, timelineSummary, showTimelineToday } from '$stores';
+  import TimelineHeadNotes from './TimelineHeadNotes.svelte';
+  import { timelineRange, timelineSummary, showTimelineToday, feedOrder } from '$stores';
+  import { setFeedOrder } from '$stores/viewer.js';
+  import { timelineTagFilter } from '$stores/timeline.js';
+  import { tagInfo } from '$stores/tags.js';
+  import { tagLabel } from '$lib/tags.js';
+  import { timelineSummaryText } from '$lib/timeline-filters.js';
   import { dayStart, dayKey } from '$lib/timeline.js';
-  import { plural } from '$lib/plural.js';
 
   export let busy = false;
   export let onLoadRange = () => {};
@@ -27,10 +36,9 @@
   // Read at each range change: good enough across midnight, since the next
   // refresh re-picks a default range anyway.
   $: isToday = range.from && range.from === range.to && range.from === dayKey(Date.now());
-  $: summaryLine = range.from
-    ? `${summary.days} ${plural(summary.days, 'day')} with ink · ${summary.pages} ${plural(summary.pages, 'page')} · `
-      + `${(summary.strokes || 0).toLocaleString()} ${plural(summary.strokes, 'stroke')}`
-    : 'Pick a range';
+  $: tagNames = [...$timelineTagFilter].sort().map((t) => tagLabel(t, $tagInfo));
+  $: summaryLine = range.from ? timelineSummaryText(summary, tagNames) : '';
+  $: newest = $feedOrder !== 'oldest';
 
   function spanLabel(from, to) {
     const a = dayStart(from), b = dayStart(to);
@@ -56,7 +64,9 @@
       </button>
       <button type="button" class="th-btn" class:th-on={isToday} on:click={() => showTimelineToday()}
         title="Show today. The Timeline opens on today when today has saved ink">Today</button>
-      <span class="th-sub">{summaryLine}</span>
+      <button type="button" class="th-btn" on:click={() => setFeedOrder(newest ? 'oldest' : 'newest')}
+        title="Change the order of the days">{newest ? '↓ Newest first' : '↑ Oldest first'}</button>
+      <span class="th-sub" class:scoped={tagNames.length > 0}>{summaryLine}</span>
     </div>
     <div class="th-actions">
       <BookFilterMenu theme="light" align="right" />
@@ -67,6 +77,7 @@
     </div>
   </div>
   <TimelineFilterChips />
+  <TimelineHeadNotes />
   <ActivityStrip />
 </div>
 
@@ -101,8 +112,8 @@
     font-size: 12px;
     color: #62626e;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
+  .th-sub.scoped { color: #2f5fd8; }
 
   .th-nav,
   .th-btn {

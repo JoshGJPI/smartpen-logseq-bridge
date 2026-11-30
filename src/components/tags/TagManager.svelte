@@ -27,6 +27,7 @@
   import { readJson, write } from '$lib/safe-storage.js';
   import { plural } from '$lib/plural.js';
   import TagChip from './TagChip.svelte';
+  import { confirmAction } from '$stores/confirm.js';
 
   /** The tag whose Details panel is open (v3.22.0), and how to open one. */
   export let selected = null;
@@ -62,6 +63,8 @@
 
   const pagesOf = (tag) => rows.find((r) => r.tag === tag)?.pages || 0;
   const n = (k) => `${k} ${plural(k, 'page')}`;
+  // Names in the confirms are the tags' labels (v4.0.0), never raw keys.
+  const name = (tag) => tagLabel(tag, $tagInfo);
 
   async function startRename(tag) {
     merging = null;
@@ -77,7 +80,12 @@
     editing = null;
     if (!from || !to || to === from) return;
     if (renameIsMerge($pageTags, $tagInfo, to)) {
-      if (!window.confirm(`“${to}” already exists. Merge “${from}” into it? ${n(pagesOf(from))} relabelled; “${from}” is removed.`)) return;
+      if (!(await confirmAction({
+        title: `Merge “${name(from)}” into “${name(to)}”?`,
+        message: `“${name(to)}” already exists. ${n(pagesOf(from))} relabelled; “${name(from)}” is removed.`,
+        confirmLabel: 'Merge',
+        destructive: true
+      }))) return;
     }
     await renameTag(from, to);
   }
@@ -90,20 +98,35 @@
   async function merge(from, into) {
     merging = null;
     if (!into || into === from) return;
-    if (!window.confirm(`Merge “${from}” into “${into}”? ${n(pagesOf(from))} relabelled; “${from}” is removed.`)) return;
+    if (!(await confirmAction({
+      title: `Merge “${name(from)}” into “${name(into)}”?`,
+      message: `${n(pagesOf(from))} relabelled; “${name(from)}” is removed.`,
+      confirmLabel: 'Merge',
+      destructive: true
+    }))) return;
     await mergeTags(from, into);
   }
 
   async function remove(tag) {
-    const msg = pagesOf(tag)
-      ? `Remove “${tag}” from ${n(pagesOf(tag))}? The pages themselves are not touched.`
-      : `Forget the details of “${tag}”? It is on no page.`;
-    if (!window.confirm(msg)) return;
+    const onPages = pagesOf(tag);
+    if (!(await confirmAction({
+      title: onPages ? `Delete the tag “${name(tag)}”?` : `Forget “${name(tag)}”?`,
+      message: onPages
+        ? `It comes off ${n(onPages)}. The pages themselves are not touched.`
+        : 'It is on no page; its details are forgotten.',
+      confirmLabel: onPages ? 'Delete tag' : 'Forget',
+      destructive: true
+    }))) return;
     await deleteTag(tag);
   }
 
   async function reset() {
-    if (!window.confirm(`Bring back ${dismissedCount} dismissed ${plural(dismissedCount, 'suggestion')}?`)) return;
+    if (!(await confirmAction({
+      title: 'Bring back dismissed suggestions?',
+      message: `${dismissedCount} dismissed ${plural(dismissedCount, 'suggestion')} will be suggested again.`,
+      confirmLabel: 'Bring back',
+      destructive: false
+    }))) return;
     await resetDismissed();
   }
 </script>

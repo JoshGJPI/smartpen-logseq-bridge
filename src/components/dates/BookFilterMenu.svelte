@@ -15,6 +15,10 @@
 
   The tag column (v3.25.0, TagFilterColumn) narrows further to pages with any
   ticked tag, and lists only tags found in the notebooks left in.
+
+  v4.0.0 (TL-03): a "Reset all" footer clears notebooks, type and tags at once
+  (clearTimelineFilters, the chips' Clear filters), and "Only" shows faintly on
+  every row instead of appearing only on hover.
 -->
 <script>
   import { tick } from 'svelte';
@@ -27,7 +31,7 @@
   import { typeFilterLabel } from '$lib/book-types.js';
   import BookTypeFilterSelect from '../books/BookTypeFilterSelect.svelte';
   import TagFilterColumn from './TagFilterColumn.svelte';
-  import { timelineTagFilter, timelineScoping } from '$stores/timeline.js';
+  import { timelineTagFilter, timelineScoping, timelineFiltering, clearTimelineFilters } from '$stores/timeline.js';
   import { tagInfo } from '$stores/tags.js';
   import { tagLabel } from '$lib/tags.js';
   import { timelineFilterChips } from '$stores/timeline.js';
@@ -123,7 +127,11 @@
       </div>
       <TagFilterColumn />
       </div>
-      <p class="bf-note">Notebook counts are strokes, tag counts pages, in the selected range. Ticked tags keep pages with any of them. Applies to the Days panel, the Timeline and loads into the Editor. The notebooks left out are kept from last time.</p>
+      <p class="bf-note">Notebook counts are strokes, tag counts pages, in the selected range. Ticked tags show only the blocks under them, on pages with any of them. Applies to the Days panel, the Timeline and loads into the Editor. The notebooks left out are kept from last time.</p>
+      <div class="bf-foot">
+        <button type="button" class="bf-reset" on:click={clearTimelineFilters}
+          disabled={!$timelineFiltering} title="Every notebook, every type, no tag">Reset all</button>
+      </div>
     </div>
   {/if}
 </div>
@@ -208,9 +216,18 @@
     cursor: pointer;
   }
   .bf-link:disabled { opacity: 0.4; cursor: default; }
-  .bf-link.only { visibility: hidden; }
+  /* Faint until the row is pointed at, so it can be found without hovering (TL-03). */
+  .bf-link.only { opacity: 0.35; }
   .bf-row:hover .bf-link.only,
-  .bf-row:focus-within .bf-link.only { visibility: visible; }
+  .bf-row:focus-within .bf-link.only,
+  .bf-link.only:focus-visible { opacity: 1; }
+
+  .bf-foot { display: flex; justify-content: flex-end; padding: 8px 12px 2px; margin-top: 6px; border-top: 1px solid rgba(128, 128, 140, 0.25); }
+  .bf-reset { padding: 3px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .bf-reset:disabled { opacity: 0.45; cursor: default; }
+  .light .bf-reset { background: #fff; border: 1px solid #dcdce2; color: #2f5fd8; }
+  .light .bf-reset:hover:not(:disabled) { background: #f2f2f4; }
+  .dark .bf-reset { background: var(--bg-tertiary); border: 1px solid var(--border); color: #8fb0ff; }
 
   .bf-note { margin: 6px 12px 0; font-size: 11px; line-height: 1.4; }
 
