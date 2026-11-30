@@ -31,6 +31,7 @@ import { runEdit, runUndo, lastMcpEdit } from '$stores/mcp-edits.js';
 import { dataRoot, dataFolderReady } from '$stores/settings.js';
 import { markViewerDirtyPage, clearViewerDirtyPage, transcriptEditorHold } from '$stores/viewer.js';
 import { pageTranscriptions } from '$stores/transcription.js';
+import { toast } from '$stores/toast.js';
 
 const ROOT = 'C:\\scratch\\data';
 const line = (id, text, indentLevel = 0, extra = {}) => ({
@@ -129,6 +130,9 @@ describe('runEdit', () => {
     expect(undoLog[0].transcript).toEqual(makeDoc().transcript);
     expect(refreshAfterSave).toHaveBeenCalledWith([{ book: '3017', pageId: '180' }]);
     expect(get(lastMcpEdit).label).toBe('Claude edited B3017 · P180: 1 changed, 1 inserted, 1 deleted');
+    // V4-15: the shared toast says so, with Open
+    expect(get(toast)).toMatchObject({ text: 'Claude edited B3017 · P180: 1 changed, 1 inserted, 1 deleted' });
+    expect(get(toast).actions.map((a) => a.label)).toEqual(['Open']);
   });
 
   it('undo restores the page exactly, links included, then has nothing left', async () => {

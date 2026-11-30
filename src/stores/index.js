@@ -266,7 +266,17 @@ export {
   openTranscriptReview,
   svgExportDialog,
   openSvgExportDialog,
-  closeSvgExportDialog
+  closeSvgExportDialog,
+  // Settings modal and shortcuts sheet (v4.0.0, V4-16 / V4-24), the log's unread errors (V4-15)
+  settingsOpen,
+  settingsSection,
+  openSettings,
+  closeSettings,
+  setSettingsSection,
+  shortcutsOpen,
+  openShortcuts,
+  unreadLogErrors,
+  markLogSeen
 } from './ui.js';
 
 // Left panel collapse (reading-first package B)
@@ -363,7 +373,11 @@ export {
   isTranscriptEditorOpen,
   transcriptEditorHold,
   lastPageWrite,
-  notePagesWritten
+  notePagesWritten,
+  // Reader keys (v4.0.0, V4-24): G go to page, E edit the transcript
+  goToPageFocus,
+  readerEditRequest,
+  requestReaderEdit
 } from './viewer.js';
 
 // Library home + global search (reading-first package E)

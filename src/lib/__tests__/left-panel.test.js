@@ -17,7 +17,10 @@ import {
   parseCollapsed,
   serializeCollapsed,
   isTypingTarget,
-  isPanelToggleKey
+  isPanelToggleKey,
+  panelUsesHeading,
+  tabsFor,
+  LIBRARY_NAV_LABELS
 } from '$lib/left-panel.js';
 
 const el = (tag, attrs = {}) => {
@@ -208,5 +211,17 @@ describe('reveal and the callers that use it', () => {
     expect(get(panel.leftPanelCollapsed)).toBe(false);
     expect(get(ui.activeTab)).toBe('transcription');
     expect(get(ui.transcriptsMode)).toBe('review');
+  });
+});
+
+describe('panelUsesHeading (V4-23)', () => {
+  it('a destination with one tab gets a heading; the Editor keeps its tabs', () => {
+    expect(panelUsesHeading(tabsFor('library'))).toBe(true);
+    expect(panelUsesHeading(tabsFor('timeline'))).toBe(true);
+    expect(panelUsesHeading(tabsFor('editor'))).toBe(false);
+    expect(panelUsesHeading(null)).toBe(false);
+  });
+  it('the Tasks view heading reads Task groups', () => {
+    expect(LIBRARY_NAV_LABELS.tasks).toBe('Task groups');
   });
 });

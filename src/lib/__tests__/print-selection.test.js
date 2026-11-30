@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   selectionPageRef, groupSelectionByPage, selectionPrintPage, selectionItems,
-  sketchPrintItem,
+  sketchPrintItem, selectionAddLabel,
 } from '$lib/print/print-selection.js';
 import { inkSvg, buildPrintHtml } from '$lib/print/print-html.js';
 import { sheetFor, normalizePrintOptions } from '$lib/print/print-layout.js';
@@ -215,5 +215,20 @@ describe('Print this sketch (v3.24.0): one sketch line as a print item', () => {
   it('null for a sketch with no ink, or a bad book', () => {
     expect(sketchPrintItem({ book: '3017', pageId: '124', lineId: 'none', strokes })).toBeNull();
     expect(sketchPrintItem({ book: 'x', pageId: '124', lineId: 'SK', strokes })).toBeNull();
+  });
+});
+
+describe('selectionAddLabel (V4-23)', () => {
+  const item = (n) => ({ strokes: Array.from({ length: n }, () => ({})) });
+  it('counts strokes and pages', () => {
+    expect(selectionAddLabel([item(10), item(2)])).toBe('+ Add selection (12 strokes, 2 pages)');
+    expect(selectionAddLabel([item(1)])).toBe('+ Add selection (1 stroke, 1 page)');
+  });
+  it('reads as added once every page is in the list', () => {
+    expect(selectionAddLabel([item(3), item(2)], 2)).toBe('Selection added');
+    expect(selectionAddLabel([item(3), item(2)], 1)).toBe('+ Add selection (5 strokes, 2 pages)');
+  });
+  it('copes with nothing', () => {
+    expect(selectionAddLabel(null)).toBe('+ Add selection (0 strokes, 0 pages)');
   });
 });

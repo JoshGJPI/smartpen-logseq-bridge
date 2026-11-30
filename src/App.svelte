@@ -16,7 +16,8 @@
   import RelinkDialog from './components/dialog/RelinkDialog.svelte';
   import TagBlockDialog from './components/tags/TagBlockDialog.svelte';
   import MakeSketchDialog from './components/dialog/MakeSketchDialog.svelte';
-  import McpEditToast from './components/layout/McpEditToast.svelte';
+  import ShortcutsSheet from './components/layout/ShortcutsSheet.svelte';
+  import DestinationSwitch from './components/layout/DestinationSwitch.svelte';
   import ConfirmHost from './components/dialog/ConfirmHost.svelte';
   import AppToast from './components/layout/AppToast.svelte';
   import { initMcpEdits } from '$stores/mcp-edits.js';
@@ -36,7 +37,8 @@
   import { dataRoot, setDataFolderStatus, getDataRoot } from '$stores/settings.js';
   import { graphRoot, setGraphFolderStatus, getGraphRoot } from '$stores/settings.js';
   import { unsavedChanges, viewerDirty, destination, navigateTo, readerSequence, readingList, readingLabel } from '$stores';
-  import { DESTINATIONS, DESTINATION_LABELS } from '$lib/navigation.js';
+  import { openShortcuts } from '$stores/ui.js';
+  import { isShortcutsKey, destinationKey } from '$lib/shortcuts.js';
   import { leftPanelCollapsed, toggleLeftPanel } from '$stores';
   import { isPanelToggleKey, modalOpen } from '$lib/left-panel.js';
   import { refreshBackgrounds } from '$stores';
@@ -133,12 +135,27 @@
   let bookViewerZoom = '';
   let bookViewerOpenBook = null;
 
-  // `[` folds the left panel to its rail and back. isPanelToggleKey keeps it out
-  // of text fields and modifier chords.
+  // Window keys the shell owns: `[` folds the left panel to its rail and back (isPanelToggleKey keeps
+  // it out of text fields and modifier chords), `?` opens the Keyboard shortcuts sheet and Ctrl 1 / 2 / 3
+  // go to Library / Timeline / Editor (v4.0.0, V4-24, lib/shortcuts.js). All stand down under a modal.
   function handleGlobalKeydown(e) {
-    if (!isPanelToggleKey(e) || modalOpen()) return;
-    e.preventDefault();
-    toggleLeftPanel();
+    if (modalOpen()) return;
+    if (isPanelToggleKey(e)) {
+      e.preventDefault();
+      toggleLeftPanel();
+      return;
+    }
+    if (isShortcutsKey(e)) {
+      e.preventDefault();
+      openShortcuts();
+      return;
+    }
+    const dest = destinationKey(e);
+    if (dest) {
+      e.preventDefault();
+      // Through navigateTo, which asks before dropping unsaved transcript edits (may return a Promise).
+      Promise.resolve(navigateTo(dest)).catch(() => {});
+    }
   }
 
   let stopMcpEdits = () => {};
@@ -224,17 +241,7 @@
     <!-- Primary navigation: the three destinations. navigateTo (stores/viewer.js)
          asks before dropping unsaved transcript edits, for this and every other
          route between them. -->
-    <div slot="nav" class="view-switch" role="group" aria-label="Destination">
-      {#each DESTINATIONS as dest (dest)}
-        <button
-          class="view-switch-btn"
-          class:active={$destination === dest}
-          aria-pressed={$destination === dest}
-          on:click={() => (dest === 'library' && $destination === 'library' ? bookViewer?.goHome() : navigateTo(dest))}
-          title={dest === 'library' && $destination === 'library' ? 'Library home' : undefined}
-        >{DESTINATION_LABELS[dest]}</button>
-      {/each}
-    </div>
+    <DestinationSwitch slot="nav" onHome={() => bookViewer?.goHome()} />
   </Header>
   
   <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed}>
@@ -295,8 +302,8 @@
   <RelinkDialog />
   <TagBlockDialog />
   <MakeSketchDialog />
-  <McpEditToast />
   <AppToast />
+  <ShortcutsSheet />
 </div>
 
 <style>
@@ -373,37 +380,6 @@
        at ~960 px and widened the whole page at 1280. Letting the column shrink
        makes the toolbar scroll inside the pane, as StrokeCanvas intends. */
     min-width: 0;
-  }
-
-  .view-switch {
-    display: inline-flex;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 3px;
-    gap: 2px;
-  }
-
-  .view-switch-btn {
-    padding: 4px 14px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-
-  .view-switch-btn:hover {
-    color: var(--text-primary);
-  }
-
-  .view-switch-btn.active {
-    background: var(--selected-bg);
-    color: white;
-    box-shadow: inset 0 -2px 0 var(--selected-line);
   }
 
   /* Responsive adjustments */

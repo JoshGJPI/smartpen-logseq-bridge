@@ -1,12 +1,15 @@
 /**
  * UI Store - UI state management
  */
-import { writable, derived } from 'svelte/store';
+import { writable, derived, get } from 'svelte/store';
 import { tick } from 'svelte';
 import { compareBookKeys } from '../lib/volumes.js';
 import { expandLeftPanel } from './left-panel.js';
 import { resolvePanelTab } from '../lib/left-panel.js';
 import { destination } from './viewer.js';
+import { appendLogEntry, unreadErrorCount, newestSeq } from '../lib/activity-log.js';
+import { parseSettingsSection, SETTINGS_SECTION_KEY } from '../lib/settings-sections.js';
+import { readString, write } from '../lib/safe-storage.js';
 
 // Active tab in data explorer
 // Opens on Dates, alongside the Timeline feed the right pane opens on.
@@ -67,10 +70,8 @@ export const bluetoothPicker = writable({
   error: null
 });
 
-// Maximum log entries to keep
-const MAX_LOG_ENTRIES = 50;
-
-// Counter for unique log IDs (Date.now() alone can produce duplicates)
+// The log keeps MAX_LOG_ENTRIES (lib/activity-log.js; 300 since v4.0.0, was 50). Each entry has a
+// rising `seq`, so "errors since the log was last opened" (the red dot on ⚙) is a number compare.
 let logIdCounter = 0;
 
 /**
@@ -80,17 +81,23 @@ let logIdCounter = 0;
  */
 export function log(message, level = 'info') {
   const time = new Date().toLocaleTimeString();
-  // Combine timestamp with counter to guarantee unique IDs
-  const entry = { time, message, level, id: `${Date.now()}-${logIdCounter++}` };
-  
-  logMessages.update(logs => {
-    const newLogs = [entry, ...logs];
-    // Keep only MAX_LOG_ENTRIES
-    return newLogs.slice(0, MAX_LOG_ENTRIES);
-  });
-  
-  // Also log to console
+  const seq = ++logIdCounter;
+  // Timestamp plus counter: Date.now() alone can repeat.
+  const entry = { time, message, level, seq, id: `${Date.now()}-${seq}` };
+  logMessages.update((logs) => appendLogEntry(logs, entry));
+  // Also to the console (dev tools), unchanged.
   console.log(`[${level.toUpperCase()}] ${message}`);
+}
+
+/** The newest log seq the user has seen (the Activity log opened, in the dialog or in Settings). */
+export const logSeenSeq = writable(0);
+
+/** Errors logged since the Activity log was last opened: the red dot on ⚙ (V4-15). */
+export const unreadLogErrors = derived([logMessages, logSeenSeq], ([$log, $seen]) => unreadErrorCount($log, $seen));
+
+/** Mark everything in the log as seen. */
+export function markLogSeen() {
+  logSeenSeq.set(newestSeq(get(logMessages)));
 }
 
 /**
@@ -121,6 +128,44 @@ export function clearLog() {
  */
 export function openActivityLogDialog() {
   showActivityLogDialog.set(true);
+}
+
+// Whatever opens the dialog (Settings, a toast's "Activity log"), what it shows has been seen,
+// including entries logged while it stays open.
+showActivityLogDialog.subscribe((open) => {
+  if (open) markLogSeen();
+});
+
+/* Settings (v4.0.0, V4-16: a sectioned modal) and the Keyboard shortcuts sheet (V4-24). */
+
+/** The Settings modal is open. */
+export const settingsOpen = writable(false);
+
+/** The section Settings shows; remembered per viewer (lib/settings-sections.js). */
+export const settingsSection = writable(parseSettingsSection(readString(SETTINGS_SECTION_KEY)));
+
+/** Show a Settings section (and remember it). */
+export function setSettingsSection(id) {
+  const next = parseSettingsSection(id);
+  write(SETTINGS_SECTION_KEY, next);
+  settingsSection.set(next);
+}
+
+/** Open Settings, optionally on a section. */
+export function openSettings(section = null) {
+  if (section) setSettingsSection(section);
+  settingsOpen.set(true);
+}
+
+export function closeSettings() {
+  settingsOpen.set(false);
+}
+
+/** The Keyboard shortcuts sheet (press ?, or from Settings). */
+export const shortcutsOpen = writable(false);
+
+export function openShortcuts() {
+  shortcutsOpen.set(true);
 }
 
 /**

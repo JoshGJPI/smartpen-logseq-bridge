@@ -3,8 +3,9 @@
  *
  * Used for results that only reached the Activity Log before: an import from the pen (V4-07), a
  * page-tag change with its Undo (V4-09), a Timeline load under a tag filter (V4-08) and a stopped
- * MyScript batch (V4-10). TaskToast and McpEditToast keep their own for now; Wave 3 (V4-15) folds
- * them into this one.
+ * MyScript batch (V4-10). Since v4.0.0 (V4-15) also a task change with its Undo (stores/tasks.js, was
+ * TaskToast), a failed task write with Retry, and Claude's transcript edits with Open (stores/mcp-edits.js,
+ * was McpEditToast): one toast, one timing, pages named by notebook ("JPI Dotted · P142").
  *
  * A toast: { id, text, kind: 'info'|'success'|'warning'|'error', actions: [{ label, run }],
  *   undo: (() => any)|null, ms }. `undo` adds an Undo button and Ctrl Z while the toast shows.

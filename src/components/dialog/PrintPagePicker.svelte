@@ -7,13 +7,15 @@
 
   Selected strokes: while the Editor has strokes selected, a first section lists
   them by page ("P42 · 12"), toggled the same way; they print from memory, so
-  unsaved ink prints too.
+  unsaved ink prints too. Its "+ Add selection (12 strokes, 2 pages)" adds them all
+  (v4.0.0: the header's Print no longer does it on its own).
 -->
 <script>
   import { savedPages, bookAliases } from '$stores';
   import { notebookName, pageLabel } from '$utils/formatting.js';
   import { compareBookKeys } from '$lib/volumes.js';
   import { refKey } from '$lib/print/print-list.js';
+  import { selectionAddLabel } from '$lib/print/print-selection.js';
 
   /** The dialog's pages, [{ book, pageId }] and selected-strokes items. */
   export let pages = [];
@@ -31,6 +33,8 @@
   $: books = groupBooks($savedPages || [], $bookAliases);
   $: picked = new Set(pages.map(refKey));
   $: selPicked = selectionItems.filter((s) => picked.has(refKey(s))).length;
+  // "+ Add selection (12 strokes, 2 pages)" (V4-23): the header's Print no longer adds it on its own.
+  $: selAddLabel = selectionAddLabel(selectionItems, selPicked);
   $: selName = (s) => pageLabel(s.book, s.pageId, $bookAliases);
   // Open the notebooks the job already draws from, once.
   $: if (!openedFor && books.length) {
@@ -78,8 +82,8 @@
             <span class="pp-name">Selected strokes</span>
             <span class="pp-count">{selPicked ? `${selPicked}/` : ''}{selectionItems.length}</span>
           </span>
-          <button type="button" class="pp-all" disabled={disabled || selPicked === selectionItems.length}
-            title="Add the strokes selected in the Editor, one sheet per page" on:click={() => onAdd(selectionItems)}>Add all</button>
+          <button type="button" class="pp-all pp-addsel" disabled={disabled || selPicked === selectionItems.length}
+            title="Add the strokes selected in the Editor, one sheet per page" on:click={() => onAdd(selectionItems)}>{selAddLabel}</button>
         </div>
         <div class="pp-pages">
           {#each selectionItems as s (refKey(s))}
@@ -146,6 +150,7 @@
     color: var(--text-primary); font-size: 0.72rem; cursor: pointer; white-space: nowrap;
   }
   .pp-all:disabled { opacity: 0.4; cursor: default; }
+  .pp-addsel { white-space: nowrap; }
   .pp-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 4px; padding: 2px 10px 10px 24px; }
   .chip {
     position: relative; padding: 4px 0; border: 1px solid var(--border); border-radius: 5px;

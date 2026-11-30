@@ -20,6 +20,8 @@ import { dataRoot, dataFolderReady, allowClaudeEdits } from './settings.js';
 import { pageGuardState } from './page-guards.js';
 import { log } from './ui.js';
 import { pageNameNow } from './book-aliases.js';
+import { showToast } from './toast.js';
+import { openPageInLibrary } from './viewer.js';
 import { getPage, savePage } from '$lib/storage/local-store.js';
 import { saveTranscriptLines } from '$lib/viewer/save-transcript.js';
 import { refreshAfterSave } from '$lib/storage/refresh.js';
@@ -27,7 +29,7 @@ import {
   planEdits, untouchedChanged, formatEditListing, describeCounts, editRefusal
 } from '$lib/mcp-edits.js';
 
-/** The last edit applied or undone, for the toast: `{ label, n }`. */
+/** The last edit applied or undone: `{ label, n }` (the shared toast shows it since v4.0.0, V4-15). */
 export const lastMcpEdit = writable(null);
 
 /** The raw key: text returned to the MCP keeps it (the app-side toast and log name the page, v3.32.0). */
@@ -54,9 +56,11 @@ function editLog(action, book, page, payload) {
   });
 }
 
-function announce(text) {
+function announce(text, book, page) {
   log(text, 'success');
   lastMcpEdit.update((w) => ({ label: text, n: (w ? w.n : 0) + 1 }));
+  // "Claude edited JPI Dotted · P180: 2 changed  [Open]" in every destination (was McpEditToast).
+  showToast({ text, kind: 'info', actions: [{ label: 'Open', run: () => openPageInLibrary(book, page) }] });
 }
 
 const refuse = (error) => ({ ok: false, error });
@@ -141,7 +145,7 @@ export async function runEdit(req) {
 
   await refreshAfterSave([{ book, pageId: page }])
     .catch((e) => log(`Could not refresh the Library after Claude's edit: ${e.message}`, 'warning'));
-  announce(`Claude edited ${pageNameNow(book, page)}: ${summary}`);
+  announce(`Claude edited ${pageNameNow(book, page)}: ${summary}`, book, page);
 
   for (const w of warnings) log(`Claude's edit to ${pageNameNow(book, page)}: ${w}`, 'warning');
   const warn = warnings.map((w) => `\nWARNING: ${w}.`).join('');
@@ -191,7 +195,7 @@ export async function runUndo(req) {
 
   await refreshAfterSave([{ book, pageId: page }])
     .catch((e) => log(`Could not refresh the Library after the undo: ${e.message}`, 'warning'));
-  announce(`Undid Claude's edit to ${pageNameNow(book, page)}`);
+  announce(`Undid Claude's edit to ${pageNameNow(book, page)}`, book, page);
   const lines = (entry.transcript && entry.transcript.lines) || [];
   return {
     ok: true,

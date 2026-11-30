@@ -131,3 +131,18 @@ export function selectionPrintPage(group, { paperFrame = null, rotation = 0, tit
     background
   };
 }
+
+/**
+ * The Print dialog's button for the Editor's selection (v4.0.0, V4-23): "+ Add selection (12 strokes,
+ * 2 pages)", "Selection added" once every page of it is in the list. The header's Print opens the list
+ * unchanged, so this one click is how a selection joins it.
+ * @param {Array<{ strokes: Array }>} items  selectionItems(...).items
+ * @param {number} [inList]  how many of them are in the list already
+ */
+export function selectionAddLabel(items, inList = 0) {
+  const list = Array.isArray(items) ? items : [];
+  if (list.length && inList >= list.length) return 'Selection added';
+  const strokes = list.reduce((n, it) => n + ((it && it.strokes && it.strokes.length) || 0), 0);
+  const pages = list.length;
+  return `+ Add selection (${strokes} ${strokes === 1 ? 'stroke' : 'strokes'}, ${pages} ${pages === 1 ? 'page' : 'pages'})`;
+}

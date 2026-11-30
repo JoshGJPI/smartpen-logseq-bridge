@@ -1,6 +1,7 @@
 <!--
-  Header.svelte - One slim bar: name, navigation, search, Back / Forward (v3.13.0), Tasks (v3.4.0, with
-  the open-task count), pen chip, settings.
+  Header.svelte - One slim bar in three groups (v4.0.0, V4-23): where (‹ › Back / Forward, then Library ·
+  Timeline · Editor · Tasks N, the switch App supplies), find (search, centred), do (Unsaved, the capture
+  bar's Save, Print, pen chip, ⚙). The app name went (the window title has it).
 
   The capture controls (Save, Delete, Undo, Clear, Transcribe) live in
   ActionBar, drawn inline in this row (compact) and only when there is capture
@@ -24,9 +25,8 @@
   import { pageLabel, pageKeyLabel } from '../../utils/formatting.js';
   import ActionBar from '../header/ActionBar.svelte';
   import PenChip from '../header/PenChip.svelte';
-  import SettingsDropdown from '../header/SettingsDropdown.svelte';
+  import SettingsButton from '../header/SettingsButton.svelte';
   import SearchField from './SearchField.svelte';
-  import TasksButton from '../tasks/TasksButton.svelte';
   import PrintListButton from '../header/PrintListButton.svelte';
   import HistoryButtons from '../header/HistoryButtons.svelte';
 
@@ -50,39 +50,44 @@
 
 <header class="header">
   <div class="header-row">
-    <h1 class="title">smartpen-bridge</h1>
-
-    <!-- Primary navigation, supplied by App.svelte (it owns the guarded switch). -->
-    <slot name="nav" />
-
-    <!-- Global search: words, dates, notebooks; Ctrl K from anywhere. -->
-    <SearchField />
-
-    <!-- Back / Forward between views (v3.13.0): right of search, over the work area. -->
-    <HistoryButtons />
+    <!-- Where: Back / Forward beside the switch they move through (v3.13.0), then the destinations
+         (supplied by App.svelte, which owns the guarded switch; Tasks is one of them). -->
+    <div class="group where" role="group" aria-label="Where">
+      <HistoryButtons />
+      <slot name="nav" />
+    </div>
 
     <span class="grow"></span>
 
-    <ActionBar visible={showCaptureBar} />
+    <!-- Find: words, dates, notebooks, tags; Ctrl K from anywhere. -->
+    <div class="group find">
+      <SearchField />
+    </div>
 
-    {#if work}
-      <button
-        type="button"
-        class="unsaved"
-        on:click={goToUnsaved}
-        title={work.target.kind === 'draft'
-          ? `Open ${pageKeyLabel(work.target.book, work.target.pageId)} with its unsaved transcript edits`
-          : 'Show the Editor: the canvas has unsaved changes'}
-      >
-        <span class="unsaved-dot" aria-hidden="true"></span>
-        {unsavedText} ›
-      </button>
-    {/if}
+    <span class="grow"></span>
 
-    <PrintListButton />
-    <TasksButton />
-    <PenChip />
-    <SettingsDropdown />
+    <!-- Do: what needs doing, then the tools. -->
+    <div class="group do" role="group" aria-label="Actions">
+      {#if work}
+        <button
+          type="button"
+          class="unsaved"
+          on:click={goToUnsaved}
+          title={work.target.kind === 'draft'
+            ? `Open ${pageKeyLabel(work.target.book, work.target.pageId)} with its unsaved transcript edits`
+            : 'Show the Editor: the canvas has unsaved changes'}
+        >
+          <span class="unsaved-dot" aria-hidden="true"></span>
+          {unsavedText} ›
+        </button>
+      {/if}
+
+      <ActionBar visible={showCaptureBar} />
+
+      <PrintListButton />
+      <PenChip />
+      <SettingsButton />
+    </div>
   </div>
 </header>
 
@@ -111,10 +116,15 @@
     flex: 1;
   }
 
-  .title {
-    font-size: 1.05rem;
-    font-weight: 600;
-    white-space: nowrap;
+  .group {
+    display: flex;
+    align-items: center;
+    gap: inherit;
+    min-width: 0;
+  }
+
+  .find {
+    flex: 0 1 auto;
   }
 
   .unsaved {

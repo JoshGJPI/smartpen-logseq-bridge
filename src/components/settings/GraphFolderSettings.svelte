@@ -21,9 +21,15 @@
   } from '$stores';
   import { pickFolder, isAvailable, openInExplorer } from '$lib/storage/local-store.js';
   import { verifyFolderDraft, folderApplyPlan } from '$lib/folder-draft.js';
+  import { folderResultLine } from '$lib/settings-results.js';
   import FolderPathField from './FolderPathField.svelte';
 
+  /** Out (bind it): the path box holds a folder not applied yet (V4-16: Settings asks before closing). */
+  export let pending = false;
+
   let isChecking = false;
+  /** The last check's line under the box (V4-15). */
+  let result = null;
 
   function basename(p) {
     if (!p) return '';
@@ -45,7 +51,9 @@
     if (isChecking) return;
     isChecking = true;
     try {
+      const t0 = performance.now();
       const res = await verifyFolderDraft(path, $graphRoot, isAvailable);
+      result = folderResultLine(res, performance.now() - t0);
       if (!res.ok) {
         if (res.reason === 'error') log(`Graph verify failed: ${res.error}`, 'error');
         else if (res.reason === 'missing') log(`Graph folder not accessible: ${res.path}`, 'warning');
@@ -78,6 +86,8 @@
     live={$graphRoot}
     busy={isChecking}
     placeholder="C:\Users\you\Documents\my-logseq-graph"
+    {result}
+    bind:pending
     on:use={(e) => useFolder(e.detail)}
   />
 

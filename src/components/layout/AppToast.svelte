@@ -2,7 +2,8 @@
   AppToast.svelte: the shared status toast (v3.31.0, stores/toast.js). Mounted once in App, so it shows
   in every destination. It pauses while hovered, offers the toast's action buttons and Undo, and takes
   Ctrl Z for that Undo while it shows (standing down while typing, mid-IME, under a modal, or when the
-  key was already handled).
+  key was already handled). Since v4.0.0 (V4-15) it is the only toast: task changes (was TaskToast) and
+  Claude's edits (was McpEditToast) show here too.
 -->
 <script>
   import { onDestroy } from 'svelte';
@@ -50,6 +51,7 @@
     {/each}
     {#if $toast.undo}
       <button type="button" on:click={undoToast} title="Undo (Ctrl Z)">Undo</button>
+      <kbd class="hint" aria-hidden="true">Ctrl Z</kbd>
     {/if}
     <button type="button" class="x" on:click={() => dismissToast()} aria-label="Dismiss">✕</button>
   </div>
@@ -89,4 +91,14 @@
   }
   button:hover { text-decoration: underline; }
   .x { font-weight: 400; color: #c8c8e8; }
+  .hint {
+    margin-left: -6px;
+    padding: 0 4px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 3px;
+    font-size: 10.5px;
+    font-family: inherit;
+    color: #c8c8e8;
+    white-space: nowrap;
+  }
 </style>

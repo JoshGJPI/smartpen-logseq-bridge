@@ -1,0 +1,107 @@
+/**
+ * shortcuts.js: the one list of keyboard shortcuts (v4.0.0, V4-24), and the two keys the app shell
+ * owns itself: `?` (the Keyboard shortcuts sheet) and Ctrl 1 / 2 / 3 (Library / Timeline / Editor).
+ *
+ * The sheet (layout/ShortcutsSheet.svelte) renders SHORTCUT_GROUPS and nothing else, so a key added
+ * anywhere in the app is listed here or nowhere. The handlers live with their views (App, the reader,
+ * StrokeCanvas, the dialogs); this file only describes them.
+ *
+ * Every window-level key stands down while typing, mid-IME, when another handler already took it
+ * (`defaultPrevented`) and under a modal (lib/left-panel.js isTypingTarget / modalOpen).
+ */
+import { isTypingTarget } from './left-panel.js';
+
+/**
+ * Each item: `combos` (one or more key combinations, each an array of key names drawn as <kbd>s,
+ * shown joined by " / "), and `label` (what it does, sentence case).
+ * @type {Array<{ id: string, title: string, items: Array<{ combos: string[][], label: string }> }>}
+ */
+export const SHORTCUT_GROUPS = [
+  {
+    id: 'everywhere',
+    title: 'Everywhere',
+    items: [
+      { combos: [['Ctrl', 'K']], label: 'Search' },
+      { combos: [['Alt', '←'], ['Alt', '→']], label: 'Back / Forward' },
+      { combos: [['Ctrl', '1'], ['Ctrl', '2'], ['Ctrl', '3']], label: 'Library / Timeline / Editor' },
+      { combos: [['[']], label: 'Fold the left panel' },
+      { combos: [['Ctrl', 'Z']], label: 'Undo, while a message offers Undo' },
+      { combos: [['?']], label: 'This list' }
+    ]
+  },
+  {
+    id: 'reader',
+    title: 'Library reader',
+    items: [
+      { combos: [['←'], ['→']], label: 'Turn the page' },
+      { combos: [['G']], label: 'Go to page' },
+      { combos: [['+'], ['−']], label: 'Zoom in / out' },
+      { combos: [['0']], label: 'Fit the page' },
+      { combos: [['E']], label: 'Edit the transcript' },
+      { combos: [['Esc']], label: 'Clear the marked line' }
+    ]
+  },
+  {
+    id: 'editor',
+    title: 'Editor',
+    items: [
+      { combos: [['Ctrl', 'S']], label: 'Save…' },
+      { combos: [['Ctrl', 'Z'], ['Ctrl', 'Y']], label: 'Undo / Redo' },
+      { combos: [['Delete'], ['Backspace']], label: 'Delete the selection' },
+      { combos: [['Esc']], label: 'Clear the selection (step out of point editing)' },
+      { combos: [['Ctrl', 'A']], label: 'Select all' },
+      { combos: [['Ctrl', 'D']], label: 'Duplicate the selection' },
+      { combos: [['Ctrl', 'F']], label: 'Find a page on the canvas' },
+      { combos: [['Ctrl', 'Shift', 'F']], label: 'Search every transcript' }
+    ]
+  },
+  {
+    id: 'dialogs',
+    title: 'Dialogs',
+    items: [
+      { combos: [['Esc']], label: 'Close (asks first when something would be lost)' },
+      { combos: [['Tab'], ['Shift', 'Tab']], label: 'Edit lines: indent / outdent' },
+      { combos: [['Alt', '↑'], ['Alt', '↓']], label: 'Edit lines: move a line' },
+      { combos: [['Ctrl', 'J']], label: 'Edit lines: merge' },
+      { combos: [['Ctrl', 'Z'], ['Ctrl', 'Y']], label: 'Edit Transcription: undo / redo' },
+      { combos: [['Page Up'], ['Page Down']], label: 'Print preview: previous / next sheet' }
+    ]
+  }
+];
+
+/** "Ctrl K / Ctrl Shift F": an item's combos as one line of text (aria labels, tests). */
+export function combosText(combos) {
+  return (combos || []).map((c) => c.join(' ')).join(' / ');
+}
+
+/** Shared stand-down rule for the shell's own keys. */
+function standsDown(e) {
+  return !e || e.defaultPrevented || e.isComposing || isTypingTarget(e.target);
+}
+
+/**
+ * Is this keydown `?` (open the shortcuts sheet)? Shift is how `?` is typed, so it is allowed;
+ * Ctrl / Alt / Meta are not. The caller also checks modalOpen().
+ * @param {KeyboardEvent} e
+ */
+export function isShortcutsKey(e) {
+  if (standsDown(e) || e.key !== '?') return false;
+  return !(e.ctrlKey || e.altKey || e.metaKey);
+}
+
+const DESTINATION_KEYS = { 1: 'library', 2: 'timeline', 3: 'editor' };
+
+/**
+ * Ctrl 1 / 2 / 3 → 'library' | 'timeline' | 'editor', else null. Never with Shift / Alt (Ctrl Shift 1
+ * types `!` on many layouts) and never while typing. Reads `code` too, so a layout whose digit row
+ * needs Shift (AZERTY) still works.
+ * @param {KeyboardEvent} e
+ */
+export function destinationKey(e) {
+  if (standsDown(e)) return null;
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return null;
+  const fromKey = DESTINATION_KEYS[e.key];
+  if (fromKey) return fromKey;
+  const m = /^Digit([123])$/.exec(e.code || '');
+  return m ? DESTINATION_KEYS[m[1]] : null;
+}

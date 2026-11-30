@@ -5,9 +5,21 @@
   so a section that is already set can stay folded and still say so. Whether a
   section was left open is remembered per viewer (`storageKey`); until it has
   been touched, `defaultOpen` decides.
+
+  v4.0.0 (V4-16): inside the Settings modal, whose own section list already names the section and
+  shows its status, a section renders flat: just its body (SettingsModal sets the
+  SETTINGS_FLAT context). MaintenanceSettings keeps using this component unchanged.
 -->
+<script context="module">
+  /** Context key: render sections flat (the Settings modal). */
+  export const SETTINGS_FLAT = 'settings-section-flat';
+</script>
+
 <script>
+  import { getContext } from 'svelte';
   import { readString, write } from '$lib/safe-storage.js';
+
+  const flat = !!getContext(SETTINGS_FLAT);
 
   export let title;
   /** Short state shown beside the heading, e.g. "✓ keys set". */
@@ -27,15 +39,19 @@
   }
 </script>
 
-<section class="ss">
-  <details {open} on:toggle={onToggle}>
-    <summary>
-      <h4>{title}</h4>
-      {#if status}<span class="st" class:warn>{status}</span>{/if}
-    </summary>
-    <div class="body"><slot /></div>
-  </details>
-</section>
+{#if flat}
+  <div class="flat"><slot /></div>
+{:else}
+  <section class="ss">
+    <details {open} on:toggle={onToggle}>
+      <summary>
+        <h4>{title}</h4>
+        {#if status}<span class="st" class:warn>{status}</span>{/if}
+      </summary>
+      <div class="body"><slot /></div>
+    </details>
+  </section>
+{/if}
 
 <style>
   .ss {

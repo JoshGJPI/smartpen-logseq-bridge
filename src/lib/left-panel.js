@@ -125,5 +125,15 @@ export function libraryNavKind(view, pageOpen = false) {
   return 'contents';
 }
 
-/** The tab's label for each libraryNavKind(). */
-export const LIBRARY_NAV_LABELS = { contents: 'Contents', tasks: 'Groups', tags: 'Tags' };
+/** The tab's label for each libraryNavKind(). "Task groups" since v4.0.0 ("Groups" alone was vague). */
+export const LIBRARY_NAV_LABELS = { contents: 'Contents', tasks: 'Task groups', tags: 'Tags' };
+
+/**
+ * Does the panel show a heading instead of a tab row (v4.0.0, V4-23)? A row of one tab can't be
+ * switched and reads as a tab with its siblings missing, so a destination with one tab (the Library,
+ * the Timeline) gets a heading; the Editor keeps its tabs.
+ * @param {string[]} tabs
+ */
+export function panelUsesHeading(tabs) {
+  return Array.isArray(tabs) && tabs.length === 1;
+}

@@ -1,7 +1,8 @@
 <!--
-  TasksButton.svelte — the header's Tasks entry (v3.4.0) with the open-task
-  count. Opens Library › Tasks (openLibraryView, which asks first when that
-  would drop an unsaved transcript draft).
+  TasksButton.svelte: Tasks in the header's destination switch (v4.0.0, V4-23; was an action pill
+  beside Print), with the open-task count. Opens Library › Tasks (openLibraryView, which asks first
+  when that would drop an unsaved transcript draft). App places it last in the switch and styles the
+  switch; this is lit (`here`) while the Tasks view is on screen.
 -->
 <script>
   import { openLibraryView, libraryView, destination, viewerSelection } from '$stores';
@@ -14,37 +15,21 @@
 </script>
 
 <button type="button" class="tasks-btn" class:here aria-pressed={here} {title} on:click={() => openLibraryView({ kind: 'tasks' })}>
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg>
   Tasks
   {#if $openTaskCount}<span class="badge">{$openTaskCount}</span>{/if}
 </button>
 
 <style>
+  /* Matches App's .view-switch-btn: a destination, not an action. */
   .tasks-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: 99px;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    font-size: 0.8125rem;
-    white-space: nowrap;
-    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border: none; border-radius: 6px;
+    background: transparent; color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;
+    white-space: nowrap; cursor: pointer; transition: all 0.15s;
   }
-  .tasks-btn:hover { filter: brightness(1.15); }
-  .tasks-btn.here { border-color: #4a7cf7; }
+  .tasks-btn:hover { color: var(--text-primary); }
+  .tasks-btn.here { background: var(--selected-bg); color: white; box-shadow: inset 0 -2px 0 var(--selected-line); }
   .badge {
-    min-width: 18px;
-    padding: 0 6px;
-    border-radius: 99px;
-    background: #b45309;
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    text-align: center;
-    line-height: 17px;
+    min-width: 18px; padding: 0 6px; border-radius: 99px; background: #b45309; color: #fff;
+    font-size: 11px; font-weight: 700; text-align: center; line-height: 17px;
   }
 </style>

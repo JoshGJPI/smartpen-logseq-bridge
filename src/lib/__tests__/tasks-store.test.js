@@ -20,6 +20,7 @@ import { savedPages, markViewerDirtyPage, clearAllViewerDirty } from '$stores';
 import { pageTags } from '$stores/tags.js';
 import { timelineIndex } from '$stores/timeline.js';
 import { logMessages } from '$stores/ui.js';
+import { toast, undoToast } from '$stores/toast.js';
 import {
   taskRows, taskCountsStore, openTaskCount, taskOverrides, taskUndo, changeTask, toggleTask,
   undoTaskChange, clearTasks, setTaskGroupBy, taskGroupBy, toggleTaskState, resetTaskStates, taskStatesShown
@@ -123,6 +124,27 @@ describe('changeTask', () => {
     expect(get(taskUndo)).toBeNull();
     expect(lastLog()).toMatchObject({ level: 'error' });
     expect(lastLog().message).toMatch(/disk full/);
+  });
+
+  it('shows the change in the shared toast, whose Undo puts it back (V4-15)', async () => {
+    await changeTask('3017', '142', 'a', 'done');
+    expect(get(toast)).toMatchObject({ text: 'Marked DONE · B3017 · P142', kind: 'success' });
+    expect(typeof get(toast).undo).toBe('function');
+    expect(await undoToast()).toBe(true);
+    expect(stateOf('a')).toBe('todo');
+    expect(get(toast)).toBeNull();
+  });
+
+  it('a failed write replaces its toast with an error and Retry', async () => {
+    vi.mocked(savePage).mockRejectedValueOnce(new Error('disk full'));
+    await changeTask('3017', '142', 'a', 'waiting');
+    const t = get(toast);
+    expect(t.kind).toBe('error');
+    expect(t.text).toMatch(/Couldn't change the task on B3017 · P142: disk full/);
+    expect(t.undo).toBeNull();
+    expect(t.actions.map((a) => a.label)).toEqual(['Retry']);
+    await t.actions[0].run();
+    expect(stateOf('a')).toBe('waiting');
   });
 
   it('a failure on one page leaves a change on another page alone', async () => {

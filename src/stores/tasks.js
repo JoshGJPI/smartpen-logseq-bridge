@@ -9,8 +9,9 @@
  * shows at once (`taskOverrides`), the write goes through
  * lib/viewer/task-state.js setTaskState() (one line of one PageDoc), and a
  * failed write rolls back that one task, only if nothing has changed it
- * since, and says why in the Activity Log. Writes to the same page run one at
- * a time. The last change can be undone (`taskUndo`, the toast's Undo) until
+ * since, and says why in the Activity Log and in the shared toast (v4.0.0,
+ * V4-15, with Retry). Writes to the same page run one at a time. The last
+ * change can be undone (`taskUndo`, the shared toast's Undo or Ctrl Z) until
  * the next change. Session-only.
  */
 
@@ -23,6 +24,7 @@ import { formatBookName } from '$utils/formatting.js';
 import { libraryPageDates } from './library.js';
 import { isViewerPageDirty, openPageInLibrary, focusReaderLineId } from './viewer.js';
 import { log } from './ui.js';
+import { showToast, dismissToast, toast as toastStore } from './toast.js';
 import {
   buildTaskRows, taskCounts, taskKey, parseTaskGroup, isLineState, toggledState, TASK_GROUP_KEY,
   DEFAULT_SHOWN_STATES, toggleShownState, rowsInStates, searchTaskRows, groupTaskRows, openTasks
@@ -131,7 +133,9 @@ export function changeTask(book, pageId, lineId, state, { from = null, undoable 
   pageId = String(pageId);
   if (!isLineState(state)) return Promise.resolve(false);
   if (isViewerPageDirty(book, pageId)) {
-    log(`${pageNameNow(book, pageId)} has unsaved transcript edits. Save or cancel them before changing a task there.`, 'warning');
+    const text = `${pageNameNow(book, pageId)} has unsaved transcript edits. Save or cancel them before changing a task there.`;
+    log(text, 'warning');
+    showToast({ text, kind: 'warning', actions: [{ label: 'Open page', run: () => openPageInLibrary(book, pageId) }] });
     return Promise.resolve(false);
   }
   const key = taskKey(book, pageId, lineId);
@@ -143,6 +147,7 @@ export function changeTask(book, pageId, lineId, state, { from = null, undoable 
     ? { label: taskChangeLabel(state, pageNameNow(book, pageId), prev), book, pageId, lineId, prev, state }
     : null;
   taskUndo.set(change);
+  const toastId = change ? showTaskToast(change) : null;
 
   return enqueue(`${book}/${pageId}`, async () => {
     try {
@@ -154,10 +159,46 @@ export function changeTask(book, pageId, lineId, state, { from = null, undoable 
     } catch (err) {
       if (get(taskOverrides).get(key) === state) setOverride(key, null);
       if (change && get(taskUndo) === change) taskUndo.set(null);
-      log(`Could not change the task on ${pageNameNow(book, pageId)}: ${err?.message || err}`, 'error');
+      const text = `Couldn't change the task on ${pageNameNow(book, pageId)}: ${err?.message || err}`;
+      log(text, 'error');
+      // Replaces this change's own toast (its Undo is gone); a later change's toast is left alone.
+      if (toastId == null || dismissToastIfShown(toastId)) {
+        showToast({
+          text, kind: 'error', ms: 12000,
+          actions: [{ label: 'Retry', run: () => changeTask(book, pageId, lineId, state, { from: prev, undoable, allowPlain }) }]
+        });
+      }
       return false;
     }
   });
+}
+
+/**
+ * The shared toast for a change (V4-15): "Marked DONE · JPI Dotted · P142  Undo", with Ctrl Z while it
+ * shows. An Undo refused by a draft on the page keeps the change undoable and says why.
+ * @returns {number} the toast's id
+ */
+function showTaskToast(change) {
+  const undo = () => {
+    if (get(taskUndo) !== change) return false;
+    if (isViewerPageDirty(change.book, change.pageId)) {
+      showToast({
+        text: `${pageNameNow(change.book, change.pageId)} has unsaved transcript edits. Save or cancel them, then Undo.`,
+        kind: 'warning', undo
+      });
+      return false;
+    }
+    return undoTaskChange();
+  };
+  return showToast({ text: change.label, kind: 'success', undo });
+}
+
+/** Hide the toast if it is still `id`; true when it was (or no toast is up). */
+function dismissToastIfShown(id) {
+  const cur = get(toastStore);
+  if (cur && cur.id !== id) return false;
+  dismissToast(id);
+  return true;
 }
 
 /** Tick ↔ untick: DONE or CANCELLED goes back to TODO, TODO or WAITING to DONE. */

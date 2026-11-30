@@ -1,16 +1,22 @@
 <!--
   DataFolderSettings.svelte: the data folder (a draft box applied on Enter / Use /
-  Browse after a verify, V4-01; Open in Explorer; the path is kept in localStorage) and the "Allow Claude to edit transcripts" switch.
+  Browse after a verify, V4-01; Open in Explorer; the path is kept in localStorage). The "Allow Claude to
+  edit transcripts" switch moved to its own Settings section in v4.0.0 (ClaudeSettings.svelte).
 -->
 <script>
   import { dataRoot, dataFolderReady, dataFolderStatusText, setDataFolderStatus, log } from '$stores';
   import { pickFolder, isAvailable, openInExplorer } from '$lib/storage/local-store.js';
   import { resetForDataFolder } from '$lib/storage/refresh.js';
   import { verifyFolderDraft, folderApplyPlan } from '$lib/folder-draft.js';
-  import { allowClaudeEdits } from '$stores/settings.js';
+  import { folderResultLine } from '$lib/settings-results.js';
   import FolderPathField from './FolderPathField.svelte';
 
+  /** Out (bind it): the path box holds a folder not applied yet (V4-16: Settings asks before closing). */
+  export let pending = false;
+
   let isChecking = false;
+  /** The last check's line under the box (V4-15). */
+  let result = null;
 
   function basename(p) {
     if (!p) return '';
@@ -35,7 +41,9 @@
     if (isChecking) return;
     isChecking = true;
     try {
+      const t0 = performance.now();
       const res = await verifyFolderDraft(path, $dataRoot, isAvailable);
+      result = folderResultLine(res, performance.now() - t0);
       const plan = folderApplyPlan(res, { live: $dataRoot, wasReady: $dataFolderReady });
       if (!res.ok) {
         if (res.reason === 'error') log(`Verify failed: ${res.error}`, 'error');
@@ -77,6 +85,8 @@
     live={$dataRoot}
     busy={isChecking}
     placeholder="C:\Users\you\Documents\stroke-data"
+    {result}
+    bind:pending
     on:use={(e) => useFolder(e.detail)}
   />
 
@@ -99,15 +109,6 @@
     The app never touches version control.
   </p>
 
-  <label class="check">
-    <input type="checkbox" bind:checked={$allowClaudeEdits} />
-    Allow Claude to edit transcripts
-  </label>
-  <p class="hint">
-    Lets the smartpen-bridge MCP (registered with <code>SMARTPEN_MCP_WRITES=1</code>) correct a page's saved
-    transcript through this app while it is open: wording, indent, order, missing lines. Never ink or task
-    state. Refused on a page you are editing; each edit can be undone. Off = read-only.
-  </p>
 </div>
 
 <style>
@@ -136,13 +137,6 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-  }
-  .check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.85rem;
-    cursor: pointer;
   }
   .hint {
     font-size: 0.75rem;

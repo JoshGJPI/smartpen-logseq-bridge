@@ -19,7 +19,9 @@
   (lib/left-panel.js CONTEXT_TABS): Library → Contents, Timeline → Days,
   Editor → Strokes, Transcripts (search, review; the Editor's only since
   v3.14.0), Pages. The Library's one tab follows its view (v3.14.0, LibraryNav):
-  Contents, Groups beside Tasks, Tags beside a tag's page.
+  Contents, Task groups beside Tasks, Tags beside a tag's page. Since v4.0.0 (V4-23) a destination with
+  one tab shows its label as a panel heading ("Contents", "Task groups", "Days") instead of a one-tab
+  strip (lib/left-panel.js panelUsesHeading); tab ids are unchanged.
   `panelTab` resolves an `activeTab` that is not in the current set to the
   set's first tab. Notebook names and volume routing (the old Books tab) are
   in Settings → Notebooks.
@@ -30,7 +32,8 @@
   import LibraryNav from '../library-nav/LibraryNav.svelte';
   import TranscriptsPanel from '../transcription/TranscriptsPanel.svelte';
   import DatesTab from '../dates/DatesTab.svelte';
-  import { tabsFor, libraryNavKind, LIBRARY_NAV_LABELS } from '$lib/left-panel.js';
+  import PanelCollapseButton from './PanelCollapseButton.svelte';
+  import { tabsFor, libraryNavKind, LIBRARY_NAV_LABELS, panelUsesHeading } from '$lib/left-panel.js';
 
   import {
     panelTab, setActiveTab, pageTranscriptionCount, destination,
@@ -48,9 +51,10 @@
       icon: 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18' }
   };
 
-  // The Library's tab follows its view (v3.14.0): Contents, Groups (Tasks) or Tags.
+  // The Library's tab follows its view (v3.14.0): Contents, Task groups (Tasks) or Tags.
   $: contentsLabel = LIBRARY_NAV_LABELS[libraryNavKind($libraryView, !!$viewerSelection)];
   $: tabs = tabsFor($destination).map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}) }));
+  $: heading = panelUsesHeading(tabs.map((t) => t.id)) ? tabs[0] : null;
 </script>
 
 <aside class="left-panel panel" class:collapsed={$leftPanelCollapsed}>
@@ -84,6 +88,12 @@
       {/each}
     </div>
   {:else}
+    {#if heading}
+      <div class="panel-heading">
+        <h2>{heading.label}</h2>
+        <PanelCollapseButton inHeading />
+      </div>
+    {:else}
     <div class="panel-tabs" role="tablist" aria-label="Panel tabs">
       {#each tabs as tab (tab.id)}
         <button
@@ -101,16 +111,9 @@
           {/if}
         </button>
       {/each}
-      <button
-        class="collapse-btn"
-        on:click={toggleLeftPanel}
-        title="Collapse the panel  ( [ )"
-        aria-label="Collapse the panel"
-        aria-expanded="true"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-      </button>
+      <PanelCollapseButton />
     </div>
+    {/if}
 
     <div class="tab-content">
       {#if $panelTab === 'strokes'}
@@ -199,20 +202,21 @@
     flex-wrap: wrap;
   }
 
-  .collapse-btn {
-    margin: 0 0 -2px auto;
-    padding: 0 8px;
-    display: inline-flex;
+  .panel-heading {
+    display: flex;
     align-items: center;
-    background: transparent;
-    border: none;
-    border-bottom: 2px solid transparent;
-    color: var(--text-secondary);
-    cursor: pointer;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--border);
   }
 
-  .collapse-btn:hover {
-    color: var(--text-primary);
+  .panel-heading h2 {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
   }
 
   .panel-tab {
