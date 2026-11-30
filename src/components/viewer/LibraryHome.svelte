@@ -37,8 +37,9 @@
   $: cards = sortNotebooks($notebookCardList, $librarySort);
   $: recent = recentRecords($recentViews, $pagesByBook);
 
-  function aliasFor(book) {
-    return notebookName(book, $bookAliases);
+  $: aliasFor = aliasesNamer($bookAliases);
+  function aliasesNamer(aliases) {
+    return (book) => notebookName(book, aliases);
   }
 
   onMount(() => {

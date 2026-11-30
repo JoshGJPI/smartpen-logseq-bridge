@@ -37,7 +37,8 @@
   $: pageCount = $pendingSuggestions.size;
 
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
-  const nameOf = (book) => notebookName(book, $bookAliases);
+  // `$:` so a names bump (a new Vol 2 relabels Vol 1) redraws the markup that calls it (v3.32.0).
+  $: nameOf = (book) => notebookName(book, $bookAliases);
 
   // Pages ticked that the action would change (V4-09: a page already tagged doesn't count).
   function ticked(g, ex, pages) {

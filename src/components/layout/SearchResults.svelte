@@ -37,7 +37,8 @@
 
   const TITLES = { sketches: 'Sketches', tags: 'Tags', pages: 'Pages', notebooks: 'Notebooks', days: 'Days' };
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
-  const nameOf = (book) => notebookName(book, $bookAliases);
+  // `$:` so a names bump (a new Vol 2 relabels Vol 1) redraws the markup that calls it (v3.32.0).
+  $: nameOf = (book) => notebookName(book, $bookAliases);
 
   // Flat index of each row, in the same order as flattenResults().
   $: groups = (results.order || [])

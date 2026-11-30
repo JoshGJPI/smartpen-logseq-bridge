@@ -68,7 +68,8 @@
   $: hasTags = items.some((it) => it.tags.length);
   $: selectedKeys = shown.filter((it) => selected.has(it.key)).map((it) => it.key);
 
-  const nameOf = (book) => notebookName(book, $bookAliases);
+  // `$:` so a names bump (a new Vol 2 relabels Vol 1) redraws the markup that calls it (v3.32.0).
+  $: nameOf = (book) => notebookName(book, $bookAliases);
 
   function setFilter(nextChosen, nextMode) {
     setGridFilter(filterKey, { chosen: nextChosen, mode: nextMode });

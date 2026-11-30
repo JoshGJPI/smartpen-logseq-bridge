@@ -37,8 +37,12 @@
   import { formatBookName, notebookName } from '$utils/formatting.js';
   import BookTypeField from './BookTypeField.svelte';
 
-  /** The notebook's id with its volume, for logs and tooltips: "B388", "B388 · Vol 2". */
-  const idName = (key) => notebookName(key, {});
+  /** The notebook's id with its volume, for logs and tooltips: "B388", "B388 · Vol 2". Re-made when the
+      names bump (that is when "Vol 1" can appear), so tooltips that call it redraw (v3.32.0). */
+  $: idName = idNamer($bookAliases);
+  function idNamer() {
+    return (key) => notebookName(key, {});
+  }
 
   /** Book keys currently being renamed. */
   let editingKeys = new Set();

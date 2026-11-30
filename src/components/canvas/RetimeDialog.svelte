@@ -19,10 +19,13 @@
   import { planRetime, findRetimeCollisions, formatShift, RETIME_MIN_MS } from '$lib/retime.js';
   import { bookAliases } from '$stores/book-aliases.js';
   import { pageLabel } from '$utils/formatting.js';
+  import { BOOK_KEY_FRAGMENT } from '$lib/volumes.js';
 
-  /** A canvas page key ("B388v2/P41") as "JPI Dotted · Vol 2 · P41" (v3.32.0). */
+  const PAGE_KEY_RE = new RegExp(`^B(${BOOK_KEY_FRAGMENT})/P(\\d+[a-z]?)$`);
+
+  /** A canvas page key ("B388v2/P41") as "JPI Dotted · Vol 2 · P41" (v3.32.0); anything else as given. */
   function keyName(key, aliases) {
-    const m = /^B(.+)\/P(.+)$/.exec(key || '');
+    const m = PAGE_KEY_RE.exec(key || '');
     return m ? pageLabel(m[1], m[2], aliases) : key;
   }
 

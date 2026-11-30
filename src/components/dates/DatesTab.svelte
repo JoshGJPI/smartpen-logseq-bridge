@@ -60,9 +60,8 @@
   }
 
   // The page's name ("JPI Dotted · P42"); the raw key goes in the tooltip.
-  function chipLabel(entry) {
-    return pageLabel(entry.book, entry.pageId, $bookAliases);
-  }
+  // `$:` so a names bump redraws the chips (v3.32.0).
+  $: chipLabel = (entry) => pageLabel(entry.book, entry.pageId, $bookAliases);
 
   const fmt = n => (n || 0).toLocaleString();
 </script>

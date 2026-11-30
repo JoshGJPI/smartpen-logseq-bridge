@@ -15,7 +15,7 @@
   import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
   import { notebookName } from '$utils/formatting.js';
 
-  const name = (b) => notebookName(b, $bookAliases);
+  $: name = (b) => notebookName(b, $bookAliases);
   $: backTitle = $backTarget ? `Back to ${viewLabel($backTarget, name)} (Alt+←)` : 'Back (Alt+←)';
   $: forwardTitle = $forwardTarget ? `Forward to ${viewLabel($forwardTarget, name)} (Alt+→)` : 'Forward (Alt+→)';
 

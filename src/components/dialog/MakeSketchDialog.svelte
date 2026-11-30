@@ -257,7 +257,6 @@
   .msk-where { padding: 8px 12px; border-radius: 8px; background: var(--bg-secondary, #f4f5f8); font-size: 0.8rem; line-height: 1.5; }
   .msk-where p { margin: 0 0 4px; }
   .msk-where p:last-child { margin: 0; color: var(--text-secondary, #777); }
-  .msk-where code { font-size: 0.78rem; }
   .msk-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0 6px; padding: 6px 8px; border-radius: 6px; background: rgba(245, 185, 66, 0.14); border: 1px solid rgba(245, 185, 66, 0.45); color: inherit; }
   .msk-seg { display: inline-flex; gap: 4px; }
   .msk-seg button { padding: 3px 9px; border: 1px solid var(--border, #ccc); border-radius: 5px; background: var(--bg-secondary, #fff); color: inherit; font-size: 0.75rem; cursor: pointer; }

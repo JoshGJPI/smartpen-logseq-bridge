@@ -483,6 +483,12 @@
   // it needs a full-reset render; the view itself stays where it is.
   $: applyPageRotations(renderer, $pageOrientations);
 
+  /** A canvas page key as a page name for the log; the raw key when it doesn't parse (v3.32.0). */
+  function canvasKeyName(key) {
+    const id = pageIdFromCanvasKey(key);
+    return id ? pageNameNow(...id.split('/')) : String(key);
+  }
+
   function applyPageRotations(r, map) {
     if (!r) return;
     r.setPageRotations(map);
@@ -1070,7 +1076,7 @@
         setPageScale(resizePageKey, resizePreviewScale);
         setPagePosition(resizePageKey, adjustedOffset.x, adjustedOffset.y);
         
-        log(`Resized ${pageNameNow(...pageIdFromCanvasKey(resizePageKey).split('/'))} to ${Math.round(resizePreviewScale * 100)}%`, 'info');
+        log(`Resized ${canvasKeyName(resizePageKey)} to ${Math.round(resizePreviewScale * 100)}%`, 'info');
       }
       
       endPageResize();
@@ -1096,7 +1102,7 @@
         const newNcodeY = pageOriginalNcodeY + ncodeDeltaY;
         
         setPagePosition(draggedPageKey, newNcodeX, newNcodeY);
-        log(`Moved ${pageNameNow(...pageIdFromCanvasKey(draggedPageKey).split('/'))} to a new position`, 'info');
+        log(`Moved ${canvasKeyName(draggedPageKey)} to a new position`, 'info');
       }
 
       endPageDrag();

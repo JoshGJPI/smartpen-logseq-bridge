@@ -80,24 +80,6 @@
     flex-direction: column;
   }
   
-  .connecting {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 40px 20px;
-    color: var(--text-secondary);
-  }
-  
-  .connecting .spinner {
-    font-size: 1.5rem;
-    animation: pulse 1.5s ease-in-out infinite;
-  }
-  
-  @keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.5; transform: scale(0.95); }
-  }
   
   .empty-state {
     flex: 1;

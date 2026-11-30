@@ -75,7 +75,8 @@
     close();
   }
 
-  const name = (book) => notebookName(book, $bookAliases);
+  // `$:` so a names bump (a new Vol 2 relabels Vol 1) redraws the markup that calls it (v3.32.0).
+  $: name = (book) => notebookName(book, $bookAliases);
   $: total = groups.reduce((a, g) => ({ pages: a.pages + g.pages, lines: a.lines + g.lines, tasks: a.tasks + g.tasks }), { pages: 0, lines: 0, tasks: 0 });
 </script>
 

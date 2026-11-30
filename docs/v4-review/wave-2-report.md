@@ -82,6 +82,23 @@ written" rather than "Notebook / Last edited"); TESTING (manual steps quoting ol
 - Task search matches "P142" as well as "p.142", because rows now show "· P142".
 - Print's Ink / Text choice row now lists Ink + text first; the default stays Ink.
 
+## Review fixes (parent review of 7e60321)
+
+1. **Page drag / resize could stick to the mouse.** StrokeCanvas logged `pageNameNow(...pageIdFromCanvasKey(key).split('/'))`
+   before `endPageResize()` / `endPageDrag()`; a key that didn't parse threw there. Now `canvasKeyName(key)` falls back
+   to the raw key.
+2. **Stale "Vol 1" labels.** Helpers that read `$bookAliases` inside an arrow function called from markup didn't
+   re-run when the names bump (Svelte tracks the function, not what it reads). Now `$:` functions, re-made on every
+   bump: RelinkOldDialog `name`, PrintPageList `name`, PrintPagePicker `selName`, SearchResults / PageGrid /
+   TagSuggestionQueue `nameOf`, LibraryHome `aliasFor`, DatesTab `chipLabel`, HistoryButtons `name`,
+   RetranscribePages `label`, TranscriptionView `pageLabel`; BooksTab `idName` (ids only, re-made on the bump);
+   BookTypeField's aria-label reads `$bookAliases`. Starting a Vol 2 mid-session now relabels lists already on screen.
+3. **RetimeDialog** parses its page keys with a regex built from `BOOK_KEY_FRAGMENT` (was `/^B(.+)\/P(.+)$/`).
+4. **Dead CSS** removed: MakeSketchDialog `.msk-where code` (the `[sketch]` code element is gone), SavedPagesTab
+   `.connecting`, `.connecting .spinner` and its `pulse` keyframes. All touched components compile without warnings.
+
+The canvas renderer's labels stay as noted, for Wave 3.
+
 ## Manual check list (real app; a copy of the data folder for anything that writes)
 
 1. A notebook with Vol 1 and Vol 2 (e.g. `388` and `388v2`): Library home cards show "Vol 1" and "Vol 2" chips; the

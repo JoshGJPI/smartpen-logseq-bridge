@@ -31,7 +31,7 @@
   $: books = groupBooks($savedPages || [], $bookAliases);
   $: picked = new Set(pages.map(refKey));
   $: selPicked = selectionItems.filter((s) => picked.has(refKey(s))).length;
-  const selName = (s) => pageLabel(s.book, s.pageId, $bookAliases);
+  $: selName = (s) => pageLabel(s.book, s.pageId, $bookAliases);
   // Open the notebooks the job already draws from, once.
   $: if (!openedFor && books.length) {
     openedFor = true;

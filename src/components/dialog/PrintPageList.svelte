@@ -20,7 +20,8 @@
   let dragFrom = null;
   let dropAt = null;
 
-  const name = (r) => pageLabel(r.book, r.pageId, $bookAliases) +
+  // `$:` so a names bump (a new Vol 2 relabels Vol 1) redraws the markup that calls it (v3.32.0).
+  $: name = (r) => pageLabel(r.book, r.pageId, $bookAliases) +
     (isSelectionItem(r) ? ` · ${r.strokes.length} selected stroke${r.strokes.length === 1 ? '' : 's'}` : '');
   $: books = new Set(pages.map((p) => p.book)).size;
 

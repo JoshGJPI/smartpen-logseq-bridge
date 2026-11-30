@@ -61,7 +61,7 @@
     try { await editors[p.key].open(); } finally { opening = null; }
   }
 
-  const label = (p) => pageLabel(p.book, p.page, $bookAliases);
+  $: label = (p) => pageLabel(p.book, p.page, $bookAliases);
 
   async function reset(p) {
     const n = await resetPageTranscript(p.book, p.page);

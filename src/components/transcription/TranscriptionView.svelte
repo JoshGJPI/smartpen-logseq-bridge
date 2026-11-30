@@ -30,7 +30,7 @@
   import { linesToLogseqMarkdown, reviewLinesForCopy } from '$lib/viewer/transcript-markdown.js';
 
   // "JPI Dotted · P42" for text people read; the raw key only in tooltips (v3.32.0).
-  const pageLabel = (pi) => pageName(pi.book, pi.page, $bookAliases);
+  $: pageLabel = (pi) => pageName(pi.book, pi.page, $bookAliases);
   const pageKey = (pi) => pageKeyLabel(pi.book, pi.page);
 
   // The whole run as LogSeq markdown, task boxes read as the save reads them.

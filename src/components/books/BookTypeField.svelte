@@ -10,6 +10,7 @@
   import { bookTypes, bookTypeNames, setNotebookType } from '$stores/book-types.js';
   import { bookTypeOf, isInheritedType, MAX_TYPE_LENGTH } from '$lib/book-types.js';
   import { notebookName } from '$utils/formatting.js';
+  import { bookAliases } from '$stores/book-aliases.js';
 
   /** The notebook's book key ("388", "388v2"). */
   export let bookKey;
@@ -50,7 +51,7 @@
   bind:value={draft}
   placeholder={inherited ? `${inherited} (from Vol 1)` : 'Type…'}
   title={own ? `Notebook type: ${own} (clear the field to remove it)` : 'Notebook type, e.g. Work or Personal'}
-  aria-label="Notebook type for {notebookName(bookKey, {})}"
+  aria-label="Notebook type for {notebookName(bookKey, $bookAliases)}"
   on:focus={() => (focused = true)}
   on:blur={() => { focused = false; commit(); }}
   on:keydown={onKeydown}
