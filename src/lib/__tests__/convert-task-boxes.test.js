@@ -9,7 +9,7 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-  mightHaveTaskBoxes, planPageConversion, applyPageConversion, summarizeConversion
+  mightHaveTaskBoxes, planPageConversion, applyPageConversion, summarizeConversion, taskBoxConvertState
 } from '../storage/convert-task-boxes.js';
 import { isTrustworthyTranscript } from '../viewer/ink-text.js';
 
@@ -159,5 +159,22 @@ describe('summarizeConversion', () => {
 
   it('is all zeros for no pages', () => {
     expect(summarizeConversion([])).toEqual({ lines: 0, pages: 0, todo: 0, done: 0, conflicts: 0, rows: [] });
+  });
+});
+
+describe('taskBoxConvertState (TR-16)', () => {
+  it('greys out when no record can hold a box', () => {
+    const st = taskBoxConvertState([{ transcriptionText: 'Plain\n  ✓ fine' }, { transcriptionText: null }, {}]);
+    expect(st).toMatchObject({ candidates: 0, nothing: true });
+    expect(st.title).toMatch(/^Nothing to convert/);
+  });
+  it('counts the pages that might', () => {
+    const st = taskBoxConvertState([{ transcriptionText: 'Heading\n  ☐ Call Troy' }, { transcriptionText: 'x' }]);
+    expect(st).toMatchObject({ candidates: 1, nothing: false });
+    expect(st.title).toBe('1 page may have a task box left in the text');
+  });
+  it('stays on before a scan has finished', () => {
+    expect(taskBoxConvertState([], { scanned: false })).toMatchObject({ nothing: false });
+    expect(taskBoxConvertState(null)).toMatchObject({ candidates: 0, nothing: true });
   });
 });

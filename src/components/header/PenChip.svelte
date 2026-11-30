@@ -13,10 +13,10 @@
 -->
 <script>
   import { penConnected, penAuthorized, penBattery, penInfo, penMemoryUsed, transferProgress, log } from '$stores';
-  import { connectPen, disconnectPen, fetchOfflineData, refreshPenStatus } from '$lib/pen-sdk.js';
+  import { disconnectPen, fetchOfflineData, refreshPenStatus } from '$lib/pen-sdk.js';
   import PenMemoryDialog from '../dialog/PenMemoryDialog.svelte';
+  import PenConnect from './PenConnect.svelte';
 
-  let isConnecting = false;
   let isFetching = false;
   let showPenMemory = false;
   let menuOpen = false;
@@ -27,17 +27,6 @@
   $: batteryPercent = $penBattery ? parseInt($penBattery.replace('%', ''), 10) : null;
   $: fetching = isFetching || $transferProgress.active;
   $: if (!authorized) menuOpen = false;
-
-  async function handleConnect() {
-    isConnecting = true;
-    try {
-      await connectPen();
-    } catch (error) {
-      log(`Connection failed: ${error.message}`, 'error');
-    } finally {
-      isConnecting = false;
-    }
-  }
 
   async function handleDisconnect() {
     menuOpen = false;
@@ -111,14 +100,7 @@
     <span class="dot" aria-hidden="true"></span>
     <span class="label">Authorizing…</span>
   {:else}
-    <span class="dot" aria-hidden="true"></span>
-    <span class="label muted">Pen: not connected</span>
-    <button
-      class="chip-action connect"
-      on:click={handleConnect}
-      disabled={isConnecting}
-      title="Connect the smartpen via Bluetooth"
-    >{isConnecting ? 'Connecting…' : 'Connect'}</button>
+    <PenConnect />
   {/if}
 </div>
 
@@ -313,10 +295,6 @@
     background: var(--border);
   }
 
-  .label.muted {
-    color: var(--text-secondary);
-  }
-
   .battery {
     color: var(--text-secondary);
   }
@@ -325,36 +303,4 @@
     color: var(--warning);
   }
 
-  /* Text buttons inside the chip, not a second toolbar: Connect is the one
-     coloured thing in the header, so the eye finds it when it is needed. */
-  .chip-action {
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    padding: 3px 9px;
-    border-radius: 99px;
-    cursor: pointer;
-  }
-
-  .chip-action:hover:not(:disabled) {
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.06);
-  }
-
-  .chip-action.connect {
-    background: var(--accent);
-    color: #fff;
-  }
-
-  .chip-action.connect:hover:not(:disabled) {
-    background: var(--accent-hover);
-    color: #fff;
-  }
-
-  .chip-action:disabled {
-    opacity: 0.6;
-    cursor: wait;
-  }
 </style>

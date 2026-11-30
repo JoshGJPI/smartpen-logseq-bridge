@@ -54,6 +54,9 @@
   export let priorInkCount = 0;
   /** The commit button's label (v3.32.0): 'Save' when the caller writes to disk, 'Apply' when it only stages. */
   export let confirmLabel = 'Apply';
+  /** false: the host closes the dialog itself once its save worked, and shows `error` when it didn't. */
+  export let closeOnSave = true;
+  export let error = '';
 
   const dispatch = createEventDispatcher();
 
@@ -299,7 +302,7 @@
       lines: editedLines, book, page, mergedBlockPairs,
       ...deletedLinesForSave(deleted), deletedInk: inkChoice
     });
-    handleClose();
+    if (closeOnSave) handleClose();
   }
 
   // Close modal without saving
@@ -437,7 +440,7 @@
     </div>
 
     <TranscriptEditorFooter {book} pageId={previewPageId} lines={editedLines} {stats} {inkCount}
-      bind:deletedInk={inkChoice} {confirmLabel} onCancel={handleClose} onConfirm={handleSave} />
+      bind:deletedInk={inkChoice} {confirmLabel} {error} onCancel={handleClose} onConfirm={handleSave} />
   </div>
 </div>
 {#if pendingDelete}

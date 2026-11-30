@@ -133,3 +133,22 @@ export function summarizeConversion(pagePlans) {
   const todo = rows.filter((r) => r.checked === false).length;
   return { lines: rows.length, pages, todo, done: rows.length - todo, conflicts, rows };
 }
+
+/**
+ * Settings → Maintenance's Convert task boxes… button (v4.0.0, TR-16): greyed out when a cheap pass
+ * over the scan records (`transcriptionText`, no page reads) finds no page that can hold a box.
+ * Before the first scan (or while one runs) nothing is known, so the button stays on.
+ * @param {Array<{ transcriptionText?: string|null }>} records  savedPages
+ * @param {{ scanned?: boolean }} [opts]  a scan has finished
+ * @returns {{ candidates: number, nothing: boolean, title: string }}
+ */
+export function taskBoxConvertState(records, { scanned = true } = {}) {
+  const candidates = (records || []).filter((r) => r && mightHaveTaskBoxes(r.transcriptionText)).length;
+  const nothing = scanned && candidates === 0;
+  const title = nothing
+    ? 'Nothing to convert: no saved transcript has a task box left in its text'
+    : candidates
+      ? `${candidates} ${candidates === 1 ? 'page' : 'pages'} may have a task box left in the text`
+      : 'Look for task boxes left in saved transcripts';
+  return { candidates, nothing, title };
+}

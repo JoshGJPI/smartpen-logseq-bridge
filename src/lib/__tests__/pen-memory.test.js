@@ -3,7 +3,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-  penBookStatus, penBookName, penBookStatusText, canDeleteFromPen, deleteNotebooksLabel, penImportSummary
+  penBookStatus, penBookName, penBookStatusText, canDeleteFromPen, deleteNotebooksLabel, penImportSummary,
+  comparePenPages, missingPagesText, importNotebooksLabel, penImportActions, readPenPageList, PEN_PAGE_LIST_MAX
 } from '$lib/pen-memory.js';
 
 const saved = [
@@ -73,5 +74,71 @@ describe('penImportSummary', () => {
     expect(penImportSummary({ received: 0 })).toBe('Imported from pen: no strokes received.');
     expect(penImportSummary({ received: 5, pages: 1, cancelled: true, failed: 1 }))
       .toMatch(/^Import from pen stopped: 5 strokes on 1 page.*1 notebook failed/);
+  });
+});
+
+describe('comparePenPages (v4.0.0: the pen page list)', () => {
+  const folder = [{ pageId: '1' }, { pageId: '2' }, { pageId: '151b' }, { page: 7 }];
+  it('is saved when every pen page has a page file (suffixed ids count by their number)', () => {
+    expect(comparePenPages([1, 2, 151, 7], folder)).toMatchObject({ onPen: 4, inFolder: 4, missing: [], kind: 'saved', truncated: false, empty: false });
+  });
+  it('is partly saved with the missing pages listed in order', () => {
+    expect(comparePenPages([9, 1, 3], folder)).toMatchObject({ onPen: 3, inFolder: 1, missing: [3, 9], kind: 'partly' });
+  });
+  it('is not saved when none are there', () => {
+    expect(comparePenPages([4, 5], folder)).toMatchObject({ inFolder: 0, kind: 'none' });
+    expect(comparePenPages([4], [])).toMatchObject({ kind: 'none' });
+  });
+  it('an empty list is nothing to lose; duplicates and junk are ignored', () => {
+    expect(comparePenPages([], folder)).toMatchObject({ onPen: 0, empty: true, kind: 'saved' });
+    expect(comparePenPages(null, folder)).toMatchObject({ onPen: 0, empty: true });
+    expect(comparePenPages([1, '1', 'x'], folder)).toMatchObject({ onPen: 1, kind: 'saved' });
+  });
+  it('flags a list that hit the pen cap', () => {
+    const many = Array.from({ length: PEN_PAGE_LIST_MAX }, (_, i) => i + 1);
+    expect(comparePenPages(many, []).truncated).toBe(true);
+  });
+});
+
+describe('penBookStatus with a pen page list', () => {
+  const saved = [{ book: '388', pageId: '1' }, { book: '388v2', pageId: '2' }, { book: '3017', pageId: '5' }];
+  it('compares against every volume of the NCode book only', () => {
+    expect(penBookStatus({ Note: 388 }, saved, [], [1, 2])).toMatchObject({ source: 'pen', kind: 'saved', risky: false });
+    expect(penBookStatus({ Note: 388 }, saved, [], [1, 5])).toMatchObject({ kind: 'partly', missing: [5], risky: true });
+  });
+  it('unsaved canvas strokes still win', () => {
+    expect(penBookStatus({ Note: 388 }, saved, [{ book: '388', additions: [1] }], [1, 2])).toMatchObject({ kind: 'unsaved', risky: true });
+  });
+  it('without a list it keeps the folder rule', () => {
+    expect(penBookStatus({ Note: 388 }, saved, [], null)).toMatchObject({ source: 'folder', kind: 'saved' });
+  });
+  it('says so', () => {
+    expect(penBookStatusText(penBookStatus({ Note: 388 }, saved, [], [1, 2]))).toBe('✓ All 2 pages on the pen are in the data folder');
+    expect(penBookStatusText(penBookStatus({ Note: 388 }, saved, [], [1]))).toBe('✓ Its page on the pen is in the data folder');
+    expect(penBookStatusText(penBookStatus({ Note: 388 }, saved, [], [1, 5, 6]))).toBe('⚠ 2 of 3 pages on the pen aren’t in the data folder (P5, P6). Import from pen first.');
+    expect(penBookStatusText(penBookStatus({ Note: 999 }, saved, [], [1]))).toMatch(/^⚠ None of its 1 page on the pen is/);
+    expect(penBookStatusText(penBookStatus({ Note: 999 }, saved, [], []))).toBe('✓ The pen holds no pages of it');
+  });
+  it('shortens long missing lists', () => {
+    expect(missingPagesText([1, 2, 3, 4, 5, 6])).toBe('P1, P2, P3, P4 and 2 more');
+    expect(missingPagesText([])).toBe('');
+  });
+});
+
+describe('import from pen', () => {
+  it('labels the button', () => {
+    expect(importNotebooksLabel(1)).toBe('Import 1 notebook');
+    expect(importNotebooksLabel(2)).toBe('Import 2 notebooks');
+  });
+  it('offers Save… and Show in Editor only when they do something', () => {
+    expect(penImportActions({ received: 0, unsaved: true, inEditor: false })).toEqual([]);
+    expect(penImportActions({ received: 5, unsaved: true, inEditor: true })).toEqual(['save']);
+    expect(penImportActions({ received: 5, unsaved: false, inEditor: false })).toEqual(['editor']);
+    expect(penImportActions({ received: 5, unsaved: true, inEditor: false })).toEqual(['save', 'editor']);
+  });
+  it('reads a page list and nothing else', () => {
+    expect(readPenPageList({ Section: 3, Owner: 1012, Note: 388, Pages: [1, '2', 'x'] })).toEqual({ note: '388', pages: [1, 2] });
+    expect(readPenPageList({ stroke: 12, bytes: 400 })).toBeNull();
+    expect(readPenPageList(null)).toBeNull();
   });
 });

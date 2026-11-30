@@ -31,8 +31,11 @@ import { autoPickPen, rememberedPen } from '$stores/settings.js';
 import { get } from 'svelte/store';
 import { retimedPages } from '$stores/retimed.js';
 import { dropRetimedPenStrokes } from './retime.js';
-import { penImportSummary } from './pen-memory.js';
+import { penImportSummary, penImportActions, readPenPageList } from './pen-memory.js';
 import { showToast } from '$stores/toast.js';
+import { unsavedChanges } from '$stores/storage.js';
+import { destination, navigateTo } from '$stores/viewer.js';
+import { requestCanvasSave } from '$stores/save-request.js';
 
 // Local state for tracking current stroke
 let currentStrokeData = null;
@@ -345,6 +348,8 @@ export async function fetchOfflineData() {
   
   try {
     log('Asking the pen which notebooks it holds…', 'info');
+    // An import's own list must reach the import dialog, not a closed Manage pen memory's swallow.
+    window.__pendingNoteListResolver = null;
     controller.RequestOfflineNoteList();
     // The actual data will come via messageCallback
     return [];
@@ -352,6 +357,48 @@ export async function fetchOfflineData() {
     log(`Import from pen failed: ${error.message}`, 'error');
     throw error;
   }
+}
+
+/**
+ * Ask the pen for its note list for Manage pen memory (not an import): the reply is routed to this
+ * promise by handleOfflineNoteList instead of opening the import dialog.
+ * @param {{ timeoutMs?: number }} [opts]
+ * @returns {Promise<Array<{ Section: number, Owner: number, Note: number }>>}
+ */
+export function requestPenNoteList({ timeoutMs = 15000 } = {}) {
+  const controller = get(penController);
+  if (!controller) return Promise.reject(new Error('No pen connected'));
+  return new Promise((resolve, reject) => {
+    const mine = (noteList) => {
+      clearTimeout(timeout);
+      resolve(noteList || []);
+    };
+    const timeout = setTimeout(() => {
+      if (window.__pendingNoteListResolver === mine) window.__pendingNoteListResolver = null;
+      reject(new Error('The pen didn’t answer'));
+    }, timeoutMs);
+    window.__pendingNoteListResolver = mine;
+    try {
+      controller.RequestOfflineNoteList();
+    } catch (error) {
+      clearTimeout(timeout);
+      if (window.__pendingNoteListResolver === mine) window.__pendingNoteListResolver = null;
+      reject(error);
+    }
+  });
+}
+
+/**
+ * Stop waiting for a note list (Manage pen memory closed). A reply still on its way is swallowed
+ * for a while rather than read as an import request (which would open Import from pen).
+ */
+export function cancelPenNoteList() {
+  if (!window.__pendingNoteListResolver) return;
+  const swallow = () => {};
+  window.__pendingNoteListResolver = swallow;
+  setTimeout(() => {
+    if (window.__pendingNoteListResolver === swallow) window.__pendingNoteListResolver = null;
+  }, 15000);
 }
 
 /**
@@ -469,9 +516,15 @@ function processMessage(mac, type, args) {
       handleOfflineNoteList(args);
       break;
     
-    case 49: // OFFLINE_DATA_RESPONSE - pen tells us how much data to expect
-      handleOfflineDataResponse(args);
+    case 49: {
+      // web_pen_sdk sends OFFLINE_DATA_PAGE_LIST (0x31 = 49) here; its own OFFLINE_DATA_RESPONSE is
+      // consumed inside the SDK. A page list (it has `Pages`) goes only to Manage pen memory's
+      // request (v4.0.0) and never into the transfer; anything else keeps the old handling.
+      const pageList = readPenPageList(args);
+      if (pageList) handlePenPageList(pageList);
+      else handleOfflineDataResponse(args);
       break;
+    }
       
     case PenMessageType.OFFLINE_DATA_SEND_START:
       debug('%c🚀 OFFLINE_DATA_SEND_START received', 'background: #4CAF50; color: white; padding: 2px 6px; border-radius: 3px;');
@@ -672,6 +725,85 @@ export function cancelOfflineTransfer() {
     return true;
   }
   return false;
+}
+
+// ===== PEN PAGE LISTS (Manage pen memory, v4.0.0) =====
+// One request at a time: { note: string, resolve } while waiting for that notebook's list.
+let pendingPageList = null;
+
+function handlePenPageList(list) {
+  debug('📄 Pen page list:', list);
+  if (pendingPageList && pendingPageList.note === list.note) {
+    const { resolve } = pendingPageList;
+    pendingPageList = null;
+    resolve(list.pages);
+  } else {
+    debug('📄 Page list with no request waiting for it; ignored');
+  }
+}
+
+/** Is the pen busy with something a page-list request must not interleave with? */
+function penBusyForPageList() {
+  return !!(get(transferProgress).active || pendingOfflineTransfer || offlineTransferResolver || pendingDeletionResolver);
+}
+
+/**
+ * Ask the pen which pages it holds of each notebook (Manage pen memory only). Read-only on the pen.
+ *
+ * Safe by construction: only on protocol 2 (on protocol 1 the SDK would send a NOTE list request
+ * instead, whose reply would start an import), never while a transfer or a delete runs, one
+ * notebook at a time, each with a timeout. The first notebook that doesn't answer stops the rest
+ * (a pen that ignores one ignores them all). The reply never touches the transfer state
+ * (processMessage routes a payload with `Pages` here).
+ *
+ * @param {Array<{ Section: number, Owner: number, Note: number }>} notes  the pen's note list
+ * @param {{ timeoutMs?: number }} [opts]
+ * @returns {Promise<Map<string, number[]|null>>}  NCode book → its pages, or null when unknown
+ */
+export async function requestPenPageLists(notes, { timeoutMs = 4000 } = {}) {
+  const out = new Map((notes || []).map((n) => [String(n.Note), null]));
+  const controller = get(penController);
+  if (!controller || typeof controller.RequestOfflinePageList !== 'function') return out;
+  if (controller.Protocol !== 2) {
+    debug('📄 Page lists skipped: pen protocol', controller.Protocol);
+    return out;
+  }
+  for (const n of notes || []) {
+    if (penBusyForPageList() || pendingPageList) break;
+    const note = String(n.Note);
+    let timer = null;
+    const pages = await new Promise((resolve) => {
+      pendingPageList = { note, resolve };
+      timer = setTimeout(() => {
+        if (pendingPageList?.note === note) pendingPageList = null;
+        resolve(undefined);
+      }, timeoutMs);
+      try {
+        controller.RequestOfflinePageList(n.Section, n.Owner, n.Note);
+      } catch (error) {
+        debug('RequestOfflinePageList failed:', error);
+        if (pendingPageList?.note === note) pendingPageList = null;
+        resolve(undefined);
+      }
+    });
+    clearTimeout(timer);
+    if (pages === null) break; // cancelled: the dialog closed
+    if (pages === undefined) {
+      log('The pen didn’t list its pages; Manage pen memory shows what the data folder holds instead', 'info');
+      break;
+    }
+    out.set(note, pages);
+  }
+  return out;
+}
+
+/** Drop a page-list request still waiting (the dialog closed). */
+export function cancelPenPageLists() {
+  if (pendingPageList) {
+    const { resolve } = pendingPageList;
+    pendingPageList = null;
+    resolve(null);
+  }
 }
 
 // ===== DELETION PROMISE STATE =====
@@ -1081,10 +1213,18 @@ async function handleOfflineNoteList(noteList) {
     }
     
     // The result toast (V4-07): what came in, before the run's state is reset.
+    // Its buttons (v4.0.0): Save… opens the header's Save dialog, which compares with the disk;
+    // Show in Editor when the strokes came in but the Editor isn't on screen.
     const wasCancelled = transferCancelled;
+    const actionIds = penImportActions({
+      received: receivedStrokesTotal, unsaved: get(unsavedChanges), inEditor: get(destination) === 'editor'
+    });
     showToast({
       text: penImportSummary({ received: receivedStrokesTotal, pages: importedPageKeys.size, cancelled: wasCancelled, failed: failedBookCount }),
       kind: failedBookCount ? 'warning' : receivedStrokesTotal ? 'success' : 'info',
+      actions: actionIds.map((a) => (a === 'save'
+        ? { label: 'Save…', run: async () => { if ((await navigateTo('editor')) !== 'cancelled') requestCanvasSave(); } }
+        : { label: 'Show in Editor', run: () => navigateTo('editor') })),
       ms: 12000
     });
 

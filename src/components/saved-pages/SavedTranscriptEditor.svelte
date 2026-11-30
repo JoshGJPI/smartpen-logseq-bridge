@@ -13,16 +13,21 @@
   and refreshes the reading views (refreshAfterSave). It dispatches `saved` with
   `{ lines }`. While the dialog is open the page is held like any transcript
   editor (`transcriptEditorHold()`), so Claude's edits are refused on it.
+
+  No alert() since v4.0.0 (V4-14 / V4-15): a page with no transcript doesn't open (a toast says so;
+  callers disable Edit for it), and a refused or failed save keeps the dialog open with the reason
+  shown above its buttons, so the edits stay where they are and Save can be pressed again.
 -->
 <script>
   import { createEventDispatcher, onDestroy } from 'svelte';
-  import { getPage } from '$lib/storage/local-store.js';
+  import { getPage, savePage } from '$lib/storage/local-store.js';
   import { buildEditedTranscript, savedLinesForEditor } from '$lib/editor-lines.js';
   import { relinkAfterEdit } from '$lib/deleted-ink.js';
   import { withKindBounds } from '$lib/line-kinds.js';
   import { refreshAfterSave } from '$lib/storage/refresh.js';
   import { isViewerPageDirty, transcriptEditorHold, syncCanvasAfterPageWrite, log } from '$stores';
   import { pageNameNow } from '$stores/book-aliases.js';
+  import { showToast } from '$stores/toast.js';
   import TranscriptionEditorModal from '../dialog/TranscriptionEditorModal.svelte';
 
   export let book;
@@ -38,6 +43,8 @@
   let lines = [];
   /** transcript.lines when the dialog opened, for keepDiskTaskState */
   let base = [];
+  /** Why the last Save didn't write, shown in the dialog (which stays open). */
+  let saveError = '';
 
   const hold = transcriptEditorHold();
   $: hold.set(`${book}:${pageId}`, visible);
@@ -48,33 +55,45 @@
     try {
       const doc = await getPage(book, pageId);
       if (!doc || !doc.transcript || !doc.transcript.lines || doc.transcript.lines.length === 0) {
-        alert('No transcription found for this page. Please transcribe it first.');
+        showToast({ text: `${pageNameNow(book, pageId)} has no transcript to edit yet. Transcribe it first.`, kind: 'info' });
         return;
       }
       base = doc.transcript.lines;
+      saveError = '';
       // The dialog's line shape, sketch lines' kind and box included (v3.30.1: this path
       // had its own copy without them, so a sketch showed as text and saved as text).
       lines = savedLinesForEditor(doc.transcript.lines);
       visible = true;
     } catch (error) {
       log(`Could not load the transcript of ${pageNameNow(book, pageId)}: ${error.message}`, 'error');
-      alert(`Failed to load transcription: ${error.message}`);
+      showToast({ text: `Couldn’t open the transcript of ${pageNameNow(book, pageId)}: ${error.message}`, kind: 'error' });
     } finally {
       loading = false;
     }
   }
 
-  async function save(event) {
-    const { lines: editedLines, deletedLineIds, deletedInk } = event.detail;
+  function save(event) {
+    return write(event.detail);
+  }
+
+  /** Not written: say why in the dialog, which stays open with the edits. */
+  function notSaved(text) {
+    saveError = text;
+  }
+
+  async function write(result) {
+    const { lines: editedLines, deletedLineIds, deletedInk } = result;
+    saveError = '';
+    const name = pageNameNow(book, pageId);
     // A Library draft on this page would write its own copy over this one.
     if (isViewerPageDirty(String(book), String(pageId))) {
-      alert(`${pageNameNow(book, pageId)} has unsaved transcript edits in the Library. Save or cancel them first.`);
+      notSaved(`Not saved: ${name} has unsaved transcript edits in the Library. Save or cancel them first.`);
       return;
     }
     try {
       const doc = await getPage(book, pageId);
       if (!doc) {
-        alert(`Could not read ${pageNameNow(book, pageId)} from the data folder`);
+        notSaved(`Not saved: couldn’t read ${name} from the data folder.`);
         return;
       }
       const { lines: newLines, lineIdRemap } = buildEditedTranscript(editedLines, base, doc.transcript?.lines || [], randomId);
@@ -90,17 +109,16 @@
       };
       // The dialog's result is the final transcript, so it is written as is
       // (savePageToFolder would merge it with the disk's).
-      const { savePage } = await import('$lib/storage/local-store.js');
       await savePage(book, pageId, nextDoc);
       syncCanvasAfterPageWrite(book, pageId, { strokes: relinked.strokes, textlessIds: relinked.textless, unlinkedIds: relinked.unlinked });
       refreshAfterSave([{ book, pageId }])
         .catch((e) => log(`Could not refresh the Library after the save: ${e.message}`, 'warning'));
       visible = false;
-      log(`Saved transcript of ${pageNameNow(book, pageId)} (${newLines.length} line${newLines.length === 1 ? '' : 's'})`, 'success');
+      log(`Saved transcript of ${name} (${newLines.length} line${newLines.length === 1 ? '' : 's'})`, 'success');
       dispatch('saved', { lines: newLines });
     } catch (error) {
-      log(`Could not save the transcript of ${pageNameNow(book, pageId)}: ${error.message}`, 'error');
-      alert(`Failed to save: ${error.message}`);
+      log(`Could not save the transcript of ${name}: ${error.message}`, 'error');
+      notSaved(`Not saved: ${error.message}.`);
     }
   }
 
@@ -115,4 +133,5 @@
   }
 </script>
 
-<TranscriptionEditorModal bind:visible {book} {page} {pageId} {lines} confirmLabel="Save" on:save={save} />
+<TranscriptionEditorModal bind:visible {book} {page} {pageId} {lines} confirmLabel="Save"
+  closeOnSave={false} error={saveError} on:save={save} on:close={() => (saveError = '')} />

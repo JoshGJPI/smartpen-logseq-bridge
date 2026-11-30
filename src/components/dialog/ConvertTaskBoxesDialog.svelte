@@ -1,5 +1,5 @@
 <!--
-  ConvertTaskBoxesDialog.svelte — Settings → Data Folder → Convert task boxes…
+  ConvertTaskBoxesDialog.svelte — Settings → Maintenance → Convert task boxes… (on the dialog shell since v4.0.0)
 
   The one-off conversion of pages transcribed before task boxes were parsed
   (v3.3.0): `☐ Call Troy` stored as text becomes `Call Troy` with TODO state.
@@ -21,6 +21,7 @@
   import { compareBookKeys } from '$lib/volumes.js';
   import { bookAliases, pageNameNow } from '$stores/book-aliases.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
+  import Dialog from './Dialog.svelte';
 
   export let open = false;
 
@@ -91,29 +92,14 @@
     dispatch('close');
   }
 
-  function handleKeyDown(event) {
-    if (open && event.key === 'Escape') {
-      event.preventDefault();
-      close();
-    }
-  }
-
   const label = (checked) => (checked ? 'DONE' : 'TODO');
   $: conflictRows = plans.flatMap((p) => p.conflicts.map((c) => ({ book: p.book, pageId: p.pageId, ...c })));
 </script>
 
-<svelte:window on:keydown={handleKeyDown} />
-
 {#if open}
-  <div class="dialog-backdrop" on:click={close} role="presentation"></div>
-
-  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="convert-boxes-title">
-    <div class="dialog-header">
-      <h2 id="convert-boxes-title">Convert task boxes in saved transcripts</h2>
-      <button class="close-btn" on:click={close} aria-label="Close">✕</button>
-    </div>
-
-    <div class="dialog-body">
+  <Dialog title="Convert task boxes in saved transcripts" width="760px" maxHeight="80vh"
+    busy={phase === 'planning' || phase === 'writing'} on:close={close}>
+    <div>
       {#if phase === 'planning'}
         <p class="note">Reading transcripts…</p>
       {:else if phase === 'done' && result}
@@ -159,118 +145,41 @@
       {/if}
     </div>
 
-    <div class="dialog-footer">
+    <svelte:fragment slot="footer">
       {#if $viewerDirty && phase === 'ready' && summary.lines}
-        <span class="footer-note">Save or discard the open transcript edit first.</span>
+        <span class="dlg-foot-note warn">Save or discard the open transcript edit first.</span>
       {/if}
       {#if phase === 'done' || phase === 'planning' || summary.lines === 0}
-        <button class="btn btn-secondary" on:click={close} disabled={phase === 'planning'}>Close</button>
+        <button class="dlg-btn" on:click={close} disabled={phase === 'planning'}>Close</button>
       {:else}
-        <button class="btn btn-secondary" on:click={close} disabled={phase === 'writing'}>Cancel</button>
-        <button class="btn btn-primary" on:click={convert} disabled={phase !== 'ready' || $viewerDirty}>
+        <button class="dlg-btn" on:click={close} disabled={phase === 'writing'}>Cancel</button>
+        <button class="dlg-btn primary" on:click={convert} disabled={phase !== 'ready' || $viewerDirty}>
           {phase === 'writing' ? 'Converting…' : `Convert ${summary.lines} line${summary.lines === 1 ? '' : 's'}`}
         </button>
       {/if}
-    </div>
-  </div>
+    </svelte:fragment>
+  </Dialog>
 {/if}
 
 <style>
-  .dialog-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.75);
-    z-index: 1000;
-  }
-
-  .dialog {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-    width: min(760px, calc(100vw - 48px));
-    max-height: 80vh;
-    display: flex;
-    flex-direction: column;
-    z-index: 1001;
-  }
-
-  .dialog-header,
-  .dialog-footer {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 14px 20px;
-  }
-
-  .dialog-header { justify-content: space-between; border-bottom: 1px solid var(--border); }
-  .dialog-footer { justify-content: flex-end; border-top: 1px solid var(--border); }
-  .dialog-header h2 { margin: 0; font-size: 1rem; color: var(--text-primary); }
-
-  .close-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-size: 1rem;
-  }
-
-  .dialog-body { padding: 14px 20px; overflow-y: auto; }
-  .note { margin: 0 0 10px; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.45; }
-  .footer-note { margin-right: auto; color: var(--warning); font-size: 0.8rem; }
-
+  .note { margin: 0 0 10px; color: var(--text-secondary); line-height: 1.45; }
+  .warn { color: var(--warning); }
   .rows {
-    list-style: none;
-    margin: 0 0 14px;
-    padding: 0;
-    font-size: 0.82rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    list-style: none; margin: 0 0 14px; padding: 0; font-size: 12px;
+    border: 1px solid var(--border); border-radius: 6px;
   }
-
   .rows li {
-    display: grid;
-    grid-template-columns: 82px 48px minmax(0, 1fr) auto minmax(0, 1fr);
-    gap: 8px;
-    align-items: baseline;
-    padding: 5px 10px;
-    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: minmax(90px, 140px) 48px minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px;
+    align-items: baseline; padding: 5px 10px; border-top: 1px solid var(--border);
   }
-
   .rows li:first-child { border-top: none; }
-  .where { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .where { color: var(--text-secondary); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .old { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .new { color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .new { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .arrow { color: var(--text-secondary); }
-
   .tag {
-    font-size: 0.7rem;
-    font-weight: 600;
-    text-align: center;
-    padding: 1px 4px;
-    border-radius: 4px;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
+    font-size: 11px; font-weight: 600; text-align: center; padding: 1px 4px; border-radius: 4px;
+    background: var(--bg-secondary); color: var(--text-primary);
   }
-
   .tag.done { color: var(--success); }
-
-  .btn {
-    padding: 8px 16px;
-    border: none;
-    border-radius: 6px;
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); }
-  .btn-secondary:hover:not(:disabled) { background: var(--bg-secondary); }
-  .btn-primary { background: var(--success); color: var(--bg-primary); }
-  .btn-primary:hover:not(:disabled) { background: #16a34a; }
 </style>

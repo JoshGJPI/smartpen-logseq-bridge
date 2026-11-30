@@ -1,6 +1,6 @@
 <!--
   MaintenanceDialogs.svelte — the dialogs behind Settings → Maintenance (split
-  out of SettingsDropdown in v3.21.0). Mounted outside the dropdown so they
+  out of SettingsDropdown in v3.21.0). Mounted outside the Settings modal (by header/SettingsButton since v4.0.0) so they
   survive it closing; a button sets `maintenanceTool` (MaintenanceSettings) and
   this opens the matching dialog.
 -->

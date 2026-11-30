@@ -2,17 +2,18 @@
   MaintenanceSettings.svelte — Settings → Maintenance (split out of
   SettingsDropdown in v3.21.0): the Activity Log and the one-offs, Convert task
   boxes…, Relink old transcripts… (v3.21.0) and Clean up duplicate strokes…,
-  whose count shows in the heading. Each button closes the dropdown (`onClose`)
+  whose count shows in the heading. Each button closes Settings (`onClose`; the modal keeps Activity Log as its own section)
   and opens its dialog through MaintenanceDialogs.
 -->
 <script>
-  import { logMessages, openActivityLogDialog } from '$stores';
+  import { logMessages, openActivityLogDialog, savedPages, isScanning, lastScanTime } from '$stores';
+  import { taskBoxConvertState } from '$lib/storage/convert-task-boxes.js';
   import { pagesWithDuplicateStrokes } from '$stores/duplicate-strokes.js';
   import { dataFolderReady } from '$stores/settings.js';
   import SettingsSection from './SettingsSection.svelte';
   import { maintenanceTool } from './maintenance-tool.js';
 
-  /** Closes the settings dropdown (every tool here is a modal dialog). */
+  /** Closes Settings (every tool here is a modal dialog). */
   export let onClose = () => {};
 
   /** Errors and warnings are what the log is opened for, so the button counts them. */
@@ -22,6 +23,9 @@
     duplicateCount ? `${duplicateCount} duplicate ${duplicateCount === 1 ? 'stroke' : 'strokes'}` : '',
     logProblemCount ? `${logProblemCount} ${logProblemCount === 1 ? 'problem' : 'problems'} in the log` : ''
   ].filter(Boolean).join(' · ');
+
+  // TR-16: greyed out when the scan records' text holds no task box (no page reads).
+  $: convertState = taskBoxConvertState($savedPages, { scanned: $lastScanTime != null && !$isScanning });
 
   function openTool(tool) {
     maintenanceTool.set(tool);
@@ -46,8 +50,10 @@
   </p>
 
   <!-- One-off: pages transcribed before v3.3.0 kept MyScript's ☐ / ☑ as text -->
-  <button class="btn" on:click={() => openTool('convert')} disabled={!$dataFolderReady}>
+  <button class="btn" on:click={() => openTool('convert')} disabled={!$dataFolderReady || convertState.nothing}
+    title={convertState.title}>
     <span class="button-text">Convert task boxes…</span>
+    {#if convertState.nothing}<span class="quiet">Nothing to convert</span>{/if}
   </button>
   <p class="help-text">
     Older transcripts keep a drawn box as text (☐ Call Troy). This shows which lines would become
@@ -87,5 +93,6 @@
     padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600;
     background: rgba(251, 191, 36, 0.15); color: var(--warning);
   }
+  .quiet { font-size: 0.7rem; color: var(--text-secondary); }
   .help-text { font-size: 0.75rem; color: var(--text-secondary); text-align: center; margin-top: 10px; }
 </style>

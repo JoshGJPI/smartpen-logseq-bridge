@@ -5,7 +5,7 @@
   before 3.31 "Overwrite" claimed to replace the page and didn't). The notebook takes a volume key
   ("388v2") and the page a suffixed id ("151b"). The copies are written to disk only, never put back on
   the canvas (the canvas would remap them to the active volume and read them as unsaved); a toast
-  names the page and opens it.
+  names the page and opens it. On the dialog shell since v4.0.0 (V4-14).
 -->
 <script>
   import { debug } from '$lib/debug.js';
@@ -20,6 +20,7 @@
   import { parsePageTarget, placeCopies, copiesLabel } from '$lib/create-page.js';
   import { pageLabel, pageKeyLabel, notebookName } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
+  import Dialog from './Dialog.svelte';
 
   export let isOpen = false;
 
@@ -92,28 +93,10 @@
       isSaving = false;
     }
   }
-
-  function handleKeyDown(event) {
-    if (event.key === 'Escape' && isOpen && !isSaving && !event.defaultPrevented) {
-      event.preventDefault();
-      close();
-    }
-  }
 </script>
 
-<svelte:window on:keydown={handleKeyDown} />
-
 {#if isOpen}
-  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-  <div class="dialog-overlay" on:click={close}>
-    <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions a11y-no-noninteractive-element-interactions -->
-    <div class="dialog" role="dialog" aria-modal="true" aria-label="Save copies as a page" on:click|stopPropagation>
-      <div class="dialog-header">
-        <h3>Save copies as a page</h3>
-        {#if !isSaving}<button class="close-btn" on:click={close} aria-label="Close">✕</button>{/if}
-      </div>
-
-      <div class="dialog-content">
+  <Dialog title="Save copies as a page" width="480px" busy={isSaving} dirty={!!(bookText || pageText)} on:close={close}>
         {#if !$dataFolderReady}
           <div class="warning"><strong>No data folder</strong><p>Pick a data folder in Settings before saving copies.</p></div>
         {/if}
@@ -155,46 +138,29 @@
         {/if}
 
         {#if error}<p class="error">{error}</p>{/if}
-      </div>
-
-      <div class="dialog-actions">
-        <button class="btn btn-secondary" on:click={close} disabled={isSaving}>Cancel</button>
-        <button class="btn btn-primary" on:click={save} disabled={!canSave}>
-          {isSaving ? 'Saving…' : `Save ${copiesLabel(count)}`}
-        </button>
-      </div>
-    </div>
-  </div>
+    <svelte:fragment slot="footer">
+      <button class="dlg-btn" on:click={close} disabled={isSaving}>Cancel</button>
+      <button class="dlg-btn primary" on:click={save} disabled={!canSave}>
+        {isSaving ? 'Saving…' : `Save ${copiesLabel(count)}`}
+      </button>
+    </svelte:fragment>
+  </Dialog>
 {/if}
 
 <style>
-  .dialog-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(2px); }
-  .dialog { background: var(--bg-secondary); border-radius: 12px; border: 1px solid var(--border); width: 480px; max-width: 90vw; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); }
-  .dialog-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); }
-  .dialog-header h3 { margin: 0; font-size: 1.1rem; color: var(--text-primary); }
-  .close-btn { background: none; border: none; font-size: 1.5rem; color: var(--text-secondary); cursor: pointer; padding: 0; line-height: 1; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: all 0.2s; }
-  .close-btn:hover { color: var(--text-primary); background: var(--bg-tertiary); }
-  .dialog-content { padding: 20px; }
-  .warning { background: rgba(255, 165, 0, 0.1); border-left: 3px solid orange; padding: 12px 16px; margin-bottom: 16px; border-radius: 4px; }
-  .warning strong { display: block; color: orange; margin-bottom: 4px; }
-  .warning p { margin: 0; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.4; }
-  .info { margin: 0 0 12px; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5; }
+  .warning { background: rgba(255, 165, 0, 0.1); border-left: 3px solid var(--warning); padding: 10px 14px; margin-bottom: 14px; border-radius: 4px; }
+  .warning strong { display: block; color: var(--warning); margin-bottom: 4px; }
+  .warning p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
+  .info { margin: 0 0 12px; color: var(--text-secondary); line-height: 1.5; }
   .info strong { color: var(--text-primary); }
-  .form-row { display: flex; gap: 16px; margin-bottom: 16px; }
-  .form-row label { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--text-secondary); font-weight: 500; }
-  .form-row input { padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); font-size: 1rem; transition: all 0.2s; width: 100%; }
+  .form-row { display: flex; gap: 16px; margin-bottom: 14px; }
+  .form-row label { flex: 1; display: flex; flex-direction: column; gap: 6px; color: var(--text-secondary); font-weight: 500; }
+  .form-row input { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); font-size: 14px; width: 100%; box-sizing: border-box; }
   .form-row input:focus { outline: none; border-color: var(--accent); background: var(--bg-primary); }
   .form-row input:disabled { opacity: 0.5; cursor: not-allowed; }
-  .page-exists-info { background: rgba(59, 130, 246, 0.1); border-left: 3px solid #3b82f6; padding: 10px 14px; margin-bottom: 12px; border-radius: 4px; font-size: 0.85rem; color: #3b82f6; }
-  .error { color: var(--error); font-size: 0.85rem; margin: 12px 0 0; padding: 8px 12px; background: rgba(239, 68, 68, 0.1); border-radius: 4px; border-left: 3px solid var(--error); }
-  .hint { margin: 16px 0 0; font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4; }
-  .dialog-actions { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--border); }
-  .btn { padding: 8px 16px; border-radius: 6px; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.2s; border: none; }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); }
-  .btn-secondary:hover:not(:disabled) { background: var(--bg-primary); }
-  .btn-primary { background: var(--success); color: var(--bg-primary); }
-  .btn-primary:hover:not(:disabled) { background: #16a34a; }
-  .placement { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 12px; font-size: 0.85rem; }
+  .page-exists-info { background: rgba(59, 130, 246, 0.1); border-left: 3px solid var(--accent); padding: 8px 12px; margin-bottom: 10px; border-radius: 4px; font-size: 12px; }
+  .error { color: var(--error); font-size: 12px; margin: 12px 0 0; padding: 8px 12px; background: rgba(239, 68, 68, 0.1); border-radius: 4px; border-left: 3px solid var(--error); }
+  .hint { margin: 14px 0 0; font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+  .placement { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 12px; font-size: 12px; }
   .placement label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
 </style>

@@ -21,6 +21,7 @@
   import { planDuplicateCleanup, cleanPageDoc } from '$lib/storage/duplicate-strokes.js';
   import { bookAliases, pageNameNow } from '$stores/book-aliases.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
+  import Dialog from './Dialog.svelte';
 
   export let open = false;
 
@@ -104,13 +105,6 @@
     dispatch('close');
   }
 
-  function handleKeyDown(event) {
-    if (open && event.key === 'Escape') {
-      event.preventDefault();
-      close();
-    }
-  }
-
   function clock(ms) {
     if (!Number.isFinite(ms)) return '';
     const d = new Date(ms);
@@ -122,130 +116,74 @@
   $: total = plans.reduce((n, p) => n + p.copies.length, 0);
 </script>
 
-<svelte:window on:keydown={handleKeyDown} />
-
 {#if open}
-  <div class="dialog-backdrop" on:click={close} role="presentation"></div>
-
-  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dup-strokes-title">
-    <div class="dialog-header">
-      <h2 id="dup-strokes-title">Clean up duplicate strokes</h2>
-      <button class="close-btn" on:click={close} aria-label="Close">✕</button>
-    </div>
-
-    <div class="dialog-body">
-      {#if phase === 'planning'}
-        <p class="note">Reading pages…</p>
-      {:else if phase === 'done' && result}
-        <p class="note">
-          Removed {result.removed} and kept {result.reIded} under a new id, on {result.pages} page{result.pages === 1 ? '' : 's'}.
-          {#if result.skipped}{result.skipped} skipped because the page changed since the preview.{/if}
-          {#if result.failed}{result.failed} page{result.failed === 1 ? '' : 's'} failed; see the Activity Log.{/if}
-        </p>
-      {:else if total === 0}
-        <p class="note">No page has two strokes with the same id.</p>
-      {:else}
-        <p class="note">
-          {total} stroke{total === 1 ? '' : 's'} on {plans.length} page{plans.length === 1 ? '' : 's'} share an id with an
-          earlier stroke. A delete or edit by id would hit both, and the Editor shows only the first. The first stroke
-          keeps the id. An exact copy is removed. A different stroke is real ink: it is kept 1 ms later under its own id,
-          unless you tick Remove.
-        </p>
-        <ul class="rows">
-          {#each plans as p (p.book + '/' + p.pageId)}
-            {#each p.copies as c (rowKey(p, c))}
-              <li>
-                <span class="where" title={pageKeyLabel(p.book, p.pageId)}>{pageLabel(p.book, p.pageId, $bookAliases)}</span>
-                <span class="when" title={c.id}>{clock(c.startTime)}</span>
-                {#if c.exact}
-                  <span class="what">Exact copy ({c.pointCount} points)</span>
-                  <span class="action">Remove</span>
-                {:else}
-                  <span class="what">Different stroke ({c.pointCount} points; the first has {c.keptPointCount})</span>
-                  <label class="action">
-                    <input type="checkbox" checked={removeChosen.has(rowKey(p, c))}
-                      on:change={(e) => toggleRemove(rowKey(p, c), e.currentTarget.checked)} />
-                    Remove
-                  </label>
-                {/if}
-              </li>
-            {/each}
+  <Dialog title="Clean up duplicate strokes" width="680px" busy={phase === 'planning' || phase === 'writing'}
+    dirty={removeChosen.size > 0} on:close={close}>
+    {#if phase === 'planning'}
+      <p class="note">Reading pages…</p>
+    {:else if phase === 'done' && result}
+      <p class="note">
+        Removed {result.removed} and kept {result.reIded} under a new id, on {result.pages} page{result.pages === 1 ? '' : 's'}.
+        {#if result.skipped}{result.skipped} skipped because the page changed since the preview.{/if}
+        {#if result.failed}{result.failed} page{result.failed === 1 ? '' : 's'} failed; see the Activity Log.{/if}
+      </p>
+    {:else if total === 0}
+      <p class="note">No page has two strokes with the same id.</p>
+    {:else}
+      <p class="note">
+        {total} stroke{total === 1 ? '' : 's'} on {plans.length} page{plans.length === 1 ? '' : 's'} share an id with an
+        earlier stroke. A delete or edit by id would hit both, and the Editor shows only the first. The first stroke
+        keeps the id. An exact copy is removed. A different stroke is real ink: it is kept 1 ms later under its own id,
+        unless you tick Remove.
+      </p>
+      <ul class="rows">
+        {#each plans as p (p.book + '/' + p.pageId)}
+          {#each p.copies as c (rowKey(p, c))}
+            <li>
+              <span class="where" title={pageKeyLabel(p.book, p.pageId)}>{pageLabel(p.book, p.pageId, $bookAliases)}</span>
+              <span class="when" title={c.id}>{clock(c.startTime)}</span>
+              {#if c.exact}
+                <span class="what">Exact copy ({c.pointCount} points)</span>
+                <span class="action">Remove</span>
+              {:else}
+                <span class="what">Different stroke ({c.pointCount} points; the first has {c.keptPointCount})</span>
+                <label class="action">
+                  <input type="checkbox" checked={removeChosen.has(rowKey(p, c))}
+                    on:change={(e) => toggleRemove(rowKey(p, c), e.currentTarget.checked)} />
+                  Remove
+                </label>
+              {/if}
+            </li>
           {/each}
-        </ul>
-      {/if}
-    </div>
+        {/each}
+      </ul>
+    {/if}
 
-    <div class="dialog-footer">
+    <svelte:fragment slot="footer">
       {#if phase === 'done' || phase === 'planning' || total === 0}
-        <button class="btn btn-secondary" on:click={close} disabled={phase === 'planning'}>Close</button>
+        <button class="dlg-btn" on:click={close} disabled={phase === 'planning'}>Close</button>
       {:else}
-        <button class="btn btn-secondary" on:click={close} disabled={phase === 'writing'}>Cancel</button>
-        <button class="btn btn-primary btn-destructive" on:click={clean} disabled={phase !== 'ready'}>
+        <button class="dlg-btn" on:click={close} disabled={phase === 'writing'}>Cancel</button>
+        <button class="dlg-btn danger" on:click={clean} disabled={phase !== 'ready'}>
           {phase === 'writing' ? 'Cleaning…' : `Clean up ${total} stroke${total === 1 ? '' : 's'}`}
         </button>
       {/if}
-    </div>
-  </div>
+    </svelte:fragment>
+  </Dialog>
 {/if}
 
 <style>
-  .dialog-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: 1000; }
-
-  .dialog {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: var(--bg-primary);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-    width: min(760px, calc(100vw - 48px));
-    max-height: 80vh;
-    display: flex;
-    flex-direction: column;
-    z-index: 1001;
-  }
-
-  .dialog-header, .dialog-footer { display: flex; align-items: center; gap: 10px; padding: 14px 20px; }
-  .dialog-header { justify-content: space-between; border-bottom: 1px solid var(--border); }
-  .dialog-footer { justify-content: flex-end; border-top: 1px solid var(--border); }
-  .dialog-header h2 { margin: 0; font-size: 1rem; color: var(--text-primary); }
-  .close-btn { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1rem; }
-
-  .dialog-body { padding: 14px 20px; overflow-y: auto; }
-  .note { margin: 0 0 10px; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.45; }
-
+  .note { margin: 0 0 10px; color: var(--text-secondary); line-height: 1.45; }
   .rows {
-    list-style: none;
-    margin: 0 0 14px;
-    padding: 0;
-    font-size: 0.82rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    list-style: none; margin: 0 0 6px; padding: 0; font-size: 12px;
+    border: 1px solid var(--border); border-radius: 6px; max-height: 50vh; overflow: auto;
   }
-
   .rows li {
-    display: grid;
-    grid-template-columns: 82px 150px minmax(0, 1fr) auto;
-    gap: 8px;
-    align-items: baseline;
-    padding: 5px 10px;
-    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: minmax(90px, 140px) 150px minmax(0, 1fr) auto; gap: 8px;
+    align-items: baseline; padding: 5px 10px; border-top: 1px solid var(--border);
   }
-
   .rows li:first-child { border-top: none; }
-  .where, .when { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .what { color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .action { color: var(--text-primary); display: flex; align-items: center; gap: 4px; }
-
-  .btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 0.875rem; font-weight: 500; cursor: pointer; }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); }
-  .btn-secondary:hover:not(:disabled) { background: var(--bg-secondary); }
-  .btn-primary { background: var(--success); color: var(--bg-primary); }
-  .btn-primary:hover:not(:disabled) { background: #16a34a; }
-  /* It removes strokes from disk (v3.32.0 dialog style). */
-  .btn-destructive { background: var(--destructive); color: #fff; }
-  .btn-destructive:hover:not(:disabled) { background: var(--destructive-hover); }
+  .where, .when { color: var(--text-secondary); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .action { display: flex; align-items: center; gap: 4px; }
 </style>
