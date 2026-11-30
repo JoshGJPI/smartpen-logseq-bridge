@@ -72,7 +72,7 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   ("has:sketch 6226" finds 6226-001's sketches).
 - **Retime (v3.6.0).** Exported to LogSeq: `mergeGraphStrokes()` keeps the published copy by id, so re-exporting a
   retimed page adds the new-time copy beside the old one in the graph. Offline-import dropping is unit-tested only (no
-  pen in the Oct 2026 check). Undo before save is the dialog's Reset or shifting back; no separate undo.
+  pen in the Oct 2026 check). Before a save, Set time is undone with Ctrl Z (the Editor's undo stack, v4.0.0).
 - **Delete lines and Not text (v3.20.0).** Library Edit keeps an emptied line as an empty line (only the Edit
   Transcription dialog treats it as a Delete). The Editor draws textless strokes like any other (by choice); only the
   ⋯ menu's counts tell. A line split off a saved
@@ -144,3 +144,25 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   step, duplicate protection, and a write path. **Start with the `.ics` export** (no sign-in or IT approval) or a Power
   Automate flow; Microsoft Graph with in-app sign-in is the heavy option and may need JPI IT consent. Neo's own
   phone-app sync can't share the pen with this app.
+
+## v4.0.0 (the v4 review's Wave 3)
+
+- **Editor undo stack.** Covers save-later edits only (delete marks, Pressure ink, Not text, Set time, volume moves,
+  point edits; 50 steps). Duplicate / copies and Decorative are not on it; saved-now actions never are. Any save that
+  wrote pages clears the whole stack, even a partial save. The amber unsaved dot stays after undoing back to the disk
+  state (`unsavedChanges` is a latch). Point-edit selections (`"si:pi"` keys) are not remapped when a page load
+  re-sorts the canvas (deletion marks and the stroke selection are).
+- **Pen page lists** (Manage pen memory) are unverified on a real pen; protocol 2 only; the SDK lists at most 128
+  pages per notebook; a pen page counts as saved when a page file with that number exists in any volume.
+- **Bluetooth picker** can't be cancelled while Connecting (needs a main-process abort).
+- **Import toast** says strokes received and pages touched, not "N new / M already saved"; no "Show new pages" /
+  "Transcribe new" actions.
+- **Transcript ⋯ on Editor Pages cards**: Mark sketch is disabled there (mark it in the Library, or select the strokes
+  and use Make sketch…). LIB-05 (Mark sketch in Ink-only view) and TR-14 (three-step Re-transcribe strip) not done.
+- **Library Edit and the Edit dialog** are aligned (keys, Undo / Redo, Split, Save) but still two engines (D3: merge
+  after 4.0). Ctrl Z inside a Library Edit field is the field's own; history records a line when it loses focus.
+- **Timeline**: no "Load N strokes…" on the load button (TL-07), no sitting explainer (TL-10), no strip gesture hint
+  (TL-13), no Days-panel chips / filter line (TL-14). Timeline cards still show no tags or open-task count.
+- **Shell**: no "Saved · Open folder" after Save PDF; SHELL-15 search facet hint not done; one task toast per tick
+  (no "Undo 3").
+- RelinkDialog is not on the shared Dialog shell yet. Over-300-line components remain (see CLAUDE.md).

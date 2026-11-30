@@ -34,6 +34,49 @@ date written or notebook; a row's page link opens the reader on that line (`focu
 transcript markers tick too, a ⋯ menu beside each task sets / clears WAITING and CANCELLED (v3.5.0), and a toast offers Undo. The open page, reading order and grid filters are
 session-only: each launch opens the Library on its home.
 
+### v4.0.0 structure (the v4 review's Wave 3)
+
+The component tree below predates some of these; where they disagree, this section wins.
+
+- **Header** (`layout/Header.svelte`): three groups. *Where*: `HistoryButtons` ‹ › and `DestinationSwitch` (Library ·
+  Timeline · Editor · Tasks N; Ctrl 1/2/3; Tasks lights on the Tasks view and still runs
+  `openLibraryView({ kind: 'tasks' })`). *Find*: `SearchField`. *Do*: Unsaved, `ActionBar` (in the Editor ↶ Undo
+  <what> · ↷ Redo · Transcribe · Save), `PrintListButton` ("Print…" / "Print list"; never adds the Editor selection,
+  the picker offers "+ Add selection"), `PenChip` (`PenConnect` while disconnected, with the failure reason from
+  `lib/pen-connect.js`), `SettingsButton` (⚙ with the amber folder dot and the red unread-errors dot).
+- **Settings** is `settings/SettingsModal.svelte` on `Dialog.svelte`: Pen · Notebooks (`books/BookCard`, Start Vol N…
+  asks) · Data folder · Handwriting · LogSeq export · Claude (the `allowClaudeEdits` switch) · Display (Pressure ink
+  style) · Maintenance (embedded `MaintenanceSettings`) · Activity log (`ActivityLogSection`; 300 entries). Sections
+  stay mounted while it's open; a half-typed folder (`FolderPathField` `pending`) makes it `dirty`.
+  `openSettings(section)` (stores/ui.js) opens it at a section and remembers it.
+- **Left panel**: a destination with one tab shows a heading ("Contents", "Task groups", "Tags", "Days",
+  `panelUsesHeading()`); the Editor keeps its tabs, the first labelled **On canvas** (id `strokes`: `StrokeList` /
+  `StrokePageCard`, one row per page with a show/hide tick, unsaved badges, tags, Load missing strokes, ✕; strokes on
+  expand). Show/hide is `stores/canvas-pages.js` `shownPages`, shared with the bottom bar's Pages ▾.
+- **Editor**: `canvas/EditorToolbar` (selection actions in a fixed order, then 🏷, rotate, `ExportMenu`),
+  `canvas/SelectionMenu` (More ▾ and right-click, one list from `lib/selection-actions.js`), `canvas/EditorViewBar`
+  (zoom, Fit, Reset view, Order, Strokes | Text, Pages ▾ with Close all pages, Pressure ink style…, Layout ▾).
+  Keys from `lib/editor-keys.js`; the undo stack is `stores/edit-history.js`. `SaveConfirmDialog` is on the shell
+  with `lib/save-summary.js`'s sentence. Canvas page labels get names through `canvas-renderer.js` `setPageNames()`.
+- **Library reader**: `PageHeader` has one Page ⋯ (Open in Editor, Print this page…, Add to print list, Relink
+  again…); `TranscriptPane` has Edit + Transcript ⋯ (Edit lines…, Relink…, Re-transcribe…, Mark sketch, Copy as
+  markdown; `lib/transcript-menu.js`, also on Pages-tab `PageCard`s). Library Edit is `viewer/TranscriptEditPane`
+  (the Edit dialog's keys, Undo / Redo, Split). Task glyphs: `tasks/TaskGlyph` (`taskGlyph()`), TaskBox is a button.
+  Page marks ✓ / ↻ (`pageStatusMark`), "↻ N to relink · Relink all…" opens `RelinkOldDialog` with a `book` scope.
+- **Relink review**: `RelinkCounts` (chips), `RelinkLeftoverChoice` (Later · + New line · Add to #N ▾ · Not text ·
+  Sketch) with `RelinkAddTo` (searchable, suggestion first), `RelinkMatchCell` (Link / Don't link), one sketch
+  label, Save with `saveSummary()`.
+- **Timeline**: `FeedStatus` (no folder / error / loading / No ink yet), `TimelineHeadNotes` (grown by scrolling,
+  Show it this time), `ScopeNote` (why a page wasn't narrowed, Relink…); loads in `stores/timeline-actions.js`; the
+  place and focus in `lib/timeline-place.js`. Filter menu has Reset all.
+- **Tag pages** (`TagPages`): Tasks | Blocks side by side, then folding Sketches, Mentioned, Pages
+  (`FoldHeading`, `lib/tag-page-groups.js`, per tag type).
+- **Dialogs**: `dialog/Dialog.svelte` + `SelectAllBar`; the pen dialogs share `pen/PenBookRow`. `ShortcutsSheet` (`?`)
+  lists `lib/shortcuts.js`. The only toast is `AppToast` (`stores/toast.js`): tasks, Claude's edits (Open), tags,
+  pen import (Save… / Show in Editor), Editor edits (Undo / Save…), re-transcribe (Undo), Timeline, MyScript.
+- Removed in 4.0: `SettingsDropdown`, `McpEditToast`, `TaskToast`, `SelectionTranscriptMenu`, `SketchActions`,
+  `StrokeItem`, `StrokeBookAccordion`.
+
 ## Component Hierarchy
 ```
 App.svelte (Root)

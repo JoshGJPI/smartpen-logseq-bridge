@@ -133,12 +133,45 @@ MCP server tests (in `mcp/__tests__/`, synthetic data built in a temp folder; se
 | `sketches.test.js` | Sketch lines (v3.24.0): `get_transcript` prints `#n [sketch] label (k strokes)`; `list_sketches` rows (page, line, label, strokes, written, tags by block scope) and its project / person / tag / book / day filters; `render_page { line }` crops to one sketch; `check_transcript` leaves sketch lines out and names Make sketch; `search` finds `has:sketch 6226-001` |
 | `dst.test.js` | America/Chicago fall-back (25 h, both 01:30s) and spring-forward (23 h) days, 23:59:59 vs local midnight, across `days_summary` and `render_days` |
 
+
+Added in v4.0.0 (Wave 3). Last counted run (2026-11-30, v4.0.0): 143 files, 2,706 tests, all passing.
+
+| File | What it tests |
+|------|---------------|
+| `dialog-shell.test.js` | The dialog stack (topmost only), Escape (defaultPrevented / IME / busy / not top), backdrop only when not dirty, `selectionSummary` |
+| `menu-placement.test.js` | `menuPlacement`: below, flip up near the window bottom, neither fits → the bigger side clamped, exact fit, never negative |
+| `activity-log.test.js`, `activity-log-view.test.js` | 300-entry cap, unread errors since last seen; the log dialog's filters and copy text |
+| `settings-sections.test.js` | Settings sections, parse / fallback, status lines; `settings-results` inline result lines |
+| `shortcuts.test.js` | The `?` sheet's list, `?` and Ctrl 1/2/3 (with the `code` fallback), stand-down rules |
+| `pen-connect.test.js`, `pen-page-list.test.js` | Pen connect failure reasons; the guarded page-list request (protocol, transfer, timeout, cancel; SDK mocked) |
+| `svg-export.test.js` | Export SVG's pure parts |
+| `transcript-menu.test.js` | Transcript ⋯ / Page ⋯ items, hints and disabled reasons |
+| `retranscribe.test.js` | The one Re-transcribe action, its toast and Undo, refusals |
+| `page-guards.test.js` | UI refusals use the page name; the MCP's `editRefusal` text unchanged byte for byte |
+| `relink-review.test.js` | Count chips, Add to choices (suggestion first), refusing a matched row, sketch label, save summary |
+| `library-contents.test.js` | ✓ / ↻ page marks, to-relink counts |
+| `timeline-place.test.js` | The Timeline's place, card focus, grown range, Show it this time, summary text, `dayLabel`, `presetText` |
+| `tag-page-groups.test.js` | Tag page fold state per tag type |
+| `edit-history.test.js`, `edit-history-store.test.js` | The Editor's undo stack: snapshots with absent keys, find by key, refuse when changed, redo, cap, clear on save |
+| `editor-keys.test.js` | Ctrl S / Z / Y, Escape levels, Backspace, stand-down rules, toast Undo precedence |
+| `index-remap.test.js` | Deletion marks and the selection follow their strokes when a load re-sorts the canvas |
+| `selection-actions.test.js` | The Editor's one selection menu: order, enabling, Pressure ink tri-state, ⤓ marks |
+| `save-summary.test.js` | The save dialog's sentence and row words (non-zero kinds only) |
+| `canvas-pages.test.js` | `shownPages` show / hide rules |
+
+Extended in v4.0.0: `pen-memory`, `convert-task-boxes`, `left-panel`, `print-selection`, `tasks-store`, `mcp-edits-store`,
+`menu-keys`, `page-reader` (reader keys), `relink`, `sketch-lines`, `tasks`, `transcript-draft` (Split),
+`view-history` (Timeline place), `page-changes` / `pending-changes` (Pressure ink / Not text sub-lists),
+`canvas-save-plan`, `point-edit`.
+
 When writing new tests follow the patterns in the existing files:
 - Mock Svelte stores (`vi.mock()`) before imports if needed
 - Use small, focused helper factories (`makeStroke`, `line`)
 - Test boundary conditions explicitly (empty input, zero bounds, null values)
 
 ## Manual testing scenarios
+
+For v4.0.0's UI changes, the per-item manual check list is in `docs/v4-review/wave-3-report.md`.
 
 When making changes, also verify manually:
 - Delete lines and Not text (v3.20.0), on a **copy** of the data folder with its own profile, no MyScript run needed

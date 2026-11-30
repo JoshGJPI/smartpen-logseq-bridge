@@ -6,6 +6,82 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.0.0 — The v4 UI/UX cleanup: structure (November 2026)
+
+Six read-only area reviews (25 Nov 2026) found 99 issues, merged into 28 cleanups in three waves, with five decisions
+Josh accepted: **D1** keep the LogSeq export as "Send to LogSeq"; **D2** one page name, "JPI Dotted · P42" (+ "Vol 2"),
+the raw key in tooltips only; **D3** align Library Edit with the Edit dialog now, merge the engines after 4.0; **D4** the
+Timeline remembers excluded notebooks but always shows its filters as chips; **D5** Settings becomes a sectioned
+modal. **Wave 1** (v3.31.0) fixed what lost work or misled: the data-folder box applied every keystroke, editors closed
+without asking, dead controls, Create Page's Overwrite, suffixed pages, pen memory deletes, tag-scoped loads, a tag ×
+that dropped block corrections, MyScript batches that kept sending after a 401 / 429, filters hiding ink at launch,
+and two Tasks panels that disagreed. **Wave 2** (v3.32.0) gave every concept one word. **Wave 3** (this release,
+`docs/v4-review/wave-3-report.md`) changes how things are organised. None of it touches the PageDoc format, the save
+path or a sidecar's schema, and nothing the MCP returns to Claude changed.
+
+- **One dialog shell and one confirm** (V4-14). `dialog/Dialog.svelte` (title, ✕, body, footer, `aria-modal`) closes
+  the same way everywhere: Escape only for the topmost dialog and never when a menu inside already took it, mid-IME or
+  while busy; the backdrop only when nothing would be lost. Eight dialogs moved onto it, which brought each under ~300
+  lines (Manage pen memory 756 → 199), with `SelectAllBar` for their select lines. Every `window.confirm` and `alert`
+  is gone (Manage tags, the Timeline's large load, the page unload, SavedTranscriptEditor, the notebook name).
+  Rejected: keeping each dialog's own backdrop code with a shared CSS class; the Escape and busy rules were where they
+  disagreed.
+- **Feedback where it happened** (V4-15). One toast (`stores/toast.js`, AppToast) for tasks, Claude's edits (Open),
+  tags, the pen import (Save… / Show in Editor), Editor edits (Undo / Save…) and re-transcribe (Undo); it pauses on
+  hover and takes Ctrl Z for its Undo. TaskToast and McpEditToast are gone. Test keys and Verify answer under their
+  button, the pen chip says why a connect failed, a failed save keeps the editor open with the reason inline, a red
+  dot on ⚙ marks errors since the log was last opened, and the log keeps 300 entries.
+- **Settings is a sectioned modal** (V4-16, D5): Pen · Notebooks · Data folder · Handwriting · LogSeq export · Claude ·
+  Display · Maintenance · Activity log, each with its status. A half-typed folder survives section switches and stops a
+  backdrop click from closing it. Claude's switch has its own section; Pressure ink style is under Display; starting a
+  volume is a button that asks, not a dropdown option that applied on pick.
+- **One Transcript ⋯ and one Page ⋯** (V4-17, D3). The reader and the Editor's Pages cards share one Transcript menu
+  (Edit lines… · Relink… · Re-transcribe… · Mark sketch · Copy as markdown), each with a "when to use" line or the
+  reason it is off (`lib/transcript-menu.js`); the page header's pencil and one-item ⋯ became one Page ⋯.
+  Re-transcribe goes through one action with Undo on all four paths. Library Edit takes the dialog's keys, Undo /
+  Redo and Split; both editors show the task glyph.
+- **Editor toolbars** (V4-18): selection actions in a fixed order on top, the same full list on right-click and More
+  ▾ (`lib/selection-actions.js`), view controls only at the bottom, Close all pages in Pages ▾. StrokeCanvas went from
+  2,794 to 2,007 lines.
+- **One undo stack** (V4-19). Every edit that waits for Save (delete marks, Pressure ink, Not text, Set time, volume
+  moves, point edits) is undoable with Ctrl Z / Ctrl Y until the next save; the old Undo covered deletions only.
+  Entries find strokes by book / page / start time and record absent keys too, so the in-memory markers the save
+  reads (`retimedFrom`, `movedFrom`, `pointsEdited`, `textlessFrom`) come back exactly; an entry whose strokes changed
+  since (a save, Transcribe, a page write) is refused rather than applied to something else. Rejected: replaying
+  inverse operations, which can't tell a stroke Transcribe has since linked. Actions that write at once carry ⤓. Ctrl S
+  opens the save dialog, Escape clears the selection, Backspace deletes, Ctrl+click toggles.
+- **A data-loss bug fixed on the way**: a page load re-sorts the canvas, so a deletion mark made earlier could point at
+  a different stroke and delete it at the next save. Deletion marks and the selection now follow their strokes
+  (`lib/index-remap.js`).
+- **The save dialog reads as a sentence** (V4-20): only the non-zero kinds, rows in the same words, Pressure ink and
+  Not text counted apart (sub-lists in both `pendingChanges` and `computePageChangesFolder()`, still six buckets), the
+  point-rewrite warning red, "Save 3 pages".
+- **One set of status marks** (V4-21): ✓ transcribed, ↻ to relink, a tag-shaped badge for a suggestion, one task glyph
+  set everywhere, "↻ N to relink · Relink all…" per notebook, and the relink note at the top of the transcript in
+  plain words.
+- **On canvas** (V4-22): the Editor's first tab (id `strokes`) lists pages with show / hide, unsaved badges, tags,
+  Load missing strokes and Remove, and their strokes with time, points and flags; the unload confirm counts moves and
+  retimes. Canvas page labels show notebook names.
+- **Header and panels** (V4-23): where (‹ › Library · Timeline · Editor · Tasks) · find · do; a one-tab panel shows a
+  heading; Print never adds the Editor selection on its own.
+- **Keys** (V4-24): `?` opens a shortcuts sheet built from one list (`lib/shortcuts.js`), Ctrl 1/2/3 switch
+  destinations, the reader has G, + − 0 and E.
+- **The Timeline keeps your place** (V4-25): Back returns to the day and outlines the card you opened, a Library ink
+  click lands on its sitting (with "Show it this time" when a filter hides it), a grown range says so, and a first run
+  shows Connect pen / Import from pen. The filter menu has Reset all (TL-03).
+- **Tag pages lead with Tasks and Blocks** (V4-26), then folding Sketches, Mentioned and Pages, remembered per type.
+- **Line actions** (V4-27): the line ⋯ has Task and Tags groups; OverflowMenu gained headings, separators and hints,
+  and opens above its button when there's no room below (it was cut off at the window bottom on a task near the end
+  of a long transcript).
+- **Relink review** (V4-28): counts as chips, a segmented leftover control with a searchable Add to… (suggestion
+  first), Link / Don't link on matched rows, one sketch label, and Save with a summary.
+- **Pen memory** asks the pen for its page list (message type 49 is the SDK's page list, not the transfer's response
+  as v3.31.0 assumed), guarded to Manage pen memory on protocol 2 with a timeout; unverified on a real pen.
+- **UI refusals name the page** ("JPI Dotted · P12"): `pageGuardState()` gives `name` beside the raw `label`, which
+  the MCP's `editRefusal` still prints.
+
+What is partial or deferred is listed per item in the Wave 3 report and in KNOWN-LIMITATIONS.
+
 ## v3.32.0 — One vocabulary: the v4.0 review's Wave 2 (November 2026)
 
 The six area reviews found the same concept under up to nine names: a page was "JPI Dotted · P42", "Field notes /

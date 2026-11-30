@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-**smartpen-bridge** (v3.x, formerly `smartpen-logseq-bridge`) is an Electron desktop app that captures
+**smartpen-bridge** (v4.x, formerly `smartpen-logseq-bridge`) is an Electron desktop app that captures
 NeoSmartpen (Lamy Safari) strokes over Web Bluetooth, runs MyScript handwriting recognition, and saves
 plain JSON to a user-chosen folder: `<dataRoot>/pages/B###/P##.json`, one "PageDoc" per pen page.
 v1 (≤ 1.3.4) stored to LogSeq over HTTP; v2.0 replaced that. Design: [docs/LOCAL-STORAGE-PIVOT-SPEC.md](docs/LOCAL-STORAGE-PIVOT-SPEC.md).
@@ -28,7 +28,10 @@ src/stores/        one store per concern (strokes, selection, pending-changes, v
                    tag-scope: lines read only for pages with block corrections, the reader's scope UI state;
                    sketch-lines: the Make sketch dialog and the reader's Mark sketch box, v3.24.0;
                    v3.31.0: confirm (the one in-app confirmDiscard / confirmAction), toast (the shared status
-                   toast, AppToast), myscript-status (the last MyScript failure and the monthly request count));
+                   toast, AppToast), myscript-status (the last MyScript failure and the monthly request count);
+                   v4.0.0: edit-history (the Editor's one undo / redo stack) + editor-edits (the edits that use it),
+                   canvas-pages (`shownPages`, the On canvas ticks and Pages ▾), save-request (`requestCanvasSave()`:
+                   open the header's Save dialog from anywhere), timeline-actions (the feed's loads into the Editor));
                    the Editor's Save and Transcribe run in canvas-save.js / canvas-transcribe.js (ActionBar only wires them)
 src/lib/           pure logic, no UI, testable without DOM (tags: also tag types and `info`, v3.22.0; tag-details: the
                    Manage tags Details form; tag-scope: block scope of a Person / Project tag (v3.23.0);
@@ -38,8 +41,16 @@ src/lib/           pure logic, no UI, testable without DOM (tags: also tag types
                    settles, canvas-text-view: the Editor's text view, delete-lines: Delete line / block and what it
                    asks, deleted-ink: the deleted lines' ink and the `textless` flag, line-kinds: sketch lines' format,
                    box, scan text and placement (v3.24.0), sketch-pick: the reader's Mark sketch pick stroke by stroke (v3.29.0),
-                   sketch-search: sketches by tag and label; timeline-tags: the Timeline's tag filter and block scope (v3.25.0, v3.26.0); one line each in
+                   sketch-search: sketches by tag and label; timeline-tags: the Timeline's tag filter and block scope (v3.25.0, v3.26.0);
+                   v4.0.0: dialog-shell (Dialog.svelte's close rules), menu-placement (where a ⋯ menu opens),
+                   transcript-menu (the one Transcript ⋯ / Page ⋯), selection-actions (the Editor's one selection
+                   menu), edit-history, editor-keys, index-remap, save-summary, canvas-pages, shortcuts (the `?`
+                   sheet's one list), settings-sections, settings-results, activity-log, pen-connect, timeline-place,
+                   tag-page-groups, viewer/retranscribe (the one Re-transcribe action, with Undo); one line each in
                    docs/ARCHITECTURE.md "Key Libraries")
+src/components/dialog/Dialog.svelte   the one dialog shell (v4.0.0): title, ✕, body, footer; Escape (topmost only, never
+                   defaultPrevented / IME / busy) and ✕ ask the host to close; the backdrop closes only when not `dirty`.
+                   SelectAllBar beside it. settings/SettingsModal.svelte is Settings (sections in lib/settings-sections.js)
 src/components/saved-pages/SavedTranscriptEditor.svelte   a saved page's Edit transcript dialog and its write
                    (v3.30.0): the Pages tab's Edit and the Transcripts tab's ✎ Edit beside Re-transcribe
 src/lib/storage/   PageDoc layer: local-store (IPC facade), save-page, load-page, load-range, scan, page-changes, graph-export,
@@ -77,7 +88,11 @@ prompt is asked: since v3.31.0 the in-app `confirmDiscard()` (`stores/confirm.js
 `window.confirm`. Under it a route returns a Promise (`lib/navigation.js` `afterConfirm`), so a caller that reads the
 result `await`s it; tests still inject a synchronous `confirm`. Escape, the backdrop and ✕ of an editing dialog ask
 the same way once something changed; Cancel closes at once. Back / Forward (v3.13.0, `stores/view-history.js`) records from those stores rather than from each
-route and restores them itself (same prompt); a reader page turn calls `replaceNextView()` first. The app opens on the Timeline, and live pen ink switches to the Editor. The Library reader opens on Ink + text (v3.15.0). Tab ids (`'strokes'`,
+route and restores them itself (same prompt); a reader page turn calls `replaceNextView()` first. The app opens on the Timeline, and live pen ink switches to the Editor. The Library reader opens on Ink + text (v3.15.0). Since v4.0.0 the header reads where (‹ › Library · Timeline · Editor ·
+Tasks, `layout/DestinationSwitch.svelte`, Ctrl 1/2/3) · find (search) · do (Unsaved, Save, Print, pen, ⚙); Back /
+Forward also restore the Timeline's place (`timelinePlace` rides on Timeline entries, `restoreTimelinePlace`), and the
+Library opens a sitting with `openTimelineAt({ day, startTime, book, pageId })`. Reader keys G / + − 0 / E
+(`lib/viewer/page-reader.js` `readerKey`). Tab ids (`'strokes'` (labelled On canvas since v4.0.0),
 `'transcription'`, `'saved-pages'`, `'books'`, `'dates'`, `'contents'`) predate the labels, so don't rename them
 (`stores/canvas-transcribe.js` calls `setActiveTab('transcription')`). The open page, reading order and grid filters are session-only:
 each launch opens the Library on its home. Left panel tabs, Library views, the reader, search and Tasks:
@@ -215,11 +230,17 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - **Re-transcribing a saved page** (v3.17.0, `stores/transcript-reset.js`; the button is **Re-transcribe…** since v3.32.0, the code says reset): Reset unlinks a loaded page's strokes in
   memory and marks its next transcription `replace`; that save drops the old lines, relinks every stroke of the page
   from the new run (left-out ink, such as a drawing, ends up unlinked) and carries task state by text
-  (`carryTaskState`). Reset is refused while only part of the page is loaded, and on a letter-suffixed page
+  (`carryTaskState`). Every Re-transcribe entry (reader Transcript ⋯, Pages cards, Review card, Transcripts tab) goes through
+  `lib/viewer/retranscribe.js` `retranscribePage()`, whose toast offers Undo (`undoResetPageTranscript`, v4.0.0). Reset is refused while only part of the page is loaded, and on a letter-suffixed page
   (`RESET_SUFFIXED`, v3.31.0: the canvas can't tell P151b's ink from P151's). A null in-memory link never clears a
   stored one, so a Reset that is never transcribed and saved changes nothing on disk.
-- Deletions marked but unsaved can be undone (Undo, the last 20 marks, no time limit) until a save, which clears
-  that history (`pending-changes.js` `MAX_UNDO_HISTORY`). A save settles only the marks on pages it wrote
+- **One undo stack for save-later edits** (v4.0.0): delete marks, Pressure ink, Not text, Set time, volume moves and
+  point deletes / snaps go through `stores/edit-history.js` `recordEdit()` (pure part `lib/edit-history.js`, 50 steps,
+  Ctrl Z / Ctrl Y). An entry records each changed stroke's differing keys (absent keys too, so `retimedFrom`,
+  `movedFrom`, `pointsEdited`, `textlessFrom` come back exactly) and finds strokes by book / page / startTime, never by
+  position; if any recorded value changed since (a save, Transcribe, a page write), the entry is refused and dropped.
+  Cleared by any save that wrote pages and by Close all pages. Saved-now actions (tags, rotate, Make sketch, Relink)
+  never go on it; they carry the ⤓ mark. A new save-later edit must be recorded or it can't be undone. A save settles only the marks on pages it wrote
   (`lib/canvas-save-plan.js` `settledDeletionIndices`); marks on unticked or failed pages stay marked.
 - **The data / graph folder box is a draft** (v3.31.0, `lib/folder-draft.js`): the store changes only on Enter, Use or
   Browse, after the folder answers, then `resetForDataFolder()`. Never bind an input straight to `dataRoot`.
@@ -383,7 +404,8 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   reading and fixes include its added ink), and `buildRelinkSpec` reads the same rows, so fixes index them. A page already linked
   is relinked only through the reader's ⋯ → Relink again… after a confirm (`relinkRefusal(…, { again })`).
 - **Guards** (`relinkRefusal`): the same four flags as `editRefusal`, read by one function, `stores/page-guards.js`
-  `pageGuardState()` (change both refusals together), plus a trustworthy page, no text lines, no ink to send. The
+  `pageGuardState()` (change both refusals together); since v4.0.0 it also returns `name` (the page name) for UI refusals, while `label` stays the raw
+  `B388/P12` the MCP's `editRefusal` prints, plus a trustworthy page, no text lines, no ink to send. The
   dialog takes a `transcriptEditorHold()` while reviewing. The save re-checks the revision: a page written since its
   MyScript run is refused (`stale`) and sent again.
 - **The review's ink preview shows what the save will do** (v3.27.0): hovering a row, a count or the held-back
@@ -497,10 +519,15 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - `selectedIndices`, `deletedIndices` and point-edit keys (`"strokeIdx:pointIdx"`) are **positions into the
   `strokes` array**. Anything that removes strokes from the middle must shift them (as `stores/canvas.js` does through
   `pending-changes.js` `adjustDeletionsAfterRemoval()`). An unshifted deletion mark deletes a *different* stroke from disk at next save.
+  A page load re-sorts `strokes` (`mergeCanvasStrokes`), so since v4.0.0 `deletedIndices` and `selectedIndices` follow
+  their strokes by object identity (`lib/index-remap.js`, subscriptions in pending-changes.js / selection.js); keep
+  object identity in any future merge. Point-edit keys are not remapped (known limitation).
 - `contextInk` is drawn but not owned: it stays out of `strokes`, so it can never be selected, saved, exported or
   transcribed. It counts toward page bounds, never toward capture date.
 - `pendingChanges` has six buckets (additions, edits, modifications, moves, retimes, deletions); a stroke lands in
   exactly one. Modifications are the flag toggles: `sketch`, and `textless` when set true / false on the canvas.
+  Since v4.0.0 a `pendingChanges` entry also carries `pressure` / `notText` and `computePageChangesFolder()` returns
+  `strokePressureOn/Off` / `strokeNotTextOn/Off`: sub-lists of modifications for the save dialog's words, not buckets.
   `SaveConfirmDialog` does **not** read it: it runs `page-changes.js` `computePageChangesFolder()`
   against the file on disk. That is a second implementation of the same question, so change both together.
 - Unloading a page from the canvas is not an edit and must not call `markUnsavedChanges()`.
@@ -559,6 +586,12 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - The SDK emits `{x:-1, y:-1, f:0}` as the first dot of every stroke with stale `pageInfo`. `processDot()` keeps
   `pageInfo: null` / empty `dotArray` until the first real dot and finalises only confirmed strokes.
 - **Remembered pen (picker skip).** `connectPen()` arms main with the last pen (`rememberedPen`, saved after a successful handshake; `autoPickPen` setting) via `bluetooth-set-auto-target`. Main's `select-bluetooth-device` handler then calls `callback(id)` for a match (`electron/pen-match.cjs`: id first, else a *unique* name) and never opens the picker; after `AUTO_PICK_WAIT_MS` (5s) with no match the picker opens as before. The pen must already be on when Connect is clicked. No background scan or reconnect loop, by design (a dirty GATT release can wedge the Windows stack). Unverified on hardware.
+- **Message type 49 is web_pen_sdk's OFFLINE_DATA_PAGE_LIST** (v4.0.0; the SDK's OFFLINE_DATA_RESPONSE is internal).
+  `requestPenPageLists()` is the only caller of `RequestOfflinePageList`: Manage pen memory only, protocol 2 only (on
+  protocol 1 the SDK sends a note-list request, which would start an import), never during a transfer or delete, one
+  notebook at a time with a 4 s timeout; a reply goes to the waiting request or is dropped, never to the transfer.
+  "Saved" = every pen page has a page file in some volume (`lib/pen-memory.js` `comparePenPages`), else the folder
+  rule; unsaved canvas strokes from the notebook always make it risky. Unverified on a real pen.
 - Offline import (`pen-sdk.js`, `TRANSFER_CONFIG`): the SDK fires `OFFLINE_DATA_SEND_SUCCESS` once per *page*, not
   per book, so hold the promise until received ≥ expected; null the resolver before calling it; a book-id
   mismatch makes `handleOfflineDataReceived()` return `false`. `OFFLINE_DATA_RESPONSE` never reaches the app
@@ -595,7 +628,14 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - Long operations: try/catch, report to ActivityLog with `log()`, show progress.
 - Window-level keyboard shortcuts stand down while typing (`isTypingTarget`), mid-IME, when the key was already handled
   (`defaultPrevented`) and under a modal (`modalOpen()`: anything with `aria-modal="true"`). A menu or dialog that
-  handles Escape calls `preventDefault()` so the reader / canvas behind it leaves the key alone.
+  handles Escape calls `preventDefault()` so the reader / canvas behind it leaves the key alone. Every shortcut is
+  listed once in `lib/shortcuts.js` `SHORTCUT_GROUPS` (the `?` sheet); add a new key there. A handler that acts on
+  Ctrl Z must `preventDefault()` (the shared toast's Ctrl Z stands down on `defaultPrevented`).
+- **Dialogs and feedback** (v4.0.0): a new dialog uses `dialog/Dialog.svelte` (never its own backdrop / Escape code);
+  questions go through `stores/confirm.js` `confirmAction()` / `confirmDiscard()`, never `window.confirm` / `alert`;
+  results show where they happened, in `stores/toast.js` `showToast()` (the only toast) or an inline line, not only
+  in the Activity Log. A ⋯ menu is `viewer/OverflowMenu.svelte` (headings, separators, hints; it opens above the
+  button when there's no room below).
 - Tracing goes through `debug()` (`lib/debug.js`), not `console.log`.
 - **One vocabulary** (v3.32.0, docs/v4-review/wave-2-report.md): name a page with `utils/formatting.js` `pageLabel()`
   ("JPI Dotted · P42"; `stores/book-aliases.js` `pageNameNow()` outside components) and a notebook with
@@ -637,8 +677,9 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 - **Never open OS print dialogs or print jobs from test processes or on Josh's desktop** (it stalled his other Electron
   apps). Print to a printer is `print:toPrinter` through the Windows dialog, never silent. Verify print output by
   rendering the job's HTML with `printToPDF` from a scratch process.
-- Several components are over the ~300-line guideline (StrokeCanvas ~2,810, TranscriptionView ~720, TranscriptionEditorModal ~490, CreatePageDialog,
-  SaveConfirmDialog, PageCard, BooksTab, PenMemoryDialog, TranscriptPane ~330, …); don't grow them, split when touching.
+- Several components are over the ~300-line guideline (StrokeCanvas ~2,000, TranscriptionView ~590, TranscriptionEditorModal ~520,
+  PointEditPanel, TranscriptStrokePreview, TimelineFeed ~400, PageCard ~390, CanvasSearch, SketchStyleSettings, TranscriptEditorLine, BookViewer ~350);
+  don't grow them, split when touching.
 - Main-process and renderer tracing is behind `lib/debug.js` (`localStorage['smartpen-debug'] = '1'`, or the dev
   server). Never log MyScript keys or the HMAC, not even fragments.
 - Neo page backgrounds are a spike (see [docs/CHANGELOG.md](docs/CHANGELOG.md), "Neo page backgrounds"): images are
