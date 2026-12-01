@@ -36,7 +36,7 @@
  * Tested in src/lib/__tests__/tag-scope.test.js.
  */
 
-import { findProjectNumbers, isProjectTag, tagTypeOf, infoOf } from './tags.js';
+import { findProjectNumbers, isProjectTag, tagTypeOf, infoOf, normalizeTag } from './tags.js';
 import { isKindLine, lineScanText } from './line-kinds.js';
 
 /* ============================================================
@@ -191,7 +191,17 @@ export function textNamesAny(text, names) {
  * @param {Record<string, object>} [info]  the info map
  */
 export function rootMatcher(tag, info) {
-  if (isProjectTag(tag)) return (text) => findProjectNumbers(text).some((h) => h.tag === tag);
+  if (isProjectTag(tag)) {
+    // v4.0.1: a project's aliases (a number merged into it, or any name) are roots too.
+    const nums = new Set([tag]);
+    const words = [];
+    for (const a of infoOf(info, tag).aliases || []) {
+      const n = normalizeTag(a);
+      if (isProjectTag(n)) nums.add(n);
+      else if (typeof a === 'string' && a.trim()) words.push(a);
+    }
+    return (text) => findProjectNumbers(text).some((h) => nums.has(h.tag)) || (words.length > 0 && textNamesAny(text, words));
+  }
   if (tagTypeOf(tag, info) === 'topic') return topicMatcher(topicNames(tag, info));
   const names = personNames(tag, info);
   if (!names.length) return null;

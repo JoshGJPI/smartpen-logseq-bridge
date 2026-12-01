@@ -54,7 +54,6 @@ function buildTaskSummary(lines) {
   for (const l of lines) if (l && typeof l.id === 'string') byId.set(l.id, l);
   const out = [];
   const stack = [];
-  let lastProject = null;
   for (const l of lines) {
     if (!l || typeof l !== 'object' || isKindLine(l)) continue;
     const level = Math.max(0, Number(l.indentLevel) || 0);
@@ -72,11 +71,10 @@ function buildTaskSummary(lines) {
         checked: l.checked,
         marker: markerOf(l),
         parentText: parent ? clip(parent, TASK_PARENT_MAX) : null,
-        projectHint: hint || lastProject,
+        projectHint: hint,
         heads: stack.slice(-TASK_HEADS_MAX).map((h) => ({ id: h.id, text: clip(h.text, TASK_HEAD_MAX) }))
       });
     }
-    if (own.length) lastProject = own[own.length - 1];
     if (typeof l.text === 'string' && l.text.trim()) stack.push({ level, id: typeof l.id === 'string' && l.id ? l.id : null, text: l.text, project: own[own.length - 1] || null });
   }
   return out;

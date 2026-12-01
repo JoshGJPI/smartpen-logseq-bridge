@@ -190,8 +190,8 @@ function projectsIn(text) {
  *
  * `projectHint` is the project number nearest the task in the transcript: the
  * first one in the task's own text, else the nearest one among the lines it
- * sits under (the named parent, then shallower lines, nearest first), else the
- * last one on any earlier line; null when none. Pattern only (OCR can misread
+ * sits under (the named parent, then shallower lines, nearest first). Never a number from an
+ * earlier non-ancestor line (v4.0.1); null when none. Pattern only (OCR can misread
  * a digit), so buildTaskRows() uses it only when it is one of the page's tags.
  *
  * `heads` (v3.23.0): the task's ancestor lines by indent (each earlier line
@@ -212,7 +212,6 @@ export function buildTaskSummary(lines) {
   for (const l of lines) if (l && typeof l.id === 'string') byId.set(l.id, l);
   const out = [];
   const stack = []; // [{ level, id, text, project }] of earlier lines with text
-  let lastProject = null; // the last project number on any earlier line
   for (const l of lines) {
     // A sketch (any `kind`, v3.24.0) is never a task, never a head, and its label gives no project.
     if (!l || typeof l !== 'object' || isKindLine(l)) continue;
@@ -231,11 +230,10 @@ export function buildTaskSummary(lines) {
         checked: l.checked,
         marker: markerOf(l),
         parentText: parent ? clip(parent, TASK_PARENT_MAX) : null,
-        projectHint: hint || lastProject,
+        projectHint: hint,
         heads: stack.slice(-TASK_HEADS_MAX).map((h) => ({ id: h.id, text: clip(h.text, TASK_HEAD_MAX) }))
       });
     }
-    if (own.length) lastProject = own[own.length - 1];
     if (typeof l.text === 'string' && l.text.trim()) stack.push({ level, id: typeof l.id === 'string' && l.id ? l.id : null, text: l.text, project: own[own.length - 1] || null });
   }
   return out;
@@ -274,6 +272,34 @@ function normalizeHeads(heads) {
 export const taskKey = (book, pageId, lineId) => `${book}/${pageId}#${lineId}`;
 
 const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
+
+/**
+ * A task's project (v4.0.1): the project tag ON the page whose block holds the task through
+ * its innermost root, searching the task's own line, then its `heads` nearest first. A line is a
+ * root by naming the number or an alias (a number merged in), or by a hand add, unless removed by
+ * hand. Sibling and earlier non-ancestor lines never decide. No root: the text hint when it is a
+ * page tag, else the page's first project tag.
+ */
+export function projectOfTask(task, projects, info, corrections) {
+  const chain = [task, ...[...(task.heads || [])].reverse()];
+  let best = null;
+  let bestPos = Infinity;
+  for (const p of projects) {
+    const match = rootMatcher(p, info);
+    if (!match) continue;
+    const c = (corrections || {})[p] || {};
+    const add = new Set(c.add || []);
+    const remove = new Set(c.remove || []);
+    const pos = chain.findIndex((n) => {
+      const id = n && typeof n.id === 'string' ? n.id : null;
+      if (id && add.has(id)) return true;
+      return match(n && n.text) && !(id && remove.has(id));
+    });
+    if (pos >= 0 && pos < bestPos) { best = p; bestPos = pos; }
+  }
+  if (best) return best;
+  return (task.projectHint && projects.includes(task.projectHint) ? task.projectHint : projects[0]) || null;
+}
 
 /**
  * One row per task in the library, from the scan records, page tags and the
@@ -323,7 +349,7 @@ export function buildTaskRows(records, { tags = {}, dates = null, overrides = nu
         parentText: t.parentText || null,
         state,
         projects,
-        project: (t.projectHint && projects.includes(t.projectHint) ? t.projectHint : projects[0]) || null,
+        project: projectOfTask(t, projects, info, (blocks && blocks[pageKey]) || {}) || null,
         people: (people && people.get(t.id)) || [],
         heads: t.heads || [],
         day: when ? when.first : null,

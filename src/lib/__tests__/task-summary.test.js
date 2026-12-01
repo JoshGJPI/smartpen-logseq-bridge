@@ -124,8 +124,8 @@ describe('buildTaskSummary: projectHint, the nearest project number', () => {
     expect(hint.e).toBe('2327-018');
   });
 
-  it('falls back to the last number on any earlier line, else null', () => {
-    expect(hint.f).toBe('P2026-141'); // the nearest earlier number, even inside a task
+  it('no ancestor number: null, never a number from an earlier non-ancestor line (v4.0.1)', () => {
+    expect(hint.f).toBeNull();
     expect(buildTaskSummary([L('x', 'No numbers', 0, { checked: false })])[0].projectHint).toBeNull();
     expect(buildTaskSummary([L('x', 'Dated 2026-10-21', 0, { checked: false })])[0].projectHint).toBeNull();
   });

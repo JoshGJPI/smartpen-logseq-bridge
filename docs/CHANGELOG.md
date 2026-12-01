@@ -6,6 +6,19 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.0.1 — A task's project is its innermost project block (December 2026)
+
+Josh's P187: both tasks under "15:00 P2026-071 Onsite Meeting" filed under 2002-105, a number written on a *sibling*
+line. Causes: (1) `projectHint` came from text alone (P2026-071), which isn't a tag on the page, so `buildTaskRows()`
+fell back to the page's first project tag; (2) merging a project that had no details into another dropped the merge
+(`renameTagInfo` returned early without a source record), so the number was never an alias; (3) project scope
+ignored aliases. **Rule now:** `projectOfTask()` walks the task's line then its `heads` nearest first and takes the page
+project tag whose root comes first; a line is a root by naming the number or an alias, or by a hand add, unless removed
+by hand. Siblings and earlier non-ancestor lines never decide. `buildTaskSummary()` (both mirrors) no longer falls back to
+the last number on any earlier line. Merging a detail-less project now leaves its number as an alias. Hand corrections are
+resolved in the renderer (`blocks`), so the scan summary is unchanged in shape. Limit: `heads` keeps the nearest three
+ancestors, so a root four levels up is missed (falls back to the hint, then the first tag). Rescan to refresh hints.
+
 ## v4.0.0 — The v4 UI/UX cleanup: structure (November 2026)
 
 Six read-only area reviews (25 Nov 2026) found 99 issues, merged into 28 cleanups in three waves, with five decisions

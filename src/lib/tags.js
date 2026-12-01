@@ -366,7 +366,15 @@ export function renameTagInfo(info, from, to, exists = false) {
   const f = normalizeTag(from);
   const t = normalizeTag(to);
   const map = info || {};
-  if (!f || !t || f === t || !hasOwn(map, f)) return map;
+  if (!f || !t || f === t) return map;
+  // v4.0.1: a project merged away with no details of its own still leaves its number as an alias,
+  // so a line that writes it stays a root of the tag it became.
+  if (!hasOwn(map, f)) {
+    if (!(exists || hasOwn(map, t)) || !isProjectTag(f) || !isProjectTag(t)) return map;
+    const target = infoOf(map, t);
+    if ((target.aliases || []).some((a) => normalizeTag(a) === f)) return map;
+    return withTagInfo(map, t, { ...target, aliases: [...(target.aliases || []), f] });
+  }
   const src = map[f];
   const next = { ...map };
   delete next[f];
