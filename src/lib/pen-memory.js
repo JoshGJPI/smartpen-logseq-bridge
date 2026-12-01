@@ -142,30 +142,70 @@ export const importNotebooksLabel = (n) => `Import ${n} ${n === 1 ? 'notebook' :
 
 /**
  * The toast after an import from the pen (the Activity Log keeps the details).
- * @param {{ received: number, pages: number, cancelled?: boolean, failed?: number }} r
- *   received: strokes the pen sent this run; pages: the pages they landed on; failed: notebooks that failed
+ * @param {{ received: number, pages: number, cancelled?: boolean, failed?: number,
+ *           tally?: {fresh:number, saved:number, newPages:string[]}|null }} r
+ *   received: strokes the pen sent this run; pages: the pages they landed on; failed: notebooks that
+ *   failed; tally: importTally() against the data folder (null when the pages couldn't be read)
  */
-export function penImportSummary({ received = 0, pages = 0, cancelled = false, failed = 0 } = {}) {
+export function penImportSummary({ received = 0, pages = 0, cancelled = false, failed = 0, tally = null } = {}) {
   const fail = failed ? ` ${failed} ${failed === 1 ? 'notebook' : 'notebooks'} failed (see the Activity Log).` : '';
   const stop = cancelled ? 'Import from pen stopped' : 'Imported from pen';
   if (!received) return `${stop}: no strokes received.${fail}`;
   const n = received.toLocaleString('en-US');
-  return `${stop}: ${n} ${received === 1 ? 'stroke' : 'strokes'} on ${pg(pages)}, on the canvas and not saved yet. Strokes already in the data folder aren't saved twice.${fail}`;
+  const strokes = `${n} ${received === 1 ? 'stroke' : 'strokes'}`;
+  if (tally) {
+    const { fresh = 0, saved = 0, newPages = [] } = tally;
+    if (fresh === 0) return `${stop}: ${strokes} on ${pg(pages)}, all already saved.${fail}`;
+    const savedText = saved ? `, ${saved.toLocaleString('en-US')} already saved` : '';
+    return `${stop}: ${strokes}: ${fresh.toLocaleString('en-US')} new on ${pg(newPages.length)}${savedText}. The new ones are on the canvas, not saved yet.${fail}`;
+  }
+  return `${stop}: ${strokes} on ${pg(pages)}, on the canvas and not saved yet. Strokes already in the data folder aren't saved twice.${fail}`;
 }
 
 /**
- * Which buttons the import toast offers (V4-07). Save… when the canvas has unsaved changes after the
- * run (the save dialog then compares with the disk, so it lists only what is new); Show in Editor
- * when strokes came in but the Editor isn't the view on screen (a Library draft blocked the switch,
- * or the user moved on). Never anything for a run that brought nothing.
- * @param {{ received: number, unsaved: boolean, inEditor: boolean }} s
- * @returns {Array<'save'|'editor'>}
+ * Which of an import's strokes are new (deferred past Wave 3): a stroke is already saved when its id
+ * (`s{startTime}`, as the save writes it) is stored on its page.
+ * @param {Map<string, Set<string>>} imported  page key ("388v2/12", the book key after the volume) ->
+ *   the ids of the strokes the run put on that page
+ * @param {Map<string, Set<string>|null>} disk  page key -> ids stored on it (null / absent: no page file)
+ * @returns {{ fresh: number, saved: number, newPages: string[], freshIds: Map<string, Set<string>> }}
+ *   newPages: the page keys with at least one new stroke, in the order given
  */
-export function penImportActions({ received = 0, unsaved = false, inEditor = true } = {}) {
+export function importTally(imported, disk) {
+  let fresh = 0;
+  let saved = 0;
+  const newPages = [];
+  const freshIds = new Map();
+  for (const [key, ids] of imported || []) {
+    const stored = disk?.get(key) || null;
+    const mine = new Set();
+    for (const id of ids || []) {
+      if (stored && stored.has(id)) saved++;
+      else { fresh++; mine.add(id); }
+    }
+    if (mine.size) { newPages.push(key); freshIds.set(key, mine); }
+  }
+  return { fresh, saved, newPages, freshIds };
+}
+
+/**
+ * Which buttons the import toast offers (V4-07; deferred items after Wave 3). Show new pages when some
+ * pages of the run brought nothing new (it hides those on the canvas); Transcribe new when anything
+ * is new; Save… when the canvas has unsaved changes after the run (the save dialog then compares
+ * with the disk, so it lists only what is new); Show in Editor when strokes came in but the Editor
+ * isn't the view on screen and neither new-ink button (which open it) is offered. Never anything for a run that brought
+ * nothing.
+ * @param {{ received: number, unsaved: boolean, inEditor: boolean,
+ *           tally?: {fresh:number, newPages:string[]}|null, pages?: number }} s
+ * @returns {Array<'show-new'|'transcribe-new'|'save'|'editor'>}
+ */
+export function penImportActions({ received = 0, unsaved = false, inEditor = true, tally = null, pages = 0 } = {}) {
   if (!received) return [];
   const out = [];
+  if (tally && tally.fresh > 0 && tally.newPages.length < pages) out.push('show-new');
+  if (tally && tally.fresh > 0) out.push('transcribe-new');
   if (unsaved) out.push('save');
-  if (!inEditor) out.push('editor');
+  if (!inEditor && !out.includes('show-new') && !out.includes('transcribe-new')) out.push('editor');
   return out;
 }
 

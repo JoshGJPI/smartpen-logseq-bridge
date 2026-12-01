@@ -1049,6 +1049,9 @@ ipcMain.handle('print:toPrinter', ipcSafe(async (html, sheet) => {
   });
 }));
 
+// The PDF Save PDF wrote last (print:showSavedPdf).
+let lastSavedPdf = null;
+
 ipcMain.handle('print:savePdf', ipcSafe(async (html, suggestedName, open) => {
   if (typeof html !== 'string' || !html.startsWith('<!doctype html>')) throw new Error('Nothing to print');
   const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
@@ -1060,11 +1063,20 @@ ipcMain.handle('print:savePdf', ipcSafe(async (html, suggestedName, open) => {
   lastPrintDir = path.dirname(filePath);
   const pdf = await renderHtmlToPdf(html);
   await fsp.writeFile(filePath, pdf);
+  lastSavedPdf = filePath;
   if (open) {
     const err = await shell.openPath(filePath);
     if (err) console.warn('[print] could not open the PDF:', err);
   }
   return { path: filePath, bytes: pdf.length };
+}));
+
+// The Save PDF toast's "Open folder": shows the PDF main saved last in Explorer. It takes no path
+// from the renderer, so it can only ever reveal a file the user just chose in the save dialog.
+ipcMain.handle('print:showSavedPdf', ipcSafe(async () => {
+  if (!lastSavedPdf) throw new Error('No PDF saved yet');
+  shell.showItemInFolder(lastSavedPdf);
+  return true;
 }));
 
 // The Print dialog's preview: the very PDF Save PDF would write, handed back to

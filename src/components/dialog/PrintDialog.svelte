@@ -23,12 +23,13 @@
 <script>
   import { get } from 'svelte/store';
   import { savedPages, log } from '$stores';
+  import { showToast } from '$stores/toast.js';
   import { selectedStrokes } from '$stores/selection.js';
   import { destination } from '$stores/viewer.js';
   import { selectionItems } from '$lib/print/print-selection.js';
   import {
     printDialog, printOptions, closePrintDialog, previewSheet, printPagesToPdf, printPagesToPrinter,
-    printDocTitle, setDialogPages, addToPrintList, clearPrintList
+    printDocTitle, setDialogPages, addToPrintList, clearPrintList, savedPdfToast
   } from '$stores/print.js';
   import { addRefs, removeRefs, isSelectionItem } from '$lib/print/print-list.js';
   import { plural } from '$lib/plural.js';
@@ -86,6 +87,7 @@
         const res = await printPagesToPdf(refs, get(printOptions), onProgress);
         if (res && res.canceled) return;
         log(`Saved PDF of ${n}: ${res.path}`, 'success');
+        showToast(savedPdfToast(n, res.path));
         closePrintDialog();
       } else {
         progress = 'Waiting for the print dialog…';

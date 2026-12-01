@@ -11,7 +11,9 @@ import {
   addOfflineStrokes,
   currentPageInfo,
   startBatchMode,
-  endBatchMode
+  endBatchMode,
+  strokes,
+  pages
 } from '$stores/strokes.js';
 import { 
   setPenConnected, 
@@ -31,7 +33,10 @@ import { autoPickPen, rememberedPen } from '$stores/settings.js';
 import { get } from 'svelte/store';
 import { retimedPages } from '$stores/retimed.js';
 import { dropRetimedPenStrokes } from './retime.js';
-import { penImportSummary, penImportActions, readPenPageList } from './pen-memory.js';
+import { penImportSummary, penImportActions, readPenPageList, importTally } from './pen-memory.js';
+import { generateStrokeId } from './stroke-storage.js';
+import { BOOK_KEY_FRAGMENT } from './volumes.js';
+import { showAllPages, setPagesShown } from '$stores/canvas-pages.js';
 import { showToast } from '$stores/toast.js';
 import { unsavedChanges } from '$stores/storage.js';
 import { destination, navigateTo } from '$stores/viewer.js';
@@ -84,6 +89,11 @@ export function initializePenSDK() {
   // force-disconnect it if a connection attempt times out
   const originalConnectDevice = PenHelper.connectDevice;
   PenHelper.connectDevice = async (device) => {
+    // Cancelled in the picker between the pick and the GATT connect: never start it.
+    if (connectionAborted) {
+      debug('Connect skipped: the user cancelled while connecting');
+      return undefined;
+    }
     connectingDevice = device;
     return originalConnectDevice.call(PenHelper, device);
   };
@@ -270,6 +280,25 @@ export async function connectPen(timeoutMs = 60000) {
     // Stop main's fallback timer from opening the picker after we are done
     window.electronAPI?.setBluetoothAutoTarget?.(null);
   }
+}
+
+/**
+ * Stop a connect the user cancelled while it was connecting (the picker's Cancel, ✕ or Escape after
+ * Connect, deferred past Wave 3). Rejects the running connectPen() as a cancel, so no message is
+ * shown (lib/pen-connect.js), after aborting the GATT attempt the same way a timeout does: the
+ * device being connected is disconnected, a connect not started yet is never started, and a late
+ * success is released (handleConnectionSuccess). Main's picker state is reset by the picker
+ * (cancelBluetoothScan); main has already handed the device to Chromium by then, so there is
+ * nothing left for it to abort.
+ * @returns {boolean} false when no connect was running
+ */
+export function cancelPenConnect() {
+  const reject = connectionReject;
+  if (!reject) return false;
+  abortPendingConnection();
+  log('Connection cancelled', 'info');
+  reject(new Error('Connection cancelled by the user'));
+  return true;
 }
 
 /**
@@ -595,7 +624,15 @@ function processMessage(mac, type, args) {
 function handleConnectionSuccess(mac) {
   connectingDevice = null; // Clear — connection succeeded, no need to force-disconnect
   if (connectionAborted) {
-    console.warn('Ignoring late connection success — connection was aborted after timeout');
+    // Timed out or cancelled while connecting: release the link the SDK just made, so the Windows
+    // Bluetooth stack never keeps a half-wanted GATT handle.
+    debug('Ignoring late connection success: the connection was aborted (timeout or cancel)');
+    try {
+      const controller = (PenHelper.pens || []).find((c) => c?.info?.MacAddress === mac);
+      if (controller) PenHelper.disconnect(controller);
+    } catch (e) {
+      // best-effort
+    }
     setPenConnected(false);
     return;
   }
@@ -689,6 +726,9 @@ let pendingOfflineTransfer = null;  // String - normalized book ID
 let offlineTransferResolver = null;
 let receivedStrokesTotal = 0;        // Total strokes across all books
 let importedPageKeys = new Set();    // Pages the run's strokes landed on (the result toast, V4-07)
+// A canvas page key ("S3/O1012/B388v2/P12") -> book key and page.
+const CANVAS_PAGE_KEY_RE = new RegExp(`/B(${BOOK_KEY_FRAGMENT})/P(\\d+)$`);
+let importedIds = new Map();         // "book/page" (book key after the volume) -> the run's stroke ids there
 let failedBookCount = 0;             // Notebooks whose transfer failed this run
 let lastDataReceivedTime = null;     // Track when last data chunk arrived
 let dataReceivedForCurrentTransfer = false;  // Track if we've received ANY data
@@ -1050,6 +1090,7 @@ async function handleOfflineNoteList(noteList) {
     transferCancelled = false;
     receivedStrokesTotal = 0;
     importedPageKeys = new Set();
+    importedIds = new Map();
     failedBookCount = 0;
     transferStartTime = Date.now();
 
@@ -1213,19 +1254,21 @@ async function handleOfflineNoteList(noteList) {
     }
     
     // The result toast (V4-07): what came in, before the run's state is reset.
-    // Its buttons (v4.0.0): Save… opens the header's Save dialog, which compares with the disk;
-    // Show in Editor when the strokes came in but the Editor isn't on screen.
+    // Its buttons (v4.0.0): Show new pages / Transcribe new act on the strokes whose id isn't stored
+    // on their page yet (one read per page the run touched; unreadable = no tally, the old sentence);
+    // Save… opens the header's Save dialog, which compares with the disk; Show in Editor when the
+    // strokes came in but the Editor isn't on screen.
     const wasCancelled = transferCancelled;
+    const tally = receivedStrokesTotal ? await tallyImportAgainstDisk(importedIds) : null;
     const actionIds = penImportActions({
-      received: receivedStrokesTotal, unsaved: get(unsavedChanges), inEditor: get(destination) === 'editor'
+      received: receivedStrokesTotal, unsaved: get(unsavedChanges), inEditor: get(destination) === 'editor',
+      tally, pages: importedIds.size
     });
     showToast({
-      text: penImportSummary({ received: receivedStrokesTotal, pages: importedPageKeys.size, cancelled: wasCancelled, failed: failedBookCount }),
+      text: penImportSummary({ received: receivedStrokesTotal, pages: importedPageKeys.size, cancelled: wasCancelled, failed: failedBookCount, tally }),
       kind: failedBookCount ? 'warning' : receivedStrokesTotal ? 'success' : 'info',
-      actions: actionIds.map((a) => (a === 'save'
-        ? { label: 'Save…', run: async () => { if ((await navigateTo('editor')) !== 'cancelled') requestCanvasSave(); } }
-        : { label: 'Show in Editor', run: () => navigateTo('editor') })),
-      ms: 12000
+      actions: actionIds.map((a) => importToastAction(a, tally)),
+      ms: 15000
     });
 
     // Reset transfer state
@@ -1248,6 +1291,68 @@ async function handleOfflineNoteList(noteList) {
     debug('❌ Download cancelled by user');
   }
   debug('%c===== END OFFLINE NOTE LIST PROCESSING =====', 'background: #222; color: #bada55; font-size: 14px; padding: 4px;');
+}
+
+/** Read each imported page once and count new vs already saved (lib/pen-memory.js importTally). */
+async function tallyImportAgainstDisk(imported) {
+  try {
+    const { getPage } = await import('./storage/local-store.js');
+    const disk = new Map();
+    for (const key of imported.keys()) {
+      const cut = key.lastIndexOf('/');
+      const doc = await getPage(key.slice(0, cut), Number(key.slice(cut + 1)));
+      disk.set(key, doc ? new Set((doc.strokes || []).map((st) => st.id)) : null);
+    }
+    return importTally(imported, disk);
+  } catch (error) {
+    debug('Import tally failed:', error);
+    return null;
+  }
+}
+
+/** The canvas strokes a tally counted as new, found again by page and id when the button is clicked. */
+function newImportedStrokes(tally) {
+  if (!tally) return [];
+  return get(strokes).filter((s) => {
+    const ids = tally.freshIds.get(`${s?.pageInfo?.book}/${s?.pageInfo?.page}`);
+    return !!ids && ids.has(generateStrokeId(s));
+  });
+}
+
+function importToastAction(id, tally) {
+  const toEditor = async () => (await navigateTo('editor')) !== 'cancelled';
+  if (id === 'show-new') {
+    return {
+      label: 'Show new pages',
+      run: async () => {
+        if (!(await toEditor())) return;
+        const wanted = new Set(tally.newPages);
+        const keys = [...get(pages).keys()];
+        const show = keys.filter((k) => {
+          const m = k.match(CANVAS_PAGE_KEY_RE);
+          return m && wanted.has(`${m[1]}/${m[2]}`);
+        });
+        showAllPages(false, keys);
+        setPagesShown(show, true);
+      }
+    };
+  }
+  if (id === 'transcribe-new') {
+    return {
+      label: 'Transcribe new',
+      run: async () => {
+        if (!(await toEditor())) return;
+        const fresh = newImportedStrokes(tally);
+        if (fresh.length === 0) { log('The new strokes are no longer on the canvas', 'warning'); return; }
+        const { transcribeCanvas } = await import('$stores/canvas-transcribe.js');
+        await transcribeCanvas(fresh, { selection: true });
+      }
+    };
+  }
+  if (id === 'save') {
+    return { label: 'Save…', run: async () => { if (await toEditor()) requestCanvasSave(); } };
+  }
+  return { label: 'Show in Editor', run: () => navigateTo('editor') };
 }
 
 function handleOfflineDataReceived(data) {
@@ -1414,7 +1519,15 @@ function handleOfflineDataReceived(data) {
       log(`Skipped ${dropped} stroke(s) already saved at a changed time`, 'info');
     }
     addOfflineStrokes(kept);
-    for (const s of kept) if (s?.pageInfo) importedPageKeys.add(`${s.pageInfo.book}/${s.pageInfo.page}`);
+    for (const s of kept) {
+      if (!s?.pageInfo) continue;
+      importedPageKeys.add(`${s.pageInfo.book}/${s.pageInfo.page}`);
+      // Where it landed (applyActiveVolume is idempotent), for the toast's new / already saved count.
+      const pi = applyActiveVolume(s.pageInfo);
+      const key = `${pi.book}/${pi.page}`;
+      if (!importedIds.has(key)) importedIds.set(key, new Set());
+      importedIds.get(key).add(generateStrokeId(s));
+    }
   }
   
   const elapsed = transferStartTime ? Math.round((Date.now() - transferStartTime) / 1000) : 0;

@@ -329,3 +329,24 @@ export async function renderPreviewPdf(items, options, onProgress = () => {}) {
   if (!res || res.ok === false) throw new Error((res && res.error) || 'Preview failed');
   return { pdf: res.result, sheet: job.sheet };
 }
+
+/**
+ * The toast after Save PDF (deferred past Wave 3, shell review): "Saved PDF of 4 pages · Notes.pdf"
+ * with Open folder, which asks main to show the file it just wrote (main keeps the path; nothing is
+ * opened or printed without the click).
+ * @param {string} what  "4 pages"
+ * @param {string} filePath  where main saved it
+ */
+export function savedPdfToast(what, filePath) {
+  const name = String(filePath || '').split(/[\\/]/).pop();
+  const api = typeof window !== 'undefined' ? window.printAPI : null;
+  return {
+    text: `Saved PDF of ${what}${name ? ` · ${name}` : ''}`,
+    kind: 'success',
+    actions: api?.showSavedPdf
+      ? [{ label: 'Open folder', run: () => api.showSavedPdf().catch(() => {}) }]
+      : [],
+    ms: 10000
+  };
+}
+

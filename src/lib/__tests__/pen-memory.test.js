@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   penBookStatus, penBookName, penBookStatusText, canDeleteFromPen, deleteNotebooksLabel, penImportSummary,
-  comparePenPages, missingPagesText, importNotebooksLabel, penImportActions, readPenPageList, PEN_PAGE_LIST_MAX
+  comparePenPages, missingPagesText, importNotebooksLabel, penImportActions, readPenPageList, PEN_PAGE_LIST_MAX, importTally
 } from '$lib/pen-memory.js';
 
 const saved = [
@@ -142,3 +142,42 @@ describe('import from pen', () => {
     expect(readPenPageList(null)).toBeNull();
   });
 });
+
+describe('import tally: new vs already saved (deferred items)', () => {
+  const imported = new Map([
+    ['388/1', new Set(['s1', 's2', 's3'])],
+    ['388/2', new Set(['s9'])],
+    ['388v2/3', new Set(['s5'])]
+  ]);
+  const disk = new Map([['388/1', new Set(['s1', 's2'])], ['388/2', new Set(['s9'])], ['388v2/3', null]]);
+
+  it('counts a stroke as saved only when its id is stored on its page', () => {
+    const t = importTally(imported, disk);
+    expect(t).toMatchObject({ fresh: 2, saved: 3, newPages: ['388/1', '388v2/3'] });
+    expect([...t.freshIds.get('388/1')]).toEqual(['s3']);
+  });
+
+  it('treats a page with no file as all new, and handles nothing', () => {
+    expect(importTally(new Map([['1/1', new Set(['a'])]]), new Map()).fresh).toBe(1);
+    expect(importTally(null, null)).toMatchObject({ fresh: 0, saved: 0, newPages: [] });
+  });
+
+  it('says how much is new, or that everything was already saved', () => {
+    const t = importTally(imported, disk);
+    expect(penImportSummary({ received: 5, pages: 3, tally: t }))
+      .toBe('Imported from pen: 5 strokes: 2 new on 2 pages, 3 already saved. The new ones are on the canvas, not saved yet.');
+    expect(penImportSummary({ received: 3, pages: 1, tally: { fresh: 0, saved: 3, newPages: [] } }))
+      .toBe('Imported from pen: 3 strokes on 1 page, all already saved.');
+  });
+
+  it('offers Show new pages only when some pages brought nothing new, Transcribe new when anything is new', () => {
+    const t = importTally(imported, disk);
+    expect(penImportActions({ received: 5, unsaved: true, inEditor: true, tally: t, pages: 3 }))
+      .toEqual(['show-new', 'transcribe-new', 'save']);
+    expect(penImportActions({ received: 1, unsaved: true, inEditor: false, tally: { fresh: 1, newPages: ['1/1'] }, pages: 1 }))
+      .toEqual(['transcribe-new', 'save']);
+    expect(penImportActions({ received: 3, unsaved: false, inEditor: false, tally: { fresh: 0, newPages: [] }, pages: 1 }))
+      .toEqual(['editor']);
+  });
+});
+

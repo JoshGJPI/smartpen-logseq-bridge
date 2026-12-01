@@ -131,6 +131,8 @@ contextBridge.exposeInMainWorld('relinkAPI', {
 // window and writes the PDF. Returns { ok, result: { path, bytes } | { canceled } }.
 contextBridge.exposeInMainWorld('printAPI', {
   savePdf: (html, suggestedName, open) => ipcRenderer.invoke('print:savePdf', html, suggestedName, !!open),
+  // Show the PDF saved last in Explorer (the Save PDF toast's Open folder).
+  showSavedPdf: () => ipcRenderer.invoke('print:showSavedPdf'),
   // Print through the Windows print dialog. Returns { ok, result: { printed, reason } }.
   toPrinter: (html, sheet) => ipcRenderer.invoke('print:toPrinter', html, sheet),
   // The PDF Save PDF would write, as bytes, for the dialog's preview.

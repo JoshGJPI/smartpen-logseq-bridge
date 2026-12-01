@@ -1,13 +1,15 @@
 <!--
   BluetoothDevicePicker.svelte - the app's own Bluetooth device picker (Electron main forwards
   `select-bluetooth-device` here instead of a native dialog). On the dialog shell since v4.0.0
-  (V4-14): while connecting it is busy (Escape, ✕ and the backdrop wait), as before; the raw
-  device id is in the row's tooltip only (ED-07).
+  (V4-14); the raw device id is in the row's tooltip only (ED-07). While connecting, Cancel reads
+  "Stop connecting" and, like ✕ and Escape, aborts the attempt (lib/pen-sdk.js cancelPenConnect:
+  the GATT connect is dropped and a late success released); the backdrop still waits.
 -->
 <script>
   import { bluetoothPicker, closeBluetoothPicker, setBluetoothStatus } from '$stores/ui.js';
   import { penConnected } from '$stores/pen.js';
   import Dialog from './Dialog.svelte';
+  import { cancelPenConnect } from '$lib/pen-sdk.js';
 
   $: ({ isOpen, devices, status, error } = $bluetoothPicker);
 
@@ -30,7 +32,7 @@
   }
 
   function handleCancel() {
-    if (connecting) return;
+    if (connecting) cancelPenConnect();
     window.electronAPI?.cancelBluetoothScan();
     handleClose(false);
   }
@@ -44,7 +46,7 @@
 </script>
 
 {#if isOpen}
-  <Dialog {title} width="450px" busy={connecting} on:close={handleCancel}>
+  <Dialog {title} width="450px" dirty={connecting} on:close={handleCancel}>
     {#if status === 'scanning'}
       <div class="status">
         <div class="spinner"></div>
@@ -87,7 +89,7 @@
 
     <svelte:fragment slot="footer">
       {#if status !== 'connected'}
-        <button class="dlg-btn" on:click={handleCancel} disabled={connecting}>Cancel</button>
+        <button class="dlg-btn" on:click={handleCancel}>{connecting ? 'Stop connecting' : 'Cancel'}</button>
         <button class="dlg-btn primary" on:click={handleConnect} disabled={!selectedDeviceId || connecting}>
           {connecting ? 'Connecting…' : 'Connect'}
         </button>
