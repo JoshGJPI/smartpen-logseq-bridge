@@ -98,6 +98,17 @@ describe('pageHiddenByFilter / withPageShown', () => {
     expect(withPageShown(filtered, raw, { book: '390', pageId: '1' })).toBe(filtered);
     expect(withPageShown(null, raw, { book: '388', pageId: '42' })).toBeNull();
   });
+
+  it('under a tag filter, a page without scoped ink on the clicked day counts as hidden (review fix)', () => {
+    const rawT = index({ a: { book: '388', pageId: '42', days: { '2026-11-03': 5, '2026-11-04': 2 } } });
+    const scoped = index({ a: { book: '388', pageId: '42', days: { '2026-11-04': 2 } } });
+    expect(pageHiddenByFilter(rawT, scoped, '388', '42', '2026-11-03')).toBe(true);
+    expect(pageHiddenByFilter(rawT, scoped, '388', '42', '2026-11-04')).toBe(false);
+    expect(pageHiddenByFilter(rawT, scoped, '388', '42')).toBe(false);
+    const shown = withPageShown(scoped, rawT, { book: '388', pageId: '42', day: '2026-11-03' });
+    expect(shown.pages.a).toBe(rawT.pages.a);
+    expect(withPageShown(scoped, rawT, { book: '388', pageId: '42', day: '2026-11-04' })).toBe(scoped);
+  });
 });
 
 describe('timelineSummaryText', () => {

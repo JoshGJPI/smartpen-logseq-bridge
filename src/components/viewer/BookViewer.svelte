@@ -47,7 +47,7 @@
   import { confirmDiscard } from '$stores/confirm.js';
   import { replaceNextView } from '$stores/view-history.js';
   import { pageIdOf as idOf, resolveGoToPage, turnTarget, pageTurnKey, readerKey, zoomText } from '$lib/viewer/page-reader.js';
-  import { goToPageFocus, requestReaderEdit } from '$stores/viewer.js';
+  import { goToPageFocus, requestReaderEdit, dropStaleReaderEdit } from '$stores/viewer.js';
   import { landingInSequence } from '$lib/viewer/reading-order.js';
   import { modalOpen } from '$lib/left-panel.js';
   import LibraryBrowse from './LibraryBrowse.svelte';
@@ -73,6 +73,8 @@
   $: currentIndex = selectedPageId != null ? currentPages.findIndex((p) => isOpen(p, selectedBook, selectedPageId)) : -1;
   $: leftRecord = currentIndex >= 0 ? currentPages[currentIndex] : null;
   $: hasSelection = !!leftRecord;
+  // An E / Edit lines… request for a page no longer shown is dropped (v4.0.0 review fix).
+  $: dropStaleReaderEdit([leftRecord, rightRecord].map((r) => (r ? { book: String(r.book), pageId: String(idOf(r)) } : null)));
   $: rightRecord =
     twoPageMode && currentIndex >= 0 && currentIndex + 1 < currentPages.length
       ? currentPages[currentIndex + 1]
@@ -205,7 +207,9 @@
   function onKey(e) {
     if (!leftRecord || modalOpen()) return;
     if (e.key === 'Escape' && !e.defaultPrevented) clearReaderFocus();
-    const act = readerKey(e, { editing: editingSide != null });
+    // A ⋯ menu that is open owns the keys (v4.0.0 review fix: E edited the page behind it).
+    const menuOpen = typeof document !== 'undefined' && !!document.querySelector('[role="menu"]');
+    const act = menuOpen ? null : readerKey(e, { editing: editingSide != null });
     if (act) {
       e.preventDefault();
       if (act === 'goto') goToPageFocus.update((n) => n + 1);

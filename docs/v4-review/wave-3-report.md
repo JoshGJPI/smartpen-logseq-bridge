@@ -215,3 +215,55 @@ key, label and alias), TL-11 (year on old day headings), TL-12 (range presets sh
     amber ones.
 48. Close Manage pen memory while it is still loading: no Import from pen pops up later.
 49. Import from pen: "Import 2 notebooks"; afterwards the toast offers Save… (opens the Editor's save dialog).
+
+## Review fixes (parent review of 50611db)
+
+The parent review (three independent reviewers) found nothing that loses data and no change to writes, sidecars or
+IPC. These came out of it; `npm test` afterwards: 143 files, **2,720 tests**, all passing; `npm run build` succeeds.
+
+1. **⋯ menu focus.** OverflowMenu focused its first item while the menu was still `visibility: hidden` (placement
+   not applied), so Enter closed the menu instead of picking. It now waits a tick after placing.
+2. **Double save from the Pages tab's Edit.** With the dialog kept open on save, a double click wrote twice and the
+   second write gave new lines new ids. SavedTranscriptEditor holds `saving` while it writes; the Edit dialog's new
+   `busy` prop disables Save and Cancel ("Saving…") and stops Escape / the backdrop until the write settles.
+3. **Point-edit keys after a re-sort.** `selectedPoints` keys (`"strokeIdx:pointIdx"`) now follow their strokes when a
+   page load re-sorts the canvas, and so does `lastSelectedIndex`: one mapping (`lib/index-remap.js` `positionMover`,
+   `remapPointKeys`), applied through `stores/selection.js` `onStrokesReordered` before the stroke selection moves,
+   so point-edit's prune never sees new indices beside old keys. CLAUDE.md "Canvas stores" updated.
+4. **Toast under dialogs.** AppToast sits at z-index 10090: above every dialog and prompt, below ConfirmHost.
+5. **Import from pen backdrop.** A backdrop click no longer cancels while any notebook is ticked (`dirty`).
+6. **Backspace in point-edit mode** with no points selected does nothing (it marked whole strokes); Delete there
+   still deletes strokes, as before.
+7. **Re-transcribe and a pending transcription.** When the page has an unsaved transcription from this session,
+   Re-transcribe asks first ("Drop it and re-transcribe" / "Keep it"): Undo can't bring that run back.
+8. **Relink Save summary** counts only the word fixes `buildRelinkSpec` writes (linked lines whose text changes), so a
+   Don't-link row's fixes no longer count.
+9. **Undoing a delete mark** checks that the mark is on the stroke it takes it off (and that a mark it puts back is
+   off), instead of taking the first stroke with that key; otherwise it refuses.
+10. **A refused undo stops there.** The entry stays on top and the warning toast offers **Skip it**; the next Ctrl Z
+    no longer takes back the edit below it.
+11. **"Show it this time" under a tag filter.** A page still in the index but with no scoped ink on the clicked day
+    now counts as hidden, and showing it puts its whole entry back for that time.
+12. **Reader E.** An edit request is good for 3 s and only while its page is shown (a page that failed to load no
+    longer leaves it armed), and the reader's keys stand down while a ⋯ menu is open.
+13. **CLAUDE.md's "15-minute undo window"** was already replaced in 50611db by the undo stack's real rule (cleared by a
+    save that wrote any page and by Close all pages); only the v3.31.0 CHANGELOG entry still quotes the old phrase,
+    as history.
+
+Tests added: `index-remap` (positionMover, remapPointKeys), `editor-keys` (Backspace in point mode), `retranscribe`
+(asks / doesn't ask), `relink-review` (written fixes only), `edit-history` (mark checks), `edit-history-store`
+(refused entry stays, Skip it, no fall-through), `timeline-place` (scoped day hidden, shown whole), `viewer-store`
+(edit request freshness and page).
+
+**Note on history:** commit 17a8863 (the shell area) does not build on its own: it deleted nothing that BookViewer
+imported, but BookViewer still imported `TaskToast`, whose removal landed in the next commits. Left as it is, as asked;
+every later commit builds.
+
+Manual checks to add: (a) ⋯ on any line, press Enter at once: the first item runs; (b) Pages tab → Edit… → Save
+double-clicked: one write, the button reads "Saving…"; (c) Edit points on a stroke, select a point, load another day
+from the Timeline, Delete: the same point goes; (d) tick a task with Settings open: the toast shows above it;
+(e) Import from pen: clicking outside does nothing while a notebook is ticked; (f) point-edit mode, no point selected,
+Backspace: nothing is marked; (g) transcribe a page (don't save), then Re-transcribe it: it asks first; (h) Relink:
+take a word fix, then Don't link that row: the summary drops the fix; (i) mark strokes deleted, change them so the
+undo refuses, Ctrl Z twice: the same refusal twice, Skip it, then the edit below; (j) tag filter on, click Library ink
+outside the tag's blocks → Timeline: "Show it this time" appears; (k) open a page's ⋯ in the reader, press E: nothing.

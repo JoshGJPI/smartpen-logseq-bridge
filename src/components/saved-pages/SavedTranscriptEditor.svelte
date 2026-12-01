@@ -45,6 +45,9 @@
   let base = [];
   /** Why the last Save didn't write, shown in the dialog (which stays open). */
   let saveError = '';
+  /** A write is running: the dialog's Save / Cancel / Escape wait, and a second Save is ignored (a second
+      write would give the new lines new ids). */
+  let saving = false;
 
   const hold = transcriptEditorHold();
   $: hold.set(`${book}:${pageId}`, visible);
@@ -82,6 +85,16 @@
   }
 
   async function write(result) {
+    if (saving) return;
+    saving = true;
+    try {
+      await writeOnce(result);
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function writeOnce(result) {
     const { lines: editedLines, deletedLineIds, deletedInk } = result;
     saveError = '';
     const name = pageNameNow(book, pageId);
@@ -134,4 +147,4 @@
 </script>
 
 <TranscriptionEditorModal bind:visible {book} {page} {pageId} {lines} confirmLabel="Save"
-  closeOnSave={false} error={saveError} on:save={save} on:close={() => (saveError = '')} />
+  closeOnSave={false} error={saveError} busy={saving} on:save={save} on:close={() => (saveError = '')} />

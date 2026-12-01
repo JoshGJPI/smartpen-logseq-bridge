@@ -128,9 +128,12 @@ function holds(stroke, values) {
  * Where each of the entry's strokes is now, for applying it in `direction`, or
  * null when any is gone or no longer holds what the entry expects.
  * @param {'undo'|'redo'} direction
+ * @param {Set<number>|null} [marksSet]  the deletion marks now: a mark the entry takes off must be on that
+ *   copy of the stroke, one it puts back must be off (v4.0.0 review fix: it used to take the first copy
+ *   by key without looking, so an undo could unmark a different stroke with the same key)
  * @returns {{ changes: number[], marks: number[] }|null}  positions, in entry order
  */
-export function resolveEntry(entry, strokesArr, direction = 'undo') {
+export function resolveEntry(entry, strokesArr, direction = 'undo', marksSet = null) {
   if (!entry || !Array.isArray(strokesArr)) return null;
   const expect = direction === 'undo' ? 'after' : 'before';
   const keyOf = (c) => (direction === 'undo' ? c.keyAfter : c.keyBefore);
@@ -143,21 +146,34 @@ export function resolveEntry(entry, strokesArr, direction = 'undo') {
     used.add(at);
     changes.push(at);
   }
-  const markKeys = direction === 'undo'
-    ? [...entry.marks.added, ...entry.marks.removed]
-    : [...entry.marks.removed, ...entry.marks.added];
+  // First the marks this direction takes off (they must be marked now), then those it puts back
+  // (they must be unmarked now). Without a marks set only the key is checked.
+  const takeOff = direction === 'undo' ? entry.marks.added : entry.marks.removed;
+  const putBack = direction === 'undo' ? entry.marks.removed : entry.marks.added;
   const marks = [];
-  for (const k of markKeys) {
-    const list = byKey.get(k);
-    if (!list || list.length === 0) return null;
-    marks.push(list[0]);
+  const usedMarks = new Set();
+  const pick = (k, wantMarked) => {
+    const list = byKey.get(k) || [];
+    return list.find((i) => !usedMarks.has(i) && (!marksSet || marksSet.has(i) === wantMarked));
+  };
+  for (const k of takeOff) {
+    const i = pick(k, true);
+    if (i === undefined) return null;
+    usedMarks.add(i);
+    marks.push(i);
+  }
+  for (const k of putBack) {
+    const i = pick(k, false);
+    if (i === undefined) return null;
+    usedMarks.add(i);
+    marks.push(i);
   }
   return { changes, marks };
 }
 
 /** Does the entry apply to the current strokes in this direction? */
-export function entryApplies(entry, strokesArr, direction = 'undo') {
-  return resolveEntry(entry, strokesArr, direction) !== null;
+export function entryApplies(entry, strokesArr, direction = 'undo', marksSet = null) {
+  return resolveEntry(entry, strokesArr, direction, marksSet) !== null;
 }
 
 function restoreStroke(stroke, values) {
@@ -177,7 +193,7 @@ function restoreStroke(stroke, values) {
  * @returns {{ strokes: Array, marks: Set<number> }|null}
  */
 export function applyEntry(entry, strokesArr, marksSet, direction = 'undo') {
-  const where = resolveEntry(entry, strokesArr, direction);
+  const where = resolveEntry(entry, strokesArr, direction, marksSet || new Set());
   if (!where) return null;
   const target = direction === 'undo' ? 'before' : 'after';
   const strokes = strokesArr.slice();

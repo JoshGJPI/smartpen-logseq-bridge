@@ -8,7 +8,8 @@
  *  2. stores/transcript-reset.js resetPageTranscript() unlinks its text lines'
  *     ink in memory (nothing on disk changes; refusals are logged as before).
  *  3. Any unsaved transcription of the page is dropped (its save would merge,
- *     not replace).
+ *     not replace). Undo can't bring it back, so the user is asked first
+ *     (v4.0.0 review fix); No leaves everything as it was.
  *  4. A toast says what to do next and offers Undo (undoResetPageTranscript),
  *     the same Undo the Transcripts tab shows while the page stays reset.
  */
@@ -20,6 +21,7 @@ import { pageTranscriptions, clearPageTranscription } from '$stores/transcriptio
 import { strokes } from '$stores/strokes.js';
 import { log } from '$stores/ui.js';
 import { showToast } from '$stores/toast.js';
+import { confirmAction } from '$stores/confirm.js';
 import { pageNameNow } from '$stores/book-aliases.js';
 import { plural } from '$lib/plural.js';
 
@@ -44,6 +46,14 @@ export async function retranscribePage(book, pageId, { record = null, load = nul
       return 'refused';
     }
   }
+  const pending = pendingKeysFor(book, pageId);
+  if (pending.length && !(await confirmAction({
+    title: `Re-transcribe ${name}?`,
+    message: `${name} has an unsaved transcription from this session. Re-transcribing drops it, and Undo won't bring it back.`,
+    confirmLabel: 'Drop it and re-transcribe',
+    cancelLabel: 'Keep it',
+    destructive: true
+  }))) return 'cancelled';
   const n = await resetPageTranscript(book, pageId);
   if (n < 0) {
     const why = resetRefusalText(n, book, pageId);
@@ -57,11 +67,7 @@ export async function retranscribePage(book, pageId, { record = null, load = nul
     showToast({ text: why, kind: 'warning' });
     return 'empty';
   }
-  for (const [key, t] of get(pageTranscriptions)) {
-    if (t && t.pageInfo && String(t.pageInfo.book) === String(book) && Number(t.pageInfo.page) === parseInt(String(pageId), 10)) {
-      clearPageTranscription(key);
-    }
-  }
+  for (const key of pendingKeysFor(book, pageId)) clearPageTranscription(key);
   log(`Re-transcribe ${name}: ${n} ${plural(n, 'stroke')} unlinked; the next Transcribe + Save replaces the saved transcript`, 'info');
   showToast({
     text: `${name} is ready to re-transcribe: select its ink, Transcribe, then Save to replace the text.`,
@@ -70,6 +76,17 @@ export async function retranscribePage(book, pageId, { record = null, load = nul
     undo: () => undoRetranscribe(book, pageId)
   });
   return 'reset';
+}
+
+/** The page's unsaved transcriptions (keys of pageTranscriptions). */
+function pendingKeysFor(book, pageId) {
+  const keys = [];
+  for (const [key, t] of get(pageTranscriptions)) {
+    if (t && t.pageInfo && String(t.pageInfo.book) === String(book) && Number(t.pageInfo.page) === parseInt(String(pageId), 10)) {
+      keys.push(key);
+    }
+  }
+  return keys;
 }
 
 /** Undo a Re-transcribe before its save: the ink links come back; the saved transcript was never touched. */

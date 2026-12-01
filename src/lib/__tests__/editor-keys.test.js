@@ -40,6 +40,10 @@ describe('editorKeyAction', () => {
     expect(editorKeyAction(k('Escape'), { pointEditMode: true, selectedPointCount: 0 })).toBe('points-exit');
     expect(editorKeyAction(k('Delete'), { pointEditMode: true, selectedPointCount: 0 })).toBe('delete');
   });
+
+  it('Backspace in point-edit mode with no points never deletes strokes (review fix)', () => {
+    expect(editorKeyAction(k('Backspace'), { pointEditMode: true, selectedPointCount: 0 })).toBeNull();
+  });
 });
 
 describe('editorHint', () => {

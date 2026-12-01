@@ -57,6 +57,8 @@
   /** false: the host closes the dialog itself once its save worked, and shows `error` when it didn't. */
   export let closeOnSave = true;
   export let error = '';
+  /** The host's save is running (closeOnSave false): Save, Cancel, Escape and the backdrop wait for it. */
+  export let busy = false;
 
   const dispatch = createEventDispatcher();
 
@@ -260,6 +262,7 @@
   // Confirm: an emptied line is a Delete (v3.20.0): a task asks first, and its
   // ink follows the footer's choice. A line with children loses only itself.
   function handleSave() {
+    if (busy) return;
     const { indices, named } = emptiedLines(editedLines, lines);
     if (indices.length) {
       const ask = deletePrompt(named, indices, { ticked: true });
@@ -314,13 +317,14 @@
   // A stray backdrop click, Escape or the header ✕ asks first once there are edits to lose
   // (V4-02, the in-app confirm); Cancel is an explicit choice and closes at once.
   async function requestClose() {
+    if (busy) return;
     if (history.at > 0 && !(await confirmDiscard('Your edits to this transcript aren’t saved.'))) return;
     handleClose();
   }
 
   // Handle keyboard shortcuts
   function handleKeydown(event) {
-    if (!visible || event.defaultPrevented || pendingDelete) return;
+    if (!visible || busy || event.defaultPrevented || pendingDelete) return;
     // The page-tags field (footer) keeps its own Tab, Ctrl+A / Z and Escape.
     if (event.target?.closest?.('[data-own-keys]')) return;
     // In a line's text field, select-all and undo/redo are the field's own.
@@ -440,7 +444,7 @@
     </div>
 
     <TranscriptEditorFooter {book} pageId={previewPageId} lines={editedLines} {stats} {inkCount}
-      bind:deletedInk={inkChoice} {confirmLabel} {error} onCancel={handleClose} onConfirm={handleSave} />
+      bind:deletedInk={inkChoice} {confirmLabel} {error} {busy} onCancel={handleClose} onConfirm={handleSave} />
   </div>
 </div>
 {#if pendingDelete}

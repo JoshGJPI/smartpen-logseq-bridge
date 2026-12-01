@@ -24,6 +24,8 @@
   export let confirmLabel = 'Apply';
   /** A save that failed, shown above the buttons; the dialog stays open (v4.0.0, V4-15). */
   export let error = '';
+  /** A save is running: both buttons wait. */
+  export let busy = false;
 </script>
 
 {#if error}<p class="footer-error" role="alert">⚠ {error}</p>{/if}
@@ -43,12 +45,13 @@
     {/if}
   </div>
   <div class="footer-actions">
-    <button class="btn btn-cancel" on:click={onCancel}>Cancel</button>
-    <button class="btn btn-primary" on:click={onConfirm}>{confirmLabel}</button>
+    <button class="btn btn-cancel" disabled={busy} on:click={onCancel}>Cancel</button>
+    <button class="btn btn-primary" disabled={busy} on:click={onConfirm}>{busy ? 'Saving…' : confirmLabel}</button>
   </div>
 </div>
 
 <style>
+  .btn:disabled { opacity: 0.55; cursor: default; }
   .footer-error { margin: 0; padding: 8px 16px; background: #fdecec; color: #b42318; font-size: 12.5px; border-top: 1px solid #f5c2c0; }
   .modal-footer {
     display: flex;

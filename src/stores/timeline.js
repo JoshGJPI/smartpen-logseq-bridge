@@ -296,8 +296,8 @@ const timelineIndexScoped = derived(
  */
 export const timelineShowOnce = writable(null);
 
-export function showPageThisTime(book, pageId) {
-  timelineShowOnce.set({ book: String(book), pageId: String(pageId) });
+export function showPageThisTime(book, pageId, day = null) {
+  timelineShowOnce.set({ book: String(book), pageId: String(pageId), day: day || null });
 }
 
 export function hidePageAgain() {

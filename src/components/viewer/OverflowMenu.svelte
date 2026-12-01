@@ -43,6 +43,9 @@
     open = true;
     await tick();
     place();
+    // Focus only once the menu is placed and visible: a hidden button can't take focus, and Enter
+    // would then reach the ⋯ button and close the menu instead of picking (v4.0.0 review fix).
+    await tick();
     menuEl?.querySelector('button:not(:disabled)')?.focus();
   }
 

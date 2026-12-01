@@ -68,6 +68,23 @@ describe('edit history store', () => {
     expect(get(strokes)[1].movedFrom).toEqual({ book: '388', page: 1 });
     strokes.update((all) => all.map((s, i) => (i === 1 ? (({ movedFrom, ...r }) => r)(s) : s)));
     expect(hist.undoEdit()).toBe(false);
+    // Review fix: a refused entry stays on top (the next Ctrl Z refuses again, never the edit below);
+    // the toast's "Skip it" drops it on purpose.
+    const refused = get(hist.undoEntry);
+    expect(refused).not.toBeNull();
+    const t = toasts[toasts.length - 1];
+    expect(t.kind).toBe('warning');
+    expect(t.actions.map((a) => a.label)).toContain('Skip it');
+    t.actions.find((a) => a.label === 'Skip it').run();
     expect(get(hist.undoEntry)).toBeNull();
+  });
+
+  it('a refused undo never falls through to the entry below (review fix)', () => {
+    edits.setSelectionPressure(true);
+    edits.moveSelectionToVolume(2);
+    strokes.update((all) => all.map((s, i) => (i === 1 ? (({ movedFrom, ...r }) => r)(s) : s)));
+    expect(hist.undoEdit()).toBe(false);
+    expect(hist.undoEdit()).toBe(false);
+    expect(get(strokes)[1].sketch).toBe(true);   // the Pressure ink edit below is untouched
   });
 });

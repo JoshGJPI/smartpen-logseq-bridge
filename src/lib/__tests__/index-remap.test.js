@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { remapByIdentity } from '../index-remap.js';
+import { remapByIdentity, positionMover, remapPointKeys } from '../index-remap.js';
 
 const a = { t: 1 }, b = { t: 2 }, c = { t: 3 }, x = { t: 0 };
 
@@ -20,5 +20,34 @@ describe('remapByIdentity', () => {
   it('handles empty input', () => {
     expect(remapByIdentity([a], [a], new Set())).toBeNull();
     expect(remapByIdentity(null, [a], new Set([0]))).toBeNull();
+  });
+});
+
+
+describe('positionMover / remapPointKeys (v4.0.0 review fix)', () => {
+  const a = { id: 'a' }, b = { id: 'b' }, c = { id: 'c' }, d = { id: 'd' };
+
+  it('is null when nothing moved or the array shrank', () => {
+    expect(positionMover([a, b], [a, b, c])).toBeNull();
+    expect(positionMover([a, b, c], [a, b])).toBeNull();
+  });
+
+  it('maps each old position to where its stroke went', () => {
+    const move = positionMover([a, b, c], [d, a, c, b]);
+    expect(move(0)).toBe(1);
+    expect(move(1)).toBe(3);
+    expect(move(2)).toBe(2);
+  });
+
+  it('point keys follow their strokes, the point index unchanged', () => {
+    const move = positionMover([a, b], [c, b, a]);
+    const keys = new Set(['0:4', '1:0']);
+    expect(remapPointKeys(keys, move)).toEqual(new Set(['2:4', '1:0']));
+  });
+
+  it('null when no key moved, or nothing selected', () => {
+    const move = positionMover([a, b], [a, c, b]);
+    expect(remapPointKeys(new Set(['0:1']), move)).toBeNull();
+    expect(remapPointKeys(new Set(), move)).toBeNull();
   });
 });

@@ -473,13 +473,30 @@ export const readerPages = writable([]);
  * `goToPageFocus` counts G presses (SpreadToolbar focuses its Go to page box);
  * `readerEditRequest` is `{ book, pageId }` for E or the Transcript ⋯ menu's
  * Edit lines…, taken (set back to null) by that page's TranscriptPane, which
- * may mount after the request (Ink mode switches to Ink + text first).
+ * may mount after the request (Ink mode switches to Ink + text first). A request
+ * is good for READER_EDIT_TTL_MS and only while its page is shown (v4.0.0 review
+ * fix: a page that failed to load left it armed for the next time it opened).
  */
+export const READER_EDIT_TTL_MS = 3000;
 export const goToPageFocus = writable(0);
 export const readerEditRequest = writable(null);
 
 export function requestReaderEdit(book, pageId) {
-  readerEditRequest.set({ book: String(book), pageId: String(pageId) });
+  readerEditRequest.set({ book: String(book), pageId: String(pageId), at: Date.now() });
+}
+
+/** Is this edit request for that page and still fresh? */
+export function readerEditFor(req, book, pageId, now = Date.now()) {
+  return !!req && req.book === String(book) && req.pageId === String(pageId)
+    && !(Number.isFinite(req.at) && now - req.at > READER_EDIT_TTL_MS);
+}
+
+/** Drop a request whose page is no longer shown (the reader turned or closed the page). */
+export function dropStaleReaderEdit(shown) {
+  const req = get(readerEditRequest);
+  if (!req) return;
+  const keys = (shown || []).filter(Boolean).map((p) => `${p.book}/${p.pageId}`);
+  if (!keys.includes(`${req.book}/${req.pageId}`)) readerEditRequest.set(null);
 }
 
 /**

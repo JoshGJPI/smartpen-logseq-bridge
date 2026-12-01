@@ -135,3 +135,23 @@ describe('Library place (v3.2.0)', () => {
     expect(get(gridFilters)).toEqual({ 'tag:beam': { chosen: ['slab'], mode: 'any' } });
   });
 });
+
+import { readerEditRequest, requestReaderEdit, readerEditFor, dropStaleReaderEdit, READER_EDIT_TTL_MS } from '../../stores/viewer.js';
+
+describe('reader edit requests (v4.0.0 review fix)', () => {
+  it('is good only for its page and only while fresh', () => {
+    requestReaderEdit('388', '12');
+    const req = get(readerEditRequest);
+    expect(readerEditFor(req, '388', '12')).toBe(true);
+    expect(readerEditFor(req, '388', '13')).toBe(false);
+    expect(readerEditFor(req, '388', '12', req.at + READER_EDIT_TTL_MS + 1)).toBe(false);
+  });
+
+  it('is dropped when its page is no longer shown', () => {
+    requestReaderEdit('388', '12');
+    dropStaleReaderEdit([{ book: '388', pageId: '12' }, null]);
+    expect(get(readerEditRequest)).not.toBeNull();
+    dropStaleReaderEdit([{ book: '388', pageId: '14' }, { book: '388', pageId: '15' }]);
+    expect(get(readerEditRequest)).toBeNull();
+  });
+});

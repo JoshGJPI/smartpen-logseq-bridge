@@ -41,3 +41,51 @@ export function remapByIdentity(prev, next, indices) {
   }
   return moved ? out : null;
 }
+
+/**
+ * Where each position of `prev` went in `next`, by identity (v4.0.0 review fix: one mapping for the
+ * stroke selection, `lastSelectedIndex` and the point-edit keys). Same rules as remapByIdentity: only
+ * for an array that grew or kept its length; a position whose object isn't found keeps its index.
+ * @returns {((i: number) => number)|null}  null when nothing moved
+ */
+export function positionMover(prev, next) {
+  if (!Array.isArray(prev) || !Array.isArray(next) || next.length < prev.length) return null;
+  let where = null;
+  let moved = false;
+  for (let i = 0; i < prev.length; i++) {
+    if (next[i] === prev[i]) continue;
+    moved = true;
+    break;
+  }
+  if (!moved) return null;
+  return (i) => {
+    const obj = prev[i];
+    if (obj === undefined || next[i] === obj) return i;
+    if (!where) {
+      where = new Map();
+      next.forEach((s, j) => { if (!where.has(s)) where.set(s, j); });
+    }
+    const j = where.get(obj);
+    return j === undefined ? i : j;
+  };
+}
+
+/**
+ * Point-edit keys ("strokeIdx:pointIdx") moved with their strokes.
+ * @param {Set<string>} keys
+ * @param {(i: number) => number} move  from positionMover
+ * @returns {Set<string>|null}  null when no key changed
+ */
+export function remapPointKeys(keys, move) {
+  if (!keys || keys.size === 0 || typeof move !== 'function') return null;
+  let changed = false;
+  const out = new Set();
+  for (const key of keys) {
+    const [si, pi] = String(key).split(':');
+    const from = Number(si);
+    const to = Number.isInteger(from) ? move(from) : from;
+    if (to !== from) changed = true;
+    out.add(`${to}:${pi}`);
+  }
+  return changed ? out : null;
+}

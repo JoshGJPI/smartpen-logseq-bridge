@@ -63,7 +63,9 @@
     left: 50%;
     bottom: 20px;
     transform: translateX(-50%);
-    z-index: 70;
+    /* Above every dialog and prompt (Edit transcript 9999, line prompts 10050), below ConfirmHost (10100),
+       so a toast's Undo is seen while a dialog is open (v4.0.0 review fix). */
+    z-index: 10090;
     display: flex;
     gap: 12px;
     align-items: center;

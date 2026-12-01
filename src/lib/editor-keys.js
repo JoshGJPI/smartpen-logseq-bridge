@@ -41,6 +41,9 @@ export function editorKeyAction(e, ctx = {}) {
   if (ctx.pointEditMode) {
     if (key === 'Escape') return ctx.selectedPointCount > 0 ? 'points-deselect' : 'points-exit';
     if (del && ctx.selectedPointCount > 0) return 'points-delete';
+    // Backspace in point-edit mode never reaches whole strokes (v4.0.0 review fix: with no points
+    // selected it used to mark the selected strokes for deletion).
+    if (key === 'Backspace') return null;
   }
   if (key === 'Escape') return 'escape';
   if (del) return 'delete';

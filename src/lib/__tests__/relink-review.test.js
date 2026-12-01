@@ -141,6 +141,19 @@ describe('saveSummary (V4-28)', () => {
     expect(saveSummary(model, d)).toBe('Writes 4 links · 1 word fix · 2 added to 2 lines · 1 sketch · 1 not linked');
   });
 
+  it("counts only the word fixes the save writes: none on a Don't-link row (review fix)", () => {
+    let d = setLeftoverChoice(model, defaultDecisions(model), 1, LEFTOVER_JOIN, 'b');
+    const bRow = reviewRows(model, d).find((r) => r.lineId === 'b');
+    const k = bRow.fixes.findIndex((f) => f.to === 'replacd');
+    d = { ...d, fixes: { b: [k] } };
+    const writes = Object.keys(buildRelinkSpec({ lines: ms }, model, d).texts).length;
+    expect(reviewCounts(model, d).fixes).toBe(writes);
+    const plain = { ...defaultDecisions(model), fixes: { b: [0] } };
+    const refused = setRowLink(model, plain, 'b', false);
+    expect(Object.keys(buildRelinkSpec({ lines: ms }, model, refused).texts)).not.toContain('b');
+    expect(reviewCounts(model, refused).fixes).toBe(0);
+  });
+
   it('names new lines and Not text, and is empty when nothing would be linked', () => {
     const d = setLeftoverChoice(model, defaultDecisions(model), 1, LEFTOVER_ADD);
     expect(saveSummary(model, d)).toBe('Writes 3 links · 1 new line');

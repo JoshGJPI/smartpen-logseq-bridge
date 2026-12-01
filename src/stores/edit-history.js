@@ -86,10 +86,15 @@ function step(direction) {
   const rest = from.slice(0, -1);
   const applied = applyEntry(entry, get(strokes), get(deletedIndices), direction);
   if (!applied) {
-    editHistory.set(direction === 'undo' ? { undo: rest, redo: h.redo } : { undo: h.undo, redo: rest });
+    // Stop here (v4.0.0 review fix): the entry stays on top, so the next Ctrl Z doesn't quietly take
+    // back the edit below it. "Skip it" drops this one on purpose.
     const msg = `Can't ${direction} ${entry.label}: those strokes changed or left the canvas since`;
     log(msg, 'warning');
-    showToast({ text: msg, kind: 'warning' });
+    showToast({
+      text: msg,
+      kind: 'warning',
+      actions: [{ label: 'Skip it', run: () => skipTop(direction, entry) }]
+    });
     return false;
   }
   strokes.set(applied.strokes);
@@ -112,6 +117,16 @@ function step(direction) {
     ]
   });
   return true;
+}
+
+/** Drop a refused entry from the top of its stack (only if it is still the top one). */
+export function skipTop(direction, entry) {
+  editHistory.update((h) => {
+    const from = direction === 'undo' ? h.undo : h.redo;
+    if (from[from.length - 1] !== entry) return h;
+    const rest = from.slice(0, -1);
+    return direction === 'undo' ? { undo: rest, redo: h.redo } : { undo: h.undo, redo: rest };
+  });
 }
 
 /** Take back the last save-later edit. false when there was none or it no longer applies. */

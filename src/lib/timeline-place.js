@@ -80,10 +80,21 @@ function findEntry(index, book, pageId) {
   return null;
 }
 
-/** True when the page has ink in the raw index but the filters leave it out. */
-export function pageHiddenByFilter(rawIndex, filteredIndex, book, pageId) {
+const inkOn = (entry, day) => !!(entry && entry.days && (entry.days[day] || 0) > 0);
+
+/**
+ * True when the page has ink in the raw index but the filters leave it out. With a `day`, also when
+ * the filtered entry has no ink on that day although the raw one has (v4.0.0 review fix: under a tag
+ * filter the page stays in the index with only its blocks' days, so a click on ink outside the blocks
+ * landed on nothing and "Show it this time" never appeared).
+ */
+export function pageHiddenByFilter(rawIndex, filteredIndex, book, pageId, day = null) {
   if (book == null || pageId == null) return false;
-  return !!findEntry(rawIndex, book, pageId) && !findEntry(filteredIndex, book, pageId);
+  const raw = findEntry(rawIndex, book, pageId);
+  if (!raw) return false;
+  const shown = findEntry(filteredIndex, book, pageId);
+  if (!shown) return true;
+  return !!day && inkOn(raw.entry, day) && !inkOn(shown.entry, day);
 }
 
 /**
@@ -93,6 +104,15 @@ export function pageHiddenByFilter(rawIndex, filteredIndex, book, pageId) {
 export function withPageShown(filteredIndex, rawIndex, page) {
   if (!filteredIndex || !page) return filteredIndex;
   const found = findEntry(rawIndex, page.book, page.pageId);
-  if (!found || findEntry(filteredIndex, page.book, page.pageId)) return filteredIndex;
+  if (!found) return filteredIndex;
+  const shown = findEntry(filteredIndex, page.book, page.pageId);
+  // Already there whole (or, without a day, there at all): nothing to add. A page narrowed to its
+  // blocks that lacks the asked day is replaced by its whole entry (review fix).
+  if (shown && !(page.day && inkOn(found.entry, page.day) && !inkOn(shown.entry, page.day))) return filteredIndex;
+  if (shown && shown.key !== found.key) {
+    const pages = { ...(filteredIndex.pages || {}) };
+    delete pages[shown.key];
+    return { ...filteredIndex, pages: { ...pages, [found.key]: found.entry } };
+  }
   return { ...filteredIndex, pages: { ...(filteredIndex.pages || {}), [found.key]: found.entry } };
 }

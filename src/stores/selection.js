@@ -4,7 +4,7 @@
  */
 import { writable, derived, get } from 'svelte/store';
 import { strokes } from './strokes.js';
-import { remapByIdentity } from '../lib/index-remap.js';
+import { remapByIdentity, positionMover } from '../lib/index-remap.js';
 
 // Set of selected stroke indices
 export const selectedIndices = writable(new Set());
@@ -12,17 +12,29 @@ export const selectedIndices = writable(new Set());
 // A page load re-sorts the strokes array by time: keep the selection on the
 // same strokes (v4.0.0, lib/index-remap.js). Removals are re-pointed by
 // adjustSelectionAfterDeletion, so only a longer or equal array is remapped.
+// Last selected index (for shift+click range selection)
+export const lastSelectedIndex = writable(null);
+
+/** Hooks told about a re-order before the selection moves (point-edit keys, v4.0.0 review fix), so a
+    subscriber of `selectedIndices` never sees the new selection beside stale point keys. */
+const reorderHooks = [];
+export function onStrokesReordered(fn) {
+  reorderHooks.push(fn);
+}
+
 let prevStrokesForSelection = null;
 strokes.subscribe((next) => {
   const prev = prevStrokesForSelection;
   prevStrokesForSelection = next;
   if (!prev) return;
+  const move = positionMover(prev, next);
+  if (!move) return;
+  for (const fn of reorderHooks) fn(move);
+  const last = get(lastSelectedIndex);
+  if (Number.isInteger(last)) lastSelectedIndex.set(move(last));
   const moved = remapByIdentity(prev, next, get(selectedIndices));
   if (moved) selectedIndices.set(moved);
 });
-
-// Last selected index (for shift+click range selection)
-export const lastSelectedIndex = writable(null);
 
 // Selected strokes (actual stroke objects)
 export const selectedStrokes = derived(

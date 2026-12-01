@@ -46,7 +46,7 @@
 </script>
 
 {#if isOpen}
-  <Dialog title="Import from pen" width="560px" on:close={() => onCancel()}>
+  <Dialog title="Import from pen" width="560px" dirty={selected.size > 0} on:close={() => onCancel()}>
     <p class="note">The pen holds {books.length} {books.length === 1 ? 'notebook' : 'notebooks'}. Pick the ones to import:</p>
     <SelectAllBar selected={selected.size} total={books.length}
       on:all={() => (selected = new Set(books.map((_, i) => i)))} on:none={() => (selected = new Set())} />

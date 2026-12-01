@@ -17,7 +17,8 @@
 import { writable, derived, get } from 'svelte/store';
 import { strokes, removeStrokePoints, snapStrokePoints } from './strokes.js';
 import { recordEdit } from './edit-history.js';
-import { selectedIndices } from './selection.js';
+import { selectedIndices, onStrokesReordered } from './selection.js';
+import { remapPointKeys } from '../lib/index-remap.js';
 import {
   detectStrayPointsForStrokes,
   groupPointKeys,
@@ -109,6 +110,13 @@ export function togglePointEditMode() {
   const result = enterPointEditMode();
   return { ...result, entered: result.ok };
 }
+
+// A page load re-sorts the strokes: point keys follow their strokes (v4.0.0 review fix), before the
+// stroke selection moves, so the prune below compares like with like.
+onStrokesReordered((move) => {
+  const next = remapPointKeys(get(selectedPoints), move);
+  if (next) selectedPoints.set(next);
+});
 
 // Keep the point selection consistent with the stroke selection: a point whose
 // stroke is no longer selected has no handle on screen, so leaving it selected

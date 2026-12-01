@@ -17,6 +17,7 @@ vi.mock('$stores/strokes.js', () => {
 });
 vi.mock('$stores/ui.js', () => ({ log: vi.fn() }));
 vi.mock('$stores/toast.js', () => ({ showToast: vi.fn() }));
+vi.mock('$stores/confirm.js', () => ({ confirmAction: vi.fn(async () => true) }));
 vi.mock('$stores/book-aliases.js', () => ({ pageNameNow: (b, p) => `JPI Dotted · P${p}` }));
 
 import { retranscribePage, undoRetranscribe } from '$lib/viewer/retranscribe.js';
@@ -24,6 +25,7 @@ import { resetPageTranscript, undoResetPageTranscript, isPageReset } from '$stor
 import { pageTranscriptions, clearPageTranscription } from '$stores/transcription.js';
 import { strokes } from '$stores/strokes.js';
 import { showToast } from '$stores/toast.js';
+import { confirmAction } from '$stores/confirm.js';
 
 void writable;
 
@@ -44,6 +46,22 @@ describe('retranscribePage (v4.0.0, V4-17)', () => {
     expect(typeof t.undo).toBe('function');
     t.undo();
     expect(undoResetPageTranscript).toHaveBeenCalledWith('388', '12');
+  });
+
+  it('asks before dropping a pending transcription; Keep it changes nothing (review fix)', async () => {
+    resetPageTranscript.mockResolvedValue(40);
+    confirmAction.mockResolvedValueOnce(false);
+    expect(await retranscribePage('388', '12')).toBe('cancelled');
+    expect(resetPageTranscript).not.toHaveBeenCalled();
+    expect(clearPageTranscription).not.toHaveBeenCalled();
+    expect(confirmAction.mock.calls[0][0].message).toMatch(/Undo won.t bring it back/);
+  });
+
+  it('does not ask when the page has no pending transcription', async () => {
+    resetPageTranscript.mockResolvedValue(40);
+    pageTranscriptions.set(new Map());
+    expect(await retranscribePage('388', '12')).toBe('reset');
+    expect(confirmAction).not.toHaveBeenCalled();
   });
 
   it('opens a page that is not on the canvas first; a cancelled open does nothing', async () => {

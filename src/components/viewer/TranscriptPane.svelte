@@ -21,7 +21,7 @@
   import { TASK_DRAFT_LOCK } from '$lib/tasks.js';
   import { onDestroy } from 'svelte';
   import { log, viewerDirtyPages, transcriptEditorHold } from '$stores';
-  import { readerEditRequest } from '$stores/viewer.js';
+  import { readerEditRequest, readerEditFor } from '$stores/viewer.js';
   import { pageNameNow } from '$stores/book-aliases.js';
   import { linesToLogseqMarkdown, subtreeLines } from '$lib/viewer/transcript-markdown.js';
   import { copyMarkdown } from '$lib/clipboard.js';
@@ -76,8 +76,9 @@
 
   // E in the reader, or Edit lines… (stores/viewer.js); this pane may mount after the request.
   $: if ($readerEditRequest && $readerEditRequest.book === String(book) && $readerEditRequest.pageId === String(page)) {
+    const fresh = readerEditFor($readerEditRequest, book, page);
     readerEditRequest.set(null);
-    startEdit();
+    if (fresh) startEdit();
   }
 
   function copy() {

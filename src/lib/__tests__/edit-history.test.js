@@ -108,6 +108,22 @@ describe('deletion marks', () => {
     expect([...redone.marks].sort()).toEqual([1, 2, 3]);
   });
 
+  it('refuses an undo of a mark that is no longer on that stroke (review fix)', () => {
+    const arr = [s(1), s(2)];
+    const entry = makeEntry({ label: 'delete', strokesBefore: arr, strokesAfter: arr, marksBefore: new Set(), marksAfter: new Set([1]) });
+    expect(applyEntry(entry, arr, new Set(), 'undo')).toBeNull();          // the mark is gone already
+    expect(applyEntry(entry, arr, new Set([1]), 'undo').marks.size).toBe(0);
+  });
+
+  it('with two copies sharing a key, undo takes the mark off the marked one (review fix)', () => {
+    const one = s(1);
+    const twin = s(1);
+    const arr = [one, twin];
+    const entry = makeEntry({ label: 'delete', strokesBefore: arr, strokesAfter: arr, marksBefore: new Set(), marksAfter: new Set([1]) });
+    const undone = applyEntry(entry, arr, new Set([1]), 'undo');
+    expect(undone.marks.size).toBe(0);
+  });
+
   it('refuses when a marked stroke left the canvas', () => {
     const arr = [s(1), s(2)];
     const entry = makeEntry({ label: 'delete', strokesBefore: arr, strokesAfter: arr, marksBefore: new Set(), marksAfter: new Set([1]) });

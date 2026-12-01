@@ -22,7 +22,7 @@
   // Only a fresh request, so an old one never brings the note back.
   $: focus = $timelineFocus;
   $: hidden = focus && focus.book != null && focusFresh(focus) && !$timelineShowOnce
-    && pageHiddenByFilter($timelineIndex, $timelineIndexFiltered, focus.book, focus.pageId) ? focus : null;
+    && pageHiddenByFilter($timelineIndex, $timelineIndexFiltered, focus.book, focus.pageId, focus.day) ? focus : null;
   $: once = $timelineShowOnce;
 
   function short(day) {
@@ -34,7 +34,7 @@
   }
 
   function showIt() {
-    showPageThisTime(hidden.book, hidden.pageId);
+    showPageThisTime(hidden.book, hidden.pageId, hidden.day);
     // Ask again, so the card is found once the page is back in the feed.
     focusTimelineSitting({ day: hidden.day, startTime: hidden.startTime, book: hidden.book, pageId: hidden.pageId });
   }

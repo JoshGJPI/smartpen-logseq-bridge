@@ -539,7 +539,9 @@ export function reviewCounts(model, decisions = defaultDecisions(model)) {
   const out = {
     matched: 0, refused: 0, confirm: 0, moved: c.moved || 0, dontLink: 0, noink: 0, given: 0,
     leftover: 0, unlinked: 0, addedTo: 0, newLines: 0, textless: 0, sketch: 0,
-    fixes: Object.values(decisions.fixes || {}).reduce((n, l) => n + l.length, 0),
+    // Only the fixes buildRelinkSpec writes: on a line that ends linked, and that change its text
+    // (v4.0.0 review fix: a Don't-link row's fixes were counted although nothing is written for it).
+    fixes: 0,
     linked: 0, tasks: c.tasks || 0, kindLines: c.kindLines || 0
   };
   // A leftover merged into the new line above is part of that line, not a line of its own (v3.30.0).
@@ -558,11 +560,23 @@ export function reviewCounts(model, decisions = defaultDecisions(model)) {
     const own = ownLinked(r, decisions);
     if (r.type === 'matched') { out.matched++; if (!own) out.refused++; }
     if (r.type === 'confirm') { out.confirm++; if (!own) out.dontLink++; }
-    if (own || r.added) out.linked++;
+    if (own || r.added) {
+      out.linked++;
+      out.fixes += writtenFixCount(r, decisions);
+    }
     if (!own && r.added) out.given++;
     if (!own && !r.added) out.noink++;
   }
   return out;
+}
+
+/** How many of a linked row's taken word fixes buildRelinkSpec writes (0 when they leave the text as it was). */
+function writtenFixCount(r, decisions) {
+  if (!r.lineId) return 0;
+  const taken = ((decisions.fixes || {})[r.lineId] || []).map((k) => (r.fixes || [])[k]).filter(Boolean);
+  if (!taken.length) return 0;
+  const text = applyWordFixes(r.text, taken);
+  return text.trim() && text !== r.text ? taken.length : 0;
 }
 
 /** The footer's "Also: …" list (v3.28.0): what the save does besides linking. '' when nothing. */
