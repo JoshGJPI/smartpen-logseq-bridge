@@ -11,7 +11,7 @@
  *
  *   sketchHover   the reader's hovered sketch row: `{ key: "<book>:<pageId>", lineId }`, or null
  *   readerSketches  per open reader page (`<book>:<pageId>`): `{ counts: Map<lineId, n>, boxable }`,
- *                 set by ReaderInk (stroke counts for the SketchRows; boxable = Ink + text)
+ *                 set by ReaderInk (stroke counts for the SketchRows; boxable = the ink is drawn)
  *
  * Every write goes through saveSketchLine (guards, savePage, the canvas copy,
  * refreshAfterSave); this file only reports to the Activity Log.
@@ -65,6 +65,21 @@ export function closeSketchDialog() {
 /** The reader's box mode on a page: 'create', or 'add' / 'remove' for a sketch line. */
 export function startSketchMark(book, pageId, mode = 'create', line = null) {
   sketchMark.set({ book: String(book), pageId: String(pageId), mode, lineId: line ? line.id : null, label: line ? line.text : null });
+}
+
+/**
+ * The reader's view asked for by a sketch action started where the ink isn't shown (LIB-05, deferred
+ * past Wave 3): `{ mode: 'inktext', n }`. BookViewer switches to it (through its usual guard) and
+ * clears it; the box mode set beside it starts as soon as the ink is on screen (SketchMarkLayer reads
+ * `sketchMark` when it mounts).
+ */
+export const readerModeRequest = writable(null);
+let modeRequests = 0;
+
+/** Start Mark sketch (or a sketch's Add / Remove strokes) from the Text view: show the ink, then the box. */
+export function showInkAndMark(book, pageId, mode = 'create', line = null) {
+  startSketchMark(book, pageId, mode, line);
+  readerModeRequest.set({ mode: 'inktext', n: ++modeRequests });
 }
 
 export function stopSketchMark() {

@@ -46,17 +46,20 @@
   export let onRelink = null;
   /** Relink a page already linked (after a confirm in the dialog), from a ⋯ menu; null hides it. */
   export let onRelinkAgain = null;
+  /** Mark sketch from the Page ⋯ (the Ink view, which has no Transcript ⋯, LIB-05); null hides it. */
+  export let onMarkSketch = null;
 
   $: listed = printRef ? inPrintList($printList, printRef) : false;
   $: pageItems = toOverflowItems(
-    pageMenuItems({ listed, printCount: $printList.length, relinkAgain: !!onRelinkAgain, print: !!printRef }),
+    pageMenuItems({ listed, printCount: $printList.length, relinkAgain: !!onRelinkAgain, print: !!printRef, sketch: !!onMarkSketch }),
     {
       editor: () => onLoadIntoEditor(),
       print: () => openPrintDialog([printRef]),
       list: () => addToPrintList([printRef]),
       unlist: () => removeFromPrintList([printRef]),
       printList: openPrintList,
-      relinkAgain: () => onRelinkAgain && onRelinkAgain()
+      relinkAgain: () => onRelinkAgain && onRelinkAgain(),
+      sketch: () => onMarkSketch && onMarkSketch()
     }
   );
 

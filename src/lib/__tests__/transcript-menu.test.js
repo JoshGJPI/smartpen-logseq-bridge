@@ -66,3 +66,11 @@ describe('toOverflowItems', () => {
     expect(edit).toHaveBeenCalled();
   });
 });
+
+describe('Page ⋯ Mark sketch (LIB-05)', () => {
+  it('is offered only when asked (the Ink view)', () => {
+    expect(pageMenuItems({}).some((i) => i.id === 'sketch')).toBe(false);
+    expect(pageMenuItems({ sketch: true }).map((i) => i.id)).toContain('sketch');
+  });
+});
+

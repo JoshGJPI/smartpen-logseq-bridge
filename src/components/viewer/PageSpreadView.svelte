@@ -15,7 +15,7 @@
   side without linking; the transcript's top note offers Relink… (v3.21.0,
   stores/relink.js). The Transcript ⋯ (v4.0.0, V4-17) gets this page's ink
   actions here: Relink…, Re-transcribe… (lib/viewer/retranscribe.js, with Undo)
-  and Mark sketch (Ink + text only).
+  and Mark sketch (wherever the ink shows; from the Text view it switches to Ink + text, LIB-05).
   Nothing here writes lineIds or touches the merge.
   A global search hit (`readerFocus`) lights its matching line's ink and marks
   the line, on trusted pages only; elsewhere the page just opens. A task's
@@ -45,7 +45,7 @@
   import { openRelink } from '$stores/relink.js';
   import { openTimelineAt } from '$stores/timeline.js';
   import { hasMyScriptCredentials } from '$stores';
-  import { startSketchMark } from '$stores/sketch-lines.js';
+  import { startSketchMark, showInkAndMark } from '$stores/sketch-lines.js';
   import { retranscribePage } from '$lib/viewer/retranscribe.js';
   import { loadPageIntoEditor } from '$lib/viewer/load-into-editor.js';
 
@@ -215,6 +215,7 @@
     printRef={{ book: record.book, pageId }}
     onRelink={canRelink ? relinkPage : null}
     onRelinkAgain={doc && lines.length && strokes.length && trusted ? () => openRelink(record.book, pageId, { again: true }) : null}
+    onMarkSketch={contentMode === 'strokes' && doc && strokes.length ? () => startSketchMark(record.book, pageId, 'create') : null}
   />
 
   <div class="pv-area" class:inktext={contentMode === 'inktext'} class:stack={layout === 'stack'}>
@@ -236,7 +237,7 @@
             {strokes}
             {dayModel}
             highlight={dayHighlight || lineHighlight || focusHighlight}
-            onOpenDay={openTimelineDay} {doc} {lines} inktext={contentMode === 'inktext'}
+            onOpenDay={openTimelineDay} {doc} {lines}
           />
         {:else if loadError}
           <div class="pv-empty">Could not read this page: {loadError}</div>
@@ -259,9 +260,10 @@
           onRelink={canRelink ? relinkPage : null}
           menuCtx={{ hasInk: !!(doc && strokes.length), trusted: doc ? trusted : null, suffixed: /[a-z]$/i.test(pageId),
             myscript: $hasMyScriptCredentials,
-            sketchOff: contentMode === 'inktext' ? '' : 'Switch the view to Ink + text to mark a drawing' }}
+            sketchOff: '' }}
           actions={{ relink: relinkPage, retranscribe: () => retranscribePage(record.book, pageId, { record, load: loadPageIntoEditor }),
-            sketch: () => startSketchMark(record.book, pageId, 'create') }}
+            // In the Text view it shows the ink first, then the box (LIB-05).
+            sketch: () => (showInk ? startSketchMark : showInkAndMark)(record.book, pageId, 'create') }}
           onTranscribe={doc && strokes.length ? onLoadIntoEditor : null}
         />
       </div>

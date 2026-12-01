@@ -20,6 +20,7 @@
   so each page view loads its PageDoc through the LRU page cache.
 -->
 <script>
+  import { readerModeRequest } from '$stores/sketch-lines.js';
   import { onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import {
@@ -242,6 +243,13 @@
 
   export function setContentMode(mode) {
     if (mode !== contentMode) settle(() => { contentMode = mode; });
+  }
+
+  // A sketch action started in the Text view asks for the ink (LIB-05, stores/sketch-lines.js).
+  $: if ($readerModeRequest) takeModeRequest($readerModeRequest);
+  function takeModeRequest(r) {
+    readerModeRequest.set(null);
+    setContentMode(r.mode);
   }
 
   export function toggleSpread() { settle(() => { twoPageMode = !twoPageMode; }); }

@@ -4,7 +4,8 @@
     - sketch lines' ink: their stroke counts go to `readerSketches` for the
       transcript's SketchRows, and a hovered SketchRow (`sketchHover`) lights its
       ink, on any page (a sketch's links are made by hand, so they are exact);
-    - in Ink + text, Mark sketch (SketchMarkLayer) and PageInk's box mode.
+    - Mark sketch (SketchMarkLayer) and PageInk's box mode, in the Ink view as well as Ink + text
+      (LIB-05, deferred past Wave 3: the page is biggest in the Ink view).
   zoomBy() / fit() and `zoom` pass straight through to PageInk.
 -->
 <script>
@@ -23,8 +24,6 @@
   export let dayModel = null;
   export let highlight = null;
   export let onOpenDay = () => {};
-  /** Ink + text: Mark sketch and the box are offered. */
-  export let inktext = false;
   export let zoom = 1;
 
   let ink = null;
@@ -38,7 +37,8 @@
 
   $: key = `${book}:${pageId}`;
   $: kindInk = lines.some(isKindLine) ? strokesByLine(strokes, lines.filter(isKindLine)) : new Map();
-  $: publish(key, kindInk, inktext);
+  // Boxable wherever this page's ink is drawn (it is, whenever ReaderInk is).
+  $: publish(key, kindInk, true);
   let published = null;
   function publish(k, inkMap, boxable) {
     readerSketches.update((m) => {
@@ -66,12 +66,10 @@
   {dayModel}
   highlight={shown}
   {onOpenDay}
-  boxMode={inktext ? boxMode : null}
-  marks={inktext ? marks : null}
+  {boxMode}
+  {marks}
   onBox={(b, how, yFrac) => markLayer && markLayer.pick(b, how, yFrac)}
   onBoxClick={(pt, tol, how) => markLayer && markLayer.click(pt, tol, how)}
   onBoxCancel={stopSketchMark}
 />
-{#if inktext}
-  <SketchMarkLayer bind:this={markLayer} bind:boxMode bind:marks {book} {pageId} {doc} />
-{/if}
+<SketchMarkLayer bind:this={markLayer} bind:boxMode bind:marks {book} {pageId} {doc} />

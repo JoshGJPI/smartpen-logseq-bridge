@@ -75,8 +75,10 @@ export function transcriptMenuItems(ctx = {}) {
  * @returns {Array<{ id: string, label: string, hint?: string }>}
  */
 export function pageMenuItems(ctx = {}) {
-  const { listed = false, printCount = 0, relinkAgain = false, print = true } = ctx;
+  const { listed = false, printCount = 0, relinkAgain = false, print = true, sketch = false } = ctx;
   const out = [{ id: 'editor', label: 'Open in Editor', hint: 'Its ink on the canvas, to select, transcribe or fix' }];
+  // The Ink view has no Transcript ⋯, so Mark sketch is offered here (LIB-05).
+  if (sketch) out.push({ id: 'sketch', label: 'Mark sketch', hint: 'Draw a box around a drawing; it becomes a sketch line' });
   if (print) {
     out.push({ id: 'print', label: 'Print this page…' });
     out.push(listed ? { id: 'unlist', label: 'Remove from print list' } : { id: 'list', label: 'Add to print list' });

@@ -12,7 +12,7 @@
 -->
 <script>
   import { tick } from 'svelte';
-  import { runSketch, startSketchMark, printSketch } from '$stores/sketch-lines.js';
+  import { runSketch, startSketchMark, showInkAndMark, printSketch } from '$stores/sketch-lines.js';
   import { plural } from '$lib/plural.js';
   import PageThumb from '../viewer/PageThumb.svelte';
   import OverflowMenu from '../viewer/OverflowMenu.svelte';
@@ -35,10 +35,12 @@
   export let focus = false;
   /** (line|null) => void */
   export let onHover = null;
-  /** The page's ink is shown beside the text (Ink + text), so a box can be drawn on it. */
+  /** The page's ink is shown beside the text (Ink + text), so a box can be drawn on it. Without it,
+   *  Add / Remove strokes… switch the reader to Ink + text first and then start the box (LIB-05). */
   export let boxable = false;
 
-  const NEEDS_INK = 'Switch the reader to Ink + text to draw the box on the page';
+  const SHOWS_INK = ' (shows the ink first)';
+  const mark = (mode) => (boxable ? startSketchMark : showInkAndMark)(book, pageId, mode, line);
 
   let renaming = false;
   let removing = false;
@@ -47,10 +49,10 @@
 
   $: items = [
     { label: 'Rename…', onSelect: startRename, disabled: !!lock, title: lock || 'Change the sketch’s label' },
-    { label: 'Add strokes…', onSelect: () => startSketchMark(book, pageId, 'add', line), disabled: !!lock || !boxable,
-      title: lock || (boxable ? 'Drag a box on the page: the strokes wholly inside join this sketch' : NEEDS_INK) },
-    { label: 'Remove strokes…', onSelect: () => startSketchMark(book, pageId, 'remove', line), disabled: !!lock || !boxable,
-      title: lock || (boxable ? 'Drag a box on the page: this sketch’s strokes inside it are unlinked (never deleted)' : NEEDS_INK) },
+    { label: 'Add strokes…', onSelect: () => mark('add'), disabled: !!lock,
+      title: lock || `Drag a box on the page: the strokes wholly inside join this sketch${boxable ? '' : SHOWS_INK}` },
+    { label: 'Remove strokes…', onSelect: () => mark('remove'), disabled: !!lock,
+      title: lock || `Drag a box on the page: this sketch’s strokes inside it are unlinked (never deleted)${boxable ? '' : SHOWS_INK}` },
     { label: 'Print this sketch', onSelect: () => printSketch(book, pageId, line.id), title: 'Print its ink on its page’s paper' },
     { label: 'Remove sketch…', onSelect: remove, disabled: !!lock, title: lock || 'The line goes; its strokes stay on the page (never deleted), left out as Not text unless you choose otherwise' }
   ];
