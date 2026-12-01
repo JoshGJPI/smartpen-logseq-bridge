@@ -190,4 +190,35 @@ describe('edit history store', () => {
     // The save left page 1 unsaved, so the dot stays.
     expect(get(storage.unsavedChanges)).toBe(true);
   });
+
+  it('review fix: delete mark, Transcribe, Ctrl Z keeps the dot (a pending run is unsaved work)', async () => {
+    const tr = await import('../../stores/transcription.js');
+    tr.clearTranscription();
+    edits.deleteSelection();
+    tr.setPageTranscription('S0/O0/B388/P1', { text: 'x', lines: [] }, { book: '388', page: 1 }, 2);
+    expect(hist.undoEdit()).toBe(true);
+    expect(get(storage.unsavedChanges)).toBe(true);
+    expect(toasts.at(-1).text).toContain('· not saved');
+    tr.clearTranscription();
+  });
+
+  it('review fix: never clears the dot while a re-transcribe reset is pending, even at the clean point', async () => {
+    const reset = await import('../../stores/transcript-reset.js');
+    edits.setSelectionPressure(true);
+    reset.resetPages.set(new Map([[reset.resetKey('388', 1), { links: new Map(), strokes: 1, at: 0 }]]));
+    expect(hist.undoEdit()).toBe(true);
+    expect(get(storage.unsavedChanges)).toBe(true);
+    reset.resetPages.set(new Map());
+  });
+
+  it('review fix: a change that could not be recorded forgets the clean point', () => {
+    hist.recordEdit({
+      kind: 'odd',
+      run: () => { strokes.update((a) => [...a, { pageInfo: { book: '388', page: 9 }, startTime: 5 }]); storage.markUnsavedChanges(); return 1; },
+      describe: () => ({ label: 'x', done: 'X' })
+    });
+    expect(get(hist.editHistory).undo).toHaveLength(0);
+    expect(hist._cleanPoint()).toBe(null);
+  });
 });
+

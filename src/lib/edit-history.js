@@ -362,9 +362,12 @@ export function cleanPointOf(history) {
  * `clean` is `cleanPointOf()` as it was when the unsaved flag was last cleared. The store sets it to
  * null whenever anything else marks the canvas unsaved, a save runs, or the stack drops entries
  * (stores/edit-history.js), so a match means only stack steps happened since and they cancel out.
+ * `pendingWork`: unsaved work outside the stack (a page transcription or a re-transcribe reset not
+ * saved yet); while there is any the answer is always false.
  */
-export function atCleanPoint(history, clean) {
-  if (!clean) return false;
+export function atCleanPoint(history, clean, pendingWork = false) {
+  // Review fix: a pending MyScript run or Re-transcribe reset is unsaved work the stack doesn't track.
+  if (!clean || pendingWork) return false;
   const now = cleanPointOf(history);
   return now.depth === clean.depth && now.top === clean.top;
 }

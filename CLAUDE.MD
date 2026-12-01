@@ -244,8 +244,10 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   never marks the canvas unsaved. **The amber dot after undo**: when the unsaved flag is cleared the stack notes its
   clean point; any `markUnsavedChanges()` not made by the stack (`unsavedMarkCount()` moved between its steps), a save,
   a dropped entry or the 50-step cap forgets it, so an undo / redo that lands exactly on it clears the flag
-  (`atCleanPoint`). Anything new that makes unsaved state must call `markUnsavedChanges()`, or this would clear the dot
-  over it. Saved-now actions (tags, rotate, Make sketch, Relink)
+  (`atCleanPoint`), never while a page transcription or a re-transcribe reset is pending. Anything new that makes
+  unsaved state must call `markUnsavedChanges()` (a MyScript run does since the v4.0.0 review fix; throwing one away
+  goes through `discardPageTranscription()`, which clears the dot only when nothing else is unsaved), or this would
+  clear the dot over it. Saved-now actions (tags, rotate, Make sketch, Relink)
   never go on it; they carry the ⤓ mark. A new save-later edit must be recorded or it can't be undone. A save settles only the marks on pages it wrote
   (`lib/canvas-save-plan.js` `settledDeletionIndices`); marks on unticked or failed pages stay marked.
 - **The data / graph folder box is a draft** (v3.31.0, `lib/folder-draft.js`): the store changes only on Enter, Use or

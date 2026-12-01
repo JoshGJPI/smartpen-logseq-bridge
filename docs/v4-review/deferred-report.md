@@ -85,6 +85,32 @@ pages, and the 50-step cap dropping an entry. Only when an undo / redo lands exa
 stack steps happened since and they cancel out, is the flag cleared. The one assumption: anything that makes unsaved
 state calls `markUnsavedChanges()`, which CLAUDE.md already requires (now said beside the undo invariant).
 
+## Review fixes
+
+1. **High: undo could clear the amber dot over a pending transcription.** The transcription writers never called
+   `markUnsavedChanges()`, so delete-mark a stroke → Transcribe → Ctrl Z said "nothing left unsaved", the dot went
+   out, the window closed without asking and the MyScript run was lost. Fixed both ways:
+   - `atCleanPoint(history, clean, pendingWork)` is always false while a page transcription (`pageTranscriptions`) or
+     a re-transcribe reset (`resetPages`) is pending; `step()` passes it.
+   - `setPageTranscription()` (every Transcribe, Transcribe this page, Transcribe new) and
+     `updatePageTranscriptionLines()` (Edit Transcription on a pending run) call `markUnsavedChanges()`. This also
+     closes the older gap where a run on a clean canvas never lit the dot. A save still clears it as before (it
+     uses `clearPageTranscription()`, which doesn't mark). Throwing a run away (Review's ✕, or unloading its page)
+     goes through `discardPageTranscription()` / `settleUnsavedAfterDiscard()`, which clears the dot only when no
+     run, no reset and no stroke change against the disk (`hasPendingChanges`) is left, so the dot isn't stuck.
+   - A Reset on its own still doesn't light the dot: until its page is transcribed it changes nothing a save writes
+     (a null in-memory link never clears a stored one), and lighting it would leave a dot with nothing to save. The
+     undo guard covers it.
+2. **Low:** a change `recordEdit()` ran but couldn't record now forgets the clean point (`clean = null`) instead of
+   absorbing the mark, so no later undo can clear the dot over it.
+3. **Left as is:** a partial save drops a whole entry when any of its pages was written (`dropEntriesForPages`), so
+   an entry spanning a saved and an unsaved page (a volume move, a selection over two pages) can no longer be undone
+   for the unsaved page either. Safe (nothing is undone wrongly), just less undo.
+
+Tests: `edit-history-store.test.js` (the exact sequence; a reset pending at the clean point; an unrecorded change),
+`transcription-unsaved.test.js` (runs and line edits mark; a save-style clear keeps the dot; discard clears it only
+when nothing else is left).
+
 ## Manual check list (real app; a copy of the data folder for anything that writes)
 
 **Undo stack**
@@ -93,7 +119,9 @@ state calls `markUnsavedChanges()`, which CLAUDE.md already requires (now said b
 2. Select copies, Delete: Ctrl Z brings them back. Duplicate, then Save copies as page…, then Ctrl Z: refused toast.
 3. Select all, Decorative: toast "Deselected N decorative strokes (…)"; Undo reselects them; no amber dot.
 4. On a saved, clean canvas: Pressure ink on 2 strokes (dot on), Ctrl Z: dot off, toast "· nothing left unsaved";
-   Ctrl Y: dot on. Then write with the pen (or load a day), Pressure ink, Ctrl Z: the dot stays.
+   Ctrl Y: dot on. Then write with the pen (or load a day), Pressure ink, Ctrl Z: the dot stays. Delete-mark a
+   stroke, Transcribe, Ctrl Z: the dot stays and closing asks. Transcribe a clean page: the dot lights; ✕ on its
+   Review card: the dot goes out.
 5. Edit strokes on two pages, Save with only one ticked: Ctrl Z still undoes the edit on the unsaved page; the saved
    page's edit is not offered.
 

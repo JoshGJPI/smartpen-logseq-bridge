@@ -13,7 +13,7 @@ import {
   adjustDeletionsAfterRemoval, pendingChanges, hasPendingChanges, clearDeletedIndices
 } from './pending-changes.js';
 import { pointEditMode, exitPointEditMode } from './point-edit.js';
-import { pageTranscriptions, clearPageTranscription, clearTranscription } from './transcription.js';
+import { pageTranscriptions, clearPageTranscription, clearTranscription, settleUnsavedAfterDiscard } from './transcription.js';
 import { forgetReset, forgetAllResets } from './transcript-reset.js';
 import { removeContextInkForPage, clearContextInk } from './context-ink.js';
 import { unsavedChanges, clearUnsavedChanges } from './storage.js';
@@ -175,12 +175,16 @@ export function unloadPageFromCanvas(book, page, options = {}) {
 
   // A pending transcription for a page that is no longer loaded has no strokes
   // to attach to; leaving it would list a phantom page in Transcripts → Review.
+  let droppedRun = false;
   for (const [pageKey, entry] of get(pageTranscriptions)) {
     if (String(entry?.pageInfo?.book) === bookKey && Number(entry?.pageInfo?.page) === pageNum) {
       clearPageTranscription(pageKey);
+      droppedRun = true;
     }
   }
   forgetReset(bookKey, pageNum);
+  // If that run was the only unsaved thing, the dot goes with it (review fix: runs now light it).
+  if (droppedRun) settleUnsavedAfterDiscard();
 
   if (!options.silent) {
     log(

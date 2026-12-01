@@ -7,7 +7,8 @@
 -->
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { clearPageTranscription, log } from '$stores';
+  import { log } from '$stores';
+  import { discardPageTranscription } from '$stores/transcription.js';
   import { bookAliases } from '$stores';
   import { retranscribePage } from '$lib/viewer/retranscribe.js';
   import { notebookName, pageLabel as pageName, pageKeyLabel } from '$utils/formatting.js';
@@ -93,7 +94,7 @@
       </button>
       <button
         class="btn-icon delete-btn"
-        on:click={() => clearPageTranscription(pageData.pageKey)}
+        on:click={() => discardPageTranscription(pageData.pageKey)}
         title="Remove this transcription from the review (the saved transcript and ink links stay as they are)"
         aria-label="Remove this transcription"
       >

@@ -33,6 +33,8 @@ import { markUnsavedChanges, clearUnsavedChanges, unsavedChanges, unsavedMarkCou
 import { showToast } from './toast.js';
 import { log } from './ui.js';
 import { requestSaveDialog } from './editor-actions.js';
+import { pageTranscriptions } from './transcription.js';
+import { resetPages } from './transcript-reset.js';
 import {
   makeEntry, applyEntry, pushEntry, emptyHistory, savesNothing, dropEntriesForPages, atCleanPoint, cleanPointOf
 } from '$lib/edit-history.js';
@@ -112,7 +114,9 @@ export function recordEdit({ kind, run, describe, recordSelection = false }) {
     selectionBefore,
     selectionAfter: recordSelection ? get(selectedIndices) : null
   });
-  if (!entry) { settleMarks(); return result; }
+  // Review fix: a change that can't be recorded is unsaved state the stack can't take back, so no
+  // later undo may clear the flag over it.
+  if (!entry) { clean = null; settleMarks(); return result; }
   const before = get(editHistory);
   const next = pushEntry(before, entry);
   // The oldest entry fell off: undoing all the way down no longer reaches the clean point.
@@ -168,7 +172,8 @@ function step(direction) {
   if (saveLater) markUnsavedChanges();
   settleMarks();
   // Back where the last save (or a clean canvas) left it: nothing is unsaved any more.
-  const backToSaved = atCleanPoint(next, clean);
+  const pendingWork = get(pageTranscriptions).size > 0 || get(resetPages).size > 0;
+  const backToSaved = atCleanPoint(next, clean, pendingWork);
   if (backToSaved) clearUnsavedChanges();
   signal(entry.kind, direction);
   const done = direction === 'undo' ? 'Undid' : 'Redid';
