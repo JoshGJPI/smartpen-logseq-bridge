@@ -4,13 +4,19 @@
   Strokes | Text switch and Copy (text view), Pages ▾ (PageSelector: show, hide,
   remove, Close all pages), Pressure ink style… and Layout ▾ (page positions
   and sizes). Nothing here changes a stroke; actions on the selection are on
-  the top row (EditorToolbar). The work is StrokeCanvas's, through the props.
+  the top row (EditorToolbar). ◐ Ink roles (ED-10, lib/ink-roles.js) colours the
+  ink by what Transcribe does with it, with a legend; drawing only. The work is StrokeCanvas's, through the props.
 -->
 <script>
   import CanvasControls from './CanvasControls.svelte';
   import PageSelector from './PageSelector.svelte';
   import SketchStylePopover from './SketchStylePopover.svelte';
   import { useCustomPositions, hasScaledPages } from '$stores';
+  import { showInkRoles } from '$stores/ink-roles.js';
+  import { INK_ROLES } from '$lib/ink-roles.js';
+
+  const ROLES_TITLE = 'Ink roles: colour the ink by what Transcribe does with it. '
+    + INK_ROLES.map((r) => `${r.label}: ${r.hint}`).join(' · ');
 
   export let zoom = 1;
   export let hidden = false;
@@ -61,6 +67,18 @@
   </div>
   {#if showTextView}
     <button class="vb-btn" on:click={onCopy} disabled={copyDisabled} title={copyTitle}>{copyLabel}</button>
+  {/if}
+
+  {#if !showTextView}
+    <button class="vb-btn" class:active={$showInkRoles} aria-pressed={$showInkRoles} disabled={!hasStrokes}
+      on:click={() => showInkRoles.update((v) => !v)} title={ROLES_TITLE}>◐ Ink roles</button>
+    {#if $showInkRoles}
+      <span class="vb-legend" aria-label="Ink roles legend">
+        {#each INK_ROLES as r (r.id)}
+          <span title={r.hint}><i class:dashed={r.id === 'not-text'} style="border-color: {r.color}"></i>{r.label}</span>
+        {/each}
+      </span>
+    {/if}
   {/if}
 
   <PageSelector />
@@ -156,4 +174,8 @@
   .vb-item:hover:not(:disabled) { background: var(--bg-tertiary); }
   .vb-item:disabled { opacity: 0.45; cursor: not-allowed; }
   .vb-hint { font-size: 0.65rem; color: var(--text-secondary); }
+  .vb-legend { display: inline-flex; gap: 8px; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+  .vb-legend span { display: inline-flex; align-items: center; gap: 3px; }
+  .vb-legend i { display: inline-block; width: 14px; border-top: 2px solid; }
+  .vb-legend i.dashed { border-top-style: dashed; }
 </style>

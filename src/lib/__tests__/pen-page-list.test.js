@@ -16,8 +16,11 @@ vi.mock('web_pen_sdk', () => ({
 }));
 vi.mock('$stores/strokes.js', () => ({
   addStroke: vi.fn(), updateLastStroke: vi.fn(), addOfflineStrokes: vi.fn(),
-  currentPageInfo: { subscribe: (f) => { f(null); return () => {}; } }, startBatchMode: vi.fn(), endBatchMode: vi.fn()
+  currentPageInfo: { subscribe: (f) => { f(null); return () => {}; } }, startBatchMode: vi.fn(), endBatchMode: vi.fn(),
+  strokes: { subscribe: (f) => { f([]); return () => {}; } },
+  pages: { subscribe: (f) => { f(new Map()); return () => {}; } }
 }));
+vi.mock('$stores/canvas-pages.js', () => ({ showAllPages: vi.fn(), setPagesShown: vi.fn() }));
 vi.mock('$stores/ui.js', () => ({ log: vi.fn(), openBookSelectionDialog: vi.fn(), setBluetoothStatus: vi.fn() }));
 vi.mock('$stores/volumes.js', () => ({ applyActiveVolume: (s) => s }));
 vi.mock('$stores/viewer.js', () => {

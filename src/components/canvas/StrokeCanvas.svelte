@@ -52,6 +52,8 @@
   import PointEditPanel from './PointEditPanel.svelte';
   import EditorToolbar from './EditorToolbar.svelte';
   import EditorViewBar from './EditorViewBar.svelte';
+  import { showInkRoles, canvasKindLines } from '$stores/ink-roles.js';
+  import { inkRole, inkRolePageKey } from '$lib/ink-roles.js';
   import { openMakeSketchFromSelection } from '$stores/sketch-lines.js';
   import { openRelinkSelection } from '$stores/relink.js';
   import { shownPages } from '$stores/canvas-pages.js';
@@ -321,6 +323,11 @@
     renderStrokes(false);
   }
   
+  // The Ink roles view (ED-10) and the sketch lines it reads
+  $: if (renderer && $showInkRoles !== undefined && $canvasKindLines !== undefined) {
+    renderStrokes(false);
+  }
+
   // Re-render when pasted strokes change
   $: if (renderer && $pastedStrokes !== undefined && !$batchMode) {
     renderStrokes(false);
@@ -658,7 +665,8 @@
         const fullIndex = visibleToFullIndexMap[index];
         const isSelected = $selectedIndices.has(fullIndex);
         const isDeleted = $deletedIndices.has(fullIndex);
-        renderer.drawStroke(stroke, isSelected, false, isDeleted);
+        const role = $showInkRoles ? inkRole(stroke, $canvasKindLines.get(inkRolePageKey(stroke.pageInfo)) || null) : null;
+        renderer.drawStroke(stroke, isSelected, false, isDeleted, role);
       });
       
       // Draw pasted strokes (on top of everything else)

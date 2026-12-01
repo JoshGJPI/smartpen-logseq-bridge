@@ -30,6 +30,7 @@ import {
   strokePressures,
   widthsForStrokeSeries
 } from './sketch-width.js';
+import { inkRoleColor } from './ink-roles.js';
 import {
   BOOK_KEY_FRAGMENT, compareBookKeys
 } from './volumes.js';
@@ -950,8 +951,11 @@ export class CanvasRenderer {
    * @param {boolean} highlighted - Whether to highlight this stroke
    * @param {boolean} filtered - Whether this is a filtered decorative stroke
    * @param {boolean} deleted - Whether this stroke is marked for deletion
+   * @param {string|null} role - the Ink roles view's role (lib/ink-roles.js), or null for the default
+   *   drawing. Not text is dashed grey; the others only change the colour. A selected or deleted
+   *   stroke keeps its own look.
    */
-  drawStroke(stroke, highlighted = false, filtered = false, deleted = false) {
+  drawStroke(stroke, highlighted = false, filtered = false, deleted = false, role = null) {
     const dots = stroke.dotArray || stroke.dots || [];
     if (dots.length < 2) return;
 
@@ -980,9 +984,14 @@ export class CanvasRenderer {
       uniformWidth = highlighted ? this.handwritingSelectedWidth : this.handwritingWidth;
       opacity = 1;
       dashed = [5, 5]; // Always dashed for filtered strokes
+    } else if (role === 'not-text' && !highlighted) {
+      color = inkRoleColor(role);
+      uniformWidth = this.handwritingWidth;
+      opacity = 1;
+      dashed = [4, 3];
     } else {
       // Normal text strokes are always solid
-      color = highlighted ? '#e94560' : '#000000'; // Red if selected, black if not
+      color = highlighted ? '#e94560' : role ? inkRoleColor(role) : '#000000'; // Red if selected, black if not
       uniformWidth = highlighted ? this.handwritingSelectedWidth : this.handwritingWidth;
       opacity = 1;
       dashed = null; // Solid line
