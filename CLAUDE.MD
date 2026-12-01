@@ -234,12 +234,18 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   `lib/viewer/retranscribe.js` `retranscribePage()`, whose toast offers Undo (`undoResetPageTranscript`, v4.0.0). Reset is refused while only part of the page is loaded, and on a letter-suffixed page
   (`RESET_SUFFIXED`, v3.31.0: the canvas can't tell P151b's ink from P151's). A null in-memory link never clears a
   stored one, so a Reset that is never transcribed and saved changes nothing on disk.
-- **One undo stack for save-later edits** (v4.0.0): delete marks, Pressure ink, Not text, Set time, volume moves and
-  point deletes / snaps go through `stores/edit-history.js` `recordEdit()` (pure part `lib/edit-history.js`, 50 steps,
+- **One undo stack for save-later edits** (v4.0.0): delete marks, Pressure ink, Not text, Set time, volume moves,
+  point deletes / snaps, copies (Duplicate, deleting copies) and Decorative (a selection-only entry) go through `stores/edit-history.js` `recordEdit()` (pure part `lib/edit-history.js`, 50 steps,
   Ctrl Z / Ctrl Y). An entry records each changed stroke's differing keys (absent keys too, so `retimedFrom`,
   `movedFrom`, `pointsEdited`, `textlessFrom` come back exactly) and finds strokes by book / page / startTime, never by
   position; if any recorded value changed since (a save, Transcribe, a page write), the entry is refused and dropped.
-  Cleared by any save that wrote pages and by Close all pages. Saved-now actions (tags, rotate, Make sketch, Relink)
+  A save drops only the entries touching pages it wrote (`afterCanvasSave` → `dropEntriesForPages`; a volume move names
+  both pages) and Close all pages clears it. Copies and selection entries save nothing (`savesNothing`): their undo
+  never marks the canvas unsaved. **The amber dot after undo**: when the unsaved flag is cleared the stack notes its
+  clean point; any `markUnsavedChanges()` not made by the stack (`unsavedMarkCount()` moved between its steps), a save,
+  a dropped entry or the 50-step cap forgets it, so an undo / redo that lands exactly on it clears the flag
+  (`atCleanPoint`). Anything new that makes unsaved state must call `markUnsavedChanges()`, or this would clear the dot
+  over it. Saved-now actions (tags, rotate, Make sketch, Relink)
   never go on it; they carry the ⤓ mark. A new save-later edit must be recorded or it can't be undone. A save settles only the marks on pages it wrote
   (`lib/canvas-save-plan.js` `settledDeletionIndices`); marks on unticked or failed pages stay marked.
 - **The data / graph folder box is a draft** (v3.31.0, `lib/folder-draft.js`): the store changes only on Enter, Use or
@@ -678,9 +684,8 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 - **Never open OS print dialogs or print jobs from test processes or on Josh's desktop** (it stalled his other Electron
   apps). Print to a printer is `print:toPrinter` through the Windows dialog, never silent. Verify print output by
   rendering the job's HTML with `printToPDF` from a scratch process.
-- Several components are over the ~300-line guideline (StrokeCanvas ~2,000, TranscriptionView ~590, TranscriptionEditorModal ~520,
-  PointEditPanel, TranscriptStrokePreview, TimelineFeed ~400, PageCard ~390, CanvasSearch, SketchStyleSettings, TranscriptEditorLine, BookViewer ~350);
-  don't grow them, split when touching.
+- Components still over the ~300-line guideline after the v4.0.0 splits: StrokeCanvas (see docs/v4-review/deferred-report.md
+  for its count), TranscriptionEditorModal ~410, TimelineFeed ~340, ReviewPageCard ~320; don't grow them, split when touching.
 - Main-process and renderer tracing is behind `lib/debug.js` (`localStorage['smartpen-debug'] = '1'`, or the dev
   server). Never log MyScript keys or the HMAC, not even fragments.
 - Neo page backgrounds are a spike (see [docs/CHANGELOG.md](docs/CHANGELOG.md), "Neo page backgrounds"): images are

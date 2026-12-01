@@ -82,6 +82,37 @@ path or a sidecar's schema, and nothing the MCP returns to Claude changed.
 
 What is partial or deferred is listed per item in the Wave 3 report and in KNOWN-LIMITATIONS.
 
+### Deferred items done before release (docs/v4-review/deferred-report.md)
+
+- **Undo stack gaps closed.** Duplicate, deleting copies and Decorative are on the Editor's stack (copies by key, so a
+  moved copy still undoes; Decorative restores the selection, and its toast says "Deselected 14 decorative strokes (9
+  boxes, 5 underlines)" with Undo, ED-12). A partial save drops only the saved pages' entries. An undo that returns to
+  the saved state clears the amber dot, decided by a clean point the stack forgets whenever anything else marked the
+  canvas unsaved (`storage.js` `unsavedMarkCount`). The old deletion-only `canUndo` / `undoLastDeletion` /
+  `deleteSelectedStrokes` are gone.
+- **Connect: Stop connecting.** The picker's Cancel (and ✕ / Escape) works while connecting: `cancelPenConnect()`
+  rejects the run as a cancel, disconnects the device being connected, never starts a connect not yet begun, and
+  releases a late success. Main had already handed the device over, so its part is the existing state reset.
+  Unverified on a real pen.
+- **Import from pen toast** counts new vs already saved (one page read per page the run touched) and offers Show new
+  pages and Transcribe new.
+- **Save PDF** ends with "Saved PDF of 4 pages · name.pdf" and Open folder (main reveals only the file it just wrote;
+  `print:showSavedPdf`).
+- **Mark sketch** works in the reader's Ink view (Page ⋯) and from the Text view in one click (it shows the ink, then the
+  box); an Editor Pages card's Mark sketch opens the page in the reader with the box up (LIB-05).
+- **Re-transcribe row** is three steps with Transcribe this page (TR-14).
+- **Timeline**: "Load N strokes into Editor" (TL-07); every load ends with what came in beside what was already there
+  and Show only these pages (TL-08); every card has one sitting header with its ⋯, and "sitting" is explained on hover
+  (TL-10); the strip shows its gestures once and the spy line is blue with ▾ (TL-13); the Days panel's chips open the
+  page, a filter line, the feed's wording (TL-14); cards show page tags and open tasks.
+- **Shell**: search shows its facets as clickable examples and one page name in results (SHELL-15); several task
+  changes under one toast offer "Undo N"; ◐ Ink roles in the Editor colours ink by what Transcribe does with it (ED-10).
+- **RelinkDialog** is on the Dialog shell. Components split with no behaviour change: PointEditPanel, CanvasSearch,
+  SketchStyleSettings, TranscriptEditorLine, TranscriptStrokePreview, TranscriptionEditorModal (partly),
+  TranscriptionView, TimelineFeed (partly), BookViewer, PageCard, StrokeCanvas (partly).
+- Library Edit's per-keystroke undo inside a field is the browser's own (the pane leaves Ctrl Z to a focused field);
+  nothing was added.
+
 ## v3.32.0 — One vocabulary: the v4.0 review's Wave 2 (November 2026)
 
 The six area reviews found the same concept under up to nine names: a page was "JPI Dotted · P42", "Field notes /

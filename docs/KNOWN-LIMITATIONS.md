@@ -67,15 +67,16 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   transcription, a Reset). Removing or deleting a sketch marks its ink Not text by default; "Transcribe it again" sends
   the drawing on the next Transcribe. Remove strokes… only unlinks. Strokes marked for deletion are left out of Make
   sketch. A Reset is refused while its page can't be read (its sketch lines would be unknown). A sketch's tags come from block scope; a sketch whose label names a
-  project is a root of that project (it covers only itself). The reader's Mark sketch / Add / Remove strokes work in
-  Ink + text only. Search's word matching of tags inside `has:sketch` is a substring of the tag's key, label or alias
+  project is a root of that project (it covers only itself). The reader's Mark sketch / Add / Remove strokes need the ink on
+  screen: from the Text view they switch to Ink + text first (v4.0.0, LIB-05); the box itself has no label for the
+  Editor's Ink roles view. Search's word matching of tags inside `has:sketch` is a substring of the tag's key, label or alias
   ("has:sketch 6226" finds 6226-001's sketches).
 - **Retime (v3.6.0).** Exported to LogSeq: `mergeGraphStrokes()` keeps the published copy by id, so re-exporting a
   retimed page adds the new-time copy beside the old one in the graph. Offline-import dropping is unit-tested only (no
   pen in the Oct 2026 check). Before a save, Set time is undone with Ctrl Z (the Editor's undo stack, v4.0.0).
 - **Delete lines and Not text (v3.20.0).** Library Edit keeps an emptied line as an empty line (only the Edit
-  Transcription dialog treats it as a Delete). The Editor draws textless strokes like any other (by choice); only the
-  ⋯ menu's counts tell. A line split off a saved
+  Transcription dialog treats it as a Delete). The Editor draws textless strokes like any other by default; the
+  opt-in ◐ Ink roles view (v4.0.0, ED-10) shows Not text, sketch, unlinked and linked ink (no labels at sketch boxes). A line split off a saved
   line and then deleted has no ink to settle (its strokes stay with the first half). Claude's `delete` op only unlinks, and its edits don't update a page also loaded on the canvas (the
   Editor's save never writes a stale link back, but that page's Transcribe skips the unlinked ink until it is
   reloaded). A deleted line of an unsaved run whose batch is unknown (a result from before v3.20.0 in memory) only
@@ -147,21 +148,19 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 
 ## v4.0.0 (the v4 review's Wave 3)
 
-- **Editor undo stack.** Covers save-later edits only (delete marks, Pressure ink, Not text, Set time, volume moves,
-  point edits; 50 steps). Duplicate / copies and Decorative are not on it; saved-now actions never are. Any save that
-  wrote pages clears the whole stack, even a partial save. The amber unsaved dot stays after undoing back to the disk
-  state (`unsavedChanges` is a latch).
+- **Editor undo stack.** Covers save-later edits, copies and Decorative (50 steps); saved-now actions never are. A
+  save drops only its pages' entries. The amber dot clears when undo lands on the clean point; anything else that
+  marked the canvas unsaved in between (pen ink, a merging load, Transcribe) keeps it lit, by design. Redo of
+  Duplicate puts the copies back where they were first made (a later move isn't recorded).
 - **Pen page lists** (Manage pen memory) are unverified on a real pen; protocol 2 only; the SDK lists at most 128
   pages per notebook; a pen page counts as saved when a page file with that number exists in any volume.
-- **Bluetooth picker** can't be cancelled while Connecting (needs a main-process abort).
-- **Import toast** says strokes received and pages touched, not "N new / M already saved"; no "Show new pages" /
-  "Transcribe new" actions.
-- **Transcript ⋯ on Editor Pages cards**: Mark sketch is disabled there (mark it in the Library, or select the strokes
-  and use Make sketch…). LIB-05 (Mark sketch in Ink-only view) and TR-14 (three-step Re-transcribe strip) not done.
+- **Stop connecting** (picker Cancel while connecting) is unverified on a real pen. It aborts in the renderer (the
+  GATT link is dropped; a late success is released); main had already handed the device to Chromium.
+- **Import toast** reads each page the run touched once to count new vs already saved; if a read fails it falls back
+  to "N strokes on M pages". Transcribe new sends only the strokes still on the canvas whose id wasn't stored.
 - **Library Edit and the Edit dialog** are aligned (keys, Undo / Redo, Split, Save) but still two engines (D3: merge
-  after 4.0). Ctrl Z inside a Library Edit field is the field's own; history records a line when it loses focus.
-- **Timeline**: no "Load N strokes…" on the load button (TL-07), no sitting explainer (TL-10), no strip gesture hint
-  (TL-13), no Days-panel chips / filter line (TL-14). Timeline cards still show no tags or open-task count.
-- **Shell**: no "Saved · Open folder" after Save PDF; SHELL-15 search facet hint not done; one task toast per tick
-  (no "Undo 3").
-- RelinkDialog is not on the shared Dialog shell yet. Over-300-line components remain (see CLAUDE.md).
+  after 4.0). Ctrl Z inside a Library Edit field is the browser's own undo for that field; the pane's history records a
+  line when it loses focus.
+- **Timeline loads** still merge into the canvas without asking first (TL-08 is answered by the toast after the load,
+  with Show only these pages; there is no "Clear canvas first").
+- Over-300-line components remain (CLAUDE.md "Known limitations").

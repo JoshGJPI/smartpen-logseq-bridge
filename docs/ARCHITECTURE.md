@@ -492,6 +492,12 @@ All state is managed through Svelte stores located in `src/stores/`. Main-proces
 ## Key Libraries
 
 **Core Logic (`src/lib/`):**
+- Deferred items after Wave 3 (v4.0.0): `timeline-load.js` (the Timeline load toast, TL-08), `ink-roles.js` (the Editor's
+  Ink roles view, ED-10; store `stores/ink-roles.js` reads each canvas page's sketch lines while it is on),
+  `edit-history.js` also `dropEntriesForPages` / `savesNothing` / `cleanPointOf` / `atCleanPoint`, `pen-memory.js`
+  `importTally`, `tasks.js` `recordOpenTasks` / `nextTaskBatch` / `taskBatchText` (Undo N), `canvas-save-plan.js`
+  `pageStrokesToSend` (Transcribe this page). Moved out of components: `canvas-search.js`, `stroke-preview.js`,
+  `transcript-dialog-ops.js`, `viewer/reader-layout.js`, `timeline-span-label.js`, `viewer/feed-watch.js`.
 - `volumes.js` - **Book keys** (pure). `pageInfo.book` is a *string* everywhere in memory: `"388"` = volume 1, `"388v2"` = volume 2 of the same physical NCode book. `makeBookKey`/`parseBookKey` (rejects non-canonical spellings — `"388v1"`, `"0388"` — via a round-trip check, so one spelling per notebook), `compareBookKeys` (NCode book then volume; **required** — naive string sort puts `"388v2"` after `"3880"`), `bookDirName`/`parseBookDirName`, `pageInfoForDisk`/`pageInfoWithBookKey` (the disk↔memory boundary), `BOOK_KEY_FRAGMENT` (**use this to build any regex matching a page key — never hand-write `\d+` for the book**), `volumeSuffix`/`volumeBadge`
 - `pen-sdk.js` - NeoSmartpen SDK wrapper and BLE communication
 - `canvas-renderer.js` - Canvas drawing engine for stroke visualization

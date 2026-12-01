@@ -152,7 +152,11 @@ Added in v4.0.0 (Wave 3). Last counted run (2026-11-30, v4.0.0): 143 files, 2,70
 | `library-contents.test.js` | ✓ / ↻ page marks, to-relink counts |
 | `timeline-place.test.js` | The Timeline's place, card focus, grown range, Show it this time, summary text, `dayLabel`, `presetText` |
 | `tag-page-groups.test.js` | Tag page fold state per tag type |
-| `edit-history.test.js`, `edit-history-store.test.js` | The Editor's undo stack: snapshots with absent keys, find by key, refuse when changed, redo, cap, clear on save |
+| `edit-history.test.js`, `edit-history-store.test.js` | The Editor's undo stack: snapshots with absent keys, find by key, refuse when changed, redo, cap; copies and Decorative entries; a save drops only its pages' entries; the amber dot cleared at the clean point and kept after a foreign change |
+| `timeline-load.test.js` | The Timeline load toast (TL-08): pages a load grew, the sentence, scoped loads; a card's open-task count |
+| `ink-roles.test.js` | The Editor's Ink roles: role order (Not text, unlinked, sketch, linked), kind lines of a page, colours |
+| `print-saved-toast.test.js` | Save PDF's toast: file name, Open folder only on click, none outside Electron |
+| `canvas-search.test.js`, `transcript-dialog-ops.test.js`, `reader-layout.test.js`, `timeline-span-label.test.js` | Pure parts moved out of components in the v4.0.0 splits (canvas search index, the Edit dialog's line steps and stroke preview, the reader's slots and keys, the feed's span label) |
 | `editor-keys.test.js` | Ctrl S / Z / Y, Escape levels, Backspace, stand-down rules, toast Undo precedence |
 | `index-remap.test.js` | Deletion marks and the selection follow their strokes when a load re-sorts the canvas |
 | `selection-actions.test.js` | The Editor's one selection menu: order, enabling, Pressure ink tri-state, ⤓ marks |
