@@ -3,6 +3,7 @@ import {
   groupPagesToSave, settledDeletionIndices, describePageSave,
   groupStrokesForTranscription, transcriptionPageKey, countPartlyLoadedPages
 } from '../canvas-save-plan.js';
+import { pageStrokesToSend } from '../canvas-save-plan.js';
 
 const stroke = (book, page, extra = {}) => ({
   pageInfo: { section: 3, owner: 1012, book, page }, startTime: 1, ...extra
@@ -128,3 +129,13 @@ describe('savePageRefs', () => {
     ]);
   });
 });
+
+describe('pageStrokesToSend (TR-14)', () => {
+  it('takes one page of one notebook, minus strokes marked for deletion', () => {
+    const at = (book, page) => ({ pageInfo: { book, page }, startTime: 1 });
+    const list = [at('388', 12), at('388v2', 12), at('388', 12), at('388', 13), null];
+    expect(pageStrokesToSend(list, new Set([2]), '388', '12')).toEqual([list[0]]);
+    expect(pageStrokesToSend([], null, '1', 1)).toEqual([]);
+  });
+});
+

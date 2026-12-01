@@ -37,8 +37,11 @@
   import TimelineHead from './TimelineHead.svelte';
   import FeedEnd from './FeedEnd.svelte';
   import FeedStatus from './FeedStatus.svelte';
+  import FeedGap from './FeedGap.svelte';
+  import { spanLabel } from '$lib/timeline-span-label.js';
+  import { createDayWatcher } from '$lib/viewer/feed-watch.js';
   import { feedSkeleton, nextFeedRange, extendFeedRange, PAGE_MIN_WIDTH } from '$lib/timeline-feed.js';
-  import { dayStart, dayTotals, dayLabel } from '$lib/timeline.js';
+  import { dayTotals, dayLabel } from '$lib/timeline.js';
   import { feedKeyOf, placeMatches, focusFresh } from '$lib/timeline-place.js';
   import { createFeedPageLoader } from '$lib/viewer/feed-pages.js';
   import {
@@ -75,15 +78,6 @@
         : $timelineIndex && !dayTotals($timelineIndex).length ? 'noink' : null;
 
   // ---- labels ---------------------------------------------------------------
-  function spanLabel(from, to, opts) {
-    const a = dayStart(from), b = dayStart(to);
-    if (!a || !b) return '';
-    try {
-      return new Intl.DateTimeFormat(undefined, opts).formatRange(a, b);
-    } catch {
-      return `${a.toLocaleDateString(undefined, opts)} – ${b.toLocaleDateString(undefined, opts)}`;
-    }
-  }
   $: rangeLabel = spanLabel(range.from, range.to, { day: 'numeric', month: 'long', year: 'numeric' });
   // The far end of the ink the feed can reach, for the "that's everything" line.
   $: farDay = order === 'oldest'
@@ -91,37 +85,13 @@
     : $timelineDays[0]?.day;
 
   // ---- lazy loading -----------------------------------------------------------
-  const elements = new Map(); // element → day key
   let near = new Set();
-  let loadObserver = null;
-  let keepObserver = null;
-
-  function register(el, day) {
-    if (!el) return () => {};
-    elements.set(el, day);
-    loadObserver?.observe(el);
-    keepObserver?.observe(el);
-    return () => {
-      elements.delete(el);
-      loadObserver?.unobserve(el);
-      keepObserver?.unobserve(el);
-      if (near.has(day)) {
-        near.delete(day);
-        near = new Set(near);
-      }
-    };
-  }
-
-  function watch(margin, onEntry) {
-    return new IntersectionObserver((entries) => {
-      let changed = false;
-      for (const entry of entries) {
-        const day = elements.get(entry.target);
-        if (day && onEntry(entry, day)) changed = true;
-      }
-      if (changed) near = new Set(near);
-    }, { root: scrollEl, rootMargin: `${margin} 0px` });
-  }
+  const watcher = createDayWatcher({
+    getRoot: () => scrollEl,
+    getNear: () => near,
+    setNear: (n) => { near = n; }
+  });
+  const { elements, register } = watcher;
 
   // ---- endless scroll ---------------------------------------------------------
   function endIsNear() {
@@ -262,29 +232,14 @@
     // ago is already in the feed.
     if ($dataFolderReady) loadTimeline({ silent: true });
 
-    loadObserver = watch('150%', (entry, day) => {
-      if (!entry.isIntersecting || near.has(day)) return false;
-      near.add(day);
-      return true;
-    });
-    keepObserver = watch('400%', (entry, day) => {
-      if (entry.isIntersecting || !near.has(day)) return false;
-      near.delete(day);
-      return true;
-    });
-    // Days mount (and register) before this runs.
-    for (const el of elements.keys()) {
-      loadObserver.observe(el);
-      keepObserver.observe(el);
-    }
+    watcher.start();
     updateSpy();
   });
 
   onDestroy(() => {
     unsubJump();
     unsubFocus();
-    loadObserver?.disconnect();
-    keepObserver?.disconnect();
+    watcher.stop();
     loader.clear();
     feedDayInView.set(null);
   });
@@ -324,13 +279,9 @@
               onLoadDay={loadTimelineDay}
             />
           {:else}
-            <div class="tf-empty">
-              <i></i>
-              <span>{entry.count === 1
-                ? `${dayLabel(entry.from)} — nothing written`
-                : `${spanLabel(entry.from, entry.to, { day: 'numeric', month: 'short' })} — nothing written`}</span>
-              <i></i>
-            </div>
+            <FeedGap label={entry.count === 1
+              ? `${dayLabel(entry.from)} — nothing written`
+              : `${spanLabel(entry.from, entry.to, { day: 'numeric', month: 'short' })} — nothing written`} />
           {/if}
         {/each}
 
@@ -373,16 +324,6 @@
     padding: 0 20px 12px;
     box-sizing: border-box;
   }
-
-  .tf-empty {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin: 4px 0 30px;
-    font-size: 12.5px;
-    color: #6b6b76;
-  }
-  .tf-empty i { flex: 1; height: 1px; background: #dedee4; }
 
   .tf-end {
     margin: 14px 0 28px 84px;

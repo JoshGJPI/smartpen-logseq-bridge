@@ -189,3 +189,22 @@ export function savePageRefs(strokes) {
   }
   return [...map.values()];
 }
+
+/**
+ * One page's canvas strokes for "Transcribe this page" (TR-14, deferred past Wave 3): every stroke on
+ * that page not marked for deletion. Transcribe itself leaves out what it never sends (linked,
+ * textless, sketch-line ink: groupStrokesForTranscription).
+ * @param {Array} strokes  the canvas strokes
+ * @param {Set<number>} deleted  deletion marks (positions)
+ * @param {string|number} book  book key
+ * @param {number|string} page  NCode page
+ */
+export function pageStrokesToSend(strokes, deleted, book, page) {
+  const out = [];
+  (strokes || []).forEach((s, i) => {
+    if (!s?.pageInfo || deleted?.has(i)) return;
+    if (String(s.pageInfo.book) === String(book) && Number(s.pageInfo.page) === Number(page)) out.push(s);
+  });
+  return out;
+}
+

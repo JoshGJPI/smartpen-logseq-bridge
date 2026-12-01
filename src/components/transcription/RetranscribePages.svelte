@@ -7,6 +7,10 @@
   the page's saved transcript on Save (save-page.js, `replace`), with task state
   carried over by text. Undo puts the links back until then.
 
+  A reset row is three steps (TR-14, deferred past Wave 3): ① Unlinked ✓, ② Transcribe this page
+  (stores/canvas-transcribe.js transcribeCanvasPage: only this page's ink, the same run as the
+  header's Transcribe), ③ Review, then Save; drawings are pointed at Not text / Make sketch.
+
   Refused while only part of a page is loaded (a by-date load): the replacing
   transcript would have no lines for the ink that isn't on the canvas.
 
@@ -23,6 +27,8 @@
   import { compareBookKeys } from '$lib/volumes.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import SavedTranscriptEditor from '../saved-pages/SavedTranscriptEditor.svelte';
+  import { isTranscribing } from '$stores/transcription.js';
+  import { transcribeCanvasPage } from '$stores/canvas-transcribe.js';
 
   /** Pages on the canvas: loaded and linked stroke counts, page-number order. */
   const canvasPages = derived(strokes, ($strokes) => {
@@ -66,20 +72,29 @@
   // The one Re-transcribe (v4.0.0, lib/viewer/retranscribe.js): its toast offers Undo too.
   const reset = (p) => retranscribePage(p.book, p.page);
   const undo = (p) => undoRetranscribe(p.book, p.page);
+  // TR-14: step ② sends only this page's free ink (the header's Transcribe, limited to the page).
+  const transcribeThis = (p) => transcribeCanvasPage(p.book, p.page);
 </script>
 
 {#if rows.length}
   <section class="retranscribe">
     <h4>Re-transcribe a saved page</h4>
-    <p class="hint">Unlinks the page's ink so Transcribe sends it again. Saving the new run replaces the page's saved transcript (task states carry over where the text matches). Fix the links first, then edit the text.</p>
+    <p class="hint">Unlinks the page's ink so Transcribe sends it again. Saving the new run replaces the page's saved transcript (task states carry over where the text matches).</p>
     <ul>
       {#each rows as p (p.key)}
         {@const partial = p.total != null && p.loaded < p.total}
         <li class:reset={p.reset}>
           <span class="name" title={pageKeyLabel(p.book, p.page)}>{label(p)}</span>
           {#if p.reset}
-            <span class="state">Unlinked — select its text (leave drawings out), Transcribe, Save</span>
+            <span class="state steps">
+              <span class="step done">① Unlinked ✓</span>
+              <button class="btn-small step-btn" on:click={() => transcribeThis(p)} disabled={$isTranscribing}
+                title="Send this page's ink to MyScript (only this page; linked ink, Not text and sketch ink are never sent)"
+              >② {$isTranscribing ? 'Transcribing…' : 'Transcribe this page'}</button>
+              <span class="step">③ Review, then Save</span>
+            </span>
             <span class="acts"><button class="btn-small" on:click={() => undo(p)} title="Put the ink links back; the saved transcript is unchanged">Undo</button></span>
+            <span class="state draw-hint">Drawings on it? Mark them Not text or Make sketch first: they're never sent.</span>
           {:else}
             <span class="state">{p.linked} of {p.loaded} strokes linked{partial ? ` · ${p.loaded} of ${p.total} loaded` : ''}</span>
             <span class="acts">
@@ -131,6 +146,9 @@
     background: var(--bg-secondary);
   }
   li.reset { outline: 1px solid var(--warning, #e6a23c); }
+  .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .step.done { color: var(--success, #2e7d32); }
+  .draw-hint { font-style: italic; }
   .name { font-size: 0.85rem; color: var(--text-primary); }
   .state { grid-column: 1; font-size: 0.72rem; color: var(--text-secondary); }
   li .acts { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; gap: 4px; }

@@ -15,7 +15,9 @@ import { transcribeStrokes } from '$lib/myscript-api.js';
 import { myscriptFailureKind, describeMyScriptFailure, stopsBatch, batchStopText } from '$lib/myscript-errors.js';
 import { setMyScriptFailure, clearMyScriptFailure, noteMyScriptRequest } from './myscript-status.js';
 import { rotationFor, rotateCanvasStrokes } from '$lib/page-orientation.js';
-import { groupStrokesForTranscription, countPartlyLoadedPages } from '$lib/canvas-save-plan.js';
+import { groupStrokesForTranscription, countPartlyLoadedPages, pageStrokesToSend } from '$lib/canvas-save-plan.js';
+import { strokes as canvasStrokes } from './strokes.js';
+import { deletedIndices } from './pending-changes.js';
 import { plural } from '$lib/plural.js';
 import { debug } from '$lib/debug.js';
 
@@ -152,3 +154,13 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
     setIsTranscribing(false);
   }
 }
+
+/**
+ * Transcribe one page's canvas ink (TR-14: the Transcripts tab's re-transcribe row, "Transcribe this
+ * page"). The same run as the header's Transcribe, limited to that page; the result waits for review
+ * and Save like any other.
+ */
+export async function transcribeCanvasPage(book, page) {
+  return transcribeCanvas(pageStrokesToSend(get(canvasStrokes), get(deletedIndices), book, page));
+}
+
