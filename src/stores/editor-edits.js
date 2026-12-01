@@ -7,15 +7,19 @@
  *
  * Point deletes and snaps are recorded in stores/point-edit.js, Set time in
  * RetimeDialog (it computes the shift), through the same recordEdit().
+ * Copies (Duplicate, deleting copies) and Decorative are recorded too, though a
+ * canvas save writes neither: their toast says what happened and offers Undo.
  */
 import { get } from 'svelte/store';
 import { setStrokesSketch, reassignVolume } from './strokes.js';
-import { selectedIndices, clearSelection } from './selection.js';
+import { selectedIndices, selectedStrokes, clearSelection, deselectIndices } from './selection.js';
+import { pastedStrokes, pastedSelection, duplicateStrokes, deleteSelectedPasted } from './pasted-strokes.js';
 import { markStrokesDeleted } from './pending-changes.js';
 import { setStrokesTextless } from './textless.js';
 import { recordEdit } from './edit-history.js';
 import { log } from './ui.js';
 import { plural } from '$lib/plural.js';
+import { detectDecorativeIndices } from '$lib/stroke-filter.js';
 
 const n = (k) => `${k} ${plural(k, 'stroke')}`;
 
@@ -78,4 +82,85 @@ export function moveSelectionToVolume(volume) {
   if (result.moved === 0) log(`No change: the selection is already in Vol ${volume}`, 'info');
   if (result.skipped > 0) log(`${n(result.skipped)} skipped (no readable notebook)`, 'warning');
   return result;
+}
+
+const copies = (k) => `${k} ${k === 1 ? 'copy' : 'copies'}`;
+
+/**
+ * Duplicate: copy the selection into the green copies, select the copies and
+ * clear the stroke selection. Undo takes the copies away and selects the
+ * originals again. @param {{x:number, y:number}} offset  in Ncode units
+ * @returns {number} how many copies
+ */
+export function duplicateSelection(offset) {
+  const picked = get(selectedStrokes);
+  if (!picked || picked.length === 0) return 0;
+  return recordEdit({
+    kind: 'copies',
+    recordSelection: true,
+    run: () => {
+      const count = duplicateStrokes(picked, offset);
+      const total = get(pastedStrokes).length;
+      const sel = new Set();
+      for (let i = total - count; i < total; i++) sel.add(i);
+      pastedSelection.set(sel);
+      clearSelection();
+      return count;
+    },
+    describe: (k) => (k
+      ? { label: `make ${copies(k)}`, done: `Made ${copies(k)} (green): move them, then Save copies as page…` }
+      : null)
+  });
+}
+
+/** Delete the selected copies (they were never saved). @returns {number} */
+export function deleteSelectedCopies() {
+  if (get(pastedSelection).size === 0) return 0;
+  return recordEdit({
+    kind: 'copies',
+    run: () => deleteSelectedPasted(),
+    describe: (k) => (k ? { label: `delete ${copies(k)}`, done: `Deleted ${copies(k)}` } : null)
+  });
+}
+
+/**
+ * The words for a Decorative result: "14 decorative strokes (9 boxes, 5 underlines)", naming only the
+ * kinds found (ED-12). @param {{indices: number[], stats?: {boxes?:number, underlines?:number, circles?:number}}} result
+ */
+export function describeDecorative(result) {
+  const k = result?.indices?.length || 0;
+  const st = result?.stats || {};
+  const kinds = [
+    [st.boxes, 'box', 'boxes'],
+    [st.underlines, 'underline', 'underlines'],
+    [st.circles, 'circle', 'circles']
+  ].filter(([c]) => c > 0).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`);
+  return `${k} decorative ${plural(k, 'stroke')}${kinds.length ? ` (${kinds.join(', ')})` : ''}`;
+}
+
+/**
+ * Decorative: take boxes, underlines and circles out of the selection (with nothing selected, select
+ * the visible pages first). Recorded as a selection change, so its toast's Undo puts them back.
+ * @param {Array} visibleStrokes  the strokes on the shown pages
+ * @param {number[]} visibleToFull  visible position -> position in `strokes`
+ * @returns {{found:number, result:Object}}
+ */
+export function deselectDecorative(visibleStrokes, visibleToFull) {
+  const result = detectDecorativeIndices(visibleStrokes || []);
+  const found = result.indices.length;
+  if (found === 0) return { found: 0, result };
+  recordEdit({
+    kind: 'decorative',
+    recordSelection: true,
+    run: () => {
+      if (get(selectedIndices).size === 0) selectedIndices.set(new Set(visibleToFull));
+      deselectIndices(result.indices.map((i) => visibleToFull[i]));
+      return found;
+    },
+    describe: () => {
+      const words = describeDecorative(result);
+      return { label: `deselect ${words}`, done: `Deselected ${words}` };
+    }
+  });
+  return { found, result };
 }

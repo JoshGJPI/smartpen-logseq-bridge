@@ -5,12 +5,20 @@ import { get, writable } from 'svelte/store';
  * The undo stack against the real strokes / deletion stores: every save-later
  * edit goes through recordEdit(), and undo / redo put markers back exactly.
  */
-let strokes, deletedIndices, selectedIndices, hist, edits, toasts;
+let strokes, deletedIndices, selectedIndices, hist, edits, toasts, storage, pasted;
 
 beforeEach(async () => {
   vi.resetModules();
   toasts = [];
-  const storage = { markUnsavedChanges: vi.fn(), storageStatus: writable({ savedPages: new Set() }) };
+  let marks = 0;
+  const unsavedChanges = writable(false);
+  storage = {
+    unsavedChanges,
+    markUnsavedChanges: vi.fn(() => { marks++; unsavedChanges.set(true); }),
+    clearUnsavedChanges: vi.fn(() => unsavedChanges.set(false)),
+    unsavedMarkCount: () => marks,
+    storageStatus: writable({ savedPages: new Set() })
+  };
   vi.doMock('../../stores/storage.js', () => storage);
   vi.doMock('../../stores/toast.js', () => ({ showToast: (t) => toasts.push(t) }));
   vi.doMock('../../stores/ui.js', () => ({ log: vi.fn() }));
@@ -20,6 +28,9 @@ beforeEach(async () => {
   ({ selectedIndices } = await import('../../stores/selection.js'));
   hist = await import('../../stores/edit-history.js');
   edits = await import('../../stores/editor-edits.js');
+  pasted = await import('../../stores/pasted-strokes.js');
+  pasted.pastedStrokes.set([]);
+  pasted.pastedSelection.set(new Set());
   strokes.set([
     { pageInfo: { book: '388', page: 1 }, startTime: 100, dotArray: [{ x: 1, y: 1 }, { x: 2, y: 2 }] },
     { pageInfo: { book: '388', page: 1 }, startTime: 200, dotArray: [{ x: 1, y: 1 }, { x: 2, y: 2 }], blockUuid: 'L1' }
@@ -86,5 +97,97 @@ describe('edit history store', () => {
     expect(hist.undoEdit()).toBe(false);
     expect(hist.undoEdit()).toBe(false);
     expect(get(strokes)[1].sketch).toBe(true);   // the Pressure ink edit below is untouched
+  });
+
+  it('Duplicate goes on the stack: undo takes the copies away and reselects the originals; redo brings them back', () => {
+    expect(edits.duplicateSelection({ x: 5, y: 5 })).toBe(1);
+    expect(get(pasted.pastedStrokes)).toHaveLength(1);
+    expect(get(selectedIndices).size).toBe(0);
+    expect(toasts.at(-1).text).toContain('Made 1 copy');
+    expect(toasts.at(-1).actions).toEqual([]); // nothing a canvas save writes
+    expect(storage.markUnsavedChanges).not.toHaveBeenCalled();
+    // Moving a copy replaces its object; undo still finds it by key.
+    pasted.pastedSelection.set(new Set([0]));
+    pasted.movePastedStrokes(3, 3);
+    expect(hist.undoEdit()).toBe(true);
+    expect(get(pasted.pastedStrokes)).toHaveLength(0);
+    expect([...get(selectedIndices)]).toEqual([1]);
+    expect(hist.redoEdit()).toBe(true);
+    expect(get(pasted.pastedStrokes)).toHaveLength(1);
+    expect([...get(pasted.pastedSelection)]).toEqual([0]);
+    expect(storage.markUnsavedChanges).not.toHaveBeenCalled();
+  });
+
+  it('deleting copies is undoable, and a copy that is gone refuses the undo of Duplicate', () => {
+    edits.duplicateSelection({ x: 5, y: 5 });
+    pasted.pastedSelection.set(new Set([0]));
+    expect(edits.deleteSelectedCopies()).toBe(1);
+    expect(get(pasted.pastedStrokes)).toHaveLength(0);
+    expect(hist.undoEdit()).toBe(true);
+    expect(get(pasted.pastedStrokes)).toHaveLength(1);
+    pasted.clearPastedStrokes(); // as Save copies as page does
+    expect(hist.undoEdit()).toBe(false);
+  });
+
+  it('Decorative is a selection-only entry: its toast offers Undo, which reselects', () => {
+    const box = { pageInfo: { book: '388', page: 1 }, startTime: 300, dotArray: [] };
+    strokes.update((a) => [...a, box]);
+    selectedIndices.set(new Set([0, 1, 2]));
+    hist.recordEdit({
+      kind: 'decorative', recordSelection: true,
+      run: () => { selectedIndices.set(new Set([0, 1])); return 1; },
+      describe: () => ({ label: 'deselect 1 decorative stroke (1 box)', done: 'Deselected 1 decorative stroke (1 box)' })
+    });
+    expect(toasts.at(-1).text).toBe('Deselected 1 decorative stroke (1 box)');
+    expect(toasts.at(-1).undo).toBeTypeOf('function');
+    expect(hist.undoEdit()).toBe(true);
+    expect([...get(selectedIndices)].sort()).toEqual([0, 1, 2]);
+    expect(storage.markUnsavedChanges).not.toHaveBeenCalled();
+  });
+
+  it('describes a Decorative result naming only the kinds found', () => {
+    expect(edits.describeDecorative({ indices: [1, 2, 3], stats: { boxes: 2, underlines: 1, circles: 0 } }))
+      .toBe('3 decorative strokes (2 boxes, 1 underline)');
+    expect(edits.describeDecorative({ indices: [1], stats: {} })).toBe('1 decorative stroke');
+  });
+
+  it('undo back to the saved state clears the amber dot', () => {
+    edits.setSelectionPressure(true);
+    expect(get(storage.unsavedChanges)).toBe(true);
+    expect(hist.undoEdit()).toBe(true);
+    expect(get(storage.unsavedChanges)).toBe(false);
+    expect(toasts.at(-1).text).toContain('nothing left unsaved');
+    expect(hist.redoEdit()).toBe(true);
+    expect(get(storage.unsavedChanges)).toBe(true);
+  });
+
+  it('keeps the dot when anything else marked the canvas unsaved in between', () => {
+    edits.setSelectionPressure(true);
+    storage.markUnsavedChanges(); // pen ink, a load, Transcribe ...
+    expect(hist.undoEdit()).toBe(true);
+    expect(get(storage.unsavedChanges)).toBe(true);
+  });
+
+  it('keeps the dot when the foreign change came before the first edit', () => {
+    storage.markUnsavedChanges();
+    edits.setSelectionPressure(true);
+    expect(hist.undoEdit()).toBe(true);
+    expect(get(storage.unsavedChanges)).toBe(true);
+  });
+
+  it('a save drops only the entries of the pages it wrote', () => {
+    strokes.update((a) => [...a, { pageInfo: { book: '388', page: 2 }, startTime: 900, dotArray: [] }]);
+    selectedIndices.set(new Set([1]));
+    edits.setSelectionPressure(true);
+    selectedIndices.set(new Set([2]));
+    edits.setSelectionPressure(true);
+    hist.afterCanvasSave(new Set(['388-2']));
+    const h = get(hist.editHistory);
+    expect(h.undo).toHaveLength(1);
+    expect(h.undo[0].strokes[0].keyAfter).toBe('388/1/200');
+    expect(hist._cleanPoint()).toBe(null);
+    expect(hist.undoEdit()).toBe(true);
+    // The save left page 1 unsaved, so the dot stays.
+    expect(get(storage.unsavedChanges)).toBe(true);
   });
 });

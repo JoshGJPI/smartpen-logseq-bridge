@@ -22,8 +22,20 @@ export const storageStatus = writable({
  */
 export const unsavedChanges = writable(false);
 
+let unsavedMarks = 0;
+
 export function markUnsavedChanges() {
+  unsavedMarks++;
   unsavedChanges.set(true);
+}
+
+/**
+ * How many times anything has marked the canvas unsaved. The Editor's undo
+ * stack compares it before and after its own steps, so it can tell whether
+ * something else made a change it can't take back (stores/edit-history.js).
+ */
+export function unsavedMarkCount() {
+  return unsavedMarks;
 }
 
 export function clearUnsavedChanges() {

@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   ABSENT, changedKeys, diffStrokes, makeEntry, applyEntry, entryApplies, pushEntry,
-  emptyHistory, undoButtonLabel, strokeKey, MAX_HISTORY
+  emptyHistory, undoButtonLabel, strokeKey, MAX_HISTORY,
+  savesNothing, entryPages, dropEntriesForPages, applyPasted, selectionFromKeys, cleanPointOf, atCleanPoint
 } from '../edit-history.js';
 
 const s = (t, extra = {}) => ({ pageInfo: { book: '388', page: 12 }, startTime: t, dotArray: [{ x: 1, y: 1 }, { x: 2, y: 2 }], ...extra });
@@ -144,5 +145,68 @@ describe('stack', () => {
   it('labels the button with the entry', () => {
     expect(undoButtonLabel({ label: 'set time for 40 strokes' })).toBe('Undo set time for 40 strokes');
     expect(undoButtonLabel(null, 'Redo')).toBe('Redo');
+  });
+});
+
+describe('copies, selection and saves (deferred items)', () => {
+  const st = (book, page, t, extra = {}) => ({ pageInfo: { book, page }, startTime: t, ...extra });
+
+  it('records copies and the selection, and such an entry saves nothing', () => {
+    const a = st('388', 1, 1);
+    const copy = st('388', 1, 5000);
+    const e = makeEntry({
+      label: 'make 1 copy', strokesBefore: [a], strokesAfter: [a],
+      pastedBefore: [], pastedAfter: [copy],
+      selectionBefore: new Set([0]), selectionAfter: new Set()
+    });
+    expect(e.pasted.added).toEqual([copy]);
+    expect(e.selection).toEqual({ before: ['388/1/1'], after: [] });
+    expect(savesNothing(e)).toBe(true);
+    const undone = applyEntry(e, [a], new Set(), 'undo', [{ ...copy, _offset: { x: 1, y: 1 } }]);
+    expect(undone.pasted).toEqual([]);
+    expect([...undone.selection]).toEqual([0]);
+    const redone = applyEntry(e, [a], new Set(), 'redo', []);
+    expect(redone.pasted).toEqual([copy]);
+    expect(redone.pastedBack).toEqual([0]);
+  });
+
+  it('refuses a copies entry whose copy is gone, or already back', () => {
+    const e = { strokes: [], marks: { added: [], removed: [] }, pasted: { added: [st('1', 1, 9)], removed: [] } };
+    expect(applyPasted(e, [], 'undo')).toBe(null);
+    expect(applyPasted(e, [st('1', 1, 9)], 'redo')).toBe(null);
+  });
+
+  it('a selection with no recorded sets is not part of the entry; missing strokes are skipped on restore', () => {
+    const a = st('1', 1, 1);
+    expect(makeEntry({ label: 'x', strokesBefore: [a], strokesAfter: [a] })).toBe(null);
+    expect([...selectionFromKeys(['1/1/1', '9/9/9'], [a])]).toEqual([0]);
+  });
+
+  it('names the pages an entry touches, both ends of a volume move', () => {
+    const e = { strokes: [{ keyBefore: '388/4/1', keyAfter: '388v2/4/1' }], marks: { added: ['388/5/2'], removed: [] } };
+    expect([...entryPages(e)].sort()).toEqual(['388-4', '388-5', '388v2-4']);
+  });
+
+  it('drops only the entries on saved pages, from undo and redo', () => {
+    const p1 = { strokes: [{ keyBefore: '1/1/1', keyAfter: '1/1/1' }], marks: { added: [], removed: [] } };
+    const p2 = { strokes: [], marks: { added: ['1/2/1'], removed: [] } };
+    const sel = { strokes: [], marks: { added: [], removed: [] }, selection: { before: ['1/1/1'], after: [] } };
+    const out = dropEntriesForPages({ undo: [p1, sel], redo: [p2] }, new Set(['1-1']));
+    expect(out).toEqual({ undo: [sel], redo: [p2] });
+    // A volume move is dropped when either end was saved.
+    const move = { strokes: [{ keyBefore: '1/1/1', keyAfter: '1v2/1/1' }], marks: { added: [], removed: [] } };
+    expect(dropEntriesForPages({ undo: [move], redo: [] }, new Set(['1v2-1'])).undo).toEqual([]);
+  });
+
+  it('the clean point ignores entries that save nothing', () => {
+    const edit = { strokes: [{}], marks: { added: [], removed: [] } };
+    const sel = { strokes: [], marks: { added: [], removed: [] }, selection: { before: [], after: [] } };
+    const clean = cleanPointOf({ undo: [] });
+    expect(atCleanPoint({ undo: [sel] }, clean)).toBe(true);
+    expect(atCleanPoint({ undo: [sel, edit] }, clean)).toBe(false);
+    expect(atCleanPoint({ undo: [] }, null)).toBe(false);
+    const c2 = cleanPointOf({ undo: [edit] });
+    expect(atCleanPoint({ undo: [edit, sel] }, c2)).toBe(true);
+    expect(atCleanPoint({ undo: [{ ...edit }] }, c2)).toBe(false);
   });
 });

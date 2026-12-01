@@ -24,6 +24,19 @@
  *
  * Render caches (keys starting with `_`) are never recorded, and `_sw` / `_nb`
  * are dropped from a restored stroke so the renderer recomputes them.
+ *
+ * Two optional parts (the items deferred past Wave 3):
+ *   - `pasted`: the Editor's copies (Duplicate) added to / removed from the
+ *     separate pastedStrokes list, as the objects themselves. Undo takes the
+ *     added ones out (found by key: moving a copy replaces its object) and puts
+ *     removed ones back; a copy that is gone (Save copies as page took it)
+ *     refuses the entry.
+ *   - `selection`: the stroke selection before and after, by key, for edits
+ *     that are only a selection change (Decorative) or move it on purpose
+ *     (Duplicate selects the copies). Restored as far as the strokes are still
+ *     there: a selection is never data, so it never refuses an entry.
+ * An entry with neither stroke changes nor marks changes nothing a canvas save
+ * writes (`savesNothing`), so undoing it never marks the canvas unsaved.
  */
 
 /** Marker for "this key was absent". */
@@ -97,17 +110,93 @@ export function diffMarks(beforeSet, afterSet, strokesBefore = [], strokesAfter 
   return { added, removed };
 }
 
+/** Copies (pastedStrokes objects) added to and removed from the list, by identity. */
+export function diffPasted(beforeArr, afterArr) {
+  const b = new Set(beforeArr || []);
+  const a = new Set(afterArr || []);
+  return {
+    added: (afterArr || []).filter((s) => !b.has(s)),
+    removed: (beforeArr || []).filter((s) => !a.has(s))
+  };
+}
+
+function selectionKeys(indices, strokesArr) {
+  return [...(indices || [])].sort((x, y) => x - y).map((i) => strokeKey(strokesArr?.[i])).filter(Boolean);
+}
+
+function sameList(a, b) {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
 /**
  * An undo entry, or null when the operation changed nothing (or can't be undone).
  * @param {{ label: string, kind?: string, strokesBefore: Array, strokesAfter: Array,
- *           marksBefore?: Set<number>, marksAfter?: Set<number> }} op
+ *           marksBefore?: Set<number>, marksAfter?: Set<number>,
+ *           pastedBefore?: Array, pastedAfter?: Array,
+ *           selectionBefore?: Set<number>, selectionAfter?: Set<number> }} op
+ *   The selection is recorded only when both selection sets are passed.
  */
-export function makeEntry({ label, kind = 'edit', strokesBefore, strokesAfter, marksBefore, marksAfter }) {
+export function makeEntry({
+  label, kind = 'edit', strokesBefore, strokesAfter, marksBefore, marksAfter,
+  pastedBefore, pastedAfter, selectionBefore, selectionAfter
+}) {
   const strokes = diffStrokes(strokesBefore, strokesAfter);
   if (strokes === null) return null;
   const marks = diffMarks(marksBefore, marksAfter, strokesBefore, strokesAfter);
-  if (strokes.length === 0 && marks.added.length === 0 && marks.removed.length === 0) return null;
-  return { label: String(label || 'edit'), kind, strokes, marks };
+  const pasted = diffPasted(pastedBefore, pastedAfter);
+  let selection = null;
+  if (selectionBefore && selectionAfter) {
+    const before = selectionKeys(selectionBefore, strokesBefore);
+    const after = selectionKeys(selectionAfter, strokesAfter);
+    if (!sameList(before, after)) selection = { before, after };
+  }
+  if (strokes.length === 0 && marks.added.length === 0 && marks.removed.length === 0 &&
+      pasted.added.length === 0 && pasted.removed.length === 0 && !selection) return null;
+  const entry = { label: String(label || 'edit'), kind, strokes, marks };
+  if (pasted.added.length || pasted.removed.length) entry.pasted = pasted;
+  if (selection) entry.selection = selection;
+  return entry;
+}
+
+/** True when the entry changes nothing a canvas save writes (only copies and / or the selection). */
+export function savesNothing(entry) {
+  return !!entry && entry.strokes.length === 0 && entry.marks.added.length === 0 && entry.marks.removed.length === 0;
+}
+
+/**
+ * The pages (`savePageKey` form, "book-page") whose strokes an entry changes or marks. A volume move
+ * names both its source and its target page.
+ * @returns {Set<string>}
+ */
+export function entryPages(entry) {
+  const out = new Set();
+  const add = (k) => {
+    if (typeof k !== 'string') return;
+    const parts = k.split('/');
+    if (parts.length >= 3) out.add(`${parts[0]}-${parts[1]}`);
+  };
+  for (const c of entry?.strokes || []) { add(c.keyBefore); add(c.keyAfter); }
+  for (const k of entry?.marks?.added || []) add(k);
+  for (const k of entry?.marks?.removed || []) add(k);
+  return out;
+}
+
+/**
+ * After a save: drop every entry (undo and redo) that touches a page the save wrote. The save spent
+ * those pages' in-memory markers (retimedFrom, movedFrom, pointsEdited, textlessFrom), so undoing
+ * such an entry would leave the canvas disagreeing with the disk. Entries on pages left unsaved
+ * (unticked, or their write failed) stay, and so do copies and selection entries (a canvas save
+ * writes neither). Entries above a dropped one are safe to keep: each is checked against the
+ * strokes it expects before it applies (resolveEntry).
+ * @param {{undo: Array, redo: Array}} history
+ * @param {Set<string>} savedKeys  `savePageKey` keys ("book-page") of the pages written
+ */
+export function dropEntriesForPages(history, savedKeys) {
+  const keep = (e) => {
+    for (const p of entryPages(e)) if (savedKeys?.has(p)) return false;
+    return true;
+  };
+  return { undo: (history?.undo || []).filter(keep), redo: (history?.redo || []).filter(keep) };
 }
 
 function indexByKey(strokesArr) {
@@ -192,9 +281,11 @@ function restoreStroke(stroke, values) {
  * @param {'undo'|'redo'} direction
  * @returns {{ strokes: Array, marks: Set<number> }|null}
  */
-export function applyEntry(entry, strokesArr, marksSet, direction = 'undo') {
+export function applyEntry(entry, strokesArr, marksSet, direction = 'undo', pastedArr = []) {
   const where = resolveEntry(entry, strokesArr, direction, marksSet || new Set());
   if (!where) return null;
+  const pasted = applyPasted(entry, pastedArr, direction);
+  if (!pasted) return null;
   const target = direction === 'undo' ? 'before' : 'after';
   const strokes = strokesArr.slice();
   entry.strokes.forEach((c, n) => {
@@ -208,7 +299,74 @@ export function applyEntry(entry, strokesArr, marksSet, direction = 'undo') {
     if (n < first) marks.delete(i);
     else marks.add(i);
   });
-  return { strokes, marks };
+  const out = { strokes, marks, pasted: pasted.list, pastedBack: pasted.back };
+  if (entry.selection) {
+    out.selection = selectionFromKeys(direction === 'undo' ? entry.selection.before : entry.selection.after, strokes);
+  }
+  return out;
+}
+
+/**
+ * The copies list after applying an entry's `pasted` part, or null when a copy it takes out is gone
+ * or one it puts back is already there. `back` = the positions of the copies put back (to select them).
+ * @returns {{ list: Array, back: number[] }|null}
+ */
+export function applyPasted(entry, pastedArr = [], direction = 'undo') {
+  const list = Array.isArray(pastedArr) ? pastedArr : [];
+  if (!entry?.pasted) return { list, back: [] };
+  const takeOut = direction === 'undo' ? entry.pasted.added : entry.pasted.removed;
+  const putBack = direction === 'undo' ? entry.pasted.removed : entry.pasted.added;
+  const out = list.slice();
+  for (const c of takeOut) {
+    const k = strokeKey(c);
+    const at = out.findIndex((s) => strokeKey(s) === k);
+    if (at < 0) return null;
+    out.splice(at, 1);
+  }
+  const back = [];
+  for (const c of putBack) {
+    const k = strokeKey(c);
+    if (out.some((s) => strokeKey(s) === k)) return null;
+    back.push(out.length);
+    out.push(c);
+  }
+  return { list: out, back };
+}
+
+/** Positions of the strokes named by key (each key once, first unused copy); missing keys are skipped. */
+export function selectionFromKeys(keys, strokesArr) {
+  const byKey = indexByKey(strokesArr || []);
+  const used = new Set();
+  const out = new Set();
+  for (const k of keys || []) {
+    const i = (byKey.get(k) || []).find((j) => !used.has(j));
+    if (i === undefined) continue;
+    used.add(i);
+    out.add(i);
+  }
+  return out;
+}
+
+/**
+ * Where the undo stack stands, counting only entries a save writes (copies and selection entries
+ * don't change what is unsaved): `{ top, depth }`, the topmost such entry (null for none) and how
+ * many there are.
+ */
+export function cleanPointOf(history) {
+  const saved = (history?.undo || []).filter((e) => !savesNothing(e));
+  return { top: saved[saved.length - 1] || null, depth: saved.length };
+}
+
+/**
+ * Whether undo / redo has brought the canvas back to the state last saved, so the amber dot may go.
+ * `clean` is `cleanPointOf()` as it was when the unsaved flag was last cleared. The store sets it to
+ * null whenever anything else marks the canvas unsaved, a save runs, or the stack drops entries
+ * (stores/edit-history.js), so a match means only stack steps happened since and they cancel out.
+ */
+export function atCleanPoint(history, clean) {
+  if (!clean) return false;
+  const now = cleanPointOf(history);
+  return now.depth === clean.depth && now.top === clean.top;
 }
 
 /** An empty history. */

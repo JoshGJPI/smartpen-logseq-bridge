@@ -12,12 +12,12 @@
   import { selectedIndices, selectedStrokes, clearSelection, selectionCount, selectFromBox } from '$stores';
   import { deletedIndices, pendingChanges } from '$stores';
   import { plural } from '$lib/plural.js';
-  import { pastedStrokes, pastedSelection, pastedCount, duplicateStrokes, movePastedStrokes, clearPastedStrokes, deleteSelectedPasted, selectPastedStroke, clearPastedSelection } from '$stores';
+  import { pastedStrokes, pastedSelection, pastedCount, movePastedStrokes, clearPastedStrokes, selectPastedStroke, clearPastedSelection } from '$stores';
   import { canvasZoom, setCanvasZoom, log, penConnected } from '$stores';
   import { pagePositions, useCustomPositions, setPagePosition, clearPagePositions } from '$stores';
   import { pageScales, setPageScale, getPageScale, resetAllPageScales, hasScaledPages } from '$stores';
   import { deselectIndices } from '$stores/selection.js';
-  import { detectDecorativeIndices } from '$lib/stroke-filter.js';
+  import { showToast } from '$stores/toast.js';
   import { pageTranscriptionsArray } from '$stores';
   import { savedPages } from '$stores';
   import { bookAliases } from '$stores';
@@ -55,7 +55,7 @@
   import { openMakeSketchFromSelection } from '$stores/sketch-lines.js';
   import { openRelinkSelection } from '$stores/relink.js';
   import { shownPages } from '$stores/canvas-pages.js';
-  import { deleteSelection, setSelectionPressure, setSelectionNotText, moveSelectionToVolume } from '$stores/editor-edits.js';
+  import { deleteSelection, setSelectionPressure, setSelectionNotText, moveSelectionToVolume, duplicateSelection, deleteSelectedCopies, deselectDecorative } from '$stores/editor-edits.js';
   import { undoEdit, redoEdit, lastEdit } from '$stores/edit-history.js';
   import { requestSaveDialog } from '$stores/editor-actions.js';
   import { toast } from '$stores/toast.js';
@@ -1226,40 +1226,20 @@
     renderStrokes(true);
   }
   
-  // Duplicate selected strokes (copy + paste in one action)
+  // Duplicate selected strokes (copy + paste in one action), on the undo stack
   function handleDuplicate() {
     if ($selectionCount === 0) return;
-    
-    // Calculate offset based on current view (slight offset from original)
+    // A slight offset from the original, in screen terms
     const offsetX = 50 / (renderer.scale * renderer.zoom);
     const offsetY = 50 / (renderer.scale * renderer.zoom);
-    
-    const count = duplicateStrokes($selectedStrokes, { x: offsetX, y: offsetY });
-    log(`Made ${count} ${count === 1 ? 'copy' : 'copies'} (green): move them, then Save copies as page…`, 'success');
-    
-    // Auto-select the newly duplicated strokes
-    const startIndex = $pastedStrokes.length - count;
-    const newSelection = new Set();
-    for (let i = startIndex; i < $pastedStrokes.length; i++) {
-      newSelection.add(i);
-    }
-    pastedSelection.set(newSelection);
-    
-    // Clear original selection
-    clearSelection();
-    
+    duplicateSelection({ x: offsetX, y: offsetY });
     renderStrokes(false);
   }
   
-  // Delete selected pasted strokes (Delete key and the toolbar's Delete)
+  // Delete selected pasted strokes (Delete key and the toolbar's Delete), on the undo stack
   function handleDeletePasted() {
     if ($pastedSelection.size === 0) return;
-    
-    const count = deleteSelectedPasted();
-    if (count > 0) {
-      log(`Deleted ${count} ${count === 1 ? 'copy' : 'copies'}`, 'info');
-      renderStrokes(false);
-    }
+    if (deleteSelectedCopies() > 0) renderStrokes(false);
   }
   
   // Canvas click - select stroke (only if we didn't pan or box select)
@@ -1397,7 +1377,7 @@
     selectedIndices.set(new Set(visibleToFullIndexMap));
   }
 
-  // Handle deselect decorative strokes
+  // Decorative: deselect boxes / underlines / circles; its toast offers Undo (ED-12)
   async function handleDeselectDecorative() {
     isDetecting = true;
     try {
@@ -1405,24 +1385,11 @@
         log('No strokes available for detection', 'warning');
         return;
       }
-
-      // Detect on the visible pages; indices come back visible, selection wants full
-      const result = detectDecorativeIndices(visibleStrokes);
-
-      if (result.indices.length === 0) {
+      const { found } = deselectDecorative(visibleStrokes, visibleToFullIndexMap);
+      if (found === 0) {
         log('No decorative strokes detected', 'info');
-        return;
+        showToast({ text: 'No decorative strokes found on the shown pages', kind: 'info' });
       }
-
-      // If nothing is currently selected, select all first (store writes are synchronous)
-      if ($selectionCount === 0) selectAllVisible();
-
-      // Deselect the detected indices
-      deselectIndices(result.indices.map(i => visibleToFullIndexMap[i]));
-      
-      // Log the results
-      log(`Deselected ${result.indices.length} decorative strokes (${result.stats.boxes} boxes, ${result.stats.underlines} underlines, ${result.stats.circles} circles)`, 'success');
-      
     } catch (error) {
       log(`Failed to detect decorative strokes: ${error.message}`, 'error');
       debug('Decorative detection error:', error);

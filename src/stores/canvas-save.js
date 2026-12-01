@@ -20,7 +20,7 @@ import {
 } from './pending-changes.js';
 import { adjustSelectionAfterDeletion } from './selection.js';
 import { pointEditMode, exitPointEditMode } from './point-edit.js';
-import { clearEditHistory } from './edit-history.js';
+import { afterCanvasSave } from './edit-history.js';
 import { pageTranscriptions, clearPageTranscription } from './transcription.js';
 import { forgetReset } from './transcript-reset.js';
 import { recordRetimesFor } from './retimed.js';
@@ -192,9 +192,9 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
         : `Saved ${savedPagesCount} ${plural(savedPagesCount, 'page')} with strokes`, 'success');
       dropSettledDeletions(savedKeys);
       // The save spent the in-memory markers the undo entries restore
-      // (retimedFrom, movedFrom, pointsEdited, textlessFrom): undoing past it
-      // would leave the canvas disagreeing with the disk (v4.0.0, V4-19).
-      clearEditHistory();
+      // (retimedFrom, movedFrom, pointsEdited, textlessFrom) on the pages it
+      // wrote: their entries go, entries on pages left unsaved stay (v4.0.0).
+      afterCanvasSave(savedKeys);
     }
     if (errorCount > 0) log(`Failed to save ${errorCount} ${plural(errorCount, 'page')}`, 'error');
 

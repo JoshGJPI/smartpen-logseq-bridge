@@ -400,14 +400,12 @@ describe('computePendingChangesMap', () => {
 describe('adjustDeletionsAfterRemoval', () => {
   let deletedIndices;
   let adjustDeletionsAfterRemoval;
-  let markStrokesDeleted;
-  let canUndo;
   let get;
 
   beforeEach(async () => {
     vi.resetModules();
     const store = await import('$stores/pending-changes.js');
-    ({ deletedIndices, adjustDeletionsAfterRemoval, markStrokesDeleted, canUndo } = store);
+    ({ deletedIndices, adjustDeletionsAfterRemoval } = store);
     ({ get } = await import('svelte/store'));
     deletedIndices.set(new Set());
   });
@@ -456,37 +454,6 @@ describe('adjustDeletionsAfterRemoval', () => {
     expect(new Set(out).size).toBe(out.length);
   });
 
-  it('clears the undo history, which holds pre-removal indices', () => {
-    markStrokesDeleted([0, 1]);
-    expect(get(canUndo)).toBe(true);
-    adjustDeletionsAfterRemoval([5]);
-    expect(get(canUndo)).toBe(false);
-  });
-});
-
-describe('deleteSelectedStrokes (Delete button and Delete key)', () => {
-  it('marks the selection for deletion, clears it, and is undoable', async () => {
-    const { get } = await import('svelte/store');
-    const { selectedIndices } = await import('$stores/selection.js');
-    const { deleteSelectedStrokes, deletedIndices, undoLastDeletion, clearDeletedIndices } = await import('$stores/pending-changes.js');
-    clearDeletedIndices();
-    selectedIndices.set(new Set([2, 5]));
-    expect(deleteSelectedStrokes()).toBe(2);
-    expect([...get(deletedIndices)].sort()).toEqual([2, 5]);
-    expect(get(selectedIndices).size).toBe(0);
-    expect(undoLastDeletion()).toBe(true);
-    expect(get(deletedIndices).size).toBe(0);
-  });
-
-  it('does nothing with no selection', async () => {
-    const { get } = await import('svelte/store');
-    const { selectedIndices } = await import('$stores/selection.js');
-    const { deleteSelectedStrokes, deletedIndices, clearDeletedIndices } = await import('$stores/pending-changes.js');
-    clearDeletedIndices();
-    selectedIndices.set(new Set());
-    expect(deleteSelectedStrokes()).toBe(0);
-    expect(get(deletedIndices).size).toBe(0);
-  });
 });
 
 describe('computePendingChangesMap — textless modifications (v3.20.0)', () => {

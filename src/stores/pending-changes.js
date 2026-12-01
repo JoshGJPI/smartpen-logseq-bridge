@@ -1,11 +1,11 @@
 /**
- * Pending Changes Store - Tracks local changes before they are saved to disk
- * Handles stroke deletions with undo capability and per-page change tracking
+ * Pending Changes Store - Tracks local changes before they are saved to disk:
+ * the deletion marks and per-page change tracking. Undo of every save-later
+ * edit, deletions included, is the Editor's one stack (stores/edit-history.js).
  */
 import { writable, derived, get } from 'svelte/store';
 import { strokes } from './strokes.js';
 import { storageStatus, markUnsavedChanges } from './storage.js';
-import { selectedIndices, clearSelection } from './selection.js';
 import { generateStrokeId } from '../lib/stroke-storage.js';
 import { BOOK_KEY_FRAGMENT, toBookKey } from '../lib/volumes.js';
 import { strokeDiskId } from '../lib/retime.js';
@@ -28,13 +28,6 @@ strokes.subscribe((next) => {
   if (moved) deletedIndices.set(moved);
 });
 
-// Undo history - array of deletion operations
-// Each operation is { deletedSet: Set, timestamp: number }
-const deletionHistory = writable([]);
-
-// Maximum undo history size
-const MAX_UNDO_HISTORY = 20;
-
 /**
  * Mark strokes as deleted (soft delete - kept in store but marked)
  * @param {number[]} indices - Array of stroke indices to delete
@@ -48,62 +41,6 @@ export function markStrokesDeleted(indices) {
     return newDeleted;
   });
   markUnsavedChanges();
-  
-  // Add to undo history
-  deletionHistory.update(history => {
-    const newHistory = [...history, {
-      deletedSet: new Set(indices),
-      timestamp: Date.now()
-    }];
-    
-    // Limit history size
-    if (newHistory.length > MAX_UNDO_HISTORY) {
-      newHistory.shift();
-    }
-    
-    return newHistory;
-  });
-}
-
-/**
- * Mark the selected strokes for deletion and clear the selection. The Editor's
- * Delete button and the Delete key both call this, so they do the same thing.
- * @returns {number} How many strokes were marked (0 when nothing was selected)
- */
-export function deleteSelectedStrokes() {
-  const indices = Array.from(get(selectedIndices));
-  if (indices.length === 0) return 0;
-  markStrokesDeleted(indices);
-  clearSelection();
-  return indices.length;
-}
-
-/**
- * Undo the last deletion operation
- * @returns {boolean} True if undo was successful
- */
-export function undoLastDeletion() {
-  let success = false;
-  
-  deletionHistory.update(history => {
-    if (history.length === 0) return history;
-    
-    const lastOperation = history[history.length - 1];
-    
-    // Remove these indices from deletedIndices
-    deletedIndices.update(deleted => {
-      const newDeleted = new Set(deleted);
-      lastOperation.deletedSet.forEach(i => newDeleted.delete(i));
-      return newDeleted;
-    });
-    
-    success = true;
-    
-    // Remove from history
-    return history.slice(0, -1);
-  });
-  
-  return success;
 }
 
 /**
@@ -111,7 +48,6 @@ export function undoLastDeletion() {
  */
 export function clearDeletedIndices() {
   deletedIndices.set(new Set());
-  deletionHistory.set([]);
 }
 
 /**
@@ -126,10 +62,6 @@ export function clearDeletedIndices() {
  * longer on the canvas, so there is nothing left to delete. That is correct for
  * unloading a page — under append-only, off the canvas never means gone from
  * disk, and a page you unload should not be deleted by the next save.
- *
- * The undo history is cleared rather than shifted. Its entries are index sets
- * from before the removal, and "undo a deletion" is not a meaningful offer once
- * the strokes it referred to may no longer be loaded.
  *
  * @param {number[]|Set<number>} removedIndices - indices removed from `strokes`
  */
@@ -154,8 +86,6 @@ export function adjustDeletionsAfterRemoval(removedIndices) {
     });
     return next;
   });
-
-  deletionHistory.set([]);
 }
 
 /**
@@ -172,14 +102,6 @@ export const deletedCount = derived(
 export const hasPendingDeletions = derived(
   deletedIndices,
   $deleted => $deleted.size > 0
-);
-
-/**
- * Check if undo is available
- */
-export const canUndo = derived(
-  deletionHistory,
-  $history => $history.length > 0
 );
 
 /* -----------------------------------------------------------------
