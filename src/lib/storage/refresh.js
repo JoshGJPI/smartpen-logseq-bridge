@@ -11,14 +11,14 @@
  *
  *   refreshAfterSave(pages)  an Editor / Create Page save, Claude's edits: drop
  *                            those pages' cached docs and thumbnails, have an
- *                            open reader page read its page again, rescan,
- *                            refresh dates
+ *                            open reader page read its page again, refresh
+ *                            those pages' scan records and dates (v4.0.2)
  *   resetForDataFolder()     a different folder: drop everything read from the
  *                            old one (tags and notebook types too), then load the new one as boot
  *                            does (the scan reloads the sidecars)
  *
- * The scan is metadata-only and the index rebuild is incremental (mtime/size),
- * so both are cheap; neither reads strokes into the renderer.
+ * After a save only the written pages are read again (scan records and dates);
+ * a new data folder takes the full scan. Neither reads strokes into the renderer.
  */
 import { get } from 'svelte/store';
 import {
@@ -35,7 +35,7 @@ import { clearSuggestions } from '$stores/tag-suggestions.js';
 import { clearViewHistory } from '$stores/view-history.js';
 import { refreshBackgrounds } from '$stores/backgrounds.js';
 import { dataFolderReady } from '$stores/settings.js';
-import { scanLocalPages } from './scan.js';
+import { scanLocalPages, refreshScanPages } from './scan.js';
 import { invalidatePage, clearPageCache } from '$lib/viewer/page-cache.js';
 import { thumbs } from '$lib/viewer/thumbs.js';
 
@@ -63,8 +63,10 @@ export async function refreshAfterSave(pages = []) {
   }
   // An open reader page holds its own doc: tell it to read the page again.
   notePagesWritten(pages.filter(Boolean).map((p) => ({ book: String(p.book), pageId: String(p.pageId ?? p.page) })));
-  await rescan();
-  await loadTimeline({ silent: true });
+  // Only the written pages (v4.0.2): the scan reads their records, the dates
+  // index their files; neither lists the folder or reads every page.
+  await refreshScanPages(pages);
+  await loadTimeline({ silent: true, pages });
 }
 
 /** The data folder changed: forget the old folder's data and load the new one. */

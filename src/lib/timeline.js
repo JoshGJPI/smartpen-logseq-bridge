@@ -282,3 +282,33 @@ export function indexBooks(index, from = null, to = null) {
   }
   return [...acc.values()].sort((a, b) => compareBookKeys(a.book, b.book));
 }
+
+/**
+ * One request for the index (v4.0.2): `{ force, silent, pages }`, where `pages`
+ * is the pages to refresh (`[{ book, pageId }]`, deduped) or null for the full
+ * pass. An empty or missing page list is the full pass.
+ */
+export function timelineRequest(options = {}) {
+  const list = Array.isArray(options.pages) ? options.pages : [];
+  const pages = new Map();
+  for (const p of list) {
+    if (!p || p.book == null) continue;
+    const pageId = p.pageId ?? p.page;
+    if (pageId == null) continue;
+    const key = `${p.book}/${pageId}`;
+    if (!pages.has(key)) pages.set(key, { book: String(p.book), pageId: String(pageId) });
+  }
+  const force = !!options.force;
+  return { force, silent: !!options.silent, pages: (force || !pages.size) ? null : [...pages.values()] };
+}
+
+/**
+ * Two requests made while a pass was running, as the one pass that serves both:
+ * a full pass covers any page list, two lists join, force wins, and it logs
+ * unless both were silent.
+ */
+export function mergeTimelineRequests(a, b) {
+  const force = !!(a.force || b.force);
+  const pages = (force || !a.pages || !b.pages) ? null : [...a.pages, ...b.pages];
+  return timelineRequest({ force, silent: a.silent && b.silent, pages });
+}

@@ -14,6 +14,7 @@ const { pageLinked } = require('./ink-trust.cjs');
 const mcpEndpoint = require('./mcp-endpoint.cjs');
 const mcpEditLog = require('./mcp-edit-log.cjs');
 const relinkCache = require('./relink-cache.cjs');
+const timelinePages = require('./timeline-pages.cjs');
 
 const {
   parseBookKey, requireBookKey, requirePageId, pagesDir, writeFileAtomic, createLock, readSidecarJson,
@@ -384,6 +385,32 @@ function extractPageMeta(raw) {
   };
 }
 
+/** One page file's PageMeta (throws when the file can't be read or parsed). */
+async function readPageMeta(f) {
+  const raw = await fsp.readFile(f.path, 'utf8');
+  const meta = extractPageMeta(raw);
+  return {
+    book: f.book,
+    page: f.page,
+    pageId: f.pageId,
+    suffix: f.suffix,
+    strokeCount: meta.strokeCount,
+    lastUpdated: meta.lastUpdated,
+    hasTranscription: meta.hasTranscription,
+    transcriptLineCount: meta.transcriptLineCount,
+    // Transcript text is tiny next to strokes; carrying it here keeps the
+    // Data Explorer preview + full-text search working without the renderer
+    // ever holding stroke arrays resident.
+    transcriptionText: meta.transcriptionText,
+    // Task lines (v3.4.0): id, text, state and parent line only, for the
+    // Tasks view. Mirrors src/lib/tasks.js buildTaskSummary().
+    tasks: meta.tasks,
+    // Sketch lines (v3.24.0): id, label, line index, at most 20 (task-summary.cjs buildSketchSummary).
+    sketches: meta.sketches,
+    path: f.path
+  };
+}
+
 /** Walk pages/B*\/P*.json and return lightweight PageMeta entries. */
 async function listAllPages(root) {
   const files = await walkPageFiles(root);
@@ -391,34 +418,34 @@ async function listAllPages(root) {
 
   for (const f of files) {
     try {
-      const raw = await fsp.readFile(f.path, 'utf8');
-      const meta = extractPageMeta(raw);
-      pages.push({
-        book: f.book,
-        page: f.page,
-        pageId: f.pageId,
-        suffix: f.suffix,
-        strokeCount: meta.strokeCount,
-        lastUpdated: meta.lastUpdated,
-        hasTranscription: meta.hasTranscription,
-        transcriptLineCount: meta.transcriptLineCount,
-        // Transcript text is tiny next to strokes; carrying it here keeps the
-        // Data Explorer preview + full-text search working without the renderer
-        // ever holding stroke arrays resident.
-        transcriptionText: meta.transcriptionText,
-        // Task lines (v3.4.0): id, text, state and parent line only, for the
-        // Tasks view. Mirrors src/lib/tasks.js buildTaskSummary().
-        tasks: meta.tasks,
-        // Sketch lines (v3.24.0): id, label, line index, at most 20 (task-summary.cjs buildSketchSummary).
-        sketches: meta.sketches,
-        path: f.path
-      });
+      pages.push(await readPageMeta(f));
     } catch (err) {
       console.warn(`[storage] skipping unreadable ${f.path}:`, err.message);
     }
   }
 
   return pages;
+}
+
+/**
+ * PageMeta for named pages only (v4.0.2: the scan after a save), without
+ * listing the folder. `missing`: index keys whose file is gone (drop the
+ * record); `failed`: files that exist but couldn't be read (keep the record).
+ */
+async function listNamedPages(root, list) {
+  const pages = [], missing = [], failed = [];
+  for (const t of timelinePages.timelineTargets(root, list)) {
+    try {
+      pages.push(await readPageMeta(t));
+    } catch (err) {
+      if (err.code === 'ENOENT') missing.push(t.key);
+      else {
+        console.warn(`[storage] skipping unreadable ${t.path}:`, err.message);
+        failed.push(t.key);
+      }
+    }
+  }
+  return { pages, missing, failed };
 }
 
 // ===== Capture-date index (`pages/_timeline.json`) =====
@@ -515,9 +542,67 @@ async function readTimeline(root) {
  * Failure to persist is not fatal: the index is a cache, and returning a
  * correct in-memory answer beats failing the call.
  */
-async function buildTimeline(root, { force = false } = {}) {
+/**
+ * One page file's index entry: the cached one when mtime and size match, else
+ * read from disk; null when the file is gone or unreadable (the page drops out).
+ * `onRead` is called when the file was actually read.
+ */
+async function timelineEntry(f, cached, onRead) {
+  let st;
+  try {
+    st = await fsp.stat(f.path);
+  } catch {
+    return null;
+  }
+  if (cached && cached.days && cached.mtimeMs === st.mtimeMs && cached.size === st.size) return cached;
+  try {
+    const raw = await fsp.readFile(f.path, 'utf8');
+    const info = extractCaptureDays(raw);
+    let linked = null;
+    try { linked = pageLinked(raw); } catch { linked = null; }
+    if (onRead) onRead();
+    return {
+      book: f.book,
+      page: f.page,
+      pageId: f.pageId,
+      suffix: f.suffix,
+      mtimeMs: st.mtimeMs,
+      size: st.size,
+      ...info,
+      // Transcript linked to its ink (Library left panel's relink count).
+      linked
+    };
+  } catch (err) {
+    console.warn(`[storage] timeline: skipping unreadable ${f.path}:`, err.message);
+    return null;
+  }
+}
+
+/**
+ * `pages` (v4.0.2, electron/timeline-pages.cjs): refresh only those pages over
+ * the cached index, without listing the folder. Ignored under `force` or when
+ * there is no usable cache, which take the full pass.
+ */
+async function buildTimeline(root, { force = false, pages: only = null } = {}) {
   const prev = force ? null : await readTimeline(root);
-  const prevPages = (prev && prev.version === TIMELINE_VERSION && prev.pages) ? prev.pages : {};
+  const usable = !!(prev && prev.version === TIMELINE_VERSION && prev.pages);
+  const prevPages = usable ? prev.pages : {};
+
+  if (usable && Array.isArray(only) && only.length) {
+    const targets = timelinePages.timelineTargets(root, only);
+    if (targets.length) {
+      const { pages, changed } = await timelinePages.refreshTimelineEntries(prevPages, targets, (t, cached) => timelineEntry(t, cached));
+      const index = { version: TIMELINE_VERSION, builtAt: new Date().toISOString(), pages };
+      if (changed) {
+        try {
+          await writeFileAtomic(timelinePath(root), JSON.stringify(index));
+        } catch (err) {
+          console.warn('[storage] could not persist timeline index:', err.message);
+        }
+      }
+      return index;
+    }
+  }
 
   const files = await walkPageFiles(root);
   const pages = {};
@@ -525,39 +610,8 @@ async function buildTimeline(root, { force = false } = {}) {
 
   for (const f of files) {
     const key = `${f.book}/${f.pageId}`;
-    let st;
-    try {
-      st = await fsp.stat(f.path);
-    } catch {
-      continue;
-    }
-
-    const cached = prevPages[key];
-    if (cached && cached.days && cached.mtimeMs === st.mtimeMs && cached.size === st.size) {
-      pages[key] = cached;
-      continue;
-    }
-
-    try {
-      const raw = await fsp.readFile(f.path, 'utf8');
-      const info = extractCaptureDays(raw);
-      let linked = null;
-      try { linked = pageLinked(raw); } catch { linked = null; }
-      pages[key] = {
-        book: f.book,
-        page: f.page,
-        pageId: f.pageId,
-        suffix: f.suffix,
-        mtimeMs: st.mtimeMs,
-        size: st.size,
-        ...info,
-        // Transcript linked to its ink (Library left panel's relink count).
-        linked
-      };
-      rescanned++;
-    } catch (err) {
-      console.warn(`[storage] timeline: skipping unreadable ${f.path}:`, err.message);
-    }
+    const entry = await timelineEntry(f, prevPages[key], () => { rescanned++; });
+    if (entry) pages[key] = entry;
   }
 
   const index = {
@@ -748,6 +802,7 @@ ipcMain.handle('storage:openInExplorer', ipcSafe(async (root) => {
 }));
 
 ipcMain.handle('storage:listPages',   ipcSafe(async (root)              => listAllPages(root)));
+ipcMain.handle('storage:listNamedPages', ipcSafe(async (root, pages)    => listNamedPages(root, pages)));
 ipcMain.handle('storage:getPage',     ipcSafe(async (root, book, page)  => readPageDoc(root, book, page)));
 ipcMain.handle('storage:savePage',    ipcSafe(async (root, book, page, doc) => {
   const fp = await writePageDoc(root, book, page, doc);
@@ -759,9 +814,12 @@ ipcMain.handle('storage:savePage',    ipcSafe(async (root, book, page, doc) => {
   };
 }));
 ipcMain.handle('storage:deletePage',  ipcSafe(async (root, book, page)  => { await deletePageDoc(root, book, page); return true; }));
-// Capture-date index. Always runs the incremental refresh (one stat per page,
-// reads only what changed) so a save made moments ago is already reflected.
-ipcMain.handle('storage:getTimeline', ipcSafe(async (root, options)       => buildTimeline(root, options || {})));
+// Capture-date index. Without `pages`, the incremental pass (one stat per page,
+// reads only what changed); with `pages` (after a save), only those pages.
+// One at a time: each pass reads the file, merges and writes it back, so two at
+// once would each lose the other's pages.
+const withTimelineLock = createLock();
+ipcMain.handle('storage:getTimeline', ipcSafe(async (root, options)       => withTimelineLock(() => buildTimeline(root, options || {}))));
 ipcMain.handle('storage:getAliases',  ipcSafe(async (root)              => readAliases(root)));
 // Read-modify-write, so one lock like the other sidecars: two quick renames
 // must not each start from the file before the other's write.

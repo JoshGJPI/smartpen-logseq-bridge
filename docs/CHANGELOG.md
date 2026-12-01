@@ -6,6 +6,28 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.0.2 — After a save, the scan and the capture-date index read only the pages it wrote (December 2026)
+
+Josh asked whether `_timeline.json` would last as the library grows. The file will (about 250 bytes a page: 100 KB at
+406 pages, about 2.5 MB at 10,000; reading it takes milliseconds), but its refresh after every save listed the folder
+and stat-ed every page file one at a time: 77–307 ms at 406 pages, several seconds at thousands. **Now** `refreshAfterSave(pages)`
+passes its pages, and main (`electron/timeline-pages.cjs`) re-reads only those over the cached index, dropping a page whose
+file is gone (a volume move's emptied source). The full pass still runs at startup, on Rescan, when the Timeline or Dates
+tab opens, on a refresh without a page list, under `force`, and whenever there is no usable cache, so a file changed
+outside the app is still picked up there. Main runs passes one at a time (`withTimelineLock`): each reads, merges and
+writes the file. **Also fixed:** `loadTimeline()` dropped a call made while a pass was running (`loadInFlight`), so a
+save during the startup pass could leave its page's dates stale until the next refresh; calls made meanwhile now merge
+into one next pass (`lib/timeline.js` `mergeTimelineRequests`: a full pass covers any page list, lists join, force wins)
+that they all wait for. **The scan too:** `refreshAfterSave` used to run the full scan, which reads every page file
+(0.9–1.6 s at 406 pages, 216 MB, so 10 s or more at a few thousand). It now calls `scan.js` `refreshScanPages(pages)`:
+main's `storage:listNamedPages` reads only the written pages (`readPageMeta`, the one record builder the full scan uses
+too), and `patchScanRecords()` replaces their records in place, inserts a new page in scan order and drops one whose
+file is gone; a page that exists but can't be read keeps its old record. The small sidecars (aliases, rotations, tags,
+notebook types, retimed ids) still reload as before. An empty list, no scan yet, a scan still running after 5 s, or a
+failed read all take the full scan. **Limit:** a change made outside the app (or by a writer that skips
+`refreshAfterSave`) now shows only at the next full scan or full index pass (startup, Rescan, a data-folder change,
+opening the Timeline / Dates tab for the dates), no longer at the next save.
+
 ## v4.0.1 — A task's project is its innermost project block (December 2026)
 
 Josh's P187: both tasks under "15:00 P2026-071 Onsite Meeting" filed under 2002-105, a number written on a *sibling*

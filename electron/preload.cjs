@@ -69,6 +69,7 @@ contextBridge.exposeInMainWorld('storageAPI', {
   isAvailable:      (root)                   => ipcRenderer.invoke('storage:isAvailable', root),
   openInExplorer:   (root)                   => ipcRenderer.invoke('storage:openInExplorer', root),
   listPages:        (root)                   => ipcRenderer.invoke('storage:listPages', root),
+  listNamedPages:   (root, pages)            => ipcRenderer.invoke('storage:listNamedPages', root, pages),
   getPage:          (root, book, page)       => ipcRenderer.invoke('storage:getPage', root, book, page),
   savePage:         (root, book, page, doc)  => ipcRenderer.invoke('storage:savePage', root, book, page, doc),
   deletePage:       (root, book, page)       => ipcRenderer.invoke('storage:deletePage', root, book, page),

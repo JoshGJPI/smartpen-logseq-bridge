@@ -6,7 +6,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const calls = [];
-vi.mock('$lib/storage/scan.js', () => ({ scanLocalPages: vi.fn(async () => { calls.push('scan'); return true; }) }));
+vi.mock('$lib/storage/scan.js', () => ({
+  scanLocalPages: vi.fn(async () => { calls.push('scan'); return true; }),
+  refreshScanPages: vi.fn(async (pages) => { calls.push(`scan ${pages.length}`); return true; })
+}));
 vi.mock('$lib/storage/local-store.js', () => ({ getPage: vi.fn(async () => null) }));
 vi.mock('$stores/volumes.js', () => ({ loadVolumes: vi.fn(async () => { calls.push('volumes'); }) }));
 vi.mock('$stores/backgrounds.js', () => ({ refreshBackgrounds: vi.fn(() => calls.push('backgrounds')) }));
@@ -33,11 +36,19 @@ beforeEach(() => {
 });
 
 describe('refreshAfterSave', () => {
-  it('invalidates each saved page, then rescans and reloads dates', async () => {
+  it('invalidates each saved page, then refreshes those pages’ records and dates', async () => {
     const spy = vi.spyOn(thumbs, 'invalidate');
     await refreshAfterSave([{ book: '388', page: 26 }, { book: '390', pageId: '151b' }]);
-    expect(calls).toEqual(['invalidate 388/26', 'invalidate 390/151b', 'scan', 'timeline']);
+    expect(calls).toEqual(['invalidate 388/26', 'invalidate 390/151b', 'scan 2', 'timeline']);
     expect(spy).toHaveBeenCalledWith('390', '151b');
+  });
+
+  it('refreshes the dates of the written pages only', async () => {
+    const { loadTimeline } = await import('$stores/timeline.js');
+    loadTimeline.mockClear();
+    const pages = [{ book: '388', page: 26 }];
+    await refreshAfterSave(pages);
+    expect(loadTimeline).toHaveBeenCalledWith({ silent: true, pages });
   });
 
   it('does nothing without a ready data folder', async () => {

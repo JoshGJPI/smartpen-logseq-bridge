@@ -84,6 +84,18 @@ export async function listPages() {
 }
 
 /**
+ * PageMeta for named pages only (v4.0.2), without listing the folder.
+ * @param {Array<{book, pageId?, page?}>} pages
+ * @returns {Promise<{pages: import('./page-doc.js').PageMeta[], missing: string[], failed: string[]}>}
+ *   missing / failed: `"<book>/<pageId>"` keys whose file is gone / unreadable
+ */
+export async function listNamedPages(pages) {
+  const backend = getBackend();
+  const res = await backend.listNamedPages(requireRoot(), pages);
+  return unwrap(res, 'listNamedPages');
+}
+
+/**
  * @returns {Promise<import('./page-doc.js').PageDoc|null>}
  */
 export async function getPage(book, page) {

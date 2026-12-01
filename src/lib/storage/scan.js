@@ -15,11 +15,11 @@
  */
 
 import { get } from 'svelte/store';
-import { log, setSavedPages, setScanning } from '$stores';
+import { log, setSavedPages, setScanning, savedPages, lastScanTime } from '$stores';
 import { registerBookIds, setBookAliases } from '$stores/book-aliases.js';
 import { dataRoot, dataFolderReady } from '$stores/settings.js';
-import { toBookKey, parseBookKey } from '$lib/volumes.js';
-import { listPages, getAliases } from './local-store.js';
+import { toBookKey, parseBookKey, compareBookKeys } from '$lib/volumes.js';
+import { listPages, listNamedPages, getAliases } from './local-store.js';
 import { loadOrientations } from '$stores/orientation.js';
 import { loadTags } from '$stores/tags.js';
 import { loadBookTypes } from '$stores/book-types.js';
@@ -75,6 +75,60 @@ export function metaToRecord(meta) {
   };
 }
 
+/** The record's index key, `"<book>/<pageId>"` (the same key main and the timeline index use). */
+export function recordKey(r) {
+  return `${r.book}/${r.pageId != null ? r.pageId : r.page}`;
+}
+
+function compareRecords(a, b) {
+  return compareBookKeys(a.book, b.book) || (a.page - b.page)
+    || String(a.suffix || '').localeCompare(String(b.suffix || ''));
+}
+
+/**
+ * The scan records after a refresh of named pages (v4.0.2): `fresh` records
+ * replace theirs in place, a new page is inserted in the scan's order (book key,
+ * page, suffix), and `missing` keys are dropped. Everything else is untouched
+ * (same objects). Pure.
+ *
+ * @param {Array} records  current scan records
+ * @param {Array} fresh    records built from the named pages (metaToRecord)
+ * @param {string[]} [missing]  keys whose file is gone
+ */
+export function patchScanRecords(records, fresh, missing = []) {
+  const byKey = new Map(fresh.map((r) => [recordKey(r), r]));
+  const gone = new Set(missing);
+  const out = [];
+  for (const r of records) {
+    const k = recordKey(r);
+    if (gone.has(k)) continue;
+    if (byKey.has(k)) { out.push(byKey.get(k)); byKey.delete(k); } else out.push(r);
+  }
+  for (const r of byKey.values()) {
+    let i = out.findIndex((x) => compareRecords(r, x) < 0);
+    if (i === -1) i = out.length;
+    out.splice(i, 0, r);
+  }
+  return out;
+}
+
+/** Aliases and the small sidecars (rotations, tags, notebook types, retimed ids); never fails the scan. */
+async function loadSidecars({ quiet }) {
+  try {
+    const aliases = await getAliases();
+    if (Object.keys(aliases).length > 0) {
+      setBookAliases(aliases);
+      if (!quiet) log(`Loaded ${Object.keys(aliases).length} book aliases`, 'info');
+    }
+  } catch (aliasErr) {
+    console.warn('Failed to load aliases:', aliasErr);
+  }
+  await loadOrientations();
+  await loadTags();
+  await loadBookTypes();
+  await loadRetimed();
+}
+
 // Guards against overlapping scans. Several entry points can fire close
 // together at startup — the boot preload (App.svelte), the Saved Pages tab's
 // data-folder-ready reactive, and Book View's onMount — so coalesce them: the
@@ -101,23 +155,7 @@ export async function scanLocalPages() {
 
   try {
     log(`Scanning data folder: ${root}`, 'info');
-
-    // Load aliases first (cheap)
-    try {
-      const aliases = await getAliases();
-      if (Object.keys(aliases).length > 0) {
-        setBookAliases(aliases);
-        log(`Loaded ${Object.keys(aliases).length} book aliases`, 'info');
-      }
-    } catch (aliasErr) {
-      console.warn('Failed to load aliases:', aliasErr);
-    }
-
-    // Page rotations, page tags and retimed pen ids (small sidecars; never fail the scan).
-    await loadOrientations();
-    await loadTags();
-    await loadBookTypes();
-    await loadRetimed();
+    await loadSidecars({ quiet: false });
 
     // List all pages (lightweight metadata — no strokes loaded). This single
     // pass is the whole scan now; we no longer re-read every page with getPage.
@@ -145,5 +183,37 @@ export async function scanLocalPages() {
   } finally {
     scanInFlight = false;
     setScanning(false);
+  }
+}
+
+/**
+ * After a save (v4.0.2, `refreshAfterSave(pages)`): read only the written pages'
+ * records and patch them into the scan, instead of re-reading every page file
+ * (which grows with the library: ~1 s at 400 pages). The sidecars reload as in
+ * the full scan (they are small). An empty list, or no scan yet, is a full scan.
+ * Waits out a scan in flight first: its listing may predate the write.
+ *
+ * @param {Array<{book, pageId?, page?}>} pages
+ * @returns {Promise<boolean>}
+ */
+export async function refreshScanPages(pages) {
+  if (!get(dataRoot) || !get(dataFolderReady)) return false;
+  for (let i = 0; i < 50 && scanInFlight; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  const list = (pages || []).filter((p) => p && p.book != null && (p.pageId ?? p.page) != null);
+  if (!list.length || !get(lastScanTime) || scanInFlight) return scanLocalPages();
+
+  try {
+    await loadSidecars({ quiet: true });
+    const { pages: metas, missing } = await listNamedPages(list);
+    const fresh = metas.map(metaToRecord);
+    savedPages.update((records) => patchScanRecords(records, fresh, missing));
+    if (fresh.length) registerBookIds([...new Set(fresh.map((r) => r.book))]);
+    return true;
+  } catch (err) {
+    console.error('Page refresh failed:', err);
+    log(`Could not refresh the saved pages (${err.message}); rescanning`, 'warning');
+    return scanLocalPages();
   }
 }

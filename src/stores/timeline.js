@@ -10,7 +10,7 @@ import { writable, derived, get } from 'svelte/store';
 import { getTimelineIndex, getPage } from '$lib/storage/local-store.js';
 import {
   dayTotals, timelineExtent, rangeSummary, pagesOnDay, addDays,
-  filterIndexByBooks, indexBooks, dayKey
+  filterIndexByBooks, indexBooks, dayKey, timelineRequest, mergeTimelineRequests
 } from '$lib/timeline.js';
 import { defaultTimelineDay } from '$lib/timeline-range.js';
 import { dataRoot, dataFolderReady } from './settings.js';
@@ -407,30 +407,58 @@ export const timelineRangeDays = derived(
   }
 );
 
-let loadInFlight = false;
+let running = null;   // the pass in flight (a Promise)
+let queued = null;    // { req, promise, resolve }: the next pass, merged from calls made meanwhile
 
 /**
  * Fetch (and incrementally refresh) the index.
  *
- * Coalesced like `scanLocalPages`: the Dates tab, a post-save refresh and a
- * boot preload can all ask at once, and the extra callers should pick up the
- * result reactively rather than each triggering a pass over the folder.
+ * One pass at a time. A call made while one runs is not dropped (v4.0.2: the
+ * running pass may have checked a page before a save wrote it): calls made
+ * meanwhile merge into ONE next pass (`mergeTimelineRequests`) and all of them
+ * resolve with it, so the Dates tab, a post-save refresh and a boot preload
+ * asking at once still cost at most two passes.
  *
- * @param {{force?: boolean, silent?: boolean}} [options]
+ * @param {{force?: boolean, silent?: boolean, pages?: Array<{book, pageId?, page?}>}} [options]
+ *   `pages`: refresh only these pages (after a save); without it, the full pass
  */
 export async function loadTimeline(options = {}) {
   if (!get(dataRoot) || !get(dataFolderReady)) {
     timelineError.set('No data folder configured.');
     return false;
   }
-  if (loadInFlight) return false;
+  const req = timelineRequest(options);
+  if (!running) return startTimelineLoad(req);
+  if (!queued) {
+    let resolve;
+    const promise = new Promise((r) => { resolve = r; });
+    queued = { req, promise, resolve };
+  } else {
+    queued.req = mergeTimelineRequests(queued.req, req);
+  }
+  return queued.promise;
+}
 
-  loadInFlight = true;
+function startTimelineLoad(req) {
+  running = runTimelineLoad(req).finally(() => {
+    running = null;
+    const next = queued;
+    queued = null;
+    if (next) startTimelineLoad(next.req).then(next.resolve);
+  });
+  return running;
+}
+
+async function runTimelineLoad(options) {
+  if (!get(dataRoot) || !get(dataFolderReady)) {
+    timelineError.set('No data folder configured.');
+    return false;
+  }
   timelineLoading.set(true);
   timelineError.set(null);
 
   try {
-    const index = await getTimelineIndex({ force: !!options.force });
+    const index = await getTimelineIndex(options.pages ? { pages: options.pages } : { force: options.force });
     timelineIndex.set(index);
 
     // Default the range to something with ink in it: today when today has
@@ -451,7 +479,6 @@ export async function loadTimeline(options = {}) {
     if (!options.silent) log(`Could not read capture dates: ${err.message}`, 'error');
     return false;
   } finally {
-    loadInFlight = false;
     timelineLoading.set(false);
   }
 }

@@ -179,7 +179,8 @@ each launch opens the Library on its home. Left panel tabs, Library views, the r
   NCode book; both: missing or corrupt = empty, and a corrupt one is copied to `.corrupt-<ms>` before the next write
   replaces it, `page-store.cjs` `readSidecarJson`), `_timeline.json` (per-page capture-day histograms and `linked`, transcript linked to ink: `electron/ink-trust.cjs`
   mirrors `lib/viewer/ink-text.js` `isTrustworthyTranscript()`, change both; it drives the Library Contents' orange
-  "to relink" dots; a pure cache, safe to delete), `_orientation.json`
+  "to relink" dots; a pure cache, safe to delete; after a save only the written pages are refreshed, `refreshAfterSave(pages)` →
+  `electron/timeline-pages.cjs`, v4.0.2, so a writer that skips `refreshAfterSave` leaves stale dates until the next full pass), `_orientation.json`
   (display rotation per page, `"<bookKey>/<pageId>": 90|180|270`, portrait by absence; missing or corrupt = all portrait),
   `_tags.json` (page tags and dismissed suggestions, `{ version: 1, pages: { "<bookKey>/<pageId>": [tags] }, dismissed:
   {...}, info: {...} }`, untagged by absence; missing or corrupt = no tags, and a corrupt file is replaced only by the next tag change;
@@ -217,7 +218,9 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - **One write path.** Every PageDoc write goes through `local-store.js` `savePage()`, atomic (random `.tmp` + fsync +
   rename) in main (`electron/page-store.cjs` `writeFileAtomic`, one write per path at a time). The renderer never touches
   `fs`; `requireBookKey()`/`requirePageId()` (page-store.cjs) keep paths inside the data root.
-- **Scans are metadata-only.** `savedPages` records hold summary fields, never strokes; load strokes lazily via
+- **Scans are metadata-only.** After a save `refreshAfterSave(pages)` re-reads only those pages' records
+  (`scan.js` `refreshScanPages`, main's `listNamedPages`, v4.0.2); the full scan is startup, Rescan and a folder change.
+  `savedPages` records hold summary fields, never strokes; load strokes lazily via
   `getPage()` / `viewer/page-cache.js`. Thumbnails go through `viewer/thumbs.js`, never the page cache (a screen
   of them would evict the reader's spread), and only when on screen. `onDiskStrokeIds` (canvas pages only) holds scalar-sized records, so keep
   any new field as small.
