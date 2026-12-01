@@ -85,6 +85,8 @@
       } else {
         clearPastedStrokes();
       }
+      // The save is over: drop the busy flag first, or close() refuses and the dialog stays open (v4.0.0 fix).
+      isSaving = false;
       close();
     } catch (err) {
       error = `Not saved: ${err.message}`;

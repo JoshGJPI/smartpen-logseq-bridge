@@ -117,6 +117,9 @@
           + (failed ? ` ${failed} couldn’t be deleted (see the Activity Log).` : ''),
         kind: failed ? 'warning' : 'success'
       });
+      // The delete is over: leave 'deleting' first, or close() refuses (it guards a running delete)
+      // and the dialog stays on "Deleting from the pen…" (v4.0.0 fix).
+      state = 'selection';
       close();
     } catch (error) {
       errorMessage = error.message;
