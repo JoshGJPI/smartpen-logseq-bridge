@@ -1,0 +1,753 @@
+<title>Smartpen Bridge v4.0 Cleanup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@600&display=swap">
+<style>
+/* Layout: one reading column (~760px) for prose; mockups and tables break out to ~1100px.
+   Tokens follow docs/TAGS-TASKS-UX-REVIEW.html so the two reviews read as one series. */
+:root{
+  --bg:#f6f7fa; --surface:#ffffff; --fg:#1b1f2a; --muted:#5b6275; --rule:#dde1ea; --code-bg:#eceff5;
+  --accent:#3460d6; --accent-bg:#e8eefc;
+  --bug:#c2362b; --bug-bg:#fdecea; --fric:#9a6700; --fric-bg:#fff6dc; --gap:#2d6a8f; --gap-bg:#e6f1f8;
+  --pol:#5b6275; --pol-bg:#eef0f4; --ok:#1f7a4d; --ok-bg:#e4f4ea;
+  --mock-bg:#fbfbfc; --mock-ink:#222833; --after-edge:#1f7a4d; --before-edge:#b7bdcb;
+  --display:'IBM Plex Sans Condensed','IBM Plex Sans',system-ui,'Segoe UI',sans-serif;
+  --body:'IBM Plex Sans',system-ui,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12151d; --surface:#1a1e28; --fg:#e4e7ef; --muted:#9aa2b5; --rule:#2c3242; --code-bg:#232836;
+  --accent:#7d9bff; --accent-bg:#1f2947;
+  --bug:#ff7b6e; --bug-bg:#3a1d1b; --fric:#e8b54a; --fric-bg:#352a12; --gap:#6fb3dc; --gap-bg:#16293a;
+  --pol:#a7aec0; --pol-bg:#262b38; --ok:#5ccf93; --ok-bg:#16301f;
+  --mock-bg:#161a23; --mock-ink:#d8dce6; --after-edge:#5ccf93; --before-edge:#4a5163;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#12151d; --surface:#1a1e28; --fg:#e4e7ef; --muted:#9aa2b5; --rule:#2c3242; --code-bg:#232836;
+  --accent:#7d9bff; --accent-bg:#1f2947;
+  --bug:#ff7b6e; --bug-bg:#3a1d1b; --fric:#e8b54a; --fric-bg:#352a12; --gap:#6fb3dc; --gap-bg:#16293a;
+  --pol:#a7aec0; --pol-bg:#262b38; --ok:#5ccf93; --ok-bg:#16301f;
+  --mock-bg:#161a23; --mock-ink:#d8dce6; --after-edge:#5ccf93; --before-edge:#4a5163;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15.5px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1100px;margin:0 auto}
+.col{max-width:760px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(30px,5vw,44px);letter-spacing:-.01em}
+h2{font-size:26px;margin-top:56px;padding-top:20px;border-top:2px solid var(--fg)}
+h3{font-size:19px;font-family:var(--body);font-weight:600}
+p{margin:0}
+.stack{display:flex;flex-direction:column;gap:14px}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--code-bg);padding:1px 5px;border-radius:3px}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header.top{padding-top:40px;display:flex;flex-direction:column;gap:14px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:18px;color:var(--fg)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.facts b{color:var(--fg);font-weight:600}
+
+nav.toc{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}
+nav.toc a{font-size:13.5px;text-decoration:none;border:1px solid var(--rule);background:var(--surface);color:var(--fg);padding:5px 11px;border-radius:999px}
+nav.toc a:hover{border-color:var(--accent)}
+
+.pill{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:3px;font-weight:500;white-space:nowrap}
+.p-bug{background:var(--bug-bg);color:var(--bug)}
+.p-risk{background:var(--bug);color:var(--surface)}
+.p-conf{background:var(--fric-bg);color:var(--fric)}
+.p-inc{background:var(--gap-bg);color:var(--gap)}
+.p-pol{background:var(--pol-bg);color:var(--pol)}
+.src{font-family:var(--mono);font-size:12px;color:var(--muted)}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--rule)}
+th{font-size:11.5px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500;background:var(--bg)}
+tr:last-child td{border-bottom:none}
+td.id{font-family:var(--mono);font-size:13px;white-space:nowrap}
+td .old{color:var(--muted)}
+td.new{font-weight:600}
+.idx td{padding:6px 12px}
+
+.decisions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.dec{background:var(--surface);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.dec .q{font-weight:600}
+.dec .rec{font-size:14px;color:var(--muted)}
+.dec .rec b{color:var(--ok)}
+
+.item{margin-top:34px;display:flex;flex-direction:column;gap:12px}
+.item-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.item-head .num{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.item p.body{max-width:760px}
+.item .change{max-width:760px;padding-left:14px;border-left:3px solid var(--ok)}
+.item .change b{color:var(--ok)}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:860px){.ba{grid-template-columns:1fr}}
+.mock{min-width:0;display:flex;flex-direction:column;gap:4px}
+.mock .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mock.after .lbl{color:var(--ok)}
+.mock pre{margin:0;overflow-x:auto;background:var(--mock-bg);color:var(--mock-ink);border:1px solid var(--rule);
+  border-left:3px solid var(--before-edge);border-radius:4px;padding:10px 12px;font-family:var(--mono);font-size:12.2px;line-height:1.45}
+.mock.after pre{border-left-color:var(--after-edge)}
+
+.wave-intro{margin-top:10px;max-width:760px;color:var(--muted)}
+.note{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;font-size:14.5px;max-width:760px}
+ul.tight{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--rule);font-size:13.5px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="eyebrow">smartpen-bridge · v3.30.1 → v4.0 · UI/UX review · 25 Nov 2026</div>
+  <h1>Smartpen Bridge v4.0 Cleanup</h1>
+  <p class="lede col">Six parallel reviews read the code area by area. They found 99 issues, which this page merges into 28 cleanups. Each cleanup has a before / after mockup, and they are sorted into three waves: fix first, one vocabulary, and structural changes. Five decisions are yours to make before work starts.</p>
+  <div class="facts">
+    <span><b>6</b> areas reviewed</span><span><b>99</b> findings</span><span><b>28</b> cleanups</span>
+    <span><b>12</b> fix-first items</span><span><b>24</b> terms unified</span><span><b>5</b> decisions for Josh</span>
+  </div>
+  <p class="col" style="font-size:14px;color:var(--muted)">Method: the reviews worked from the code at <code>6f41066</code>; nobody ran the app or a pen. I re-checked the main bug claims against the source (the data-folder binding, the dead Review checkboxes and Decorative panel, undo limits, Create Page's save, suffixed page titles, the capture bar) and all of them held. Everything else rests on the reviewers' reading of the code. The six full reports are in <code>docs/v4-review/</code>.</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#decisions">Decisions</a><a href="#index">All 28 at a glance</a><a href="#wave1">Wave 1 · Fix first</a>
+    <a href="#wave2">Wave 2 · One vocabulary</a><a href="#wave3">Wave 3 · Structure</a><a href="#polish">Polish list</a><a href="#cleanup">Dead code &amp; docs</a>
+  </nav>
+</header>
+
+<!-- ============ DECISIONS ============ -->
+<h2 id="decisions">Decisions for Josh</h2>
+<p class="wave-intro"><b style="color:var(--ok)">Decided 25 Nov 2026: Josh accepted all five recommendations.</b> Each one changes what gets built. Every other item on this page has an obvious default.</p>
+<div class="decisions" style="margin-top:16px">
+  <div class="dec"><span class="src">D1 · SHELL-07</span><p class="q">Keep LogSeq export in v4?</p>
+    <p>LogSeq export is live code (⇪ LogSeq in the Editor's Export menu and on Pages cards), but it has five names, and one error points to a Settings section that doesn't exist.</p>
+    <p class="rec">Recommend: <b>keep it, renamed "Send to LogSeq"</b>, if you still use it. If you don't, drop the Settings section and both buttons in v4.0.</p></div>
+  <div class="dec"><span class="src">D2 · LIB, ED-15, TR-12</span><p class="q">One way to write a page's name</p>
+    <p>Today there are nine forms: "JPI Dotted · P42", "Field notes / Page 12", "B388/P12", "S3/O1012/B388/P12", "p.42", and others.</p>
+    <p class="rec">Recommend: <b>"JPI Dotted · P42"</b>, with "Vol 2" added when the notebook has more than one volume. The reader, Contents and tiles already use it. The raw <code>B388v2/P42</code> goes in tooltips only.</p></div>
+  <div class="dec"><span class="src">D3 · LIB-01, TR-02, TR-04</span><p class="q">Library Edit and the Edit dialog: align them or merge them?</p>
+    <p>They edit the same transcript with different keys, operations and save verbs.</p>
+    <p class="rec">Recommend: <b>align them for v4.0</b>: same keys, Undo and Split in Library Edit, Save vs Apply. Merging them into one engine is a bigger job for after 4.0.</p></div>
+  <div class="dec"><span class="src">D4 · TL-01</span><p class="q">Should the Timeline remember the notebooks you filtered out?</p>
+    <p>Book exclusions survive a restart, but tag filters don't. The app opens on the Timeline, so an old filter can hide today's ink.</p>
+    <p class="rec">Recommend: <b>keep remembering them, but always show active filters as chips</b> with Clear filters (V4-11).</p></div>
+  <div class="dec"><span class="src">D5 · SHELL-05</span><p class="q">Settings: modal or full page?</p>
+    <p>The gear's 400 px dropdown now holds notebook names and volumes, both folders, MyScript, Claude and the maintenance tools.</p>
+    <p class="rec">Recommend: <b>a modal with a section list</b>. It's quicker to build, and Escape closes it.</p></div>
+</div>
+
+<!-- ============ INDEX ============ -->
+<h2 id="index">All 28 at a glance</h2>
+<div class="tablewrap" style="margin-top:16px"><table class="idx">
+<thead><tr><th>#</th><th>Cleanup</th><th>Kind</th><th>From</th></tr></thead>
+<tbody>
+<tr><td class="id">V4-01</td><td>Data-folder box applies on every keystroke</td><td><span class="pill p-risk">data risk</span></td><td class="src">SHELL-02</td></tr>
+<tr><td class="id">V4-02</td><td>Closing an editor drops work without asking</td><td><span class="pill p-bug">bug</span></td><td class="src">TR-05 SHELL-08 TT-11</td></tr>
+<tr><td class="id">V4-03</td><td>Header Save + Unsaved that do nothing for a Library draft</td><td><span class="pill p-bug">bug</span></td><td class="src">SHELL-01</td></tr>
+<tr><td class="id">V4-04</td><td>Dead controls: Review checkboxes, Decorative panel</td><td><span class="pill p-bug">bug</span></td><td class="src">TR-01 ED-12</td></tr>
+<tr><td class="id">V4-05</td><td>Create Page "Overwrite" doesn't overwrite</td><td><span class="pill p-bug">bug</span></td><td class="src">ED-04</td></tr>
+<tr><td class="id">V4-06</td><td>Letter-suffixed pages shown as their integer</td><td><span class="pill p-bug">bug</span></td><td class="src">LIB-06</td></tr>
+<tr><td class="id">V4-07</td><td>Pen memory delete with no saved check; raw NCode ids</td><td><span class="pill p-risk">data risk</span></td><td class="src">SHELL-04 ED-07 ED-08</td></tr>
+<tr><td class="id">V4-08</td><td>Tag-filtered Timeline loads bring in more ink than shown</td><td><span class="pill p-bug">bug</span></td><td class="src">TL-02</td></tr>
+<tr><td class="id">V4-09</td><td>Tag × silently drops block corrections; Undo hidden</td><td><span class="pill p-bug">bug</span></td><td class="src">TT-03 TT-16</td></tr>
+<tr><td class="id">V4-10</td><td>MyScript batches keep sending after 401 / 429</td><td><span class="pill p-bug">bug</span></td><td class="src">TR-08</td></tr>
+<tr><td class="id">V4-11</td><td>Filters from last session hide ink at launch</td><td><span class="pill p-conf">confusing</span></td><td class="src">TL-01 TL-03</td></tr>
+<tr><td class="id">V4-12</td><td>A tag page's Tasks and Blocks disagree; "open" means two things</td><td><span class="pill p-inc">inconsistent</span></td><td class="src">TT-01 TT-02</td></tr>
+<tr><td class="id">V4-13</td><td>One vocabulary (24 terms, labels only)</td><td><span class="pill p-inc">inconsistent</span></td><td class="src">all six</td></tr>
+<tr><td class="id">V4-14</td><td>One dialog shell and one confirm</td><td><span class="pill p-inc">inconsistent</span></td><td class="src">SHELL-08 SHELL-09</td></tr>
+<tr><td class="id">V4-15</td><td>Feedback where the action happened</td><td><span class="pill p-conf">confusing</span></td><td class="src">SHELL-03 ED-08 TL-08 LIB-09 TT-13 TT-14</td></tr>
+<tr><td class="id">V4-16</td><td>Settings becomes a sectioned modal</td><td><span class="pill p-conf">confusing</span></td><td class="src">SHELL-05 SHELL-06 LIB-12</td></tr>
+<tr><td class="id">V4-17</td><td>One Transcript menu: which tool for which job</td><td><span class="pill p-conf">confusing</span></td><td class="src">TR-02 TR-03 TR-04 LIB-01 LIB-03 LIB-08</td></tr>
+<tr><td class="id">V4-18</td><td>Editor toolbars: selection in one menu, view at the bottom</td><td><span class="pill p-conf">confusing</span></td><td class="src">ED-01 ED-06 ED-09 ED-16 SHELL-13</td></tr>
+<tr><td class="id">V4-19</td><td>One undo stack, "saved now" marks, Ctrl Z / Ctrl S</td><td><span class="pill p-conf">confusing</span></td><td class="src">ED-02 ED-03 ED-13 ED-17</td></tr>
+<tr><td class="id">V4-20</td><td>Save dialog reads as a sentence</td><td><span class="pill p-conf">confusing</span></td><td class="src">ED-05</td></tr>
+<tr><td class="id">V4-21</td><td>One set of status marks</td><td><span class="pill p-inc">inconsistent</span></td><td class="src">LIB-02 LIB-14 TT-04 TR-16</td></tr>
+<tr><td class="id">V4-22</td><td>Strokes tab becomes "On canvas"</td><td><span class="pill p-conf">confusing</span></td><td class="src">ED-11 ED-14</td></tr>
+<tr><td class="id">V4-23</td><td>Header grouping; single-tab panels become headings</td><td><span class="pill p-pol">polish</span></td><td class="src">SHELL-11 SHELL-12 SHELL-14</td></tr>
+<tr><td class="id">V4-24</td><td>Keyboard shortcuts sheet and reader keys</td><td><span class="pill p-conf">confusing</span></td><td class="src">SHELL-10 LIB-16 ED-13</td></tr>
+<tr><td class="id">V4-25</td><td>Timeline keeps your place and explains its filters</td><td><span class="pill p-conf">confusing</span></td><td class="src">TL-04 TL-05 TL-06 TL-07 TL-09</td></tr>
+<tr><td class="id">V4-26</td><td>Tag pages lead with Tasks and Blocks</td><td><span class="pill p-pol">polish</span></td><td class="src">TT-12</td></tr>
+<tr><td class="id">V4-27</td><td>Line ⋯ menu grouped as Task / Tags</td><td><span class="pill p-conf">confusing</span></td><td class="src">LIB-15 TT-05</td></tr>
+<tr><td class="id">V4-28</td><td>Relink review: fewer names, a usable leftover control</td><td><span class="pill p-conf">confusing</span></td><td class="src">TR-09 TR-10 TR-11</td></tr>
+</tbody></table></div>
+
+<!-- ============ WAVE 1 ============ -->
+<h2 id="wave1">Wave 1 · Fix first</h2>
+<p class="wave-intro">These items lose work, change what is on disk without the user knowing, or show a control that does nothing. Each one is small, so they can ship as v3.31 before the v4.0 restyle.</p>
+
+<section class="item" id="v4-01">
+  <div class="item-head"><span class="num">V4-01</span><h3>The data-folder box changes the live folder on every keystroke</h3><span class="pill p-risk">data risk</span><span class="src">SHELL-02 · DataFolderSettings.svelte:84</span></div>
+  <p class="body">The text box is bound directly to the persisted <code>dataRoot</code>, so every half-typed path becomes the live data folder. Anything that saves while you type (an import finishing, a task tick, a Claude edit) writes to that path. The graph-folder box works the same way. <em>Verified in code.</em></p>
+  <p class="change"><b>Change:</b> bind the box to a local draft. On Enter, Browse… or a Use button, verify the folder first, then set the store, then call <code>resetForDataFolder()</code>. Show "not applied yet" while the draft differs from the live folder.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>Data folder
+[C:\Users\josh\Docs\stro|          ]  ← live now
+● Folder: Docs
+[Browse…] [Verify] [Open in Explorer]</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>Data folder
+[C:\Users\josh\Docs\stro|          ]  [Use]
+● Using: stroke-data · not applied yet
+[Browse…] [Open in Explorer]</pre></div></div>
+</section>
+
+<section class="item" id="v4-02">
+  <div class="item-head"><span class="num">V4-02</span><h3>Closing an editor drops work without asking, and each dialog has its own rule</h3><span class="pill p-bug">bug</span><span class="src">TR-05 · SHELL-08 · TT-11</span></div>
+  <p class="body">In Edit Transcription, Escape asks before discarding but the header ✕ doesn't. In Relink, Escape, the backdrop and ✕ all drop word fixes and typed lines without asking. Tag Details loses typed changes when you press Escape or open another row. Where a prompt does exist, it's a native OK / Cancel with three different wordings, so OK is the button that destroys the work.</p>
+  <p class="change"><b>Change:</b> one rule for every editing surface. Escape, the backdrop and ✕ ask once something has changed, and Cancel stays immediate. The question comes from one in-app <code>confirmDiscard()</code> with the buttons <b>Keep editing</b> (the default) and <b>Discard edits</b>. Keep <code>DISCARD_PROMPT</code> as its single text.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>Relink B388/P12                         ✕
+ 3 word fixes · 2 new lines typed
+ (backdrop click) → all gone, no question
+
+┌──────────────────────────────────┐
+│ You have unsaved transcript      │
+│ edits. Discard them?             │
+│                  [ OK ] [Cancel] │
+└──────────────────────────────────┘</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>┌ Discard this review? ──────────────────────┐
+│ 3 word fixes, 2 new lines and 1 sketch     │
+│ won't be saved. The MyScript reading stays │
+│ cached.                                    │
+│               [Keep editing] [Discard edits]│
+└────────────────────────────────────────────┘
+Same dialog for Edit transcript, Library Edit,
+Tag details and Clear canvas.</pre></div></div>
+</section>
+
+<section class="item" id="v4-03">
+  <div class="item-head"><span class="num">V4-03</span><h3>The header shows a Save and an "Unsaved" that do nothing for a Library draft</h3><span class="pill p-bug">bug</span><span class="src">SHELL-01 · capture-bar.js:33</span></div>
+  <p class="body">A Library transcript draft brings up the capture bar, but the bar's only button saves the canvas, so it sits disabled beside an "Unsaved" marker you can't click. <em>Verified: <code>shouldShowCaptureBar</code> returns true for <code>viewerDirty</code>.</em></p>
+  <p class="change"><b>Change:</b> don't show the capture bar for <code>viewerDirty</code> alone. Make "Unsaved" a button that takes you to the unsaved work. Outside the Editor, label the canvas button "Save canvas".</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>… ‹ ›   [💾 Save]  ● Unsaved   Print  Tasks  Pen ⚙
+        (disabled) (not clickable)</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>… ‹ ›   [● Unsaved: JPI Dotted · P42 transcript ›]  Print …
+   click → opens P42 with its draft
+   canvas changes: [● Unsaved: 3 pages on canvas ›] → Editor</pre></div></div>
+</section>
+
+<section class="item" id="v4-04">
+  <div class="item-head"><span class="num">V4-04</span><h3>Dead controls: the Review checkboxes and the Decorative panel</h3><span class="pill p-bug">bug</span><span class="src">TR-01 · ED-12</span></div>
+  <p class="body">Unticking a Review card suggests "don't save this page", but the page is saved anyway: <code>selectedPagesForImport</code> is read only by the controls that set it. "Filtered Decorative Strokes" never appears, because <code>setFilteredStrokes</code> is imported but never called. <em>Both verified.</em></p>
+  <p class="change"><b>Change:</b> remove both, along with their stores. The Save dialog already chooses which pages are saved. Decorative reports its result in a toast with Undo (V4-15).</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>┌ 2 Pages Transcribed     [Deselect All] ┐
+│ ☑ JPI Dotted / P12  38 strokes ⧉ ⌄ ↺ ✕ │
+│ ☐ JPI Dotted / P13  21 strokes ⧉ ⌄ ↺ ✕ │
+└────────────────────────────────────────┘
+  ☐ reads as "skip P13"; P13 saves anyway</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>┌ 2 transcripts to review ───────────────┐
+│ Save (header) writes them with the ink. │
+│ JPI Dotted · P12   38 strokes      ⧉ ⋯ │
+│ JPI Dotted · P13   21 strokes      ⧉ ⋯ │
+└────────────────────────────────────────┘</pre></div></div>
+</section>
+
+<section class="item" id="v4-05">
+  <div class="item-head"><span class="num">V4-05</span><h3>Create Page: "Overwrite" doesn't overwrite, and a volume or suffix can't be typed</h3><span class="pill p-bug">bug</span><span class="src">ED-04 · CreatePageDialog.svelte:200, 290, 317</span></div>
+  <p class="body">Both buttons call the append-only save, so "Overwrite" stacks the copies at the top left over the existing ink. Its tooltip says it replaces them. The Book and Page fields are <code>type="number"</code>, so "388v2" and "151b" can't be typed. <em>Verified.</em> The feature also goes by four names: Duplicate, pasted, duplicated, Save as Page.</p>
+  <p class="change"><b>Change:</b> name the choice by where the copies go, and make the fields notebook and page pickers. Call the strokes "copies" throughout.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>┌ Create New Page ─────────────────────┐
+│ Book Number [ 388  ] Page [ 12 ]     │
+│ 📄 Page B388/P12 already exists       │
+│ [Cancel] [🔄 Overwrite] [➕ Append]   │
+└──────────────────────────────────────┘</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>┌ Save copies as a page ──────────────────────┐
+│ Notebook [ Field notes Vol 2 ▾ ] Page [12b] │
+│ P12b has 210 strokes. Add the copies:       │
+│ ( ) at the top left  (•) below the ink      │
+│                  [Cancel] [Save 18 copies]  │
+└─────────────────────────────────────────────┘</pre></div></div>
+</section>
+
+<section class="item" id="v4-06">
+  <div class="item-head"><span class="num">V4-06</span><h3>Letter-suffixed pages are shown as their integer page</h3><span class="pill p-bug">bug</span><span class="src">LIB-06 · PageCard.svelte:152</span></div>
+  <p class="body">On the Pages tab, P151 and P151b are both "Page 151", and the edit dialog for P151b is titled "B388/P151". <em>Verified.</em> The card already computes <code>pageRef</code>. Reset also passes the integer page, which needs a check while fixing this.</p>
+  <p class="change"><b>Change:</b> show <code>pageRef</code> on the card and pass <code>pageId</code> to the dialog title and to Reset's messages. The canvas keeps its integer page.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>📄 Page 151   ▶ [Import Strokes]
+📄 Page 151   ▶ [Import Strokes]
+Edit Transcription — B388/P151</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>P151    [Open in Editor] ⋯
+P151b   [Open in Editor] ⋯
+Edit transcript · JPI Dotted · P151b</pre></div></div>
+</section>
+
+<section class="item" id="v4-07">
+  <div class="item-head"><span class="num">V4-07</span><h3>Pen memory delete doesn't check what's saved, and the pen dialogs use raw NCode ids</h3><span class="pill p-risk">data risk</span><span class="src">SHELL-04 · ED-07 · ED-08</span></div>
+  <p class="body">"Delete imported books from the pen" never checks whether a book was imported. One click and a confirm can remove the only copy. Both pen dialogs list "Book 3017 · Section 3 / Owner 1012" instead of notebook names. The transfer is called Fetch notes, Import, download and offline import, and when it finishes it reports only to the Activity Log.</p>
+  <p class="change"><b>Change:</b> name books by notebook (the NCode id goes underneath). Show "on pen / in data folder" for each book, and leave a book unticked by default when it isn't fully saved. Use one verb, <b>Import from pen</b>. End a transfer with a result toast.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>🗑️ Manage Pen Memory                  ✕
+Select All | Deselect All  (1 selected)
+☑ Book 3017
+  Section 3 / Owner 1012
+☐ Book 388
+⚠️ This will permanently delete…
+     [Cancel] [Delete Selected Books (1)]</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>Manage pen memory                      ✕
+Select all · Select none     1 selected
+☑ JPI Dotted (Vol 1, Vol 2)  ✓ all 96 pages saved
+  NCode 3017
+☐ Field notes                ⚠ 12 pages not saved
+  NCode 388                  Import them first.
+                 [Cancel]  [Delete 1 notebook]
+
+Toast after import:
+Imported 1,204 strokes: 312 new on 6 pages
+[Show new pages] [Transcribe new] [Save…]</pre></div></div>
+</section>
+
+<section class="item" id="v4-08">
+  <div class="item-head"><span class="num">V4-08</span><h3>Under a tag filter, Timeline loads bring in more ink than the card showed</h3><span class="pill p-bug">bug</span><span class="src">TL-02 · load-range.js</span></div>
+  <p class="body">Under a tag filter, cards and counts show only the tagged blocks. "Load sitting / day / range" imports every stroke in the time window as live ink, so the head can say 310 strokes while the Editor receives 1,800.</p>
+  <p class="change"><b>Change:</b> pass the scoped stroke ids to the import. Load them as live strokes and the rest of each page as grey context, which is what the card draws. Until that's done, label the action "(whole pages, tag filter ignored)".</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>card: 1 sitting · 42 strokes (tag block)
+⋯ Load sitting into Editor
+  → Editor: 380 live strokes</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>⋯ Load sitting into Editor
+  → Editor: 42 live strokes, 338 grey context
+Toast: Loaded 42 strokes in the P2026-141 blocks;
+       the rest of the page is grey context</pre></div></div>
+</section>
+
+<section class="item" id="v4-09">
+  <div class="item-head"><span class="num">V4-09</span><h3>A tag chip's × silently drops block corrections, and its Undo shows only in Manage tags</h3><span class="pill p-bug">bug</span><span class="src">TT-03 · TT-16 · old G3 / G7 / G16 / G17</span></div>
+  <p class="body">Removing a chip in the reader, a tile or the canvas can drop the page's "Tag this block" roots for that tag. The store records an Undo, but only Manage tags shows it, and the next tag change anywhere clears it. Bulk add, Tag all and Dismiss all have no undo, and their counts include pages that didn't change.</p>
+  <p class="change"><b>Change:</b> a tag toast, the same component as the task toast (V4-15), fed by <code>tagUndo</code>. Every page-tag change gets an undo label. Counts include only the pages that actually changed.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>Tags  [2327-018 ×] [Tom ×]
+ × → gone, 2 hand-set block roots dropped,
+     Undo only in Library › Manage tags
+Added “tom” to 5 pages   (3 already had it)</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>┌ Removed 2327-018 from JPI Dotted · P142  ┐
+│ and its 2 block corrections   Undo Ctrl Z│
+└──────────────────────────────────────────┘
+Added Tom to 2 pages · 3 already had it  Undo</pre></div></div>
+</section>
+
+<section class="item" id="v4-10">
+  <div class="item-head"><span class="num">V4-10</span><h3>MyScript batches keep sending after 401 / 429, and errors are raw JSON in the log</h3><span class="pill p-bug">bug</span><span class="src">TR-08</span></div>
+  <p class="body">With bad keys or the monthly quota used up, a multi-page Transcribe and the bulk Relink keep sending one request per page. Every failure is logged as a raw HTTP body. The bulk run files them under "skipped". The Review panel keeps saying "Select strokes and click Transcribe".</p>
+  <p class="change"><b>Change:</b> show plain-language messages for 401/403, 429 and offline. Stop the batch and say how many pages are left. Show a banner in the Transcripts tab and the Relink dialogs, and give the bulk run a "failed" list. Optionally keep a local request counter beside "2,000 a month" (in <code>&lt;userData&gt;</code>, never the data folder).</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>┌ Review │ Search ─────────────────────┐
+│ Select strokes and click "Transcribe"│
+└──────────────────────────────────────┘
+Log: ✗ MyScript API error (429): {"code":…} ×4</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>┌ Review │ Search ──────────────────────────────┐
+│ ⚠ MyScript's monthly limit is reached.       │
+│   Stopped after page 1; 3 pages not sent.    │
+│   Requests this month: 2,000 of 2,000        │
+│                         [Activity Log]  [✕]  │
+└──────────────────────────────────────────────┘</pre></div></div>
+</section>
+
+<section class="item" id="v4-11">
+  <div class="item-head"><span class="num">V4-11</span><h3>Filters from last session hide ink at launch</h3><span class="pill p-conf">confusing</span><span class="src">TL-01 · TL-03 · TL-15</span></div>
+  <p class="body">Book, type and tag filters all sit behind one button labelled "All books", and each is remembered differently. The only sign that a type filter is on is a blue tint. The default day ignores the type filter, so the feed can open on "No ink … for this filter". There's no single reset.</p>
+  <p class="change"><b>Change:</b> label the button "Filter (n)". Show the active filters as removable chips under the head, with one "Clear filters" link, also in the empty message. Pick the default day after the books and type filters are applied. See decision D4.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>‹ 3 November 2026 ▾ › Today  1 day · 2 pages
+                     [⏷ All books ▾] [Load range…]
+  (type "Work" is on; the tint is the only clue)
+No ink in 3 November 2026 for this filter</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>‹ 3 November 2026 ▾ › Today  1 day · 2 pages
+                     [⏷ Filter (2) ▾] [Load 310 strokes…]
+Filtered: [Work ×] [P2026-141 ×]  Clear filters
+No ink in 3 November 2026 for this filter [Clear filters]</pre></div></div>
+</section>
+
+<section class="item" id="v4-12">
+  <div class="item-head"><span class="num">V4-12</span><h3>A tag page's Tasks and Blocks disagree, and "open" means two things</h3><span class="pill p-inc">inconsistent</span><span class="src">TT-01 · TT-02 · old T13</span></div>
+  <p class="body">Projects pick tasks by the nearest project number, Topics take every task on their pages, and People use block scope with TODO + WAITING only and no chips. The Blocks list on the same page always uses block scope. Separately, "Open" counts TODO in the header badge and chips, but TODO + WAITING on Person pages and in the MCP.</p>
+  <p class="change"><b>Change:</b> every tag page gets one Tasks panel that picks rows by block scope, plus the project-hint rows for projects, so the Tasks-view group stays a subset. Same chips and Copy agenda everywhere. Chip labels become the markers <b>TODO · WAITING · DONE · CANCELLED</b> (ids unchanged). "Open" always means TODO + WAITING.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>Project 2327-018
+ Tasks 3 [Open][Waiting]…   Blocks 4
+                              TODO Check F3  ← not in Tasks
+Header: Tasks (12) "12 open"   (TODO only)
+Person Tom: "Open items 15"    (TODO + WAITING)</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>Project 2327-018
+ Tasks 5 [TODO 4][WAITING 1][DONE]  Copy agenda
+ ☐ Order bolts
+ ☐ Check F3          (in a block under 2327-018)
+Header: Tasks (15)  "15 open: 12 TODO · 3 WAITING"</pre></div></div>
+</section>
+
+<!-- ============ WAVE 2 ============ -->
+<h2 id="wave2">Wave 2 · One vocabulary</h2>
+<p class="wave-intro">V4-13. Every reviewer's vocabulary table, merged. These are label changes only. Tab ids, stored values (<code>strokes / transcript / inktext</code>, <code>sketch</code>, <code>saved-pages</code>) and code names stay as they are. The task markers stay exactly TODO, DONE, WAITING and CANCELLED.</p>
+<div class="tablewrap" style="margin-top:16px"><table>
+<thead><tr><th>Concept</th><th>Today (variants found)</th><th>v4 term</th></tr></thead>
+<tbody>
+<tr><td>A page's name</td><td class="old">JPI Dotted · P42 · JPI Dotted — P42 · Field notes / Page 12 · B388/P12 · B388 / P12 · S3/O1012/B388/P12 · p.42 · B388/12 · Book 388 · Page 151</td><td class="new">JPI Dotted · P42 (Vol 2 when needed); raw key in tooltip (D2)</td></tr>
+<tr><td>Notebook</td><td class="old">Book (reading order, End of book, pen dialogs) · Notebook · "Books tab" (gone)</td><td class="new">Notebook</td></tr>
+<tr><td>Volume</td><td class="old">Vol 2 · Volume 2 · v2 · (from v1) · volume 1 unlabelled</td><td class="new">Vol N; Vol 1 labelled whenever there's a Vol 2</td></tr>
+<tr><td>Page onto the canvas</td><td class="old">Load into Editor · ✎ icon · Import Strokes · 📥 12 pages · Import from Folder · bring in · Pick pages…</td><td class="new">Open in Editor (a page) · Load day / sitting / range into Editor · Load all… (a notebook)</td></tr>
+<tr><td>Page off the canvas</td><td class="old">Clear · Filter: · ✕ · "clear the canvas to import it again"</td><td class="new">Remove from canvas · Close all pages · Show</td></tr>
+<tr><td>Pen transfer</td><td class="old">Fetch notes · Import · download · offline notes · Importing offline data</td><td class="new">Import from pen</td></tr>
+<tr><td>Throw the text away, read again</td><td class="old">Reset · ↺ Reset · Reset transcript ("removes block associations") · Re-transcribe</td><td class="new">Re-transcribe…</td></tr>
+<tr><td>Edit a transcript</td><td class="old">Edit · Edit Structure · ✎ Edit · ✏️ · Edit Transcription · Confirm (writes) · Confirm (stages)</td><td class="new">Edit… / "Edit transcript"; Save when it writes, Apply when it stages</td></tr>
+<tr><td>Not text</td><td class="old">Not text, never transcribe it · Leave out of / Include in transcripts · Mark them Not text (otherwise left unlinked) · Leave unlinked · unlinked</td><td class="new">Not text (never sent to MyScript) / Transcribe again; canvas: Mark as Not text / Clear Not text</td></tr>
+<tr><td>Sketch line</td><td class="old">Make sketch · Mark sketch → "Make sketch" dialog · Delete the sketch · Remove sketch · Take out N · Take / Take them · Leave / Leave in #N · [sketch] label</td><td class="new">Make sketch (the action) · Mark sketch (reader mode) · Remove sketch · Remove N · Leave in #N / Take into sketch</td></tr>
+<tr><td>Pressure ink</td><td class="old">✏️ Pressure ink · ✒️ Unmark · 🎚 Style… · sketch flag · restyled · ✏️ Strokes</td><td class="new">Pressure ink (one checkbox) · Pressure ink style…; ✏️ retired</td></tr>
+<tr><td>Copies</td><td class="old">Duplicate · duplicated · pasted · Save as Page… · Create New Page · Clear All</td><td class="new">Duplicate (Ctrl D) makes copies · Save copies as page… · Discard copies</td></tr>
+<tr><td>Undo (canvas)</td><td class="old">Undo (deletes only, says nothing)</td><td class="new">Undo delete, until V4-19's stack lands</td></tr>
+<tr><td>View modes</td><td class="old">Strokes · Transcript · Ink + text</td><td class="new">Ink + text · Ink · Text</td></tr>
+<tr><td>Task chips</td><td class="old">Open · Waiting · Done · Cancelled · Reset</td><td class="new">TODO · WAITING · DONE · CANCELLED · Open only</td></tr>
+<tr><td>Back to TODO</td><td class="old">Mark TODO · Clear WAITING (back to TODO) · Restore (back to TODO)</td><td class="new">Mark TODO</td></tr>
+<tr><td>Line ⋯ menu</td><td class="old">"Task state" / "Make task" (aria)</td><td class="new">Line actions</td></tr>
+<tr><td>Block scope</td><td class="old">Block scope · named nowhere: whole page · Not this tag · Not this person (Tom)</td><td class="new">Where on this page · whole page (name not written) · Not Tom's block</td></tr>
+<tr><td>LogSeq export</td><td class="old">Publish to LogSeq · ⇪ LogSeq · Exporting… · Export to LogSeq · "Settings → Publish to LogSeq Graph"</td><td class="new">Send to LogSeq (if kept, D1)</td></tr>
+<tr><td>Discard prompt</td><td class="old">Discard them? · Discard your transcript edits? · Discard your edits to this transcription? (OK / Cancel)</td><td class="new">Keep editing / Discard edits</td></tr>
+<tr><td>Select all</td><td class="old">Select All | Select None · Select All | Deselect All · ☐ Select / ☑ Selecting</td><td class="new">Select all · Select none; the grid's "Select pages"</td></tr>
+<tr><td>Recent</td><td class="old">Recent pages (= opened) · Recent sort (= written)</td><td class="new">Recently opened · Last written</td></tr>
+<tr><td>Timeline side panel</td><td class="old">Days · "Dates tab" (help text)</td><td class="new">Days panel</td></tr>
+<tr><td>Rescan</td><td class="old">Rescan data folder · 🔄 Refresh · Retry</td><td class="new">Rescan data folder</td></tr>
+<tr><td>Transcribe button</td><td class="old">Transcribe 3/120 · Transcribed ✓</td><td class="new">Transcribe 3 strokes · Transcribe selection (3)</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:14px">Dialog style rules that come with this: sentence-case titles, no emoji in titles, "…" never "...", one close glyph ✕, and destructive buttons on the <code>--destructive</code> token. Pages are named through one formatter (D2) in dialog titles, toasts (<code>B3017/P180</code> in Claude's edit toast, <code>B3017 p.142</code> in the task toast) and tooltips.</p>
+
+<!-- ============ WAVE 3 ============ -->
+<h2 id="wave3">Wave 3 · Structural cleanups for v4.0</h2>
+<p class="wave-intro">These change how things are organised, not what's stored. None touches the PageDoc format, the save path or a sidecar's schema.</p>
+
+<section class="item" id="v4-14">
+  <div class="item-head"><span class="num">V4-14</span><h3>One dialog shell and one confirm</h3><span class="pill p-inc">inconsistent</span><span class="src">SHELL-08 · SHELL-09 · LIB-09 · cross-notes</span></div>
+  <p class="body">There are about six dialog shells, with different close glyphs, button classes, Escape rules (some ignore <code>defaultPrevented</code>) and backdrop rules. Native <code>alert()</code> appears five times in <code>SavedTranscriptEditor</code>, <code>window.confirm</code> four times in TagManager, and once each in the Timeline and the page unload. The older dialogs run 350 to 720 lines.</p>
+  <p class="change"><b>Change:</b> one <code>Dialog.svelte</code> with a title, ✕, body and footer slots, and <code>aria-modal</code>. Escape respects <code>defaultPrevented</code>, <code>busy</code> blocks closing, and a backdrop click closes only a dialog with nothing to lose. Add a <code>SelectAllBar</code> and <code>confirmDiscard()</code> / <code>confirmAction()</code>. Moving the pen dialogs onto it should bring each under ~300 lines.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>📚 Select Books to Import            ×
+Select All | Select None  (2 selected)
+          [Cancel] [Import 2 Books]
+🗑️ Manage Pen Memory                 ✕
+Select All | Deselect All
+alert("No transcription found for this page…")</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>Import from pen                            ✕
+Select all · Select none        2 selected
+                [Cancel]  [Import 2 notebooks]
+Manage pen memory                          ✕
+Select all · Select none
+(Edit is disabled on cards with no transcript;
+ no alert)</pre></div></div>
+</section>
+
+<section class="item" id="v4-15">
+  <div class="item-head"><span class="num">V4-15</span><h3>Show feedback where the action happened, not only in the Activity Log</h3><span class="pill p-conf">confusing</span><span class="src">SHELL-03 · SHELL-16 · ED-08 · TL-08 · LIB-09 · TT-13 · TT-14</span></div>
+  <p class="body">Pen connect failures, Test keys, Verify folder, Save PDF, LogSeq export, failed transcript saves, failed task ticks and Timeline loads all report only to the Activity Log. That log is three clicks deep, closes Settings when you open it and keeps 50 entries. Three toasts already exist (Task, McpEdit, and the proposed tag one), each with its own timing and page names.</p>
+  <p class="change"><b>Change:</b> one shared toast. It pauses on hover, offers Ctrl Z while it shows, has an action button, and names pages by notebook. Test keys and Verify get inline result lines, and the pen chip says why a connection failed. A failed save keeps the editor open with an inline error. A red dot on ⚙ marks unread errors, and the log keeps a few hundred entries.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>[Test keys]     … nothing visible …
+( ● Pen: not connected  [Connect] )
+Library Edit [Save] → nothing happens
+Marked DONE · B3017 p.142   Undo   (6 s)
+Claude edited B3017/P180: 2 changed  ✕</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>[Test keys]  ✓ Keys work (answered in 0.4 s)
+( ● Couldn't connect · pen asleep? [Try again] )  ⚙•
+┌ ⚠ Not saved: the page changed on disk.    ┐
+│   [Reload page] [Keep editing]             │
+Marked DONE · JPI Dotted · P142  Undo  Ctrl Z
+Claude edited JPI Dotted · P180: 2 changed [Open]</pre></div></div>
+</section>
+
+<section class="item" id="v4-16">
+  <div class="item-head"><span class="num">V4-16</span><h3>Settings becomes a sectioned modal</h3><span class="pill p-conf">confusing</span><span class="src">SHELL-05 · SHELL-06 · SHELL-07 · LIB-12</span></div>
+  <p class="body">The gear opens a 400 to 500 px popover, and a click outside closes it, half-typed fields included. The Claude edit switch is tucked under Data folder. Pressure ink style can only be reached from the Editor, although it restyles every view. In Notebooks, "➕ Start Volume 3" is a dropdown option that applies the moment you pick it.</p>
+  <p class="change"><b>Change:</b> a modal (D5) with these sections: <b>Pen · Notebooks · Data folder · Handwriting · LogSeq export · Claude · Display · Maintenance · Activity log</b>. Each keeps its one-line status. Claude gets its own section showing on / off. Display holds Pressure ink style. Starting a volume becomes a button with a confirm, and cards are headed by the notebook's name.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>┌ Settings ─────────────── ✕ ┐
+│ ▸ Pen   remembers Lamy…    │
+│ ▾ Notebooks names and vol… │
+│   B388                     │
+│   Capturing to [Volume 2 ▾]│
+│     └ ➕ Start Volume 3     │  ← applies on pick
+│ ▸ Data folder  stroke-data │
+│   (☐ Allow Claude… inside) │
+│ ▸ Publish to LogSeq  off   │
+│ ▸ Maintenance  2 problems  │
+└────────────────────────────┘</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>┌ Settings ──────────────────────────────── ✕ ┐
+│ Pen            │ Notebooks                   │
+│ Notebooks    ● │ JPI Dotted  B388  96 pages  │
+│ Data folder    │  Capturing to [Vol 2 ▾]     │
+│ Handwriting  ⚠ │  pages/B388v2/ [Start Vol 3…]│
+│ LogSeq export  │ Field notes B3017 31 pages  │
+│ Claude    off  │                             │
+│ Display        │                             │
+│ Maintenance    │                             │
+│ Activity log 2 │                             │
+└────────────────┴─────────────────────────────┘</pre></div></div>
+</section>
+
+<section class="item" id="v4-17">
+  <div class="item-head"><span class="num">V4-17</span><h3>One Transcript menu that says which tool fits which job</h3><span class="pill p-conf">confusing</span><span class="src">TR-02 · TR-03 · TR-04 · TR-13 · TR-14 · LIB-01 · LIB-03 · LIB-08 · old T7</span></div>
+  <p class="body">There are eleven entry points that change a transcript, spread over the reader, the Editor's three tabs, the canvas menu and Settings. The page header has a pencil that means "Load into Editor" and a ⋯ with one item. The Edit dialog's <em>Confirm</em> writes to disk from the Pages and Transcripts tabs but only stages lines from Review. Reset, Reset transcript and Re-transcribe are one action, and only one of them offers Undo. Task state is still hidden while you edit (old T7).</p>
+  <p class="change"><b>Change:</b> each page gets one <b>Transcript ⋯</b> with the same items in the reader and on Editor cards, each with a "when to use" line. The header gets one <b>Page ⋯</b> (Open in Editor, Print, Relink again). Re-transcribe is offered everywhere and always comes with Undo. The dialog's button says <b>Save</b> when it writes and <b>Apply</b> when it stages. Both editors show the task glyph beside a task line. For aligning Library Edit's keys with the dialog, see D3.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>│ JPI Dotted — P42  [Relink…]  ⋯  🖨  ✎ │
+                     (1 item)(menu)(=Load into Editor)
+Transcript                      [Edit]
+Pages tab: Page 42 ▶ [Import Strokes] [⇪ LogSeq]
+           (▶) [Edit] [↺ Reset]
+Review card: ↺ "Reset transcript — removes block
+             associations…"  ✕ "Remove this…"
+Transcripts tab: ✎ Edit  ↺ Re-transcribe [Undo]</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>│ JPI Dotted · P42  [Relink…]              ⋯ │
+                     Open in Editor · Print this page…
+                     Add to print list · Relink again…
+Transcript                 [Edit]  Transcript ⋯
+  ├ Edit lines…     merge, split, delete, move
+  ├ Relink…         keep the text, find each line's ink
+  ├ Re-transcribe…  read the ink again, replace the text
+  ├ Mark sketch     a drawing becomes a sketch line
+  └ Copy as markdown
+Pages tab: P42 ✓ [Open in Editor]  Transcript ⋯ (same)</pre></div></div>
+</section>
+
+<section class="item" id="v4-18">
+  <div class="item-head"><span class="num">V4-18</span><h3>Editor toolbars: every selection action in one menu, view controls at the bottom</h3><span class="pill p-conf">confusing</span><span class="src">ED-01 · ED-06 · ED-09 · ED-16 · SHELL-13</span></div>
+  <p class="body">Selection actions are spread over six places, and right-click shows only four of them. Pressure ink sits on the bottom bar next to zoom. Below 1560 px, Delete and Clear are two near-identical trash cans side by side, and Clear empties the canvas without asking when nothing is unsaved. "Transcribe 12/340" reads like progress.</p>
+  <p class="change"><b>Change:</b> the top row holds selection actions in a fixed order. Right-click and More ▾ open the same full list. The bottom bar holds view controls only. Clear becomes <b>Close all pages</b> in the page list's menu. Pressure ink becomes a checkbox in the menu. Transcribe states what it will send.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>Editor [Select All][Deselect] 12 of 340 selected
+       [↶][🗑][🗑 12] │ [✎ Transcribe 12/340][💾●]
+[🎨 Decorative][🖼 Make sketch…][📍 Edit Points]
+[📚 Volume ▾][🕒 Set time…][⋯] [📝 Text][📋 Copy] ↺0°↻
+…canvas…
+[−]100%[+][Fit][Reset View] Order[Book|Date]
+Filter: All… [✏️ Pressure ink][✒️ Unmark][🎚 Style…]
+right-click → Leave out / Include / Relink sel. / Duplicate</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>Editor 12 of 340 selected · [Select all][Deselect]
+                 [↶ Undo] [Transcribe 12 strokes][Save ●]
+Selection: [Delete][Set time…][Volume ▾][Make sketch… ⤓]
+           [Edit points][Decorative][More ▾] │ 🏷 ↺0°↻ Export ▾
+…canvas…
+[−]100%[+][Fit][Reset view] Order[Notebook|Date]
+[Strokes|Text]  Pages ▾  Pressure ink style…  Layout ▾
+right-click / More ▾ → Delete · Duplicate · Set time… ·
+ Move to volume ▸ · Make sketch… ⤓ · Relink selection… ⤓ ·
+ Mark as Not text (12) · Clear Not text · Pressure ink ☐</pre></div></div>
+</section>
+
+<section class="item" id="v4-19">
+  <div class="item-head"><span class="num">V4-19</span><h3>One undo stack, "saved now" marks, Ctrl Z and Ctrl S</h3><span class="pill p-conf">confusing</span><span class="src">ED-02 · ED-03 · ED-13 · ED-17</span></div>
+  <p class="body">Tags, rotate, Make sketch and Relink selection write at once. Delete, Pressure ink, Not text, Set time, Volume and point edits wait for Save. Nothing tells the two kinds apart. Undo covers deletions only and has no Ctrl Z, and the Editor has no Ctrl S. Point snaps can only be reversed by unloading the page. <em>Verified: the history is 20 entries with no time limit, cleared on save. CLAUDE.md's "15-minute undo window" doesn't exist in the code.</em></p>
+  <p class="change"><b>Change:</b> one in-memory stack for every edit that waits for Save (all of them change in-memory stores only), bound to Ctrl Z / Ctrl Y. Each save-later action shows a toast with Undo. Actions that write at once carry a ⤓ "saved now" mark. Ctrl S opens the save dialog. Escape clears the selection, Backspace equals Delete, and Ctrl+click toggles in both modes.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>[↶ Undo]   tooltip: "Undo last deletion"
+(Set time, Volume, Pressure ink, point snap:
+ no undo before Save)
+Activity Log: "Moved 12 strokes to Volume 2.
+               Save to apply…"</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>[↶ Undo set time] Ctrl Z   [↷ Redo] Ctrl Y
+┌ Moved 12 strokes to Vol 2 · not saved ┐
+│                      [Undo]  [Save…]  │
+└───────────────────────────────────────┘
+[🖼 Make sketch… ⤓]   ⤓ = saved to the data folder now</pre></div></div>
+</section>
+
+<section class="item" id="v4-20">
+  <div class="item-head"><span class="num">V4-20</span><h3>The save dialog reads as a sentence</h3><span class="pill p-conf">confusing</span><span class="src">ED-05</span></div>
+  <p class="body">The save dialog always shows nine counters, zeros included, with five symbols that differ between the summary and the rows. "Restyling" also counts Not text. The one permanent warning (point data rewritten) is the same yellow as the rest.</p>
+  <p class="change"><b>Change:</b> the summary becomes one sentence listing only the non-zero kinds. Rows use the same words. Split the restyle count into Pressure ink and Not text, in both <code>pendingChanges</code> and <code>computePageChangesFolder()</code>. The rewrite warning turns red. Title "Save changes", button "Save 3 pages".</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>┌ 💾 Confirm Save ──────────────────────────────┐
+│ Pages: 3 Adding: +42 Editing: ✎0 Restyling: ~3│
+│ Retiming: 🕒0 Moving: →0 Deleting: -5          │
+│ New text: 1 page  Updated text: 0 pages        │
+│ ☑ 📄 Field notes / Page 12  +42  ✏️ 3 restyled │
+│ ⚠️ Deleted strokes will be permanently removed │
+│                    [Cancel] [Confirm &amp; Save (3)]│</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>┌ Save changes ─────────────────────────────────┐
+│ 3 pages: 42 new strokes, 5 deleted,           │
+│ 3 marked Not text, 1 new transcript           │
+│ ☑ Field notes · P12  42 new · 3 Not text · new transcript │
+│ ☑ Field notes · P13  5 deleted                │
+│ ⚠ 5 deleted strokes are removed from the saved pages. │
+│ Tags, rotation and sketches were saved when made. │
+│                         [Cancel] [Save 3 pages]│</pre></div></div>
+</section>
+
+<section class="item" id="v4-21">
+  <div class="item-head"><span class="num">V4-21</span><h3>One set of status marks</h3><span class="pill p-inc">inconsistent</span><span class="src">LIB-02 · LIB-14 · TT-04 · TR-16 · TL-13</span></div>
+  <p class="body">Orange means "to relink", "suggested project number" and "TODO". "Transcribed" is a blue dot in Contents and a green ✓ on tiles. One task state is drawn four ways: an orange ☐ in the reader, grey boxes elsewhere, ✕ vs ⊘ for CANCELLED, a dashed box for WAITING. The grid's Select uses ☐ / ☑. The pages to relink have no action attached, and the explanation mentions "the Aug 2026 line matching".</p>
+  <p class="change"><b>Change:</b> ✓ means transcribed, ↻ means to relink, no mark means not transcribed, and a suggestion is a small tag-shaped badge, never a dot. Use one task icon set everywhere: TODO is the same colour everywhere, with ◷ inside the WAITING box and ⊘ inside the CANCELLED box. Notebook cards and Contents say "↻ 12 to relink · Relink all…". The relink note moves to the top of the transcript in plain words.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>Contents: P12 •(blue) P13 •(orange)  • linked • 4 to relink
+Tile:     P12 ✓(green) P13 ✓(orange) ●(amber) = suggestion
+Card:     ▓▓▓▓░░ 64% transcribed
+Task:  reader ☐(orange) ◷ ⊘   Tasks view ▢ ┆▢┆ ■✕
+Grid:  [☐ Select] [☑ Selecting]</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>Contents: P12 ✓  P13 ↻   ✓ transcribed · ↻ 4 to relink [Relink all…]
+Tile:     P12 ✓  P13 ↻   ⬩P2026-141 (tag badge) = suggestion
+Card:     ▓▓▓▓░░ 64% transcribed
+          ↻ 4 to relink ›
+Task (everywhere): ▢ TODO  ■✓ DONE  ▢◷ WAITING  ▢⊘ CANCELLED
+Grid:  [✓ Select pages]  →  Selecting 3 · Done
+Reader: ↻ Lines aren't linked to their ink yet. [Relink…]</pre></div></div>
+</section>
+
+<section class="item" id="v4-22">
+  <div class="item-head"><span class="num">V4-22</span><h3>The Strokes tab becomes "On canvas"</h3><span class="pill p-conf">confusing</span><span class="src">ED-11 · ED-14</span></div>
+  <p class="body">The Editor's first tab lists "Stroke #12 · 45 dots" with a time that never renders. The book → page tree it holds is repeated in the bottom bar as "Filter:". The tab shows none of the stroke states users care about. The unload confirm is native and doesn't count volume moves.</p>
+  <p class="change"><b>Change:</b> keep the tab id <code>strokes</code> and relabel it <b>On canvas</b>. It shows one row per page with a show/hide tick, unsaved badges, tags, "Load missing strokes" and Remove from canvas. Expanding a row lists strokes with time, points and flags, and clicking one selects it. The bottom bar's Filter goes away. The unload prompt moves to the shared dialog and counts moves.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>340 strokes across 1 book (2 pages)
+[⬇ Import from Folder]
+📚 Field notes (388)  ▶
+  📄 Page 12   210 strokes  ▾
+    Stroke #1   45 dots</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>2 pages · 340 strokes · 12 selected  [Show all][Hide all]
+☑ Field notes · P12  210 strokes  +42 ● −5  🏷 2  ✕
+☑ Field notes · P13  130 strokes  saved         ✕
+   ▾ 09:14:02  38 pts  Not text
+     09:14:05  12 pts  line 3 "Footing F3"
+     09:14:09  51 pts  Pressure ink · unsaved</pre></div></div>
+</section>
+
+<section class="item" id="v4-23">
+  <div class="item-head"><span class="num">V4-23</span><h3>Header grouping; single-tab panels become headings; Print doesn't add the selection on its own</h3><span class="pill p-pol">polish</span><span class="src">SHELL-11 · SHELL-12 · SHELL-14</span></div>
+  <p class="body">The header mixes navigation, actions and status. Tasks is a destination but is styled as an action pill. The Library and Timeline show a tab strip with a single tab whose label changes. In the Editor, Print quietly adds the selection to the print list, and Cancel doesn't remove it.</p>
+  <p class="change"><b>Change:</b> three groups: <b>where</b> (‹ › Library · Timeline · Editor · Tasks), <b>find</b> (search) and <b>do</b> (Unsaved, Save, Print, pen, ⚙). A destination with one tab shows a heading ("Contents", "Task groups", "Days"). Print opens the list unchanged and offers "+ Add selection (12 strokes, 2 pages)".</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>smartpen-bridge [Library|Timeline|Editor] [🔍 Search… Ctrl K] ‹ ›
+     [Save] ●Unsaved (Print) (Tasks 7) (●Lamy 80%) ⚙
+┌ Groups ──────────── ‹ ┐  (a one-tab strip)</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>‹ › [Library|Timeline|Editor|Tasks 15]  [🔍 Search… Ctrl K]
+             ●Unsaved › [Save] (🖨 Print…) (●Lamy 80%) ⚙
+TASK GROUPS                    ‹</pre></div></div>
+</section>
+
+<section class="item" id="v4-24">
+  <div class="item-head"><span class="num">V4-24</span><h3>A keyboard shortcuts sheet, and keys for the reader</h3><span class="pill p-conf">confusing</span><span class="src">SHELL-10 · LIB-16 · ED-13</span></div>
+  <p class="body">Ctrl Shift F, Ctrl D, Delete, Escape and Page Up / Down are found only by accident. The reader has ←/→ and nothing else. The Editor shows an always-on hint strip, and it says "Ctrl+click adds" where point edit actually toggles.</p>
+  <p class="change"><b>Change:</b> press <b>?</b> for a sheet grouped Everywhere / Library / Editor / Dialogs, also linked from Settings. Add Ctrl 1/2/3 for the destinations, and G, + − 0 and E in the reader. All of them stand down while you type, under a modal and mid-IME. The hint strip shrinks to the current mode's line.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>Drag to select • Ctrl+D to duplicate • Ctrl+click
+to add • Shift+click to remove • Alt+drag to pan •
+Ctrl+scroll to zoom          (always on)</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>┌ Keyboard shortcuts ───────────────────────── ✕ ┐
+│ Everywhere        Library reader   Editor      │
+│ Ctrl K Search     ← →  Turn page   Ctrl S Save…│
+│ Alt ← → Back/Fwd  G    Go to page  Ctrl Z/Y Undo│
+│ [      Fold panel + − 0 Zoom/Fit   Del ⌫ Delete│
+│ Ctrl 1/2/3 Views  E    Edit        Ctrl D Dup. │
+└────────────────────────────────────────────────┘</pre></div></div>
+</section>
+
+<section class="item" id="v4-25">
+  <div class="item-head"><span class="num">V4-25</span><h3>The Timeline keeps your place and explains its filters</h3><span class="pill p-conf">confusing</span><span class="src">TL-04 · TL-05 · TL-06 · TL-07 · TL-09 · TL-10</span></div>
+  <p class="body">Open page → Back scrolls the feed to the top, while the strip beside it keeps its zoom. Clicking ink in the Library opens the whole day rather than the sitting, and it can land on "nothing for this filter". Scrolling widens the range, and "Load range" grows with it. A first run shows a blank pane that says "Pick a range". Block scope and "sitting" are never explained.</p>
+  <p class="change"><b>Change:</b> remember the day in view and the card you opened, then return to them and outline the card. Pass <code>startTime</code> through so the click lands on its sitting, and offer "Show it this time" when a filter hides that sitting. Show "grown by scrolling · Back to 3 Nov". Add an empty state with Connect pen / Import from pen. Add the summary line "only the blocks under P2026-141", and a clickable "Not narrowed · Relink…".</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>‹ 24 October – 3 November 2026 ▾ › Today
+                       [Load range into Editor]
+[Open page] → Library → ‹ Back → top of the feed
+┌ JPI Dotted · P42 ──────────── [Open page] ⋯ ┐
+│ [Whole sitting shown: relink this page…]    │
+│                       (not clickable)        │
+First run: ‹ Pick a range ▾ ›  (empty grey pane)</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>‹ 24 October – 3 November 2026 ▾ › Today ↓ Newest first
+  grown by scrolling from 3 Nov · Back to 3 Nov
+5 days · 9 pages · 4,210 strokes · only the blocks under P2026-141
+ ‹ Back → Tue 28 Oct, the card you opened ┃ outlined
+9:10 ● Sitting 9:10–9:55 · 45 min ⓘ                     ⋯
+│ ⚠ Not narrowed: lines aren't linked to ink. [Relink…] │
+First run: No ink yet · [Connect pen] [Import from pen]</pre></div></div>
+</section>
+
+<section class="item" id="v4-26">
+  <div class="item-head"><span class="num">V4-26</span><h3>Tag pages lead with Tasks and Blocks</h3><span class="pill p-pol">polish</span><span class="src">TT-12 · TT-01</span></div>
+  <p class="body">A Person page was meant to work like a standing meeting, but it opens with the full Pages grid. Blocks (the meeting history), Sketches and "Mentioned, not tagged" come after every tile.</p>
+  <p class="change"><b>Change:</b> every tag type uses the same order: Tasks (V4-12) and Blocks side by side, then Sketches, Mentioned and Pages, each a folding group remembered per type.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>Person [Tom] 12 pages · Print…
+┌ Pages grid (12 tiles) ┐┌ Open items ┐
+│ ▢ ▢ ▢ ▢ ▢ ▢ ▢ ▢ …     ││ ☐ …        │
+└───────────────────────┘└────────────┘
+Sketches · Blocks · Mentioned  (screens below)</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>Person [Tom] 12 pages · Print…
+┌ Tasks 6 · Copy agenda ┐┌ Blocks 9, newest first ┐
+│ ▢ Send calcs to Tom   ││ Tom: framing review     │
+│ ▢◷ Tom to confirm     ││   TODO send calcs       │
+└───────────────────────┘└─────────────────────────┘
+▸ Sketches 2  ▸ Mentioned, not tagged 3  ▾ Pages 12</pre></div></div>
+</section>
+
+<section class="item" id="v4-27">
+  <div class="item-head"><span class="num">V4-27</span><h3>The line ⋯ menu grouped as Task / Tags</h3><span class="pill p-conf">confusing</span><span class="src">LIB-15 · TT-05</span></div>
+  <p class="body">The menu runs task states and scope actions together with no break between them. It's announced as "Task state" even on a plain line. "Back to TODO" has three wordings.</p>
+  <p class="change"><b>Change:</b> <code>OverflowMenu</code> gains separator and heading items. Name the menu <b>Line actions</b> and give it two groups, <b>Task</b> and <b>Tags</b>, with one verb pattern.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>⋯ (aria: Task state)
+┌──────────────────────────────┐
+│ Mark DONE                    │
+│ Clear WAITING (back to TODO) │
+│ Mark CANCELLED               │
+│ Not a task                   │
+│ Tag this block…              │
+│ Not this person (Tom)        │
+└──────────────────────────────┘</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>⋯ (aria: Line actions)
+┌──────────────────────────────┐
+│ TASK                         │
+│  Mark DONE · Mark TODO       │
+│  Mark CANCELLED · Not a task │
+│ ──────────────────────────── │
+│ TAGS                         │
+│  Tag this block…             │
+│  Not Tom's block             │
+└──────────────────────────────┘</pre></div></div>
+</section>
+
+<section class="item" id="v4-28">
+  <div class="item-head"><span class="num">V4-28</span><h3>Relink review: fewer names and a usable leftover control</h3><span class="pill p-conf">confusing</span><span class="src">TR-09 · TR-10 · TR-11</span></div>
+  <p class="body">The counts line has six segments with nested brackets. Ink given to a line has three names. On a 40-line page, each leftover row's select holds 44 options, and nothing marks the suggested one. A matched row (85% or better) can't be refused. "Save links" undersells a save that can also fix words and add lines.</p>
+  <p class="change"><b>Change:</b> show the counts as chips. Leftover rows get a segmented control and a searchable "Add to…" with the suggestion first. Matched rows get Link / Don't link on hover. One Sketch label field appears once any row is marked Sketch. The button says Save, with a summary beside it.</p>
+  <div class="ba"><div class="mock"><span class="lbl">Before</span><pre>11 matched · 3 to confirm (1 moved, 1 not linked) ·
+2 no ink (kept) · 1 given ink · 4 ink left over
+(2 unlinked) · 6 tasks unchanged
+│ left over │ Rev beam B2 + │ [Leave unlinked ▾] (44 options)
+│ #4 Call Tom │ Call Tom │ ✓ 100%      (can't refuse)
+  Also: 2 word fixes, 1 leftover… [Cancel][Save links]</pre></div>
+  <div class="mock after"><span class="lbl">After</span><pre>(11 matched) (3 to confirm) (2 no ink) (4 left over)
+│ left over │ Rev beam B2 │ (Later)(+ New line)(Add to #12 ▾)
+│           │             │ (Not text)(Sketch)
+│ #4 Call Tom │ Call Tom │ ✓ 100% [Link|Don't link]
+Sketch label for 2 rows: [Floor plan          ]
+  Writes 14 links · 2 word fixes · 1 added to #7 [Cancel][Save]</pre></div></div>
+</section>
+
+<!-- ============ POLISH ============ -->
+<h2 id="polish">Polish list</h2>
+<p class="wave-intro">Small findings not merged above. Each one keeps its source ID, and its full mockup is in that area's report.</p>
+<div class="tablewrap" style="margin-top:16px"><table>
+<thead><tr><th>From</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td class="id">LIB-05</td><td>Offer Mark sketch in Ink mode too. In Text mode, a disabled "Add strokes…" switches to Ink + text instead of just explaining.</td></tr>
+<tr><td class="id">LIB-07</td><td>The Pages tab's "📥 12 pages" badge silently loads a whole notebook. Show the count as plain text, add a "Load all…" button, and confirm above 2,000 strokes.</td></tr>
+<tr><td class="id">LIB-17</td><td>Use one phrase per empty state: "No date", "No data folder. Choose one in Settings → Data folder", "No saved pages yet". After "Transcribe in Editor", show a toast that says what to press next.</td></tr>
+<tr><td class="id">ED-10</td><td>An opt-in "Ink roles" view toggle that draws Not text dashed and sketch ink tinted. Drawing only, one <code>lineWidth</code> per run.</td></tr>
+<tr><td class="id">TR-06 / TR-07</td><td>The sketch removal prompt describes the default outcome. <code>DeletedInkChoice</code> takes a noun ("the sketch").</td></tr>
+<tr><td class="id">TR-14</td><td>The Re-transcribe row becomes a three-step strip with a "Transcribe this page" button.</td></tr>
+<tr><td class="id">TR-15</td><td>The Make sketch dialog shows placement as "Goes under #7 'Footing F3'", not the internal <code>[sketch] label</code>.</td></tr>
+<tr><td class="id">TL-11</td><td>Show the year on day headings that aren't in the current year.</td></tr>
+<tr><td class="id">TL-12</td><td>Range presets show their dates ("Week to 3 Nov · 28 Oct–3 Nov"); "1 day" becomes "Just 3 Nov". "To" gets a max.</td></tr>
+<tr><td class="id">TL-13</td><td>Activity strip: a gesture hint on first hover. The spy line becomes a blue ▾, not red.</td></tr>
+<tr><td class="id">TL-14</td><td>Days panel chips open their page, and a "Filtered: …" line appears when a filter is on.</td></tr>
+<tr><td class="id">TL-15</td><td>Every dead-end message gets the button it names: Clear filters, Refresh dates, Choose folder.</td></tr>
+<tr><td class="id">TL-16</td><td>The Newest / Oldest first toggle moves into the Timeline head.</td></tr>
+<tr><td class="id">TT-06 / TT-07 / TT-08</td><td>Tag this block… can create a Topic, using TagInput's rows. Create rows explain matching ("any case" vs "exact name; gets a Person page"). Details previews where a name is found.</td></tr>
+<tr><td class="id">TT-09</td><td>The Timeline tag column's "Any" becomes "Clear", and the grid's switch reads "Match any / all". Both searches match key, label and alias.</td></tr>
+<tr><td class="id">TT-10</td><td><code>tagLabel()</code> in every confirm, status and tooltip. TaskRow chips open their tag page. TagSketches falls back to <code>B3017</code>.</td></tr>
+<tr><td class="id">TT-11</td><td>Rename: Enter saves, blur cancels, with an inline error. Merge into… becomes a combobox with counts. Details saves field by field.</td></tr>
+<tr><td class="id">TT-13</td><td>A locked task row shows "Unsaved edits · Open page" inline. Add a <code>tagsReadOnly</code> banner for a <code>_tags.json</code> from a newer build.</td></tr>
+<tr><td class="id">TT-15</td><td>The reader strip also suggests existing People named on the page (still never applied without a click). The tile's amber badge opens the popover.</td></tr>
+<tr><td class="id">TT-17</td><td>TaskBox is announced state first ("CANCELLED. Click to reopen as TODO"), not as a checkbox.</td></tr>
+<tr><td class="id">SHELL-15</td><td>The search hint lists the facets (<code>person:</code> <code>project:</code> <code>is:job</code> <code>has:sketch</code>), and sketch rows use P42.</td></tr>
+<tr><td class="id">old G15 / T15</td><td>Timeline cards still show no tags or open-task count (all reviews agree it's still open).</td></tr>
+</tbody></table></div>
+
+<!-- ============ CLEANUP ============ -->
+<h2 id="cleanup">Dead code and stale docs to clear before tagging 4.0</h2>
+<div class="ba" style="margin-top:16px">
+  <div class="note"><h3 style="margin-bottom:8px">Remove</h3><ul class="tight">
+    <li><code>FilteredStrokesPanel</code>, <code>stores/filtered-strokes.js</code>, <code>showFilteredStrokes</code> and the three <code>filteredStrokes.set([])</code> calls (ED-12).</li>
+    <li><code>selectedPagesForImport</code> and the Review checkboxes (TR-01).</li>
+    <li>"Detected Commands", the chars / "indented" stats and "block associations" wording on Review cards (TR-13, TR-03).</li>
+    <li>Grey out Convert task boxes when a cheap scan finds nothing to convert (TR-16).</li>
+    <li>LogSeq export, only if D1 says so.</li>
+  </ul></div>
+  <div class="note"><h3 style="margin-bottom:8px">Correct</h3><ul class="tight">
+    <li><code>CLAUDE.md</code>: the "15-minute undo window" for deletion marks doesn't exist. It's 20 operations, cleared on save (verified).</li>
+    <li><code>KNOWN-LIMITATIONS.md</code>: "range set in two places", "one tile per page filed under its first day" and "no tags on the canvas" are stale.</li>
+    <li>Comments: "Settings → Troubleshooting" (now Maintenance), <code>DatesTab</code> "keeps the range fields", <code>ScopeToggles</code> "Person or Project", <code>TagPages</code> sort names vs CHANGELOG.</li>
+    <li><code>BookTypeFilterSelect</code> tooltip points to the removed Books tab.</li>
+  </ul></div>
+</div>
+
+<footer>
+  <p>Sources: <code>docs/v4-review/shell.md</code>, <code>library.md</code>, <code>timeline.md</code>, <code>editor.md</code>, <code>transcription.md</code>, <code>tags-tasks.md</code> (99 findings, each with file and line). Earlier review: <code>docs/TAGS-TASKS-UX-REVIEW.html</code>. Most of its state-loss items are fixed. T7, T11–T13, T16, G3–G9, G12, G16–G18 and G20 are folded into the items above.</p>
+</footer>
+</div>

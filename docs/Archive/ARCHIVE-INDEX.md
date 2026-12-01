@@ -1,6 +1,6 @@
 # SmartPen-LogSeq Bridge - Archive Index
 
-**Last Updated**: November 13, 2026
+**Last Updated**: December 1, 2026
 
 This document provides an index of archived implementation documentation organized by feature area and date.
 
@@ -26,6 +26,8 @@ This document provides an index of archived implementation documentation organiz
 - `temporal-data-specification.md` - Partly built (date-range loading, v2.6–v2.8); the rest is still proposal
 - `EDITOR-IMPORT-SPEC.md` - The handwriting editor's import formats (the JSON / Markdown exports follow them)
 - `NEOSMARTPEN-SDK-USAGE.md`, `Smartpen Web SDK README.md` - Pen SDK reference
+- `v4-review/` - v4.0 wave reports and the deferred-items report: per-item status, manual check lists, what is left
+  after 4.0 (the review they implement is archived, below)
 
 `docs/implementation-logs/` and `docs/proposals/` no longer exist: the last implementation log was archived in
 November 2026 (below), and the one proposal earlier (`2025-01-live-transcript-blocks-proposal/`).
@@ -33,6 +35,20 @@ November 2026 (below), and the one proposal earlier (`2025-01-live-transcript-bl
 ---
 
 ## Archive Organization
+
+### v4.0 UI/UX review (2026-12)
+
+#### **2026-12-v4-ui-review** ✅ BUILT
+The pre-v4.0 UI/UX review (2026-11-25): six area reports and the merged proposal, all built in v3.31.0 – v4.0.0
+(Waves 1–3 and the deferred items). What each wave did, its manual check list and what is left after 4.0 are in
+`docs/v4-review/` (`wave-1-report.md` … `wave-3-report.md`, `deferred-report.md`), which stay in `docs/` until the
+v4.0 review is signed off.
+
+**Files**:
+- `v4-cleanup-proposal.html` - 28 cleanups V4-01..V4-28 in three waves with before/after mock-ups; decisions D1–D5
+  (accepted 2026-11-25)
+- `shell.md`, `library.md`, `timeline.md`, `editor.md`, `transcription.md`, `tags-tasks.md` - the area reports
+  (99 findings, ids like LIB-05, TL-07, ED-10) the proposal and wave reports cite
 
 ### Documentation audit (2026-11)
 

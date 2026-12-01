@@ -1,7 +1,7 @@
 # v4 cleanup, Wave 3 ("Structure") — report, v4.0.0
 
 Branch `claude/kind-golick-bb8304`, fast-forwarded onto Wave 2 (`claude/modest-taussig-36db80`, 3.32.0, which sits on
-Wave 1), then the v4.0.0 commits. Items V4-14 to V4-28 of `docs/v4-review/v4-cleanup-proposal.html` (main checkout),
+Wave 1), then the v4.0.0 commits. Items V4-14 to V4-28 of `docs/Archive/2026-12-v4-ui-review/v4-cleanup-proposal.html`,
 with D1–D5 as accepted, plus the leftovers Waves 1 and 2 deferred and one bug Josh found during the wave. Nothing here
 changes the PageDoc format, the save path, a sidecar's schema, or any text the MCP returns to Claude.
 

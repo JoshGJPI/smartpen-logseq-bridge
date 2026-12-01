@@ -1,7 +1,7 @@
 # v4 cleanup, Wave 1 ("Fix first") — report
 
 Branch `claude/v4-wave-1-28933d`, released as **v3.31.0**. Items V4-01 to V4-12 from
-`docs/v4-review/v4-cleanup-proposal.html` (main checkout). Decisions D1–D5 applied as accepted (D2 page names
+`docs/Archive/2026-12-v4-ui-review/v4-cleanup-proposal.html`. Decisions D1–D5 applied as accepted (D2 page names
 "JPI Dotted · P42" with the raw key in tooltips wherever a page name was touched; D4 notebook exclusions kept
 and always shown). Nothing here changes the PageDoc format or a sidecar's schema.
 
