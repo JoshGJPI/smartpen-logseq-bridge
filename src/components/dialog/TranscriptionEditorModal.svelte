@@ -1,6 +1,6 @@
 <!--
   TranscriptionEditorModal.svelte - The Edit Transcription dialog: one column
-  of editable lines (TranscriptEditorLine), its header, toolbar and footer
+  of editable lines (TranscriptEditorLines), its header, toolbar and footer
   (TranscriptEditorHeader / Toolbar / Footer) and, beside it, the page's
   handwriting (TranscriptStrokePreview). Existing lines are edited in place by
   id; Confirm hands the lines back to the caller and writes nothing itself.
@@ -15,17 +15,20 @@
 <script>
   import { debug } from '$lib/debug.js';
   import {
-    mergeEditorLines, splitEditorLine, editorLineStatus, detectMergeSuggestions,
+    detectMergeSuggestions,
     deleteEditorLines, deletedLinesForSave, emptiedLines, startHistory, pushHistory, stepHistory
   } from '$lib/editor-lines.js';
   import { deletePrompt } from '$lib/delete-lines.js';
-  import { INK_TEXTLESS, lineHasInk } from '$lib/deleted-ink.js';
-  import { moveLines, moveLinesToEdge } from '$lib/move-lines.js';
+  import { INK_TEXTLESS } from '$lib/deleted-ink.js';
+  import {
+    mergeIndices, mergeAt, splitAt, shiftIndentAt, moveSelection, applyLineText,
+    collectMergedBlockPairs, dialogKeyAction, editorStats, inkLineCount, loadPreviewPref, savePreviewPref
+  } from '$lib/transcript-dialog-ops.js';
   import { isTypingTarget } from '$lib/left-panel.js';
   import { createEventDispatcher } from 'svelte';
   import { reassignStrokes } from '$stores/strokes.js';
   import TranscriptStrokePreview from './TranscriptStrokePreview.svelte';
-  import TranscriptEditorLine from './TranscriptEditorLine.svelte';
+  import TranscriptEditorLines from './TranscriptEditorLines.svelte';
   import TranscriptEditorToolbar from './TranscriptEditorToolbar.svelte';
   import TranscriptEditorHeader from './TranscriptEditorHeader.svelte';
   import { confirmDiscard } from '$stores/confirm.js';
@@ -83,23 +86,9 @@
     ? editedLines[focusedIndex]
     : null;
 
-  const PREVIEW_PREF_KEY = 'transcriptEditor.showStrokePreview';
-
-  function loadPreviewPref() {
-    try {
-      return localStorage.getItem(PREVIEW_PREF_KEY) !== 'false';
-    } catch {
-      return true;
-    }
-  }
-
   function togglePreview() {
     showPreview = !showPreview;
-    try {
-      localStorage.setItem(PREVIEW_PREF_KEY, String(showPreview));
-    } catch {
-      /* preference only — a storage failure must not break the editor */
-    }
+    savePreviewPref(showPreview);
   }
 
   // Initialize edited lines when modal opens
@@ -133,22 +122,10 @@
 
   // Merge the ticked lines (two or more), else `startIndex` with the next line.
   function mergeLines(startIndex) {
-    if (editedLines.length < 2) return;
-
-    let indices;
-    if (selectedIndices.size >= 2) {
-      indices = Array.from(selectedIndices).sort((a, b) => a - b);
-    } else {
-      if (startIndex >= editedLines.length - 1) return;
-      indices = [startIndex, startIndex + 1];
-    }
-
-    // A sketch row (v3.24.0) is never merged with text.
-    if (indices.some(i => editedLines[i]?.kind)) return;
-    const mergedLine = mergeEditorLines(indices.map(i => editedLines[i]));
-    const drop = new Set(indices.slice(1));
-    editedLines = editedLines.flatMap((line, index) =>
-      index === indices[0] ? [mergedLine] : drop.has(index) ? [] : [line]);
+    const indices = mergeIndices(editedLines.length, selectedIndices, startIndex);
+    const merged = indices && mergeAt(editedLines, indices);
+    if (!merged) return;
+    editedLines = merged;
     selectedIndices = new Set();
     focusedIndex = -1;   // indices shifted — a stale focus would point elsewhere
     addToHistory();
@@ -156,14 +133,9 @@
 
   // Split a line at cursor position
   function splitLine(index, splitText1, splitText2) {
-    if (editedLines[index]?.kind) return;   // a sketch's label is not split (v3.24.0)
-    const [line1, line2] = splitEditorLine(editedLines[index], splitText1, splitText2);
-    editedLines = [
-      ...editedLines.slice(0, index),
-      line1,
-      line2,
-      ...editedLines.slice(index + 1)
-    ];
+    const split = splitAt(editedLines, index, splitText1, splitText2);
+    if (!split) return;
+    editedLines = split;
     focusedIndex = -1;   // a line was inserted — later indices shifted
     addToHistory();
   }
@@ -195,9 +167,7 @@
   /** Change the indent of the lines at `indices` by `delta`, within 0..5. */
   function shiftIndent(indices, delta) {
     if (indices.size === 0) return;
-    editedLines = editedLines.map((line, index) => indices.has(index)
-      ? { ...line, indentLevel: Math.min(Math.max((line.indentLevel || 0) + delta, 0), 5), userModified: true }
-      : line);
+    editedLines = shiftIndentAt(editedLines, indices, delta);
     addToHistory();
   }
 
@@ -207,10 +177,9 @@
   // Move the ticked lines (else the focused one) a step (-1 / 1) or to an edge ('top' / 'bottom').
   function moveSelected(how) {
     const sel = selectedIndices.size ? [...selectedIndices] : focusedIndex >= 0 ? [focusedIndex] : [];
-    const r = typeof how === 'number' ? moveLines(editedLines, sel, how) : moveLinesToEdge(editedLines, sel, how);
+    const r = moveSelection(editedLines, sel, how);
     if (!r) return;
-    const movedSet = new Set(r.selected);
-    editedLines = r.lines.map((l, i) => (movedSet.has(i) ? { ...l, userModified: true } : l));
+    editedLines = r.lines;
     if (selectedIndices.size) selectedIndices = new Set(r.selected);
     else focusedIndex = r.selected[0];
     addToHistory();
@@ -249,13 +218,7 @@
   }
 
   function handleLineInput(index, newText) {
-    editedLines[index].text = newText;
-    editedLines[index].canonical = newText.trim();
-    editedLines[index].userModified = true;
-    // An existing line being edited is marked as modified
-    if (editedLines[index].blockUuid && editedLines[index].syncStatus === 'synced') {
-      editedLines[index].syncStatus = 'modified';
-    }
+    applyLineText(editedLines[index], newText);
     editedLines = editedLines;
   }
 
@@ -275,24 +238,7 @@
   // Hand the lines back and close (writes nothing to disk).
   function finishSave() {
     // A merge points the merged-away lines' strokes at the survivor.
-    const mergedBlockPairs = [];
-    for (const line of editedLines) {
-      if (line.blocksToDelete && line.blocksToDelete.length > 0 && line.blockUuid) {
-        debug(`Processing merge: ${line.blocksToDelete.length} lines merged into ${line.blockUuid}`);
-        for (const deletedBlockUuid of line.blocksToDelete) {
-          if (deletedBlockUuid !== line.blockUuid) {
-            mergedBlockPairs.push({ deletedBlockUuid, survivingBlockUuid: line.blockUuid });
-          }
-        }
-      } else if (line.sourceLines && line.sourceLines.length > 1 && line.blockUuid) {
-        for (let i = 1; i < line.sourceLines.length; i++) {
-          const originalLine = lines[line.sourceLines[i]];
-          if (originalLine && originalLine.blockUuid && originalLine.blockUuid !== line.blockUuid) {
-            mergedBlockPairs.push({ deletedBlockUuid: originalLine.blockUuid, survivingBlockUuid: line.blockUuid });
-          }
-        }
-      }
-    }
+    const mergedBlockPairs = collectMergedBlockPairs(editedLines, lines);
 
     // Reassign strokes from merged-away lines to the survivors (in memory only)
     for (const { deletedBlockUuid, survivingBlockUuid } of mergedBlockPairs) {
@@ -330,55 +276,24 @@
     // In a line's text field, select-all and undo/redo are the field's own.
     if (isTypingTarget(event.target) && (event.ctrlKey || event.metaKey) && ['a', 'z', 'y'].includes(event.key.toLowerCase())) return;
 
-    if (event.ctrlKey || event.metaKey) {
-      const key = event.key.toLowerCase();
-      if (key === 'z' && !event.shiftKey) {
-        event.preventDefault();
-        undo();
-      } else if ((key === 'z' && event.shiftKey) || key === 'y') {
-        event.preventDefault();
-        redo();
-      } else if (key === 'k' && event.shiftKey) {
-        event.preventDefault();
-        requestDelete();
-      } else if (key === 'a') {
-        event.preventDefault();
-        selectAll();
-      } else if (key === 'j') {
-        event.preventDefault();
-        if (selectedIndices.size >= 2) mergeLines(Array.from(selectedIndices)[0]);
-      } else if (event.key === ']') {
-        event.preventDefault();
-        indentLines();
-      } else if (event.key === '[') {
-        event.preventDefault();
-        outdentLines();
-      }
-    } else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-      event.preventDefault();
-      moveSelected(event.key === 'ArrowUp' ? -1 : 1);
-    } else if (event.key === 'Tab') {
-      event.preventDefault();
-      if (event.shiftKey) outdentLines();
-      else indentLines();
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      requestClose();
-    }
+    const action = dialogKeyAction(event);
+    if (!action) return;
+    event.preventDefault();
+    if (action === 'undo') undo();
+    else if (action === 'redo') redo();
+    else if (action === 'delete') requestDelete();
+    else if (action === 'selectAll') selectAll();
+    else if (action === 'merge') { if (selectedIndices.size >= 2) mergeLines(Array.from(selectedIndices)[0]); }
+    else if (action === 'indent') indentLines();
+    else if (action === 'outdent') outdentLines();
+    else if (action === 'moveUp') moveSelected(-1);
+    else if (action === 'moveDown') moveSelected(1);
+    else if (action === 'close') requestClose();
   }
 
-  // Counts derived from the same labels the rows show, so they can't disagree.
-  $: statusLabels = editedLines.map(editorLineStatus);
-  $: stats = {
-    totalLines: editedLines.length,
-    selected: selectedIndices.size,
-    modified: statusLabels.filter(l => l === 'modified').length,
-    synced: statusLabels.filter(l => l === 'synced').length,
-    newLines: statusLabels.filter(l => l === 'new').length
-  };
+  $: stats = editorStats(editedLines, selectedIndices.size);
   // Emptied lines are deleted at Confirm, so the choice covers them already.
-  $: inkCount = priorInkCount + deleted.filter(lineHasInk).length
-    + editedLines.filter((l) => (l.text || '').trim() === '' && lineHasInk(l)).length;
+  $: inkCount = inkLineCount(priorInkCount, deleted, editedLines);
 
   $: mergeSuggestions = detectMergeSuggestions(editedLines);
 </script>
@@ -410,27 +325,22 @@
     />
 
     <div class="modal-body" class:with-preview={showPreview}>
-      <div class="lines-list">
-        {#each editedLines as line, index}
-          <TranscriptEditorLine
-            {line}
-            selected={selectedIndices.has(index)}
-            focused={focusedIndex === index}
-            isLast={index >= editedLines.length - 1}
-            nextIsKind={!!editedLines[index + 1]?.kind}
-            sketch={line.kind && line.blockUuid ? { book, pageId: previewPageId, lineId: line.blockUuid } : null}
-            on:focus={() => (focusedIndex = index)}
-            on:toggle={() => toggleSelection(index)}
-            on:input={(e) => handleLineInput(index, e.detail)}
-            on:commit={addToHistory}
-            on:merge={() => mergeLines(index)}
-            on:split={(e) => splitLine(index, e.detail.text1, e.detail.text2)}
-            on:outdent={() => shiftIndent(new Set([index]), -1)}
-            on:indent={() => shiftIndent(new Set([index]), 1)}
-            on:delete={() => requestDelete(index)}
-          />
-        {/each}
-      </div>
+      <TranscriptEditorLines
+        {book}
+        pageId={previewPageId}
+        lines={editedLines}
+        {selectedIndices}
+        {focusedIndex}
+        on:focus={(e) => (focusedIndex = e.detail.index)}
+        on:toggle={(e) => toggleSelection(e.detail.index)}
+        on:input={(e) => handleLineInput(e.detail.index, e.detail.text)}
+        on:commit={addToHistory}
+        on:merge={(e) => mergeLines(e.detail.index)}
+        on:split={(e) => splitLine(e.detail.index, e.detail.text1, e.detail.text2)}
+        on:outdent={(e) => shiftIndent(new Set([e.detail.index]), -1)}
+        on:indent={(e) => shiftIndent(new Set([e.detail.index]), 1)}
+        on:delete={(e) => requestDelete(e.detail.index)}
+      />
 
       {#if showPreview}
         <TranscriptStrokePreview
@@ -493,31 +403,5 @@
   .modal-body.with-preview :global(.preview) {
     flex: 0 0 42%;
     max-width: 620px;
-  }
-
-  .lines-list {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow-y: auto;
-    padding: 12px 16px;
-  }
-
-  /* Scrollbar */
-  .lines-list::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  .lines-list::-webkit-scrollbar-track {
-    background: var(--bg-tertiary);
-    border-radius: 4px;
-  }
-
-  .lines-list::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border-radius: 4px;
-  }
-
-  .lines-list::-webkit-scrollbar-thumb:hover {
-    background: var(--accent);
   }
 </style>

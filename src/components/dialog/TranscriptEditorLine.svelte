@@ -1,7 +1,7 @@
 <!--
   TranscriptEditorLine.svelte - One row of the Edit Transcription dialog
   (TranscriptionEditorModal): tick box, indent guides, the editable text and the
-  row's merge / split / indent buttons (Backspace on an empty line asks to
+  row's merge / split / indent buttons (TranscriptLineActions) (Backspace on an empty line asks to
   delete it). Owns no state; every change is an event
   the dialog applies (and records for its undo).
 
@@ -12,6 +12,7 @@
 <script>
   import { createEventDispatcher } from 'svelte';
   import { autosize, oneLine } from '$lib/autosize.js';
+  import TranscriptLineActions from './TranscriptLineActions.svelte';
   import { editorLineStatus } from '$lib/editor-lines.js';
   import PageThumb from '../viewer/PageThumb.svelte';
   import TaskGlyph from '../tasks/TaskGlyph.svelte';
@@ -29,13 +30,6 @@
 
   const dispatch = createEventDispatcher();
 
-  const STATUS_TEXT = { synced: 'saved', modified: 'modified', new: 'new' };
-  const STATUS_TITLE = {
-    synced: 'Saved, unchanged',
-    modified: 'Saved line, changed here',
-    new: 'New line, not saved yet'
-  };
-
   $: status = editorLineStatus(line);
   $: indent = line.indentLevel || 0;
 
@@ -46,12 +40,6 @@
       e.preventDefault();
       dispatch('delete');
     }
-  }
-
-  function split() {
-    const text = line.text || '';
-    const mid = Math.floor(text.length / 2);
-    dispatch('split', { text1: text.slice(0, mid), text2: text.slice(mid) });
   }
 </script>
 
@@ -107,25 +95,8 @@
       placeholder={line.kind ? 'Sketch' : 'Empty line…'}
     ></textarea>
 
-    <!-- Trailing cluster: actions then status. The status slot is a fixed
-         width so a line changing from NEW to MODIFIED can't shift the buttons
-         out from under the cursor mid-click. -->
-    <div class="line-trailing">
-      <div class="line-actions">
-        <button class="action-btn" on:click={() => dispatch('merge')} disabled={isLast || !!line.kind || nextIsKind}
-          title="Merge with next line" aria-label="Merge with next line">&#8595;</button>
-        <button class="action-btn" on:click={split} disabled={!!line.kind}
-          title="Split line in half" aria-label="Split line in half">&#8596;</button>
-        <button class="action-btn" on:click={() => dispatch('outdent')} disabled={indent <= 0}
-          title="Outdent" aria-label="Outdent">&#8592;</button>
-        <button class="action-btn" on:click={() => dispatch('indent')} disabled={indent >= 5}
-          title="Indent" aria-label="Indent">&#8594;</button>
-      </div>
-
-      <span class="status-slot">
-        <span class="status-badge {status}" title={STATUS_TITLE[status]}>{STATUS_TEXT[status]}</span>
-      </span>
-    </div>
+    <TranscriptLineActions {line} {status} {indent} {isLast} {nextIsKind}
+      on:merge on:split on:outdent on:indent />
   </div>
 
   {#if line.mergedLineCount > 1}
@@ -196,7 +167,7 @@
   .line-row > .line-checkbox,
   .line-row > .bullet { margin-top: 8px; }
   .line-row > .bullet.task { margin-top: 6px; }
-  .line-row > .line-trailing { margin-top: 3px; }
+  .line-row > :global(.line-trailing) { margin-top: 3px; }
 
   .line-checkbox {
     width: 16px;
@@ -264,95 +235,8 @@
     font-style: italic;
   }
 
-  /* Trailing cluster — actions sit at a fixed offset from the row's right edge
-     because the status slot below never changes width. */
-  .line-trailing {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-
-  /* Per-line action buttons — compact icon row */
-  .line-actions {
-    display: flex;
-    gap: 2px;
-    opacity: 0;
-    transition: opacity 0.15s;
-    flex-shrink: 0;
-  }
-
-  .line-item:hover .line-actions,
-  .line-item.selected .line-actions {
-    opacity: 1;
-  }
-
-  .action-btn {
-    width: 26px;
-    height: 26px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--bg-tertiary);
-    color: var(--text-secondary);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    font-size: 0.8rem;
-    cursor: pointer;
-    transition: all 0.15s;
-    padding: 0;
-  }
-
-  .action-btn:hover:not(:disabled) {
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    border-color: var(--accent);
-  }
-
-  .action-btn:disabled {
-    opacity: 0.25;
-    cursor: not-allowed;
-  }
-
-  /* Status badges. The slot is fixed-width and the badge fills it, so a line
-     going from NEW to MODIFIED (e.g. after an indent) re-labels in place instead
-     of pushing the action buttons sideways under the user's cursor — which made
-     indenting a line several levels a game of chase. */
-  .status-slot {
-    display: inline-flex;
-    justify-content: flex-end;
-    width: 68px;
-    flex-shrink: 0;
-  }
-
-  .status-badge {
-    width: 100%;
-    box-sizing: border-box;
-    text-align: center;
-    font-size: 0.6rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 2px 6px;
-    border-radius: 8px;
-    flex-shrink: 0;
-    opacity: 0.7;
-  }
-
-  .status-badge.synced {
-    background: rgba(107, 114, 128, 0.15);
-    color: #9ca3af;
-  }
-
-  .status-badge.modified {
-    background: rgba(245, 158, 11, 0.15);
-    color: #fbbf24;
-    opacity: 1;
-  }
-
-  .status-badge.new {
-    background: rgba(59, 130, 246, 0.15);
-    color: #60a5fa;
+  .line-item:hover :global(.line-actions),
+  .line-item.selected :global(.line-actions) {
     opacity: 1;
   }
 

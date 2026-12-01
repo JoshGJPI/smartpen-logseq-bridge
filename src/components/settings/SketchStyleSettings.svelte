@@ -20,63 +20,8 @@
     resetSketchProfile,
     sketchStrokeCount
   } from '$stores';
-  import { widthsForPressures } from '$lib/sketch-width.js';
-
-  /**
-   * Synthetic force series for the preview: a gentle start, a firm middle, an
-   * abrupt spike (so the smoothing/spike controls visibly do something), then a
-   * taper off the end.
-   */
-  const PREVIEW_PRESSURES = (() => {
-    const out = [];
-    const n = 120;
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1);
-      // Base arc from light to firm and back.
-      let f = 120 + 620 * Math.sin(Math.PI * t);
-      // A deliberate spike at ~62% — the thing "max thickness" and "spike
-      // smoothing" exist to tame.
-      if (i > n * 0.60 && i < n * 0.66) f = 1000;
-      out.push(f);
-    }
-    return out;
-  })();
-
-  const PREVIEW_W = 320;
-  const PREVIEW_H = 64;
-
-  // Rebuilt whenever the profile changes.
-  $: previewWidths = widthsForPressures(PREVIEW_PRESSURES, $sketchProfile);
-
-  /**
-   * The preview is drawn as a filled ribbon rather than a stroked path: a single
-   * SVG path cannot vary its stroke-width, which is the same constraint the
-   * canvas renderer works around by splitting into runs. A ribbon shows the
-   * envelope exactly and needs one path.
-   */
-  $: previewPath = (() => {
-    const n = previewWidths.length;
-    if (n < 2) return '';
-
-    const pad = 8;
-    const usableW = PREVIEW_W - pad * 2;
-    const midY = PREVIEW_H / 2;
-    // mm → preview px. Scaled so the widest configurable line still fits.
-    const pxPerMm = 7;
-
-    const top = [];
-    const bottom = [];
-    for (let i = 0; i < n; i++) {
-      const x = pad + (usableW * i) / (n - 1);
-      // A shallow wave so the ribbon reads as a pen stroke, not a bar chart.
-      const y = midY + Math.sin((i / (n - 1)) * Math.PI * 1.4) * 8;
-      const half = (previewWidths[i] * pxPerMm) / 2;
-      top.push(`${x.toFixed(1)} ${(y - half).toFixed(1)}`);
-      bottom.push(`${x.toFixed(1)} ${(y + half).toFixed(1)}`);
-    }
-    bottom.reverse();
-    return `M ${top.join(' L ')} L ${bottom.join(' L ')} Z`;
-  })();
+  import SketchPreview from './SketchPreview.svelte';
+  import SketchCalibration from './SketchCalibration.svelte';
 
   $: minWidth = $sketchProfile.minWidth;
   $: maxWidth = $sketchProfile.maxWidth;
@@ -108,16 +53,7 @@
     {/if}
   </div>
 
-  <svg
-    class="preview"
-    viewBox="0 0 {PREVIEW_W} {PREVIEW_H}"
-    width="100%"
-    height={PREVIEW_H}
-    role="img"
-    aria-label="Preview of the current Pressure ink line thickness"
-  >
-    <path d={previewPath} fill="currentColor" />
-  </svg>
+  <SketchPreview />
 
   <div class="presets">
     {#each sketchPresets as preset (preset.name)}
@@ -205,58 +141,8 @@
     />
   </div>
 
-  <details class="advanced">
-    <summary>Pen calibration</summary>
-    <p class="control-hint">
-      The force range your pen actually produces. Anything at or below the floor
-      draws at the thinnest width, at or above the ceiling at the thickest. If your
-      Pressure ink comes out uniformly thin or uniformly fat, narrow this band around
-      the range you really use.
-    </p>
+  <SketchCalibration />
 
-    <div class="control">
-      <label for="sketch-floor">
-        Force floor <span class="value">{$sketchProfile.pressureFloor}</span>
-      </label>
-      <input
-        type="range"
-        id="sketch-floor"
-        min="0" max="1000" step="10"
-        value={$sketchProfile.pressureFloor}
-        on:input={(e) => updateSketchProfile({ pressureFloor: Number(e.currentTarget.value) })}
-      />
-    </div>
-
-    <div class="control">
-      <label for="sketch-ceil">
-        Force ceiling <span class="value">{$sketchProfile.pressureCeil}</span>
-      </label>
-      <input
-        type="range"
-        id="sketch-ceil"
-        min="10" max="2000" step="10"
-        value={$sketchProfile.pressureCeil}
-        on:input={(e) => updateSketchProfile({ pressureCeil: Number(e.currentTarget.value) })}
-      />
-    </div>
-
-    <div class="control">
-      <label for="sketch-flat">
-        Width without pressure data <span class="value">{$sketchProfile.flatWidth.toFixed(2)} mm</span>
-      </label>
-      <input
-        type="range"
-        id="sketch-flat"
-        min="0.1" max="3" step="0.05"
-        value={$sketchProfile.flatWidth}
-        on:input={(e) => updateSketchProfile({ flatWidth: Number(e.currentTarget.value) })}
-      />
-      <p class="control-hint">
-        Used for pages saved before this app recorded pen pressure — there is no
-        force data to vary, so they draw at one width.
-      </p>
-    </div>
-  </details>
 
   <button class="btn btn-secondary" on:click={resetSketchProfile}>↺ Reset to defaults</button>
 
@@ -290,15 +176,6 @@
   .count {
     font-size: 0.72rem;
     color: var(--text-secondary, #a0a0a0);
-  }
-
-  .preview {
-    display: block;
-    background: white;
-    border-radius: 6px;
-    /* The ribbon fills with currentColor so the ink reads as ink on the white
-       preview card regardless of the surrounding theme. */
-    color: #1a1a2e;
   }
 
   .presets {
@@ -363,20 +240,4 @@
     line-height: 1.4;
   }
 
-  .advanced {
-    border-top: 1px solid var(--border, #333);
-    padding-top: 8px;
-  }
-
-  .advanced summary {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-primary, #eee);
-    cursor: pointer;
-    margin-bottom: 6px;
-  }
-
-  .advanced .control {
-    margin-top: 8px;
-  }
 </style>
