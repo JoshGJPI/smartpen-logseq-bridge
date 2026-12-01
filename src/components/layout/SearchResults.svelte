@@ -14,7 +14,7 @@
 -->
 <script>
   import { bookAliases, searchDates } from '$stores';
-  import { notebookName } from '$utils/formatting.js';
+  import { notebookName, pageLabel } from '$utils/formatting.js';
   import { snippetHtml } from '$lib/global-search.js';
   import { writtenRange, shortDay, pageKeyOf } from '$lib/library-home.js';
   import { plural } from '$lib/plural.js';
@@ -32,6 +32,9 @@
   /** (index, shift) => void */
   export let onPick = () => {};
   export let onBrowseAll = () => {};
+  /** (text) => void: put a facet example in the field. */
+  export let onInsert = () => {};
+  const FACETS = ['person:', 'topic:', 'project:', 'type:person', 'is:job', 'is:proposal', 'has:sketch'];
   /** Offer the footer link (the Editor only). */
   export let browseAll = true;
 
@@ -49,6 +52,8 @@
       return acc;
     }, []);
 
+  $: pageName = (r) => pageLabel(r.book, idOf(r), $bookAliases);
+
   function written(r) {
     const d = $searchDates.get(pageKeyOf(r.book, idOf(r)));
     return d ? writtenRange(d.first, d.last) : '';
@@ -63,7 +68,9 @@
 <div class="sr" role="listbox" tabindex="-1" aria-label="Search results" on:mousedown|preventDefault>
   {#if !typed}
     <p class="sr-hint">
-      Search transcribed text, a date (<b>Oct 14</b>, <b>2026-10-14</b>, <b>yesterday</b>), a notebook name, a tag, or <b>has:sketch</b> for sketches.
+      Search transcribed text, a date (<b>Oct 14</b>, <b>2026-10-14</b>, <b>yesterday</b>), a notebook name or a tag.
+      <br />Filters:
+      {#each FACETS as f (f)}<button type="button" class="sr-facet" on:click={() => onInsert(f)}>{f}</button>{/each}
       <br />↑ ↓ to choose · <b>Enter</b> opens · <b>Shift+Enter</b> opens a page in the Editor · <b>Esc</b> closes
     </p>
   {:else if !groups.length}
@@ -89,7 +96,7 @@
             <div class="sr-main">
               <div class="sr-title"><span class="sr-badge">SKETCH</span>{item.label}</div>
               <div class="sr-snip">
-                {nameOf(item.record.book)} · P{idOf(item.record)}{#if written(item.record)} · {written(item.record)}{/if} · #{item.lineIndex + 1}
+                {pageName(item.record)}{#if written(item.record)} · {written(item.record)}{/if} · #{item.lineIndex + 1}
                 {#each item.tags as t (t)}<span class="sr-tag"><TagChip tag={t} /></span>{/each}
               </div>
             </div>
@@ -97,7 +104,7 @@
             <div class="sr-thumb"><PageThumb book={item.record.book} pageId={idOf(item.record)} height="54px" /></div>
             <div class="sr-main">
               <div class="sr-title">
-                {nameOf(item.record.book)} · P{idOf(item.record)}
+                {pageName(item.record)}
                 {#if written(item.record)}<span class="sr-when">{written(item.record)}</span>{/if}
               </div>
               {#if item.snippet}<div class="sr-snip">{@html snippetHtml(item.snippet, query)}</div>{/if}
@@ -144,6 +151,8 @@
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   }
   .sr-hint { margin: 8px 10px; font-size: 0.8rem; line-height: 1.6; color: var(--text-secondary); }
+  .sr-facet { margin: 0 4px 0 0; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: var(--text-primary); font: inherit; font-size: 0.75rem; cursor: pointer; }
+  .sr-facet:hover { border-color: var(--text-secondary); }
   .sr-hint b { color: var(--text-primary); font-weight: 600; }
   .sr-group {
     margin: 8px 8px 4px;

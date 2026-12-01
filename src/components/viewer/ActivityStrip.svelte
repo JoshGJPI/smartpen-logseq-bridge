@@ -21,6 +21,7 @@
 <script context="module">
   // The zoom and scroll, for the session (the strip remounts with the feed).
   let savedView = null;
+  let hintSeen = false; // the first-hover hint was shown (TL-13)
 </script>
 
 <script>
@@ -42,6 +43,7 @@
   let drag = null;     // { mode, startDay, from, to }
   let preview = null;  // the window while dragging
   let hover = null;    // the month under the pointer, { from, to }
+  let hintOn = false;   // the hint is showing
 
   $: extent = stripExtent($timelineDays);
   $: followRange(extent, $timelineRange);
@@ -172,8 +174,9 @@
     <!-- svelte-ignore a11y-no-static-element-interactions -->
     <div class="as-track" bind:this={trackEl}
       on:pointerdown={(e) => down(e, 'select')}
+      on:pointerenter={() => { if (!hintSeen) { hintSeen = true; hintOn = true; } }}
       on:pointermove={move}
-      on:pointerleave={() => { hover = null; }}
+      on:pointerleave={() => { hover = null; hintOn = false; }}
       on:pointerup={up}
       on:pointercancel={up}
       on:wheel|nonpassive={wheel}
@@ -196,7 +199,7 @@
       </svg>
 
       {#if spy != null}
-        <i class="as-spy" style:left={`${spy * 100}%`} title="Day at the top of the feed"></i>
+        <i class="as-spy" style:left={`${spy * 100}%`}><b aria-hidden="true">▾</b></i>
       {/if}
 
       {#if win}
@@ -218,6 +221,9 @@
         </div>
       {/if}
     </div>
+    {#if hintOn}
+      <p class="as-hint">Drag to pick days · drag the box to move · wheel to zoom · ▾ the day at the top of the feed</p>
+    {/if}
     <StripScroll start={layout.start} span={layout.span} totalDays={layout.totalDays} {width}
       onPan={(days) => setView(panView(layout, days, extent))} />
     <div class="as-labels" aria-hidden="true">
@@ -250,9 +256,21 @@
     bottom: -2px;
     width: 2px;
     margin-left: -1px;
-    background: #e94560;
+    background: #2f5fd8;
     pointer-events: none;
   }
+
+  .as-spy b {
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    line-height: 1;
+    color: #2f5fd8;
+  }
+
+  .as-hint { margin: 2px 0 0; font-size: 11px; color: #6b6b76; }
 
   .as-win {
     position: absolute;

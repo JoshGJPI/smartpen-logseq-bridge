@@ -4,7 +4,9 @@
 
   v3.14.0: the From / To fields, ‹ › and presets left this panel. They were a
   second copy of the feed head's range menu (RangeMenu), which is now the one
-  place to set the range; the panel's title line says which range it lists.
+  place to set the range; the panel's title line (plain text) says which range
+  it lists. A page chip opens that page in the Library; with a Timeline filter
+  on, a "Filtered:" line says so and has the feed's Clear filters.
 
   The heat grid's job (the picture of the range), the summary, book filter and
   Load live once, in the feed's head (TimelineHead / TimelineFeed: Load session,
@@ -21,10 +23,10 @@
   import { onMount } from 'svelte';
   import {
     timelineIndex, timelineLoading, timelineError, timelineRange,
-    timelineRangeDays, loadTimeline
+    timelineRangeDays, loadTimeline, timelineFilterChips, clearTimelineFilters
   } from '$stores/timeline.js';
   import { dataFolderReady } from '$stores/settings.js';
-  import { bookAliases } from '$stores';
+  import { bookAliases, openPageInLibrary } from '$stores';
   import { feedDayInView, feedOrder, requestFeedJump } from '$stores/viewer.js';
   import { dayLabel } from '$lib/timeline.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
@@ -74,9 +76,15 @@
   {:else if $timelineLoading && !$timelineIndex}
     <p class="notice">Reading capture dates…</p>
   {:else}
-    <p class="range-note" title="Set the range from the date at the top of the Timeline">
+    <p class="range-note">
       {days} {plural(days, 'day')} with ink · {rangeNote}
     </p>
+    {#if $timelineFilterChips.length}
+      <p class="range-note filtered">
+        Filtered: {$timelineFilterChips.map((c) => c.label).join(' · ')}
+        <button type="button" class="clear" on:click={clearTimelineFilters}>Clear filters</button>
+      </p>
+    {/if}
 
     <div class="daylist">
       {#each dayList as day (day.day)}
@@ -88,16 +96,17 @@
           </button>
           <div class="chips">
             {#each day.entries as entry (entry.book + '/' + entry.pageId)}
-              <span class="chip" class:partial={entry.spansOtherDays} title={entry.spansOtherDays
+              <button type="button" class="chip" class:partial={entry.spansOtherDays} title={entry.spansOtherDays
                 ? `${chipLabel(entry)} (${pageKeyLabel(entry.book, entry.pageId)}): ${fmt(entry.strokes)} of ${fmt(entry.totalStrokes)} strokes were written this day`
-                : `${chipLabel(entry)} (${pageKeyLabel(entry.book, entry.pageId)}): ${fmt(entry.strokes)} ${plural(entry.strokes, 'stroke')}`}>
+                : `${chipLabel(entry)} (${pageKeyLabel(entry.book, entry.pageId)}): ${fmt(entry.strokes)} ${plural(entry.strokes, 'stroke')}`}
+                on:click={() => openPageInLibrary(entry.book, entry.pageId)}>
                 {chipLabel(entry)} <em>{fmt(entry.strokes)}</em>
-              </span>
+              </button>
             {/each}
           </div>
         </div>
       {:else}
-        <p class="notice">No ink captured in this range.</p>
+        <p class="notice">No ink in {rangeNote || 'this range'}{$timelineFilterChips.length ? ' for this filter' : ''}</p>
       {/each}
     </div>
   {/if}
@@ -146,6 +155,17 @@
     margin: 0;
     font-size: 0.75rem;
     color: var(--text-secondary);
+  }
+
+  .clear {
+    margin-left: 6px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
   .daylist {
@@ -233,7 +253,12 @@
     padding: 2px 8px;
     font-size: 0.75rem;
     color: var(--text-secondary);
+    font-family: inherit;
+    cursor: pointer;
   }
+
+  .chip:hover { color: var(--text-primary); border-color: var(--text-secondary); }
+  .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   .chip em {
     font-style: normal;

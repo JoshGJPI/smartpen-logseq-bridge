@@ -142,6 +142,12 @@
     }
   }
 
+  function insertFacet(f) {
+    text = f;
+    input.focus();
+    tick().then(() => input.setSelectionRange(f.length, f.length));
+  }
+
   async function browseAll() {
     close();
     await openTranscriptSearch();
@@ -158,7 +164,7 @@
     bind:this={input}
     bind:value={text}
     type="text"
-    placeholder="Search notes, dates, notebooks…"
+    placeholder="Search notes, tags, dates, notebooks…"
     aria-label="Search notes, dates and notebooks"
     title="Search (Ctrl K)"
     on:focus={() => { focused = true; ensureTimelineLoaded(); }}
@@ -176,6 +182,7 @@
       {active}
       onHover={(i) => (active = i)}
       onPick={(i, shift) => activate(flat[i], shift)}
+      onInsert={insertFacet}
       onBrowseAll={browseAll}
       browseAll={$destination === 'editor'}
     />
