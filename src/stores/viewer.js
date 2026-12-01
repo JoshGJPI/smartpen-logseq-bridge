@@ -377,7 +377,7 @@ export const feedDayInView = writable(null);
 /**
  * Ask the feed to scroll to a day. A counter rather than the bare day key, so
  * asking for the day that is already requested scrolls again (the same pattern
- * as `transcriptSearchFocus`).
+ * as `panelSearchFocus`).
  */
 export const feedJumpRequest = writable({ day: null, n: 0 });
 

@@ -156,11 +156,15 @@ export function recordsByKey(records) {
  *          info?: Record<string, object>}} ctx
  *   `timeline` is the FILTERED capture-date index; `dates` is pageDates() of it;
  *   `records` maps every page key to its scan record (`recordsByKey`);
- *   `pageTags` and `info` are the tags sidecar (facets, label / alias matches)
- * @returns {{pages: Array, notebooks: Array, days: Array, tags: Array, order: string[], total: number}}
+ *   `pageTags` and `info` are the tags sidecar (facets, label / alias matches);
+ *   `limits` overrides LIMITS per group (the panel's Search tab passes
+ *   `{ pages: Infinity }`, v4.1.0)
+ * @returns {{pages: Array, notebooks: Array, days: Array, tags: Array, order: string[], total: number,
+ *            pagesTotal: number}}  `pagesTotal`: page hits before the cap
  */
-export function runSearch(q, { index, notebooks, timeline = null, dates = null, records = null, tags = [], pageTags = {}, info = {}, blocks = {}, scopeLines = null }) {
-  const empty = { pages: [], notebooks: [], days: [], tags: [], sketches: [], order: ['tags', 'pages', 'notebooks', 'days'], total: 0 };
+export function runSearch(q, { index, notebooks, timeline = null, dates = null, records = null, tags = [], pageTags = {}, info = {}, blocks = {}, scopeLines = null, limits = null }) {
+  const empty = { pages: [], notebooks: [], days: [], tags: [], sketches: [], order: ['tags', 'pages', 'notebooks', 'days'], total: 0, pagesTotal: 0 };
+  const cap = { ...LIMITS, ...(limits || {}) };
   const facets = (q && q.facets) || [];
   const hasSketch = !!(q && (q.has || []).includes('sketch'));
   if (!q || (!facets.length && !hasSketch && !q.tokens.length && !q.days.length && q.text.length < 2)) return empty;
@@ -242,12 +246,13 @@ export function runSearch(q, { index, notebooks, timeline = null, dates = null, 
   if (sketches.length) order.unshift('sketches');
 
   const res = {
-    pages: pages.slice(0, LIMITS.pages),
-    notebooks: nbs.slice(0, LIMITS.notebooks),
-    days: days.slice(0, LIMITS.days),
-    tags: tagHits.slice(0, LIMITS.tags),
-    sketches: sketches.slice(0, LIMITS.sketches),
-    order
+    pages: pages.slice(0, cap.pages),
+    notebooks: nbs.slice(0, cap.notebooks),
+    days: days.slice(0, cap.days),
+    tags: tagHits.slice(0, cap.tags),
+    sketches: sketches.slice(0, cap.sketches),
+    order,
+    pagesTotal: pages.length
   };
   res.total = res.pages.length + res.notebooks.length + res.days.length + res.tags.length + res.sketches.length;
   return res;
@@ -270,9 +275,11 @@ export function snippetHtml(text, q) {
 
 /**
  * Is this keydown the global search shortcut (Ctrl K / Cmd K)?
- * Never while typing in a field (its own keys belong to it), never with Alt or
- * Shift, never mid-IME or already handled, and never while a transcript is
- * being edited.
+ * Works from a one-line field too (a filter box, the tag input, Transcripts →
+ * Search): Ctrl K means nothing there, and "jump to search" is what it is for.
+ * Never in a multi-line editing place (textarea, contenteditable), never with
+ * Alt or Shift (Ctrl Shift K deletes a line in the transcript editors), never
+ * mid-IME or already handled, and never while a transcript is being edited.
  *
  * @param {KeyboardEvent} e
  * @param {{editing?: boolean}} [state]
@@ -281,5 +288,12 @@ export function isSearchShortcut(e, { editing = false } = {}) {
   if (!e || typeof e.key !== 'string' || e.key.toLowerCase() !== 'k') return false;
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return false;
   if (e.isComposing || e.defaultPrevented || editing) return false;
-  return !isTypingTarget(e.target);
+  return !isMultiLineTarget(e.target);
+}
+
+/** A typing target where Ctrl K stays with the field: anything but a one-line input or select. */
+function isMultiLineTarget(el) {
+  if (!isTypingTarget(el)) return false;
+  const tag = typeof el.tagName === 'string' ? el.tagName.toLowerCase() : '';
+  return tag !== 'input' && tag !== 'select';
 }

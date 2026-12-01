@@ -25,7 +25,7 @@
   import { pageTranscriptionsArray } from '$stores';
   import { savedPages } from '$stores';
   import { bookAliases } from '$stores';
-import { openTranscriptSearch } from '$stores';
+import { openPanelSearch } from '$stores';
   import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
   import { hasSelection } from '$stores/selection.js';
   import { pageNameNow } from '$stores/book-aliases.js';
@@ -448,7 +448,7 @@ import {
   function runKey(action) {
     switch (action) {
       case 'find': canvasSearch?.focus(); return true;
-      case 'find-all': openTranscriptSearch(); return true;
+      case 'find-all': openPanelSearch(); return true;
       case 'save': requestSaveDialog(); return true;
       case 'undo': return undoEdit() || true;
       case 'redo': return redoEdit() || true;

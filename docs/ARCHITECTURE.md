@@ -102,13 +102,13 @@ App.svelte (Root)
 ├── LeftPanel (contextual tabs — see "Left panel tabs" below; folds to a 48 px rail, `stores/left-panel.js`)
 │   ├── LibraryContents ("Contents", Library — notebooks and pages from the scan, ● = transcribed)
 │   ├── StrokeList ("Strokes", Editor — browse by book/page)
-│   ├── TranscriptsPanel ("Transcripts", every destination)
-│   │   ├── TranscriptionView (Review — incoming MyScript results; each page card has a
-│   │   │   PageTagsInline row, as does TranscriptionEditorModal's footer, and a Copy button)
-│   │   │   └── ReviewTranscriptLines (the run's lines via TranscriptLines, hover copy of a line +
-│   │   │       children; task boxes read by reviewLinesForCopy, v3.10.0)
-│   │   └── TranscriptSearch (Search — full-text over saved pages on disk)
-│   │       └── SearchResultCard (per-result import / open in the Library)
+│   ├── TranscriptsPanel ("Transcripts", Editor — review only since v4.1.0)
+│   │   └── TranscriptionView (Review — incoming MyScript results; each page card has a
+│   │       PageTagsInline row, as does TranscriptionEditorModal's footer, and a Copy button)
+│   │       └── ReviewTranscriptLines (the run's lines via TranscriptLines, hover copy of a line +
+│   │           children; task boxes read by reviewLinesForCopy, v3.10.0)
+│   ├── PanelSearch ("Search", any destination while open, v4.1.0 — every page the header search
+│   │                matches, best match first; opens in the reader, or Open in Editor)
 │   ├── SavedPagesTab ("Pages", Editor — folder-backed page list: import, export, edit structure;
 │   │                 a PageCard on the canvas has a compact PageTagsInline row, v3.19.0)
 │   └── DatesTab ("Days", Timeline only — the day list that jumps the feed; the range is the feed head's RangeMenu, v3.14.0)
@@ -224,14 +224,18 @@ than an empty Editor canvas. Live pen ink switches the pane to the Editor
 unsaved transcript edits; then it stays put, logs a warning, and the strokes are
 still captured.
 
-**Collapsible left panel (v3.0 package B).** `leftPanelCollapsed` (`stores/left-panel.js`, localStorage, a missing, corrupt or blocked value means expanded) folds the panel to a 48 px rail: expand chevron, one icon per tab (click = `revealLeftPanel(tab)`), the Transcripts badge. `App.svelte` adds `panel-collapsed` to `.main-grid` (`48px 1fr`) and handles the `[` key (`isPanelToggleKey()` in `lib/left-panel.js`). Tab content is *not mounted* while collapsed. Callers that mean "show me the panel" use `revealLeftPanel()` (`ui.js`: `openTranscriptSearch`, `openTranscriptReview`); passive callers keep `setActiveTab()` so a collapsed panel stays collapsed. `.app` has no max width: every destination fills the window (the Editor kept a 1600 px cap until the v3.0.0 pre-release review).
+**Collapsible left panel (v3.0 package B).** `leftPanelCollapsed` (`stores/left-panel.js`, localStorage, a missing, corrupt or blocked value means expanded) folds the panel to a 48 px rail: expand chevron, one icon per tab (click = `revealLeftPanel(tab)`), the Transcripts badge. `App.svelte` adds `panel-collapsed` to `.main-grid` (`48px 1fr`) and handles the `[` key (`isPanelToggleKey()` in `lib/left-panel.js`). Tab content is *not mounted* while collapsed. Callers that mean "show me the panel" use `revealLeftPanel()` (`ui.js`: `openPanelSearch`, `openTranscriptReview`); passive callers keep `setActiveTab()` so a collapsed panel stays collapsed. `.app` has no max width: every destination fills the window (the Editor kept a 1600 px cap until the v3.0.0 pre-release review).
 
 **Left panel tabs (contextual since v3.0 package C).** The tabs follow the
 destination (`lib/left-panel.js` `CONTEXT_TABS`): Library → Contents
 (LibraryNav: Contents, Groups or Tags by the Library view, v3.14.0); Timeline →
 Days; Editor → Strokes · Transcripts · Pages. Transcripts is the Editor's only
-since v3.14.0: its openers (canvas Ctrl+Shift+F, a finished run, the global
-search's "Browse every transcript", shown in the Editor only) are all there. `panelTab` (`stores/ui.js`, derived) shows `activeTab` when it belongs to
+since v3.14.0 and review only since v4.1.0. **Search** (v4.1.0, `'search'`,
+`search/PanelSearch.svelte`) joins any destination's tabs while `panelSearch.open`
+(`tabsFor(destination, { search })`): opened by the header's "See all N pages" row /
+Ctrl Enter (with the header's text), canvas Ctrl+Shift+F and the Transcripts tab's
+link (`openPanelSearch()`), closed by its Close (`closePanelSearch()`), so the
+Library and the Timeline keep their heading the rest of the time. `panelTab` (`stores/ui.js`, derived) shows `activeTab` when it belongs to
 the current set and the set's first tab otherwise, so nothing is rewritten when
 you move. Tab *ids* are unchanged from the pre-v2.7 nested version
 (`'strokes'`, `'transcription'`, `'saved-pages'`, `'books'`, `'dates'`, plus
@@ -241,14 +245,16 @@ in Settings → Notebooks (the same `BooksTab` component). Pages and Dates stay
 with the Editor because they load onto the canvas, and the Pages cards carry
 Send to LogSeq, Edit… and Re-transcribe….
 
-**Three searches, deliberately separate.** `CanvasSearch` (panel header) searches
-only pages already loaded and *pans* to one — <kbd>Ctrl+F</kbd>, Editor only.
-`TranscriptSearch` (left panel) searches every saved page on disk to decide what to
-*load* — <kbd>Ctrl+Shift+F</kbd> on the canvas, or `openTranscriptSearch()`. The
-header's `SearchField` (v3.0 package E) is for *reading*: words, dates and notebook
-names, from any destination — <kbd>Ctrl K</kbd> (`isSearchShortcut`: never while
-typing or with a transcript in edit mode). Its index is built once per scan
-(`stores/library.js` `globalSearchIndex`).
+**Two searches.** `CanvasSearch` (panel header) searches only pages already loaded
+and *pans* to one — <kbd>Ctrl+F</kbd>, Editor only. The header's `SearchField` (v3.0
+package E) searches every saved page: words, dates, notebook names, tags and facets,
+from any destination — <kbd>Ctrl K</kbd> (`isSearchShortcut`: also from a one-line
+field since v4.1.0, never from a textarea / contenteditable or with a transcript in
+edit mode). Its dropdown lists 30 pages; the panel's Search tab (v4.1.0) runs the same
+`runSearch` over the same `stores/search-context.js` with `limits: { pages: Infinity }`
+and keeps the list beside the page (it replaced Transcripts → Search, whose matching
+was already the same). The index is built once per scan (`stores/library.js`
+`globalSearchIndex`).
 
 **Library home (v3.0 package E).** With no page open the Library shows the notebook
 cards (`LibraryHome`) or, when `libraryNotebook` is set, that notebook's page grid
@@ -454,8 +460,8 @@ All state is managed through Svelte stores located in `src/stores/`. Main-proces
 
 **UI State:**
 - `ui.js` - Active tab, canvas zoom, UI preferences. Also `showActivityLogDialog`,
-  `transcriptsMode` (`'review' | 'search'`) and `transcriptSearchFocus` (a counter,
-  not a boolean, so a repeat request re-focuses an already-open search)
+  `panelSearch` (`{ open, text }`, the Search tab, v4.1.0) and `panelSearchFocus` (a
+  counter, not a boolean, so a repeat request re-focuses an already-open search)
 
 **Canvas session (v2.7):**
 - `canvas.js` — operations on what is *loaded* rather than what is stored.

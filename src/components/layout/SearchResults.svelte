@@ -1,7 +1,8 @@
 <!--
   SearchResults.svelte — the global search's results under the header field
   (reading-first package E): groups in `results.order` (Tags / Pages /
-  Notebooks / Days), one keyboard-active row, hints when empty. Pure display: SearchField
+  Notebooks / Days), one keyboard-active row, hints when empty, and a last row
+  that lists every page in the panel's Search tab (v4.1.0). Pure display: SearchField
   owns the query, the keys and what a pick does.
 
   Page rows: lazy thumbnail (PageThumb), notebook and page, when written, and
@@ -31,12 +32,11 @@
   export let onHover = () => {};
   /** (index, shift) => void */
   export let onPick = () => {};
-  export let onBrowseAll = () => {};
+  /** Open the panel's Search tab with this query (v4.1.0). */
+  export let onSeeAll = () => {};
   /** (text) => void: put a facet example in the field. */
   export let onInsert = () => {};
   const FACETS = ['person:', 'topic:', 'project:', 'type:person', 'is:job', 'is:proposal', 'has:sketch'];
-  /** Offer the footer link (the Editor only). */
-  export let browseAll = true;
 
   const TITLES = { sketches: 'Sketches', tags: 'Tags', pages: 'Pages', notebooks: 'Notebooks', days: 'Days' };
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
@@ -71,7 +71,7 @@
       Search transcribed text, a date (<b>Oct 14</b>, <b>2026-10-14</b>, <b>yesterday</b>), a notebook name or a tag.
       <br />Filters:
       {#each FACETS as f (f)}<button type="button" class="sr-facet" on:click={() => onInsert(f)}>{f}</button>{/each}
-      <br />↑ ↓ to choose · <b>Enter</b> opens · <b>Shift+Enter</b> opens a page in the Editor · <b>Esc</b> closes
+      <br />↑ ↓ to choose · <b>Enter</b> opens · <b>Shift+Enter</b> opens a page in the Editor · <b>Ctrl+Enter</b> lists every page in the panel · <b>Esc</b> closes
     </p>
   {:else if !groups.length}
     <p class="sr-hint">
@@ -129,9 +129,12 @@
       {/each}
     {/each}
   {/if}
-  <!-- Transcripts → Search is an Editor panel (v3.14.0). -->
-  {#if browseAll}
-    <button type="button" class="sr-foot" on:click={onBrowseAll}>Browse every transcript in Transcripts → Search</button>
+  <!-- Every page, kept open beside the page: the left panel's Search tab (v4.1.0). -->
+  {#if typed && settled && results.pagesTotal}
+    <button type="button" class="sr-foot" on:click={onSeeAll}>
+      <span>{results.pagesTotal > results.pages.length ? `See all ${results.pagesTotal} pages` : `List ${plural(results.pagesTotal, 'this page', `these ${results.pagesTotal} pages`)}`} in the panel</span>
+      <kbd>Ctrl Enter</kbd>
+    </button>
   {/if}
 </div>
 
@@ -195,7 +198,9 @@
   }
   .sr-snip :global(mark) { background: rgba(253, 224, 71, 0.3); color: var(--text-primary); border-radius: 2px; }
   .sr-foot {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     width: 100%;
     margin-top: 6px;
     padding: 7px 8px;
@@ -208,4 +213,5 @@
     cursor: pointer;
   }
   .sr-foot:hover { color: var(--text-primary); }
+  .sr-foot kbd { padding: 0 5px; border: 1px solid var(--border); border-radius: 4px; font-family: inherit; font-size: 0.7rem; }
 </style>

@@ -14,23 +14,22 @@
   Enter opens the result: a page in the reader (openPageInLibrary, so the
   discard prompt is asked; its line is lit only on trusted pages, see
   PageSpreadView), a notebook's page grid, a day in the Timeline. Shift+Enter
-  loads a page into the Editor (load-into-editor.js). Escape closes.
+  loads a page into the Editor (load-into-editor.js). Escape closes. The
+  dropdown lists 30 pages at most; its "See all N pages" row and Ctrl Enter open
+  the left panel's Search tab with this text (v4.1.0, PanelSearch: every page,
+  kept open beside the page).
 
-  Ctrl K (isSearchShortcut) never fires while typing in another field or while
-  a transcript is edited. Ctrl+F (canvas find) and Ctrl+Shift+F (Transcripts →
-  Search) stay with the Editor's canvas, and so does the results' "Browse every
-  transcript" link (v3.14.0: Transcripts is an Editor tab).
+  Ctrl K (isSearchShortcut) works from one-line fields too, but never from a
+  textarea / contenteditable or while a transcript is edited. Ctrl+F (canvas
+  find) stays with the Editor's canvas; Ctrl+Shift+F there opens the Search tab.
 -->
 <script>
   import { onDestroy, tick } from 'svelte';
   import {
-    globalSearchIndex, searchRecords, searchDates, notebookNames, transcriptEditing,
-    ensureTimelineLoaded, openPageInLibrary, openNotebookInLibrary, focusReaderLine,
-    navigateTo, setTimelineRange, setActiveTab, openTranscriptSearch, openLibraryView, tagStatsList, destination,
-    pageTags, tagInfo, tagBlocks, focusReaderLineId
+    transcriptEditing, ensureTimelineLoaded, openPageInLibrary, openNotebookInLibrary, focusReaderLine,
+    navigateTo, setTimelineRange, setActiveTab, openPanelSearch, openLibraryView, focusReaderLineId
   } from '$stores';
-  import { scopeLines } from '$stores/tag-scope.js';
-  import { timelineIndexFiltered } from '$stores/timeline.js';
+  import { searchContext } from '$stores/search-context.js';
   import { parseSearchQuery } from '$lib/search-query.js';
   import { runSearch, flattenResults, isSearchShortcut } from '$lib/global-search.js';
   import { loadPageIntoEditor } from '$lib/viewer/load-into-editor.js';
@@ -59,18 +58,7 @@
       active = 0;
     }, DEBOUNCE_MS);
   }
-  $: results = runSearch(query, {
-    index: $globalSearchIndex,
-    notebooks: $notebookNames,
-    timeline: $timelineIndexFiltered,
-    dates: $searchDates,
-    records: $searchRecords,
-    tags: $tagStatsList,
-    pageTags: $pageTags,
-    info: $tagInfo,
-    blocks: $tagBlocks,
-    scopeLines: $scopeLines
-  });
+  $: results = runSearch(query, $searchContext);
 
   onDestroy(() => clearTimeout(timer));
 
@@ -128,6 +116,9 @@
       e.preventDefault();
       if (!flat.length) return;
       active = (active + (e.key === 'ArrowDown' ? 1 : flat.length - 1)) % flat.length;
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      seeAll();
     } else if (e.key === 'Enter') {
       e.preventDefault();
       // Enter before the debounce settles searches what is typed now.
@@ -148,9 +139,11 @@
     tick().then(() => input.setSelectionRange(f.length, f.length));
   }
 
-  async function browseAll() {
+  /** Every page in the panel's Search tab, with what is typed now (no debounce wait). */
+  async function seeAll() {
+    if (!text.trim()) return;
     close();
-    await openTranscriptSearch();
+    await openPanelSearch(text);
   }
 </script>
 
@@ -183,8 +176,7 @@
       onHover={(i) => (active = i)}
       onPick={(i, shift) => activate(flat[i], shift)}
       onInsert={insertFacet}
-      onBrowseAll={browseAll}
-      browseAll={$destination === 'editor'}
+      onSeeAll={seeAll}
     />
   {/if}
 </div>

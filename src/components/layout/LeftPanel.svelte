@@ -17,11 +17,14 @@
 
   Contextual (package C): the tabs follow the destination on the right
   (lib/left-panel.js CONTEXT_TABS): Library → Contents, Timeline → Days,
-  Editor → Strokes, Transcripts (search, review; the Editor's only since
+  Editor → Strokes, Transcripts (review; the Editor's only since
   v3.14.0), Pages. The Library's one tab follows its view (v3.14.0, LibraryNav):
   Contents, Task groups beside Tasks, Tags beside a tag's page. Since v4.0.0 (V4-23) a destination with
   one tab shows its label as a panel heading ("Contents", "Task groups", "Days") instead of a one-tab
   strip (lib/left-panel.js panelUsesHeading); tab ids are unchanged.
+  The Search tab (v4.1.0, search/PanelSearch.svelte) joins any destination's
+  tabs while it is open (the header's "See all", Ctrl+Shift+F) and leaves on
+  its Close, so the Library and the Timeline show a tab row only meanwhile.
   `panelTab` resolves an `activeTab` that is not in the current set to the
   set's first tab. Notebook names and volume routing (the old Books tab) are
   in Settings → Notebooks.
@@ -32,12 +35,13 @@
   import LibraryNav from '../library-nav/LibraryNav.svelte';
   import TranscriptsPanel from '../transcription/TranscriptsPanel.svelte';
   import DatesTab from '../dates/DatesTab.svelte';
+  import PanelSearch from '../search/PanelSearch.svelte';
   import PanelCollapseButton from './PanelCollapseButton.svelte';
   import { tabsFor, libraryNavKind, LIBRARY_NAV_LABELS, panelUsesHeading } from '$lib/left-panel.js';
 
   import {
     panelTab, setActiveTab, pageTranscriptionCount, destination,
-    leftPanelCollapsed, toggleLeftPanel, revealLeftPanel, libraryView, viewerSelection
+    leftPanelCollapsed, toggleLeftPanel, revealLeftPanel, libraryView, viewerSelection, panelSearch
   } from '$stores';
 
   // `icon` is an SVG path set (24×24, stroked) for the collapsed rail.
@@ -48,12 +52,13 @@
     contents: { label: 'Contents',
       icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z' },
     dates: { label: 'Days',
-      icon: 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18' }
+      icon: 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18' },
+    search: { label: 'Search', icon: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM21 21l-4.35-4.35' }
   };
 
   // The Library's tab follows its view (v3.14.0): Contents, Task groups (Tasks) or Tags.
   $: contentsLabel = LIBRARY_NAV_LABELS[libraryNavKind($libraryView, !!$viewerSelection)];
-  $: tabs = tabsFor($destination).map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}) }));
+  $: tabs = tabsFor($destination, { search: $panelSearch.open }).map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}) }));
   $: heading = panelUsesHeading(tabs.map((t) => t.id)) ? tabs[0] : null;
 </script>
 
@@ -126,6 +131,8 @@
         <LibraryNav />
       {:else if $panelTab === 'dates'}
         <DatesTab />
+      {:else if $panelTab === 'search'}
+        <PanelSearch />
       {/if}
     </div>
   {/if}

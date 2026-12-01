@@ -10,7 +10,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildSearchIndex, searchIndex, runSearch, flattenResults, matchingLineId, bestLine,
-  isSearchShortcut, recordsByKey, snippetHtml
+  isSearchShortcut, recordsByKey, snippetHtml, LIMITS
 } from '$lib/global-search.js';
 import { searchPages } from '$lib/transcript-search.js';
 import { parseSearchQuery, matchTags } from '$lib/search-query.js';
@@ -72,6 +72,16 @@ describe('searchIndex', () => {
 });
 
 describe('runSearch', () => {
+  it('pagesTotal counts every page hit; limits lifts the cap (the panel Search tab)', () => {
+    const r = runSearch(q('beam'), { ...ctx, limits: { pages: 2 } });
+    expect(keys(r.pages)).toEqual(['388/170', '388/101']);
+    expect(r.pagesTotal).toBe(3);
+    const all = runSearch(q('beam'), { ...ctx, limits: { pages: Infinity } });
+    expect(all.pages).toHaveLength(3);
+    expect(all.notebooks.length).toBeLessThanOrEqual(LIMITS.notebooks);
+    expect(runSearch(q(''), ctx).pagesTotal).toBe(0);
+  });
+
   it('words: pages with a snippet of the best line', () => {
     const r = runSearch(q('rich update'), ctx);
     expect(keys(r.pages)).toEqual(['388/170']);
@@ -162,8 +172,12 @@ describe('isSearchShortcut', () => {
     expect(isSearchShortcut(null)).toBe(false);
   });
 
-  it('not while typing, mid-IME, already handled, or editing a transcript', () => {
-    expect(isSearchShortcut(ev({ target: { tagName: 'INPUT' } }))).toBe(false);
+  it('from a one-line field too (a filter box, the tag input)', () => {
+    expect(isSearchShortcut(ev({ target: { tagName: 'INPUT', getAttribute: () => null } }))).toBe(true);
+    expect(isSearchShortcut(ev({ target: { tagName: 'SELECT', getAttribute: () => null } }))).toBe(true);
+  });
+
+  it('not in a multi-line field, mid-IME, already handled, or editing a transcript', () => {
     expect(isSearchShortcut(ev({ target: { tagName: 'TEXTAREA' } }))).toBe(false);
     expect(isSearchShortcut(ev({ target: { tagName: 'DIV', isContentEditable: true } }))).toBe(false);
     expect(isSearchShortcut(ev({ isComposing: true }))).toBe(false);

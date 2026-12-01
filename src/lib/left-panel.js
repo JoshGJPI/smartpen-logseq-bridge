@@ -77,7 +77,8 @@ export function isPanelToggleKey(e) {
  * offers "Browse every transcript" only there.
  *
  * Ids are the long-standing `setActiveTab` ids plus 'contents' (the Library's
- * table of contents). 'books' is in no set any more (its content moved to
+ * table of contents), plus 'search' while the Search tab is open (v4.1.0,
+ * every destination; Transcripts is review only since then). 'books' is in no set any more (its content moved to
  * Settings → Notebooks); a stored or requested id outside the current set
  * shows that set's first tab instead.
  * ------------------------------------------------------------------ */
@@ -95,17 +96,27 @@ export const CONTEXT_TABS = {
   editor: ['strokes', 'transcription', 'saved-pages']
 };
 
-/** @param {string} destination 'library' | 'timeline' | 'editor' */
-export function tabsFor(destination) {
-  return CONTEXT_TABS[destination] || CONTEXT_TABS.editor;
+/**
+ * The panel's tabs for a destination. `search` (v4.1.0): the Search tab (every page the header search
+ * matches, beside the page) is added at the end, in every destination, while it is open; it closes
+ * from its own ✕, so a destination without a search keeps its heading.
+ * @param {string} destination 'library' | 'timeline' | 'editor'
+ * @param {{search?: boolean}} [opts]
+ */
+export function tabsFor(destination, { search = false } = {}) {
+  const tabs = CONTEXT_TABS[destination] || CONTEXT_TABS.editor;
+  return search ? [...tabs, 'search'] : tabs;
 }
 
 /**
  * The tab the panel actually shows: the active one when it belongs here,
  * otherwise this destination's first tab.
+ * @param {string} destination
+ * @param {string} activeTab
+ * @param {{search?: boolean}} [opts]  as tabsFor
  */
-export function resolvePanelTab(destination, activeTab) {
-  const tabs = tabsFor(destination);
+export function resolvePanelTab(destination, activeTab, opts) {
+  const tabs = tabsFor(destination, opts);
   return tabs.includes(activeTab) ? activeTab : tabs[0];
 }
 

@@ -2,7 +2,7 @@
  * Tests for the collapsible left panel (reading-first package B):
  *   lib/left-panel.js    stored-value parsing, typing-target check, `[` key rule
  *   stores/left-panel.js collapse state and its (fallible) localStorage
- *   stores/ui.js         revealLeftPanel / openTranscriptSearch / openTranscriptReview
+ *   stores/ui.js         revealLeftPanel / openPanelSearch / closePanelSearch / openTranscriptReview
  *
  * What matters: a missing, corrupt or blocked store reads as expanded (the panel
  * can never be stranded hidden); the shortcut never fires while typing or with a
@@ -20,6 +20,7 @@ import {
   isPanelToggleKey,
   panelUsesHeading,
   tabsFor,
+  resolvePanelTab,
   LIBRARY_NAV_LABELS
 } from '$lib/left-panel.js';
 
@@ -186,31 +187,49 @@ describe('reveal and the callers that use it', () => {
     expect(get(panel.leftPanelCollapsed)).toBe(true);
   });
 
-  it('openTranscriptSearch expands BEFORE it bumps the focus token', async () => {
+  it('openPanelSearch opens the tab, takes the text, expands BEFORE it bumps the focus token', async () => {
     const seen = [];
-    const unsub = ui.transcriptSearchFocus.subscribe(() => seen.push(get(panel.leftPanelCollapsed)));
+    const unsub = ui.panelSearchFocus.subscribe(() => seen.push(get(panel.leftPanelCollapsed)));
     seen.length = 0;                             // drop the initial subscription call
-    const before = get(ui.transcriptSearchFocus);
+    const before = get(ui.panelSearchFocus);
 
-    const pending = ui.openTranscriptSearch();
-    // Synchronous part: panel open, tab and mode set, token not yet bumped.
+    const pending = ui.openPanelSearch('shear wall');
+    // Synchronous part: panel open, tab set, token not yet bumped.
     expect(get(panel.leftPanelCollapsed)).toBe(false);
-    expect(get(ui.activeTab)).toBe('transcription');
-    expect(get(ui.transcriptsMode)).toBe('search');
-    expect(get(ui.transcriptSearchFocus)).toBe(before);
+    expect(get(ui.activeTab)).toBe('search');
+    expect(get(ui.panelSearch)).toEqual({ open: true, text: 'shear wall' });
+    expect(get(ui.panelSearchFocus)).toBe(before);
 
     await pending;
-    expect(get(ui.transcriptSearchFocus)).toBe(before + 1);
+    expect(get(ui.panelSearchFocus)).toBe(before + 1);
     expect(seen).toEqual([false]);               // bumped once, panel already open
     unsub();
+
+    await ui.openPanelSearch();                  // no text: keeps the tab's query
+    expect(get(ui.panelSearch).text).toBe('shear wall');
   });
 
-  it('openTranscriptReview expands and shows Review', () => {
-    ui.transcriptsMode.set('search');
+  it('closePanelSearch drops the tab and its query', () => {
+    ui.panelSearch.set({ open: true, text: 'x' });
+    ui.closePanelSearch();
+    expect(get(ui.panelSearch)).toEqual({ open: false, text: '' });
+  });
+
+  it('openTranscriptReview expands and shows Transcripts', () => {
     ui.openTranscriptReview();
     expect(get(panel.leftPanelCollapsed)).toBe(false);
     expect(get(ui.activeTab)).toBe('transcription');
-    expect(get(ui.transcriptsMode)).toBe('review');
+  });
+});
+
+describe('Search tab (v4.1.0)', () => {
+  it('is added to every destination only while open, and resolves only then', () => {
+    expect(tabsFor('library', { search: true })).toEqual(['contents', 'search']);
+    expect(tabsFor('editor', { search: true })).toEqual(['strokes', 'transcription', 'saved-pages', 'search']);
+    expect(tabsFor('timeline')).toEqual(['dates']);
+    expect(resolvePanelTab('timeline', 'search', { search: true })).toBe('search');
+    expect(resolvePanelTab('timeline', 'search')).toBe('dates');
+    expect(panelUsesHeading(tabsFor('library', { search: true }))).toBe(false);
   });
 });
 

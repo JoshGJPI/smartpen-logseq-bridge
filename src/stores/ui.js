@@ -11,6 +11,17 @@ import { appendLogEntry, unreadErrorCount, newestSeq } from '../lib/activity-log
 import { parseSettingsSection, SETTINGS_SECTION_KEY } from '../lib/settings-sections.js';
 import { readString, write } from '../lib/safe-storage.js';
 
+/**
+ * The left panel's Search tab (v4.1.0): every page the header search matches, ranked by best match,
+ * kept open beside the page in any destination. `open` adds the tab (lib/left-panel.js tabsFor), `text`
+ * is its query (session only). Opened from the header's "See all" row / Ctrl Enter (with the header's
+ * text), Ctrl+Shift+F in the Editor and the Transcripts tab's link; closed by its ✕.
+ */
+export const panelSearch = writable({ open: false, text: '' });
+
+/** Bumped to ask the Search tab to focus its input (a counter, so a repeat request fires). */
+export const panelSearchFocus = writable(0);
+
 // Active tab in data explorer
 // Opens on Dates, alongside the Timeline feed the right pane opens on.
 // 'strokes' | 'transcription' | 'saved-pages' | 'books' | 'dates' | 'contents'
@@ -22,8 +33,8 @@ export const activeTab = writable('dates');
  * tab. Derived, so a request made before a navigation lands (the ink click
  * sets 'dates' and opens the Timeline) still shows, and nothing is rewritten.
  */
-export const panelTab = derived([destination, activeTab], ([$destination, $activeTab]) =>
-  resolvePanelTab($destination, $activeTab)
+export const panelTab = derived([destination, activeTab, panelSearch], ([$destination, $activeTab, $search]) =>
+  resolvePanelTab($destination, $activeTab, { search: $search.open })
 );
 
 // Canvas zoom level
@@ -44,15 +55,6 @@ export const bookSelectionDialog = writable({
 // v2.7 — it is a troubleshooting tool now, not something to keep on screen —
 // and opens from Settings → Maintenance instead.
 export const showActivityLogDialog = writable(false);
-
-// Which half of the Transcripts panel is showing: 'review' (transcriptions
-// waiting to be checked and saved) or 'search' (full-text over saved pages).
-export const transcriptsMode = writable('review');
-
-// Bumped to ask the Transcripts panel to focus its search input. A counter
-// rather than a boolean so repeat requests fire — the panel may already be
-// open on Search when the canvas asks again.
-export const transcriptSearchFocus = writable(0);
 
 // SVG export dialog state
 export const svgExportDialog = writable({
@@ -190,27 +192,29 @@ export function revealLeftPanel(tabId) {
 }
 
 /**
- * Show the Transcripts panel's search half and focus its input.
- * The header search button and the canvas's Ctrl+Shift+F route here; search used
- * to be a modal, and this keeps a one-key path to it from the canvas.
- *
- * A collapsed panel is expanded first and its tab content is not mounted until
- * Svelte flushes, so the focus request waits a tick. Bumping the token earlier
- * would be missed: `TranscriptsPanel` reads the token at mount as its baseline.
+ * Open the panel's Search tab (v4.1.0) and focus its input. `text` (the header's query) replaces the
+ * tab's; without it the tab keeps what it had. A collapsed panel is expanded first and the tab is not
+ * mounted until Svelte flushes, so the focus request waits a tick (PanelSearch reads the token at mount
+ * as its baseline, and focuses on mount too).
+ * @param {string} [text]
  */
-export async function openTranscriptSearch() {
-  revealLeftPanel('transcription');
-  transcriptsMode.set('search');
+export async function openPanelSearch(text) {
+  panelSearch.update((s) => ({ open: true, text: typeof text === 'string' ? text : s.text }));
+  revealLeftPanel('search');
   await tick();
-  transcriptSearchFocus.update(n => n + 1);
+  panelSearchFocus.update((n) => n + 1);
+}
+
+/** Close the Search tab: its query goes, and the panel shows its destination's first tab. */
+export function closePanelSearch() {
+  panelSearch.set({ open: false, text: '' });
 }
 
 /**
- * Show the Transcripts panel's review half.
+ * Show the Transcripts panel (review only since v4.1.0).
  */
 export function openTranscriptReview() {
   revealLeftPanel('transcription');
-  transcriptsMode.set('review');
 }
 
 /**

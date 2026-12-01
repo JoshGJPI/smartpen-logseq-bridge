@@ -21,7 +21,8 @@ export const SHORTCUT_GROUPS = [
     id: 'everywhere',
     title: 'Everywhere',
     items: [
-      { combos: [['Ctrl', 'K']], label: 'Search' },
+      { combos: [['Ctrl', 'K']], label: 'Search (works from a filter box too)' },
+      { combos: [['Ctrl', 'Enter']], label: 'In search: list every page in the Search tab' },
       { combos: [['Alt', '←'], ['Alt', '→']], label: 'Back / Forward' },
       { combos: [['Ctrl', '1'], ['Ctrl', '2'], ['Ctrl', '3']], label: 'Library / Timeline / Editor' },
       { combos: [['[']], label: 'Fold the left panel' },
@@ -52,7 +53,7 @@ export const SHORTCUT_GROUPS = [
       { combos: [['Ctrl', 'A']], label: 'Select all' },
       { combos: [['Ctrl', 'D']], label: 'Duplicate the selection' },
       { combos: [['Ctrl', 'F']], label: 'Find a page on the canvas' },
-      { combos: [['Ctrl', 'Shift', 'F']], label: 'Search every transcript' }
+      { combos: [['Ctrl', 'Shift', 'F']], label: 'Open the Search tab' }
     ]
   },
   {

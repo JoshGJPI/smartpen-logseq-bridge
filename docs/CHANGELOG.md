@@ -6,6 +6,23 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.1.0 — Search tab in the left panel; Ctrl K from any one-line field (December 2026)
+
+Josh asked for Ctrl K into the search bar and whether Transcripts → Search could fold into it. **Ctrl K** already
+existed (package E) but stood down in every text field; it now works from one-line inputs and selects (Ctrl K means
+nothing there) and still stands down in a textarea / contenteditable, mid-IME, under a modal and with a transcript in
+edit mode. **Search tab** (`search/PanelSearch.svelte`, mockup approved before building): the header dropdown and
+Transcripts → Search already shared their matching, so a toggle between them would have switched nothing. What the
+panel had and the dropdown lacked was a list that stays beside the page and isn't capped at 30. The dropdown's last
+row ("See all N pages in the panel", Ctrl Enter) now opens a left-panel Search tab, in any destination, with the
+query: pages only (decision), best match first (decision; a date-only query lists by ink, a facet-only one newest
+first), the same `runSearch` over one shared `stores/search-context.js` with `limits: { pages: Infinity }` (new
+`pagesTotal` on the result). A modal was rejected: it closes on a pick and hides the page, the dropdown's problem.
+The tab joins the destination's tabs only while open (`panelSearch.open`) and leaves on Close, so the Library and
+Timeline keep their heading. Transcripts is review only; Ctrl+Shift+F and its link open the Search tab.
+`TranscriptSearch` and `SearchResultCard` are gone (the old card dated a page by its file write time; the new one
+uses capture days). No data change.
+
 ## v4.0.3 — Tag pills open the tag page; Blocks expand and follow the sort (December 2026)
 
 Three asks from Josh's testing. **Timeline pills**: a card's tag pill is a link-style `TagChip` (`onOpen`, no
