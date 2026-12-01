@@ -4,6 +4,10 @@
   More ▾ / right-click menu, page tools), the bottom EditorViewBar (view
   controls, Pages ▾); keys are lib/editor-keys.js; save-later edits go through
   stores/editor-edits.js onto the one undo stack (stores/edit-history.js).
+  Pulled out (v4.0.0): lib/canvas-view-helpers.js (gesture maths), canvas-text-render.js
+  (text view drawing), canvas-transcript-copy.js (Copy as LogSeq markdown),
+  CanvasStatusLine and TextPageCopyButtons. Gesture state, the render loop and
+  every $: repaint stay here.
 -->
 <script>
   import { debug } from '$lib/debug.js';
@@ -21,20 +25,22 @@
   import { pageTranscriptionsArray } from '$stores';
   import { savedPages } from '$stores';
   import { bookAliases } from '$stores';
-  import { formatBookName, filterTranscriptionProperties } from '$utils/formatting.js';
-  import { openTranscriptSearch } from '$stores';
+import { openTranscriptSearch } from '$stores';
   import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
   import { hasSelection } from '$stores/selection.js';
   import { pageNameNow } from '$stores/book-aliases.js';
   import { sketchProfile, sketchStrokeCount } from '$stores';
-  import { collectVisibleTranscriptions, findPageKey } from '$lib/canvas-text-view.js';
+  import { collectVisibleTranscriptions } from '$lib/canvas-text-view.js';
+  import { drawTranscriptPages } from '$lib/canvas-text-render.js';
+  import { buildTranscriptMarkdown } from '$lib/canvas-transcript-copy.js';
+  import { strokePageKey, calculateScaleFromDrag, screenDeltaToNcode, anchoredOffset, boxSelectMode, pastedSelectionAfterBox, pageStartOffset, idleHoverCursor } from '$lib/canvas-view-helpers.js';
+  import CanvasStatusLine from './CanvasStatusLine.svelte';
+  import TextPageCopyButtons from './TextPageCopyButtons.svelte';
   import { contextInk } from '$stores/context-ink.js';
   import { canvasPageOrder } from '$stores/timeline.js';
   import { pageOrientations } from '$stores/orientation.js';
   import { selectionPageIds as pageIdsOfSelection, shownPageIds as pageIdsShown, singlePageTarget, pageIdFromCanvasKey } from '$lib/canvas-page-targets.js';
-  import { pagesToLogseqMarkdown, textToTranscriptLines, reviewLinesForCopy } from '$lib/viewer/transcript-markdown.js';
-  import { getCachedPage } from '$lib/viewer/page-cache.js';
-  import {
+import {
     pointEditMode,
     pointEditStrokes,
     selectedPoints,
@@ -101,8 +107,7 @@
     visibleStrokes = [];
     visibleToFullIndexMap = [];
     $strokes.forEach((stroke, fullIndex) => {
-      const pageInfo = stroke.pageInfo || {};
-      const pageKey = `S${pageInfo.section || 0}/O${pageInfo.owner || 0}/B${pageInfo.book || 0}/P${pageInfo.page || 0}`;
+      const pageKey = strokePageKey(stroke.pageInfo);
       if (selectedPages.has(pageKey)) {
         visibleStrokes.push(stroke);
         visibleToFullIndexMap.push(fullIndex);
@@ -115,9 +120,7 @@
   // leave its grey ghost behind. No index map: context ink is never selected,
   // deleted or saved, so nothing needs a position into it.
   $: visibleContextInk = $contextInk.length === 0 ? [] : $contextInk.filter(stroke => {
-    const pageInfo = stroke.pageInfo || {};
-    const pageKey = `S${pageInfo.section || 0}/O${pageInfo.owner || 0}/B${pageInfo.book || 0}/P${pageInfo.page || 0}`;
-    return selectedPages.has(pageKey);
+    return selectedPages.has(strokePageKey(stroke.pageInfo));
   });
 
   // Page order is layout, so a change has to re-run the bounds pass.
@@ -772,17 +775,9 @@
         resizePreviewScale = resizeOriginalScale;
         
         // Store original Ncode offset for anchor calculation
-        const pageOffset = renderer.pageOffsets.get(resizePageKey);
-        if (pageOffset) {
-          // Check if custom position exists
-          const customPos = $pagePositions[resizePageKey];
-          if (customPos) {
-            resizeOriginalOffset = { x: customPos.x, y: customPos.y };
-          } else {
-            resizeOriginalOffset = { x: pageOffset.offsetX, y: pageOffset.offsetY };
-          }
-        }
-        
+        const startOffset = pageStartOffset(renderer, resizePageKey, $pagePositions);
+        if (startOffset) resizeOriginalOffset = startOffset;
+
         canvasElement.style.cursor = cornerHit.cursor;
         return;
       }
@@ -799,19 +794,12 @@
         pageDragStartY = event.clientY;
         
         // Store the ORIGINAL Ncode position at drag start
-        const offset = renderer.pageOffsets.get(pageKey);
-        if (offset) {
-          // If page has custom position, use that; otherwise use current offset
-          const customPos = $pagePositions[pageKey];
-          if (customPos) {
-            pageOriginalNcodeX = customPos.x;
-            pageOriginalNcodeY = customPos.y;
-          } else {
-            pageOriginalNcodeX = offset.offsetX;
-            pageOriginalNcodeY = offset.offsetY;
-          }
+        const startOffset = pageStartOffset(renderer, pageKey, $pagePositions);
+        if (startOffset) {
+          pageOriginalNcodeX = startOffset.x;
+          pageOriginalNcodeY = startOffset.y;
         }
-        
+
         canvasElement.style.cursor = 'grabbing';
         return;
       }
@@ -858,10 +846,9 @@
       const deltaY = event.clientY - pastedDragStartY;
       
       // Convert screen delta to Ncode delta
-      const ncodeDeltaX = deltaX / (renderer.scale * renderer.zoom);
-      const ncodeDeltaY = deltaY / (renderer.scale * renderer.zoom);
-      
-      movePastedStrokes(ncodeDeltaX, ncodeDeltaY);
+      const ncodeDelta = screenDeltaToNcode(deltaX, deltaY, renderer.scale, 1, renderer.zoom);
+
+      movePastedStrokes(ncodeDelta.x, ncodeDelta.y);
       
       pastedDragStartX = event.clientX;
       pastedDragStartY = event.clientY;
@@ -888,12 +875,8 @@
       // Calculate adjusted offset to keep top-left corner anchored
       // As scale changes, we need to adjust offset proportionally to keep
       // the top-left corner at the same screen position
-      const scaleRatio = resizeOriginalScale / newScale;
-      const adjustedOffset = {
-        x: resizeOriginalOffset.x * scaleRatio,
-        y: resizeOriginalOffset.y * scaleRatio
-      };
-      
+      const adjustedOffset = anchoredOffset(resizeOriginalOffset, resizeOriginalScale, newScale);
+
       // Update preview with new scale and adjusted position
       resizePreviewScale = newScale;
       renderer.setTempPageScale(resizePageKey, newScale);
@@ -917,12 +900,11 @@
       const pageScale = getPageScale(draggedPageKey);
       
       // Convert screen delta to Ncode delta (accounting for scale and page scale)
-      const ncodeDeltaX = deltaX / (renderer.scale * pageScale * renderer.zoom);
-      const ncodeDeltaY = deltaY / (renderer.scale * pageScale * renderer.zoom);
-      
+      const ncodeDelta = screenDeltaToNcode(deltaX, deltaY, renderer.scale, pageScale, renderer.zoom);
+
       // Calculate new position from ORIGINAL position + delta
-      const newNcodeX = pageOriginalNcodeX + ncodeDeltaX;
-      const newNcodeY = pageOriginalNcodeY + ncodeDeltaY;
+      const newNcodeX = pageOriginalNcodeX + ncodeDelta.x;
+      const newNcodeY = pageOriginalNcodeY + ncodeDelta.y;
       
       // Update page position in renderer for visual feedback
       renderer.applyCustomPositions({
@@ -981,29 +963,15 @@
 
     // Update cursor based on what's under the mouse (when not actively doing something)
     if (!isPanning && !isDraggingPage && !isResizingPage && !isBoxSelecting && !boxSelectPending && renderer) {
-      // Check for corner handle hover first
-      const cornerHit = renderer.hitTestCorner(x, y);
-      if (cornerHit && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-        canvasElement.style.cursor = cornerHit.cursor;
-      } else {
-        // Check for selected pasted stroke hover (show move cursor)
-        const pastedIndex = renderer.hitTestPasted(x, y, $pastedStrokes);
-        if (pastedIndex !== -1 && $pastedSelection.has(pastedIndex)) {
-          canvasElement.style.cursor = 'move';
-        } else {
-          // Check if hovering over a page header (draggable area)
-          const pageKey = renderer.hitTestPageHeader(x, y);
-          if (pageKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-            canvasElement.style.cursor = 'grab';
-          } else if (canvasElement.style.cursor === 'grab' || canvasElement.style.cursor === 'move' || canvasElement.style.cursor.includes('resize')) {
-            // Reset if it was set to grab, move, or resize (don't override other cursors)
-            canvasElement.style.cursor = 'default';
-          }
-        }
-      }
+      const cursor = idleHoverCursor(renderer, x, y, event, {
+        pastedStrokes: $pastedStrokes,
+        pastedSelection: $pastedSelection,
+        current: canvasElement.style.cursor
+      });
+      if (cursor) canvasElement.style.cursor = cursor;
     }
   }
-  
+
   // Mouse up - end page resize, page drag, pasted stroke drag, pan, or complete box selection
   function handleMouseUp(event) {
     // Handle pasted stroke drag completion
@@ -1020,12 +988,8 @@
       // Only commit if there was actual movement
       if (Math.abs(deltaX) > 3 || Math.abs(deltaY) > 3) {
         // Calculate final adjusted offset to keep top-left anchored
-        const scaleRatio = resizeOriginalScale / resizePreviewScale;
-        const adjustedOffset = {
-          x: resizeOriginalOffset.x * scaleRatio,
-          y: resizeOriginalOffset.y * scaleRatio
-        };
-        
+        const adjustedOffset = anchoredOffset(resizeOriginalOffset, resizeOriginalScale, resizePreviewScale);
+
         // Save both scale and adjusted position
         setPageScale(resizePageKey, resizePreviewScale);
         setPagePosition(resizePageKey, adjustedOffset.x, adjustedOffset.y);
@@ -1048,12 +1012,11 @@
         const pageScale = getPageScale(draggedPageKey);
         
         // Convert screen delta to Ncode delta (accounting for scale and page scale)
-        const ncodeDeltaX = deltaX / (renderer.scale * pageScale * renderer.zoom);
-        const ncodeDeltaY = deltaY / (renderer.scale * pageScale * renderer.zoom);
-        
+        const ncodeDelta = screenDeltaToNcode(deltaX, deltaY, renderer.scale, pageScale, renderer.zoom);
+
         // Save final position = original + delta
-        const newNcodeX = pageOriginalNcodeX + ncodeDeltaX;
-        const newNcodeY = pageOriginalNcodeY + ncodeDeltaY;
+        const newNcodeX = pageOriginalNcodeX + ncodeDelta.x;
+        const newNcodeY = pageOriginalNcodeY + ncodeDelta.y;
         
         setPagePosition(draggedPageKey, newNcodeX, newNcodeY);
         log(`Moved ${canvasKeyName(draggedPageKey)} to a new position`, 'info');
@@ -1082,7 +1045,7 @@
       // selection is the fixed scope of the edit and must not shift underfoot.
       if ($pointEditMode) {
         const hits = renderer.findPointHandlesInRect($pointEditStrokes, rect);
-        const mode = (event.ctrlKey || event.metaKey) ? 'add' : event.shiftKey ? 'remove' : 'replace';
+        const mode = boxSelectMode(event);
         if (hits.length > 0 || mode === 'replace') {
           selectPoints(hits, mode);
         }
@@ -1100,7 +1063,7 @@
       const pastedIndices = renderer.findPastedStrokesInRect($pastedStrokes, rect);
       
       // Determine selection mode
-      const mode = (event.ctrlKey || event.metaKey) ? 'add' : event.shiftKey ? 'remove' : 'replace';
+      const mode = boxSelectMode(event);
       
       // Handle regular strokes
       if (fullIndices.length > 0) {
@@ -1120,24 +1083,7 @@
       
       // Handle pasted strokes
       if (pastedIndices.length > 0) {
-        if (mode === 'replace') {
-          // Replace pasted selection
-          pastedSelection.set(new Set(pastedIndices));
-        } else if (mode === 'add') {
-          // Add to pasted selection
-          pastedSelection.update(sel => {
-            const newSel = new Set(sel);
-            pastedIndices.forEach(i => newSel.add(i));
-            return newSel;
-          });
-        } else if (mode === 'remove') {
-          // Remove from pasted selection
-          pastedSelection.update(sel => {
-            const newSel = new Set(sel);
-            pastedIndices.forEach(i => newSel.delete(i));
-            return newSel;
-          });
-        }
+        pastedSelection.set(pastedSelectionAfterBox($pastedSelection, pastedIndices, mode));
         didBoxSelect = true;
       } else if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
         // Empty box with no modifiers - clear pasted selection
@@ -1251,34 +1197,6 @@
   }
   
   // Canvas click - select stroke (only if we didn't pan or box select)
-  // Helper to calculate scale from drag delta
-  // Only handles SE (bottom-right) corner since top-left is anchor
-  function calculateScaleFromDrag(corner, deltaX, deltaY, originalBounds, originalScale, maintainAspectRatio) {
-    const { width, height } = originalBounds;
-    
-    // Calculate scale change based on drag distance
-    let scaleChange = 0;
-    
-    if (maintainAspectRatio) {
-      // Use diagonal distance for proportional scaling
-      const diagonal = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-      // SE corner: positive diagonal = grow
-      const sign = (deltaX + deltaY) > 0 ? 1 : -1;
-      scaleChange = (diagonal * sign) / Math.max(width, height);
-    } else {
-      // Free resize - use the larger dimension change
-      const xChange = deltaX / width;
-      const yChange = deltaY / height;
-      // SE corner: both positive = grow
-      scaleChange = Math.max(xChange, yChange);
-    }
-    
-    const newScale = originalScale + scaleChange;
-    
-    // Clamp to reasonable range (25% to 500%)
-    return Math.max(0.25, Math.min(5.0, newScale));
-  }
-  
   function handleCanvasClick(event) {
     if (didPan || didBoxSelect) {
       didPan = false;
@@ -1520,78 +1438,7 @@
   // Render transcribed text on canvas within page boundaries
   function renderTranscribedText() {
     if (!renderer) return;
-
-    const visibleTranscriptions = getVisibleTranscriptions();
-    const overlays = [];
-
-    debug('📝 Rendering transcribed text for', visibleTranscriptions.length, 'pages');
-
-    visibleTranscriptions.forEach(pageData => {
-      if (!pageData.text || !pageData.text.trim()) {
-        debug('  ⚠️ No text for', pageData.pageKey);
-        return;
-      }
-      
-      // Filter out property lines before displaying
-      const filteredText = filterTranscriptionProperties(pageData.text);
-      
-      if (!filteredText || !filteredText.trim()) {
-        debug('  ⚠️ No text after filtering properties for', pageData.pageKey);
-        return;
-      }
-      
-      // A saved page's key (S0/O0/...) need not be the renderer's (the pen's
-      // real section / owner), so find the renderer's page by book and page.
-      const { book, page } = pageData.pageInfo;
-      const matchingPageKey = findPageKey(renderer.pageOffsets.keys(), book, page);
-
-      if (!matchingPageKey) {
-        debug('  ❌ No matching page in renderer for B', book, 'P', page);
-        return;
-      }
-      
-      debug('  ✅ Rendering text for', matchingPageKey, '(', filteredText.length, 'chars )');
-
-      // Render filtered text inside the page boundaries using the correct pageKey.
-      // The canvas-search term is marked wherever it appears, so a text-view
-      // search shows *where on the page* the hit is, not just which page.
-      renderer.drawPageText(matchingPageKey, filteredText, canvasSearchTerm);
-
-      // Place a copy button over this page (screen coords, so it follows pan/zoom)
-      const rect = renderer.getPageBoundsScreen(matchingPageKey);
-      if (rect) {
-        overlays.push({
-          key: matchingPageKey,
-          entry: pageData,
-          left: rect.left,
-          top: rect.top,
-          width: rect.width
-        });
-      }
-    });
-
-    textPageOverlays = overlays;
-  }
-
-  /**
-   * Resolve a transcription entry to structured transcript lines for the
-   * LogSeq-format copy. MyScript results already carry `lines`; saved pages are
-   * metadata-only records, so read the PageDoc (cached, suffix-safe by pageId).
-   * Falls back to parsing the rendered text if neither is available.
-   */
-  async function resolveTranscriptLines(entry) {
-    // An unsaved run's task boxes are still in its text: read them as the save will.
-    if (Array.isArray(entry.lines) && entry.lines.length > 0) return reviewLinesForCopy(entry.lines);
-
-    try {
-      const doc = await getCachedPage(entry.pageInfo.book, entry.pageId);
-      const lines = doc && doc.transcript && doc.transcript.lines;
-      if (Array.isArray(lines) && lines.length > 0) return lines;
-    } catch (err) {
-      debug('Could not read PageDoc transcript for copy:', err);
-    }
-
-    return textToTranscriptLines(filterTranscriptionProperties(entry.text));
+    textPageOverlays = drawTranscriptPages(renderer, getVisibleTranscriptions(), canvasSearchTerm);
   }
 
   /**
@@ -1608,17 +1455,8 @@
 
     isCopyingTranscript = true;
     try {
-      const pageBlocks = [];
-      for (const entry of entries) {
-        const lines = await resolveTranscriptLines(entry);
-        pageBlocks.push({
-          label: `${formatBookName(entry.pageInfo.book, $bookAliases)} · P${entry.pageId}`,
-          lines
-        });
-      }
-
-      const md = pagesToLogseqMarkdown(pageBlocks);
-      if (!md) {
+      const md = await buildTranscriptMarkdown(entries, $bookAliases);
+if (!md) {
         log('Nothing to copy — transcript is empty', 'warning');
         return;
       }
@@ -1698,23 +1536,14 @@
       />
     </div>
 
-    <span class="stroke-count">
-      {#if $pastedCount > 0 && $pastedSelection.size > 0}
-        <span class="pasted-indicator">{$pastedSelection.size} of {$pastedCount} copies selected</span> •
-      {:else if $pastedCount > 0}
-        <span class="pasted-indicator">{$pastedCount} {$pastedCount === 1 ? 'copy' : 'copies'}</span> •
-      {/if}
-      {#if $sketchStrokeCount > 0}
-        <span class="sketch-indicator" title="Strokes drawn with pen pressure (Pressure ink)">{$sketchStrokeCount} with Pressure ink</span> •
-      {/if}
-      {#if $selectionCount > 0}
-        <span class="selection-indicator">{$selectionCount} of {$strokeCount} selected</span>
-      {:else if visibleStrokes.length < $strokeCount}
-        {visibleStrokes.length} of {$strokeCount} strokes shown
-      {:else}
-        {$strokeCount} strokes
-      {/if}
-    </span>
+    <CanvasStatusLine
+      pastedCount={$pastedCount}
+      pastedSelected={$pastedSelection.size}
+      sketchCount={$sketchStrokeCount}
+      selectionCount={$selectionCount}
+      strokeCount={$strokeCount}
+      visibleCount={visibleStrokes.length}
+    />
 
     <!-- Undo, Redo, Transcribe, Save: ActionBar's row, moved here (v3.14.0). -->
     <div class="editor-actions" use:editorActionsHost></div>
@@ -1753,18 +1582,12 @@
 
     <!-- Per-page copy buttons (text view only). Positioned in screen coords from
          the renderer, so they follow pan/zoom/page layout. -->
-    {#each textPageOverlays as overlay (overlay.key)}
-      <button
-        class="page-copy-btn"
-        class:copied={copiedPageKey === overlay.key}
-        style="left: {overlay.left + overlay.width - 8}px; top: {overlay.top + 6}px;"
-        on:click|stopPropagation={() => copyTranscripts([overlay.entry], overlay.key)}
-        disabled={isCopyingTranscript}
-        title={`Copy the transcript of ${pageNameNow(overlay.entry.pageInfo.book, overlay.entry.pageId)} as LogSeq markdown`}
-      >
-        {copiedPageKey === overlay.key ? 'Copied' : 'Copy'}
-      </button>
-    {/each}
+    <TextPageCopyButtons
+      overlays={textPageOverlays}
+      copiedKey={copiedPageKey}
+      busy={isCopyingTranscript}
+      onCopy={(entry, key) => copyTranscripts([entry], key)}
+    />
 
     {#if isBoxSelecting}
       <div
@@ -1875,28 +1698,6 @@
   .editor-actions { display: flex; align-items: center; align-self: center; margin-left: 12px; }
   .empty-hide { display: none !important; }
 
-  .stroke-count {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-    font-weight: normal;
-    white-space: nowrap;
-  }
-  
-  .selection-indicator {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  
-  .sketch-indicator {
-    color: #7c5cff;
-    font-weight: 600;
-  }
-
-  .pasted-indicator {
-    color: #4ade80;
-    font-weight: 600;
-  }
-
   .canvas-container {
     flex: 1;
     background: white;
@@ -1921,49 +1722,6 @@
     background: rgba(233, 69, 96, 0.1);
     pointer-events: none;
     z-index: 10;
-  }
-
-  /* Per-page copy button in text view — sits in the page's top-right corner.
-     Faint at rest so it doesn't compete with the transcript, solid on hover. */
-  .page-copy-btn {
-    position: absolute;
-    transform: translateX(-100%);
-    z-index: 11;
-    padding: 3px 8px;
-    font-size: 0.7rem;
-    font-family: inherit;
-    line-height: 1.4;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.85);
-    color: #333;
-    cursor: pointer;
-    opacity: 0.5;
-    transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
-    white-space: nowrap;
-  }
-
-  .canvas-container:hover .page-copy-btn {
-    opacity: 0.85;
-  }
-
-  .page-copy-btn:hover:not(:disabled) {
-    opacity: 1;
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
-  }
-
-  .page-copy-btn:disabled {
-    cursor: default;
-    opacity: 0.4;
-  }
-
-  .page-copy-btn.copied {
-    opacity: 1;
-    background: #16a34a;
-    border-color: #16a34a;
-    color: white;
   }
 
   .canvas-hint {

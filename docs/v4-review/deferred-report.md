@@ -48,7 +48,7 @@ Edit dialog engines (D3) stays after 4.0, as Josh decided.
 | TimelineFeed | 400 → 341 (partly) | `FeedGap`, `lib/viewer/feed-watch.js`, `lib/timeline-span-label.js`. The endless scroll, scroll spy and place restore depend on `$:` order and stay together |
 | BookViewer | 352 → ~300 | `lib/viewer/reader-layout.js` |
 | PageCard | 395 → 211 | `PageCardButtons`, `PageCardTranscript`, `lib/storage/page-graph-send.js` |
-| StrokeCanvas | 1,982 → STROKECANVAS_AFTER (partly) | STROKECANVAS_PIECES |
+| StrokeCanvas | 1,982 → 1,740 (partly) | `CanvasStatusLine`, `TextPageCopyButtons`, `lib/canvas-view-helpers.js`, `lib/canvas-text-render.js`, `lib/canvas-transcript-copy.js`. The mouse handlers, gesture state, render loop and `$:` repaints stay: they are interleaved by hit priority and reactive order |
 | RelinkDialog | 293 → 269 | (onto the shell) |
 
 The subagents' reports say no behaviour changed; every split compiled without Svelte warnings and its tests ran, but
@@ -133,7 +133,7 @@ state calls `markUnsavedChanges()`, which CLAUDE.md already requires (now said b
 21. Point edit panel strays list; canvas search (type, arrows, Enter, Escape); Pressure ink style preview and
     calibration; Edit transcript dialog (merge / split / indent buttons on hover, preview zoom); Transcripts tab review
     cards and Edit…; Timeline scroll / endless load / Back to place; Library reader keys G + − 0 E ←/→; Pages card
-    buttons and Send to LogSeq; the Editor (STROKECANVAS_CHECKS).
+    buttons and Send to LogSeq; the Editor: text view Copy buttons and Copy all, the header count line, page drag and SE-corner resize (Shift, clamp, Escape), hover cursors (Ctrl / Shift suppress), dragging and box-selecting copies, point-edit box select.
 
 ## Left after 4.0
 

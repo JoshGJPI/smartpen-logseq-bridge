@@ -1,0 +1,54 @@
+<!--
+  CanvasStatusLine.svelte - the Editor header's count: copies, Pressure ink,
+  selection and strokes shown. Display only; StrokeCanvas passes the numbers.
+-->
+<script>
+  export let pastedCount = 0;
+  export let pastedSelected = 0;
+  export let sketchCount = 0;
+  export let selectionCount = 0;
+  export let strokeCount = 0;
+  export let visibleCount = 0;
+</script>
+
+<span class="stroke-count">
+  {#if pastedCount > 0 && pastedSelected > 0}
+    <span class="pasted-indicator">{pastedSelected} of {pastedCount} copies selected</span> •
+  {:else if pastedCount > 0}
+    <span class="pasted-indicator">{pastedCount} {pastedCount === 1 ? 'copy' : 'copies'}</span> •
+  {/if}
+  {#if sketchCount > 0}
+    <span class="sketch-indicator" title="Strokes drawn with pen pressure (Pressure ink)">{sketchCount} with Pressure ink</span> •
+  {/if}
+  {#if selectionCount > 0}
+    <span class="selection-indicator">{selectionCount} of {strokeCount} selected</span>
+  {:else if visibleCount < strokeCount}
+    {visibleCount} of {strokeCount} strokes shown
+  {:else}
+    {strokeCount} strokes
+  {/if}
+</span>
+
+<style>
+  .stroke-count {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    font-weight: normal;
+    white-space: nowrap;
+  }
+
+  .selection-indicator {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .sketch-indicator {
+    color: #7c5cff;
+    font-weight: 600;
+  }
+
+  .pasted-indicator {
+    color: #4ade80;
+    font-weight: 600;
+  }
+</style>

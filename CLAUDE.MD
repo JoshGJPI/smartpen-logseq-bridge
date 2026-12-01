@@ -684,8 +684,8 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 - **Never open OS print dialogs or print jobs from test processes or on Josh's desktop** (it stalled his other Electron
   apps). Print to a printer is `print:toPrinter` through the Windows dialog, never silent. Verify print output by
   rendering the job's HTML with `printToPDF` from a scratch process.
-- Components still over the ~300-line guideline after the v4.0.0 splits: StrokeCanvas (see docs/v4-review/deferred-report.md
-  for its count), TranscriptionEditorModal ~410, TimelineFeed ~340, ReviewPageCard ~320; don't grow them, split when touching.
+- Components still over the ~300-line guideline after the v4.0.0 splits: StrokeCanvas ~1,740 (mouse handlers and repaint order left
+  in on purpose), TranscriptionEditorModal ~410, TimelineFeed ~340, ReviewPageCard ~320; don't grow them, split when touching.
 - Main-process and renderer tracing is behind `lib/debug.js` (`localStorage['smartpen-debug'] = '1'`, or the dev
   server). Never log MyScript keys or the HMAC, not even fragments.
 - Neo page backgrounds are a spike (see [docs/CHANGELOG.md](docs/CHANGELOG.md), "Neo page backgrounds"): images are
