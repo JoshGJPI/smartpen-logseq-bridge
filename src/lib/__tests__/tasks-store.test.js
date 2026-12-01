@@ -23,7 +23,7 @@ import { logMessages } from '$stores/ui.js';
 import { toast, undoToast } from '$stores/toast.js';
 import {
   taskRows, taskCountsStore, openTaskCount, taskOverrides, taskUndo, changeTask, toggleTask,
-  undoTaskChange, clearTasks, setTaskGroupBy, taskGroupBy, toggleTaskState, resetTaskStates, taskStatesShown
+  undoTaskChange, undoTaskBatch, taskUndoBatch, clearTasks, setTaskGroupBy, taskGroupBy, toggleTaskState, resetTaskStates, taskStatesShown
 } from '$stores/tasks.js';
 
 const lastLog = () => get(logMessages)[0] || {};
@@ -254,3 +254,41 @@ describe('undoTaskChange', () => {
     expect(stateOf('b')).toBe('done');
   });
 });
+
+describe('Undo N: several ticks under one toast (deferred past Wave 3)', () => {
+  it('collects changes made while the toast is up and takes them all back, newest first', async () => {
+    clearTasks();
+    await changeTask('3017', '142', 'a', 'done');
+    await changeTask('3017', '142', 'b', 'todo');
+    expect(get(taskUndoBatch)).toHaveLength(2);
+    expect(get(toast).text).toMatch(/· 2 changes$/);
+    expect(get(toast).actions.map((a) => a.label)).toEqual(['Undo 2']);
+    expect(await undoTaskBatch()).toBe(2);
+    expect(stateOf('a')).toBe('todo');
+    expect(stateOf('b')).toBe('done');
+    expect(get(taskUndoBatch)).toEqual([]);
+  });
+
+  it('starts a new run once the toast has gone, and Ctrl Z still takes back only the last', async () => {
+    clearTasks();
+    await changeTask('3017', '142', 'a', 'done');
+    toast.set(null);
+    await changeTask('3017', '142', 'b', 'todo');
+    expect(get(taskUndoBatch)).toHaveLength(1);
+    expect(get(toast).actions).toEqual([]);
+    expect(await undoToast()).toBe(true);
+    expect(stateOf('b')).toBe('done');
+    expect(stateOf('a')).toBe('done');
+  });
+
+  it('skips a change whose task was changed again since', async () => {
+    clearTasks();
+    await changeTask('3017', '142', 'a', 'done');
+    await changeTask('3017', '142', 'b', 'todo');
+    await changeTask('3017', '142', 'a', 'waiting', { undoable: false });
+    expect(await undoTaskBatch()).toBe(1);
+    expect(stateOf('a')).toBe('waiting');
+    expect(stateOf('b')).toBe('done');
+  });
+});
+

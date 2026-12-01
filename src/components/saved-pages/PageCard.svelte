@@ -8,8 +8,9 @@
   Transcript ⋯ (v4.0.0, V4-17) is the reader's menu (lib/transcript-menu.js):
   Edit lines… (SavedTranscriptEditor; off on a card with no transcript),
   Relink…, Re-transcribe… (lib/viewer/retranscribe.js, with Undo; opens the
-  page on the canvas first when it isn't there), Mark sketch (off here: it is
-  the reader's box, or the canvas selection's Make sketch…) and Copy as markdown.
+  page on the canvas first when it isn't there), Mark sketch (opens the page in
+  the Library reader with the box up; the canvas selection's Make sketch… is the
+  other way) and Copy as markdown.
 -->
 <script>
   import { debug } from '$lib/debug.js';
@@ -24,6 +25,8 @@
   import { canvasPageKeys, bookAliases, hasMyScriptCredentials, log } from '$stores';
   import { timelineIndex } from '$stores/timeline.js';
   import { openRelink } from '$stores/relink.js';
+  import { openPageInLibrary } from '$stores/viewer.js';
+  import { showInkAndMark } from '$stores/sketch-lines.js';
   import { retranscribePage } from '$lib/viewer/retranscribe.js';
   import { transcriptMenuItems, toOverflowItems } from '$lib/transcript-menu.js';
   import { linesToLogseqMarkdown } from '$lib/viewer/transcript-markdown.js';
@@ -121,15 +124,20 @@
   $: menuItems = toOverflowItems(transcriptMenuItems({
     hasLines: hasTranscription, hasInk: (page.strokeCount || 0) > 0, trusted: linked == null ? null : linked,
     suffixed: /[a-z]$/i.test(String(pageRef)), myscript: $hasMyScriptCredentials,
-    sketchOff: 'Mark it in the Library (Ink + text), or select its strokes here and use Make sketch…',
     lock: loadingLines ? 'Opening the transcript…' : ''
   }), {
     edit: () => editor.open(),
     relink: () => openRelink(page.book, pageRef),
     retranscribe: () => retranscribePage(page.book, pageRef, { record: page, load: async () => { await handleImport(); return 'loaded'; } }),
-    sketch: () => {},
+    // Deferred past Wave 3: opens the page in the Library reader with the Mark sketch box up.
+    sketch: markSketchInLibrary,
     copy: copyTranscript
   });
+
+  async function markSketchInLibrary() {
+    if ((await openPageInLibrary(page.book, pageRef)) === 'cancelled') return;
+    showInkAndMark(page.book, pageRef, 'create');
+  }
 
   async function copyTranscript() {
     try {

@@ -709,3 +709,25 @@ export function agendaMarkdown(rows) {
   }
   return out.join('\n');
 }
+
+/**
+ * The run of task changes the toast can take back together ("Undo 3", deferred past Wave 3, TT-14):
+ * a change made while the previous change's toast is still up joins it; otherwise it starts a new
+ * run. A change that can't be undone leaves the run as it is.
+ * @param {Array} batch  the run so far
+ * @param {Object|null} change  the new change (null: not undoable)
+ * @param {boolean} toastStillUp  the run's toast is the one on screen
+ */
+export function nextTaskBatch(batch, change, toastStillUp) {
+  if (!change) return batch || [];
+  return toastStillUp && Array.isArray(batch) && batch.length ? [...batch, change] : [change];
+}
+
+/** The toast's text for a run: the last change, then how many there are. */
+export function taskBatchText(batch) {
+  const n = (batch || []).length;
+  if (!n) return '';
+  const last = batch[n - 1].label;
+  return n > 1 ? `${last} · ${n} changes` : last;
+}
+

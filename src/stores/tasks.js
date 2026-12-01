@@ -27,7 +27,7 @@ import { log } from './ui.js';
 import { showToast, dismissToast, toast as toastStore } from './toast.js';
 import {
   buildTaskRows, taskCounts, taskKey, parseTaskGroup, isLineState, toggledState, TASK_GROUP_KEY,
-  DEFAULT_SHOWN_STATES, toggleShownState, rowsInStates, searchTaskRows, groupTaskRows, openTasks
+  DEFAULT_SHOWN_STATES, toggleShownState, rowsInStates, searchTaskRows, groupTaskRows, openTasks, nextTaskBatch, taskBatchText
 } from '$lib/tasks.js';
 import { setTaskState, taskChangeLabel } from '$lib/viewer/task-state.js';
 import { readString, write } from '$lib/safe-storage.js';
@@ -84,6 +84,14 @@ export function setTaskGroupBy(id) {
 
 /** The last change, for Undo: `{ label, book, pageId, lineId, prev, state }` or null. */
 export const taskUndo = writable(null);
+
+/**
+ * The changes made while one toast stayed up (deferred past Wave 3: "Undo 3" for several ticks on the
+ * Person page or in Tasks). The toast's Undo / Ctrl Z still takes back the last one; "Undo N" takes
+ * back the whole run, newest first.
+ */
+export const taskUndoBatch = writable([]);
+let batchToastId = null;
 
 // Per-page write chains: a page's writes run in order, so the last one wins.
 const chains = new Map();
@@ -147,7 +155,12 @@ export function changeTask(book, pageId, lineId, state, { from = null, undoable 
     ? { label: taskChangeLabel(state, pageNameNow(book, pageId), prev), book, pageId, lineId, prev, state }
     : null;
   taskUndo.set(change);
+  if (change) {
+    const cur = get(toastStore);
+    taskUndoBatch.set(nextTaskBatch(get(taskUndoBatch), change, !!cur && cur.id === batchToastId));
+  }
   const toastId = change ? showTaskToast(change) : null;
+  if (change) batchToastId = toastId;
 
   return enqueue(`${book}/${pageId}`, async () => {
     try {
@@ -159,6 +172,7 @@ export function changeTask(book, pageId, lineId, state, { from = null, undoable 
     } catch (err) {
       if (get(taskOverrides).get(key) === state) setOverride(key, null);
       if (change && get(taskUndo) === change) taskUndo.set(null);
+      if (change) taskUndoBatch.update((b) => b.filter((c) => c !== change));
       const text = `Couldn't change the task on ${pageNameNow(book, pageId)}: ${err?.message || err}`;
       log(text, 'error');
       // Replaces this change's own toast (its Undo is gone); a later change's toast is left alone.
@@ -190,7 +204,36 @@ function showTaskToast(change) {
     }
     return undoTaskChange();
   };
-  return showToast({ text: change.label, kind: 'success', undo });
+  const batch = get(taskUndoBatch);
+  const n = batch.length;
+  return showToast({
+    text: taskBatchText(batch) || change.label,
+    kind: 'success',
+    undo,
+    actions: n > 1 ? [{ label: `Undo ${n}`, run: () => undoTaskBatch() }] : []
+  });
+}
+
+/**
+ * Take back the whole run of changes, newest first (the toast's "Undo N"). A change is skipped when
+ * its task no longer shows the state it set (changed again since) or its page has a Library draft.
+ * @returns {Promise<number>} how many were taken back
+ */
+export async function undoTaskBatch() {
+  const batch = get(taskUndoBatch);
+  taskUndoBatch.set([]);
+  taskUndo.set(null);
+  let done = 0;
+  let skipped = 0;
+  for (const c of [...batch].reverse()) {
+    if (currentTaskState(c.book, c.pageId, c.lineId) !== c.state || isViewerPageDirty(c.book, c.pageId)) { skipped++; continue; }
+    if (await changeTask(c.book, c.pageId, c.lineId, c.prev, { undoable: false, allowPlain: true })) done++;
+    else skipped++;
+  }
+  const text = `Undid ${done} task ${done === 1 ? 'change' : 'changes'}${skipped ? `; ${skipped} left as ${skipped === 1 ? 'it is' : 'they are'} (changed since, or a page has unsaved edits)` : ''}`;
+  log(text, skipped ? 'warning' : 'info');
+  showToast({ text, kind: skipped ? 'warning' : 'info' });
+  return done;
 }
 
 /** Hide the toast if it is still `id`; true when it was (or no toast is up). */
@@ -221,6 +264,7 @@ export function undoTaskChange() {
     return Promise.resolve(false);
   }
   taskUndo.set(null);
+  taskUndoBatch.update((b) => b.filter((c) => c !== u));
   return changeTask(u.book, u.pageId, u.lineId, u.prev, { undoable: false, allowPlain: true });
 }
 
@@ -239,6 +283,7 @@ export async function openTaskLine(row) {
 export function clearTasks() {
   taskOverrides.set(new Map());
   taskUndo.set(null);
+  taskUndoBatch.set([]);
 }
 
 /**
