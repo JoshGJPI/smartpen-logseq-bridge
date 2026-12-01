@@ -717,6 +717,7 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 | [docs/MCP-SERVER-SPEC.md](docs/MCP-SERVER-SPEC.md), [mcp/README.md](mcp/README.md) | The read-only MCP server: decisions (spec); tools, caps and setup (README) |
 | [docs/MCP-WRITE-SPEC.md](docs/MCP-WRITE-SPEC.md) | **v3.18.0** transcript edits from Claude through the running app (built) |
 | [docs/TRANSCRIPT-STRUCTURE-SPEC.md](docs/TRANSCRIPT-STRUCTURE-SPEC.md) | Delete lines + Not text (A, v3.20.0), Relink (B, v3.21.0), tag types (C, v3.22.0), block scope and people (D, v3.23.0), sketch lines (E, v3.24.0) built |
+| [docs/DATE-REFS-SPEC.md](docs/DATE-REFS-SPEC.md) | **Decisions settled 2026-12-01, not built**: relative dates in the ink ("tomorrow", "Friday") resolved against when the line was written; Tasks When, Timeline "Pointed here", reader marks, with [mockup](docs/DATE-REFS-MOCKUP.html) |
 | [docs/NEOSMARTPEN-SDK-USAGE.md](docs/NEOSMARTPEN-SDK-USAGE.md) | Pen SDK usage |
 | [docs/EDITOR-IMPORT-SPEC.md](docs/EDITOR-IMPORT-SPEC.md) | The handwriting editor's import formats, which the JSON / Markdown exports follow |
 | [docs/v4-review/](docs/v4-review/) | **v4.0** wave reports and deferred-items report: what changed, manual check lists, what is left after 4.0 (the review itself is archived in `docs/Archive/2026-12-v4-ui-review/`) |
