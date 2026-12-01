@@ -59,7 +59,7 @@ key, label and alias), TL-11 (year on old day headings), TL-12 (range presets sh
 - **Deletion marks pointing at another stroke (data loss).** `mergeCanvasStrokes` re-sorts `strokes` on every page
   load, but `deletedIndices` and `selectedIndices` are positions, so a mark made before loading another page could
   move to a different stroke and delete it at the next save. They now follow their strokes by identity
-  (`lib/index-remap.js`, tested). Point-edit keys are not remapped yet (low risk, listed below).
+  (`lib/index-remap.js`, tested); point-edit keys too since the review fixes.
 - Closing Manage pen memory while it was still loading could later pop up Import from pen (a late note list).
 
 ## Behaviour changes a user will notice
@@ -97,7 +97,7 @@ key, label and alias), TL-11 (year on old day headings), TL-12 (range presets sh
 ## Deferred past 4.0
 
 - Editor undo: Duplicate / copies and Decorative aren't on the stack; a partial save clears the whole stack; the amber
-  unsaved dot stays after undoing back to the disk state; point-edit keys aren't remapped on a page load.
+  unsaved dot stays after undoing back to the disk state.
 - Mark sketch from an Editor Pages card (disabled with a reason); LIB-05; TR-14; merging Library Edit and the dialog
   (D3); per-keystroke undo inside a Library Edit field.
 - RelinkDialog onto the Dialog shell.
@@ -255,9 +255,9 @@ Tests added: `index-remap` (positionMover, remapPointKeys), `editor-keys` (Backs
 (refused entry stays, Skip it, no fall-through), `timeline-place` (scoped day hidden, shown whole), `viewer-store`
 (edit request freshness and page).
 
-**Note on history:** commit 17a8863 (the shell area) does not build on its own: it deleted nothing that BookViewer
-imported, but BookViewer still imported `TaskToast`, whose removal landed in the next commits. Left as it is, as asked;
-every later commit builds.
+**Note on history:** commit 17a8863 (the shell area) does not build on its own: it deletes
+`tasks/TaskToast.svelte` while `viewer/BookViewer.svelte` still imports it; the import goes in the next commit (6ed959e).
+Left as it is, as asked; every commit from 6ed959e on builds.
 
 Manual checks to add: (a) ⋯ on any line, press Enter at once: the first item runs; (b) Pages tab → Edit… → Save
 double-clicked: one write, the button reads "Saving…"; (c) Edit points on a stroke, select a point, load another day

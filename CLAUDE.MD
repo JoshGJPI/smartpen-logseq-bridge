@@ -521,7 +521,8 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   `pending-changes.js` `adjustDeletionsAfterRemoval()`). An unshifted deletion mark deletes a *different* stroke from disk at next save.
   A page load re-sorts `strokes` (`mergeCanvasStrokes`), so since v4.0.0 `deletedIndices` and `selectedIndices` follow
   their strokes by object identity (`lib/index-remap.js`, subscriptions in pending-changes.js / selection.js); keep
-  object identity in any future merge. Point-edit keys are not remapped (known limitation).
+  object identity in any future merge. Point-edit keys and `lastSelectedIndex` move with the same mapping
+  (`positionMover` / `remapPointKeys`, through `onStrokesReordered`, before the selection moves).
 - `contextInk` is drawn but not owned: it stays out of `strokes`, so it can never be selected, saved, exported or
   transcribed. It counts toward page bounds, never toward capture date.
 - `pendingChanges` has six buckets (additions, edits, modifications, moves, retimes, deletions); a stroke lands in

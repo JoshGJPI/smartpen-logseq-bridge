@@ -150,8 +150,7 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - **Editor undo stack.** Covers save-later edits only (delete marks, Pressure ink, Not text, Set time, volume moves,
   point edits; 50 steps). Duplicate / copies and Decorative are not on it; saved-now actions never are. Any save that
   wrote pages clears the whole stack, even a partial save. The amber unsaved dot stays after undoing back to the disk
-  state (`unsavedChanges` is a latch). Point-edit selections (`"si:pi"` keys) are not remapped when a page load
-  re-sorts the canvas (deletion marks and the stroke selection are).
+  state (`unsavedChanges` is a latch).
 - **Pen page lists** (Manage pen memory) are unverified on a real pen; protocol 2 only; the SDK lists at most 128
   pages per notebook; a pen page counts as saved when a page file with that number exists in any volume.
 - **Bluetooth picker** can't be cancelled while Connecting (needs a main-process abort).
