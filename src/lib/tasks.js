@@ -386,6 +386,14 @@ export function openTasks(counts) {
   return ((counts && counts.open) || 0) + ((counts && counts.waiting) || 0);
 }
 
+/**
+ * A scan record's open tasks (TODO + WAITING: `checked: false`, whatever the marker), from its task
+ * summary; no page read. The Timeline cards' "N open" (deferred past Wave 3).
+ */
+export function recordOpenTasks(record) {
+  return (record?.tasks || []).filter((t) => t && t.checked === false).length;
+}
+
 /** "15 open: 12 TODO · 3 WAITING" (the header's Tasks tooltip); "Tasks" with none open. */
 export function openTasksTitle(counts) {
   const n = openTasks(counts);

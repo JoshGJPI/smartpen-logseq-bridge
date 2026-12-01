@@ -71,8 +71,8 @@
     <div class="th-actions">
       <BookFilterMenu theme="light" align="right" />
       <button type="button" class="th-btn" on:click={onLoadRange} disabled={busy || summary.strokes === 0}
-        title="Put this range's ink on the Editor canvas">
-        {busy ? 'Loading…' : 'Load range into Editor'}
+        title="Add this range's ink to the Editor canvas (what is already there stays)">
+        {busy ? 'Loading…' : summary.strokes ? `Load ${summary.strokes.toLocaleString('en-US')} ${summary.strokes === 1 ? 'stroke' : 'strokes'} into Editor` : 'Load range into Editor'}
       </button>
     </div>
   </div>

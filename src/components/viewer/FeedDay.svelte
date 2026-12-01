@@ -20,7 +20,7 @@
   import FeedCard from './FeedCard.svelte';
   import OverflowMenu from './OverflowMenu.svelte';
   import { addToPrintList } from '$stores/print.js';
-  import { daySessions, indexPageStrokes, estimateDayHeight, formatDuration } from '$lib/timeline-feed.js';
+  import { daySessions, indexPageStrokes, estimateDayHeight, formatDuration, SITTING_TITLE } from '$lib/timeline-feed.js';
   import { dayLabel } from '$lib/timeline.js';
   import { debug } from '$lib/debug.js';
   import { bookAliases } from '$stores';
@@ -174,7 +174,7 @@
       <div class="fd-row">
         <div class="fd-rail">
           <i class="line"></i><i class="dot"></i>
-          <span class="fd-time">{clock(s.startTime)}</span>
+          <span class="fd-time" title={SITTING_TITLE}>{clock(s.startTime)}</span>
         </div>
         <FeedCard
           session={s}

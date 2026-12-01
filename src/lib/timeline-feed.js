@@ -36,6 +36,9 @@ import { ORIGIN_TOLERANCE } from './point-edit.js';
 /** A pause longer than this — end of one stroke to start of the next — starts a new card. */
 export const SESSION_GAP_MS = 20 * 60 * 1000;
 
+/** What a sitting is, in words (TL-10): the card's meta and the rail's time show it on hover. */
+export const SITTING_TITLE = 'A sitting: writing with no gap over 20 minutes, across however many pages it touched';
+
 /**
  * The smallest paper a card is laid out on, in Ncode units. Page content on the
  * corpus runs to x ≈ 63 and y ≈ 90 on the common notebook, so fixing the frame

@@ -6,10 +6,11 @@
   per page, in the order they were first written on, so a meeting that turned
   two pages reads as one card with two strips rather than two cards.
 
-  A one-page sitting — most of them — gets no extra header: the part's own
-  header carries the sitting's time, and Load sitting into Editor sits in its ⋯ menu.
-  A multi-page sitting gets a header of its own for the time and a ⋯ with the
-  Load, and each part heads itself with its page and share of the strokes.
+  Every card has one header for the sitting (TL-10, deferred past Wave 3): "Sitting · time · length ·
+  strokes" (its tooltip says what a sitting is) and one ⋯ with Load sitting and Print, so the
+  sitting's actions sit at one depth whatever its page count. A one-page card's header is slim; a
+  multi-page one also names the pages, and each part heads itself with its page and share of the
+  strokes. A page's own ⋯ holds only Show the whole page.
   Load lives in an overflow (package C): Open page is the card's one plain
   action; editing is the deliberate step.
 
@@ -21,7 +22,7 @@
   import FeedPart from './FeedPart.svelte';
   import OverflowMenu from './OverflowMenu.svelte';
   import { addToPrintList } from '$stores/print.js';
-  import { formatDuration } from '$lib/timeline-feed.js';
+  import { formatDuration, SITTING_TITLE } from '$lib/timeline-feed.js';
   import { bookAliases } from '$stores';
   import { notebookName, pageLabel } from '$utils/formatting.js';
   import { tick } from 'svelte';
@@ -49,6 +50,9 @@
     tick().then(() => el && el.scrollIntoView({ block: 'center' }));
     setTimeout(() => { outlined = false; }, 2600);
   }
+
+  // What a sitting is (TL-10): the card's meta line and the rail's time say it on hover.
+  const SITTING_HINT = SITTING_TITLE;
 
   const clock = (ms) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const strokesLabel = (n) => `${n.toLocaleString()} stroke${n === 1 ? '' : 's'}`;
@@ -99,11 +103,13 @@
 </script>
 
 <article class="fc" class:outlined bind:this={el}>
-  {#if shown.length > 1}
-    <header class="fc-head">
+  {#if shown.length > 0}
+    <header class="fc-head" class:slim={shown.length === 1}>
       <div class="fc-id">
-        <div class="fc-title">{multiTitle}</div>
-        <div class="fc-meta">{timeMeta} · {shown.length} pages</div>
+        {#if shown.length > 1}<div class="fc-title">{multiTitle}</div>{/if}
+        <div class="fc-meta" title={SITTING_HINT}>
+          <span class="fc-kind">Sitting</span> · {timeMeta}{shown.length > 1 ? ` · ${shown.length} pages` : ''}
+        </div>
       </div>
       <OverflowMenu items={[loadItem, printItem]} label="More for this sitting" />
     </header>
@@ -112,20 +118,11 @@
         {part}
         page={pages.get(`${part.book}/${part.pageId}`)}
         title={pageLabel(part.book, part.pageId, $bookAliases)}
-        meta={`${clock(part.firstStart)} · ${strokesLabel(part.count)}`}
+        meta={shown.length > 1 ? `${clock(part.firstStart)} · ${strokesLabel(part.count)}` : ''}
         divided={i > 0}
         onOpen={openPart}
       />
     {/each}
-  {:else if shown.length === 1}
-    <FeedPart
-      part={shown[0]}
-      page={pages.get(`${shown[0].book}/${shown[0].pageId}`)}
-      title={pageLabel(shown[0].book, shown[0].pageId, $bookAliases)}
-      meta={timeMeta}
-      menuItems={[loadItem, printItem]}
-      onOpen={openPart}
-    />
   {/if}
 </article>
 
@@ -172,6 +169,9 @@
     font-weight: 650;
     color: #1f1f28;
   }
+
+  .fc-head.slim { padding: 5px 12px; }
+  .fc-kind { font-weight: 600; color: #3a3a46; }
 
   .fc-meta {
     font-size: 12px;

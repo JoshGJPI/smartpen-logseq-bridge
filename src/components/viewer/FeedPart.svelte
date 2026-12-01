@@ -13,8 +13,9 @@
   The sitting's strokes draw in ink and everything else on the page in the
   canvas's context-ink grey — the same convention as a date load in the Editor.
   The header's actions are Open page plus a ⋯ menu (package C): Whole page /
-  Strip, and whatever the card adds (`menuItems`) — a one-page card puts its
-  Load sitting into Editor there instead of drawing a second header above.
+  Strip, and whatever the card adds (`menuItems`). Since v4.0.0 (TL-10) the sitting's own actions
+  (Load, Print) are only in the card's header, which every card draws; under the title, the page's
+  tags and open tasks (FeedPartMarks).
 -->
 <script>
   import { NCODE_SCALE, DEFAULT_STROKE_WIDTH, strokeToPathD, strokeToWidthRuns } from '$lib/viewer/page-svg.js';
@@ -24,6 +25,7 @@
   import { pageOrientations } from '$stores/orientation.js';
   import { rotationFor, rotateFrame, rotateBox, svgRotationTransform } from '$lib/page-orientation.js';
   import OverflowMenu from './OverflowMenu.svelte';
+  import FeedPartMarks from './FeedPartMarks.svelte';
   import ScopeNote from './ScopeNote.svelte';
 
   /** A part from daySessions(): { book, pageId, count, strokes, firstStart, lastStart }. */
@@ -142,7 +144,8 @@
     </svg>
     <div class="fp-id">
       <div class="fp-title">{title}</div>
-      <div class="fp-meta">{meta}</div>
+      {#if meta}<div class="fp-meta">{meta}</div>{/if}
+      <FeedPartMarks book={part.book} pageId={part.pageId} />
     </div>
     <button type="button" class="fp-btn" on:click={() => onOpen(part)} title="Open this page in the Library">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
