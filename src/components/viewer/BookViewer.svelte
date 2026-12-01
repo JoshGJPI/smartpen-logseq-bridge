@@ -23,32 +23,17 @@
   import { onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import {
-    pagesByBook,
-    recordRecentView,
-    viewerDirty,
-    clearAllViewerDirty,
-    viewerSelection,
-    setViewerSelection,
-    clearViewerSelection,
-    libraryNotebook,
-    showLibraryGrid,
-    openLibraryView,
-    transcriptEditing,
-    readerPages,
-    clearReaderFocus,
-    readerFocus,
-    readerSequence,
-    setReaderSequence,
-    setReaderOrder,
-    readingList,
-    readingSequence,
+    pagesByBook, recordRecentView, viewerDirty, clearAllViewerDirty, viewerSelection, setViewerSelection,
+    clearViewerSelection, libraryNotebook, showLibraryGrid, openLibraryView, transcriptEditing, readerPages,
+    clearReaderFocus, readerFocus, readerSequence, setReaderSequence, setReaderOrder, readingList, readingSequence,
   } from '$stores';
   import { DISCARD_PROMPT } from '$lib/navigation.js';
   import { confirmDiscard } from '$stores/confirm.js';
   import { replaceNextView } from '$stores/view-history.js';
-  import { pageIdOf as idOf, resolveGoToPage, turnTarget, pageTurnKey, readerKey, zoomText } from '$lib/viewer/page-reader.js';
+  import { pageIdOf as idOf, resolveGoToPage, turnTarget, zoomText } from '$lib/viewer/page-reader.js';
   import { goToPageFocus, requestReaderEdit, dropStaleReaderEdit } from '$stores/viewer.js';
   import { landingInSequence } from '$lib/viewer/reading-order.js';
+  import { resolveSlots, visiblePageIds, readerKeyAction } from '$lib/viewer/reader-layout.js';
   import { modalOpen } from '$lib/left-panel.js';
   import LibraryBrowse from './LibraryBrowse.svelte';
   import ReaderSpread from './ReaderSpread.svelte';
@@ -85,35 +70,14 @@
   $: hasPrev = turnTarget(currentIndex, currentPages.length, 'prev', twoPageMode) >= 0;
   $: hasNext = turnTarget(currentIndex, currentPages.length, 'next', twoPageMode) >= 0;
 
-  // While a transcript is being edited in Strokes or Transcript mode, both
-  // spread slots focus that one page: the editor stays in its slot and the
-  // companion slot shows the same page's strokes for reference. `editingSide`
-  // says which physical slot hosts the editor ('left' | 'right'); null means
-  // normal browsing. Ink + text already shows the page's ink beside its text,
-  // so it is not re-laid out (`pinEdit`), but turning pages is still off.
+  // While a transcript is being edited, both slots may focus that one page (lib/viewer/reader-layout.js).
+  // `editingSide` says which physical slot hosts the editor ('left' | 'right'); null means browsing.
+  // Keying panes by record id keeps the editor slot's identity (and draft) across the transition.
   let editingSide = null;
-  $: editingRecord =
-    editingSide === 'left' ? leftRecord : editingSide === 'right' ? rightRecord : null;
-  $: pinEdit = !!editingRecord && contentMode !== 'inktext';
-
-  // Physical slot resolution → { record, mode }. Keying panes by record id means
-  // the editor slot keeps its identity (record + mode unchanged) across the
-  // transition, so its draft survives; only the companion slot remounts.
-  $: slotA = pinEdit
-    ? { record: editingRecord, mode: editingSide === 'left' ? 'transcript' : 'strokes' }
-    : (leftRecord ? { record: leftRecord, mode: contentMode } : null);
-  $: slotB = pinEdit
-    ? { record: editingRecord, mode: editingSide === 'right' ? 'transcript' : 'strokes' }
-    : (twoPageMode && rightRecord ? { record: rightRecord, mode: contentMode } : null);
-  // Companion strokes pane is forced visible during editing even in single mode.
-  $: showSlotB = pinEdit || twoPageMode;
-  $: canTurn = !editingRecord;
+  $: ({ editingRecord, pinEdit, slotA, slotB, showSlotB, canTurn } =
+    resolveSlots({ leftRecord, rightRecord, editingSide, contentMode, twoPageMode }));
   $: transcriptEditing.set(editingSide != null);
-  // Which of the open notebook's pages are on screen, for the contents list's
-  // highlight. In Tag order the right page can be another notebook's: left out.
-  $: readerPages.set(slotA && !pinEdit
-    ? [idOf(slotA.record), ...(showSlotB && slotB && String(slotB.record.book) === String(selectedBook) ? [idOf(slotB.record)] : [])]
-    : editingRecord ? [idOf(editingRecord)] : []);
+  $: readerPages.set(visiblePageIds({ slotA, slotB, showSlotB, pinEdit, editingRecord, selectedBook }));
   onDestroy(() => {
     transcriptEditing.set(false);
     readerPages.set([]);
@@ -209,18 +173,14 @@
     if (e.key === 'Escape' && !e.defaultPrevented) clearReaderFocus();
     // A ⋯ menu that is open owns the keys (v4.0.0 review fix: E edited the page behind it).
     const menuOpen = typeof document !== 'undefined' && !!document.querySelector('[role="menu"]');
-    const act = menuOpen ? null : readerKey(e, { editing: editingSide != null });
-    if (act) {
-      e.preventDefault();
-      if (act === 'goto') goToPageFocus.update((n) => n + 1);
-      else if (act === 'edit') editLeftPage();
-      else zoomAll(act === 'zoom-in' ? 'in' : act === 'zoom-out' ? 'out' : 'fit');
-      return;
-    }
-    const dir = pageTurnKey(e, { editing: editingSide != null });
-    if (!dir || turnTarget(currentIndex, currentPages.length, dir, twoPageMode) < 0) return;
+    const action = readerKeyAction(e, { editing: editingSide != null, menuOpen });
+    if (!action) return;
+    if (action.kind === 'turn' && turnTarget(currentIndex, currentPages.length, action.dir, twoPageMode) < 0) return;
     e.preventDefault();
-    turn(dir);
+    if (action.kind === 'turn') turn(action.dir);
+    else if (action.act === 'goto') goToPageFocus.update((n) => n + 1);
+    else if (action.act === 'edit') editLeftPage();
+    else zoomAll(action.act === 'zoom-in' ? 'in' : action.act === 'zoom-out' ? 'out' : 'fit');
   }
 
   /**
@@ -264,48 +224,27 @@
     spreadView?.zoomAll(op);
   }
 
-  export function goHome() {
-    guardNav(() => {
-      editingSide = null;
-      showLibraryGrid(null);
-      clearViewerSelection();
-    });
-  }
+  /** guardNav, then leave edit layout. */
+  const settle = (fn) => guardNav(() => { editingSide = null; fn(); });
+
+  export function goHome() { settle(() => { showLibraryGrid(null); clearViewerSelection(); }); }
 
   /** A notebook's page grid (a card, the breadcrumb's notebook crumb). */
-  export function openNotebook(book) {
-    guardNav(() => {
-      editingSide = null;
-      showLibraryGrid(book);
-      clearViewerSelection();
-    });
-  }
+  export function openNotebook(book) { settle(() => { showLibraryGrid(book); clearViewerSelection(); }); }
 
   /** Back to the grid the Tag order came from (the breadcrumb's tag crumb). */
   export function openSequenceOrigin() {
     const origin = $readerSequence?.origin;
     if (!origin) return goHome();
     if (origin.kind === 'notebook') return openNotebook(origin.book);
-    guardNav(() => {
-      editingSide = null;
-      openLibraryView(origin.kind === 'tag' ? { kind: 'tag', tag: origin.tag } : { kind: 'untagged' });
-    });
+    settle(() => openLibraryView(origin.kind === 'tag' ? { kind: 'tag', tag: origin.tag } : { kind: 'untagged' }));
   }
 
   export function setContentMode(mode) {
-    if (mode === contentMode) return;
-    guardNav(() => {
-      editingSide = null;
-      contentMode = mode;
-    });
+    if (mode !== contentMode) settle(() => { contentMode = mode; });
   }
 
-  export function toggleSpread() {
-    guardNav(() => {
-      editingSide = null;
-      twoPageMode = !twoPageMode;
-    });
-  }
+  export function toggleSpread() { settle(() => { twoPageMode = !twoPageMode; }); }
 
   // A saved transcript is reflected into the scan record (and the page's
   // cached doc dropped) by applyTranscriptToRecord in stores/saved-pages.js.

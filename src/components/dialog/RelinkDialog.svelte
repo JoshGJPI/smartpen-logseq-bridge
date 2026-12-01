@@ -37,10 +37,11 @@
   import MyScriptBanner from '../transcription/MyScriptBanner.svelte';
   import { transcriptEditorHold } from '$stores/viewer.js';
   import { bookAliases } from '$stores/book-aliases.js';
-  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
+  import { pageLabel } from '$utils/formatting.js';
   import { classifyRelink, defaultDecisions, decisionsChanged, buildRelinkSpec, reviewCounts, saveSummary, NO_LINKS, afterRelinkSave } from '$lib/relink.js';
   import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
   import { relinkInk, newLinePreview } from '$lib/relink-plan.js';
+  import Dialog from './Dialog.svelte';
   import RelinkRows from './RelinkRows.svelte';
   import RelinkCounts from './RelinkCounts.svelte';
   import RelinkIntro from './RelinkIntro.svelte';
@@ -144,7 +145,7 @@
     closeRelink();
   }
 
-  // Escape, the backdrop and ✕ ask before dropping review choices (V4-02); Cancel closes at once.
+  // Escape and ✕ (the shell's close; the backdrop only when nothing changed) ask before dropping review choices (V4-02); Cancel closes at once.
   async function requestClose() {
     if (phase === 'review' && decisionsChanged(model, decisions)) {
       const note = selection ? '' : ' The MyScript reading stays cached.';
@@ -155,13 +156,6 @@
     close();
   }
 
-  function onKey(e) {
-    if (target && e.key === 'Escape' && !e.defaultPrevented) {
-      e.preventDefault();
-      requestClose();
-    }
-  }
-
   // Counts as the choices stand (lib/relink.js reviewCounts), for the chips; what Save writes, for the footer.
   $: c = model && decisions ? reviewCounts(model, decisions) : null;
   $: summary = model && decisions ? saveSummary(model, decisions) : '';
@@ -170,6 +164,7 @@
   // Save links nothing to ink → refused (it would mark the page linked with all ink unlinked).
   $: nLinked = c ? c.linked : 0;
   $: selection = !!(target && target.ids);
+  $: wide = !!model && (phase === 'review' || phase === 'saving');
   // On a page already linked, a selection pass leaves the other lines (and their ink) as they are.
   $: noinkLabel = selection && trusted ? 'not in this selection' : 'no ink';
 
@@ -195,17 +190,16 @@
 
 </script>
 
-<svelte:window on:keydown={onKey} />
-
 {#if target}
-  <div class="backdrop" on:click={requestClose} role="presentation"></div>
-  <div class="dialog" class:wide={!!model && (phase === 'review' || phase === 'saving')} role="dialog" aria-modal="true" aria-labelledby="relink-title">
-    <div class="head">
-      <h2 id="relink-title" title={pageKeyLabel(target.book, target.pageId)}>Relink {selection ? 'selection on ' : ''}{pageLabel(target.book, target.pageId, $bookAliases)}</h2>
-      <button class="x" on:click={requestClose} aria-label="Close">✕</button>
-    </div>
-
-    <div class="body">
+  <Dialog
+    title={`Relink ${selection ? 'selection on ' : ''}${pageLabel(target.book, target.pageId, $bookAliases)}`}
+    width={wide ? '1400px' : '1040px'}
+    class={wide ? 'relink-wide' : ''}
+    busy={phase === 'sending' || phase === 'saving'}
+    dirty={phase === 'review' && !!model && decisionsChanged(model, decisions)}
+    on:close={requestClose}
+  >
+    <div class="wrap">
       <MyScriptBanner where="Relink" />
       {#if phase === 'again'}
         <p class="note">This page's ink is already linked. Relink it again? Lines and task state are kept.</p>
@@ -236,39 +230,28 @@
       {/if}
     </div>
 
-    <div class="foot">
+    <svelte:fragment slot="footer">
       {#if phase === 'review' || phase === 'saving'}
-        <span class="sum" class:warn={!nLinked}>{!nLinked ? NO_LINKS + '.' : summary}</span>
-        <button class="btn sec" on:click={close} disabled={phase === 'saving'}>Cancel</button>
-        <button class="btn pri" on:click={save} disabled={phase === 'saving' || !nLinked}>{phase === 'saving' ? 'Saving…' : 'Save'}</button>
+        <span class="dlg-foot-note" class:warn={!nLinked}>{!nLinked ? NO_LINKS + '.' : summary}</span>
+        <button class="dlg-btn" on:click={close} disabled={phase === 'saving'}>Cancel</button>
+        <button class="dlg-btn primary" on:click={save} disabled={phase === 'saving' || !nLinked}>{phase === 'saving' ? 'Saving…' : 'Save'}</button>
       {:else if phase === 'again'}
-        <button class="btn sec" on:click={close}>Cancel</button>
-        <button class="btn pri" on:click={() => load(false)}>Relink again</button>
+        <button class="dlg-btn" on:click={close}>Cancel</button>
+        <button class="dlg-btn primary" on:click={() => load(false)}>Relink again</button>
       {:else if phase === 'ask' || phase === 'sending'}
-        <button class="btn sec" on:click={close} disabled={phase === 'sending'}>Cancel</button>
-        <button class="btn pri" on:click={() => load(true)} disabled={phase === 'sending'}>{phase === 'sending' ? 'Sending…' : 'Send to MyScript'}</button>
+        <button class="dlg-btn" on:click={close} disabled={phase === 'sending'}>Cancel</button>
+        <button class="dlg-btn primary" on:click={() => load(true)} disabled={phase === 'sending'}>{phase === 'sending' ? 'Sending…' : 'Send to MyScript'}</button>
       {:else}
-        <button class="btn sec" on:click={close}>Close</button>
+        <button class="dlg-btn" on:click={close}>Close</button>
       {/if}
-    </div>
-  </div>
+    </svelte:fragment>
+  </Dialog>
 {/if}
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: 1000; }
-  .dialog {
-    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1001;
-    width: min(1040px, calc(100vw - 48px)); max-height: 86vh; display: flex; flex-direction: column;
-    background: var(--bg-primary); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-  }
   /* The review: table and ink side by side, as tall as the window allows. */
-  .dialog.wide { width: min(1400px, calc(100vw - 48px)); height: 86vh; }
-  .head, .foot { display: flex; align-items: center; gap: 10px; padding: 14px 20px; }
-  .head { justify-content: space-between; border-bottom: 1px solid var(--border); }
-  .head h2 { margin: 0; font-size: 1rem; color: var(--text-primary); }
-  .foot { justify-content: flex-end; border-top: 1px solid var(--border); }
-  .x { background: transparent; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1rem; }
-  .body { flex: 1; padding: 14px 20px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+  :global(.dlg.relink-wide) { height: 86vh; }
+  .wrap { display: flex; flex-direction: column; min-height: 0; height: 100%; }
   .review { flex: 1; min-height: 0; display: flex; gap: 12px; }
   .table { flex: 1; overflow-y: auto; min-height: 0; border: 1px solid var(--border); border-radius: 8px; }
   .ink { position: relative; flex: 0 0 34%; display: flex; min-height: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
@@ -283,10 +266,4 @@
     width: 220px; padding: 3px 8px; font-size: 0.82rem; border-radius: 5px;
     border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary);
   }
-  .sum { margin-right: auto; color: var(--text-secondary); font-size: 0.8rem; }
-  .btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 0.875rem; font-weight: 500; cursor: pointer; }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .sec { background: var(--bg-tertiary); color: var(--text-primary); }
-  .pri { background: var(--accent); color: #fff; }
-  .pri:hover:not(:disabled) { background: var(--accent-hover); }
 </style>
