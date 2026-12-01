@@ -19,6 +19,8 @@
   export let count = null;
   export let onRemove = null;
   export let onClick = null;
+  /** A link-style chip (v4.0.3): opens something, so it is no toggle (no aria-pressed). */
+  export let onOpen = null;
   export let onAccept = null;
   export let onDismiss = null;
   export let disabled = false;
@@ -30,17 +32,18 @@
   $: tip = title || (label !== tag ? `${label} (${tag})` : tag);
 </script>
 
-{#if onClick}
+{#if onClick || onOpen}
   <button
     type="button"
     class="tg"
     class:p={type === 'project'}
     class:pp={type === 'person'}
     class:on
-    aria-pressed={on}
+    class:link={!!onOpen}
+    aria-pressed={onOpen ? undefined : on}
     {disabled}
     title={tip}
-    on:click={onClick}
+    on:click={onOpen || onClick}
   >{label}{#if count != null}<small>{count}</small>{/if}{#if on}<span class="x" aria-hidden="true">×</span>{/if}</button>
 {:else}
   <span class="tg" class:p={type === 'project'} class:pp={type === 'person'} class:s={suggested} title={tip}>
@@ -80,6 +83,8 @@
   .tg.s { background: #fff8e1; color: #9a6700; border: 1px dashed #e0b84a; font-weight: 600; padding-right: 3px; }
   button.tg { cursor: pointer; }
   button.tg:hover:not(:disabled) { filter: brightness(0.95); }
+  button.tg.link:hover:not(:disabled) { text-decoration: underline; }
+  button.tg:focus-visible { outline: 2px solid #4a7cf7; outline-offset: 1px; }
   button.tg.on { outline: 2px solid #4a7cf7; outline-offset: -1px; background: #eef3ff; color: #2c56c4; }
   small { opacity: 0.6; font-size: 10.5px; font-weight: 400; }
 

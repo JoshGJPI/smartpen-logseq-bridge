@@ -139,7 +139,7 @@ App.svelte (Root)
     │   │   │   └── TagCardGrid (Projects / Keywords headings, each collapsible, v3.11.0) → TagCard ×N, or TagPill ×N in Pills (v3.11.0) + dashed Untagged card
     │   │   ├── NotebookPages (a notebook's page grid; `libraryNotebook`; Last written | Page ↑ | Page ↓,
     │   │   │   `notebookPageSort`, sortPageTiles, v3.10.0) → PageGrid
-    │   │   ├── TagPages (a tag's pages, or the Untagged pages, across notebooks; `libraryView`; Page order | Last written sort, `tagPageSort`, sortTagPageTiles, v3.11.0; Print…, v3.23.0) → PageGrid, TagTasksPanel (v3.12.0; since v3.31.0 one panel for every type: tasks by block scope plus a project's hint rows, `tagTaskRows`, chips and Copy agenda; a Person's WAITING that name them listed apart; PersonItems folded in); TagBlocksList (Person / Project: Blocks); MentionedPages (Person: Mentioned, not tagged)
+    │   │   ├── TagPages (a tag's pages, or the Untagged pages, across notebooks; `libraryView`; Page order | Last written sort, `tagPageSort`, sortTagPageTiles, v3.11.0; Print…, v3.23.0) → PageGrid, TagTasksPanel (v3.12.0; since v3.31.0 one panel for every type: tasks by block scope plus a project's hint rows, `tagTaskRows`, chips and Copy agenda; a Person's WAITING that name them listed apart; PersonItems folded in); TagBlocksList (Person / Project: Blocks, grouped by the sort through lib/tag-block-groups.js, expandable, v4.0.3); MentionedPages (Person: Mentioned, not tagged)
     │   │   │   PageGrid = TagFilterRow (tags in this grid, Any | All) · Select → BulkTagBar ·
     │   │   │              PageTile ×N (date badge, ✓, tag line, hover "+ tag" popover, amber suggestion dot)
     │   │   ├── TagSuggestionQueue (suggested project numbers by number: Tag all n, Dismiss all, Re-check)

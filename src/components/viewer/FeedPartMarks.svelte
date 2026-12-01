@@ -1,13 +1,14 @@
 <!--
   FeedPartMarks.svelte — a Timeline card page's tags and open tasks (deferred past Wave 3, earlier
   review G15 / T15). Reads the page's tags from `pageTags` and its open count (TODO + WAITING) from
-  the scan record's task summary, so it reads no page. Shows nothing for an untagged page with no
+  the scan record's task summary, so it reads no page. A tag pill opens that tag's page (openLibraryView, v4.0.3). Shows nothing for an untagged page with no
   open task.
 -->
 <script>
-  import { pageTags } from '$stores/tags.js';
+  import { pageTags, tagInfo } from '$stores/tags.js';
   import { savedPages } from '$stores/saved-pages.js';
-  import { tagKey } from '$lib/tags.js';
+  import { openLibraryView } from '$stores/viewer.js';
+  import { tagKey, tagLabel } from '$lib/tags.js';
   import { recordOpenTasks } from '$lib/tasks.js';
   import TagChip from '../tags/TagChip.svelte';
 
@@ -23,7 +24,7 @@
 
 {#if tags.length || open}
   <div class="fpm">
-    {#each tags.slice(0, MAX_TAGS) as t (t)}<TagChip tag={t} />{/each}
+    {#each tags.slice(0, MAX_TAGS) as t (t)}<TagChip tag={t} onOpen={() => openLibraryView({ kind: 'tag', tag: t })} title="Open {tagLabel(t, $tagInfo)}'s page" />{/each}
     {#if tags.length > MAX_TAGS}<span class="fpm-more" title={tags.slice(MAX_TAGS).join(', ')}>+{tags.length - MAX_TAGS}</span>{/if}
     {#if open}
       <span class="fpm-open" title="Open tasks on this page (TODO and WAITING)">☐ {open} open</span>

@@ -47,7 +47,7 @@
 
 <style>
   .tn { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
-  .h { margin: 12px 0 4px; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+  .h { margin: 12px 0 4px; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
   .h:first-child { margin-top: 0; }
   .h span { letter-spacing: 0; opacity: 0.8; }
   .row {
@@ -55,12 +55,12 @@
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 5px 6px;
+    padding: 7px 8px;
     border: none;
     border-bottom: 1px solid var(--border);
     background: none;
     color: var(--text-primary);
-    font-size: 0.85rem;
+    font-size: 1rem;
     text-align: left;
     cursor: pointer;
   }
@@ -68,8 +68,8 @@
   .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .row.on { background: var(--selected-bg); box-shadow: inset 3px 0 0 var(--selected-line); border-radius: 4px; }
   .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; }
   .untagged { font-style: italic; color: var(--text-secondary); }
-  .n { font-size: 0.75rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .note { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
+  .n { font-size: 0.85rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .note { margin: 0; font-size: 1rem; color: var(--text-secondary); }
 </style>

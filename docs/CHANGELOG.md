@@ -6,6 +6,19 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.0.3 — Tag pills open the tag page; Blocks expand and follow the sort (December 2026)
+
+Three asks from Josh's testing. **Timeline pills**: a card's tag pill is a link-style `TagChip` (`onOpen`, no
+aria-pressed) that goes through `openLibraryView({ kind: 'tag' })`, the route search and Manage tags use, so
+Back / Forward and the unsaved prompt apply. **"… N more lines"** on a tag page is a button that opens the block to
+every line, then "Show less" (session-only state; `tagBlockEntries` takes `maxChildren`, default 12, the list
+passes Infinity and cuts with `lib/tag-block-groups.js` `visibleChildren`). Still scan text only, no page reads.
+Print… prints whole pages, so it never truncated blocks and needed no change. **Layout follows the sort**: Last
+written groups blocks under a day heading (newest first) with each block's notebook · page as a link line above it;
+Page order groups under a notebook · page heading (a link) with the days beside it (`groupBlocks`). The old footer
+is gone. Tasks panel unchanged. The Tags list in the left panel is larger (TagNav fonts and row padding). No data
+change.
+
 ## v4.0.2 — After a save, the scan and the capture-date index read only the pages it wrote (December 2026)
 
 Josh asked whether `_timeline.json` would last as the library grows. The file will (about 250 bytes a page: 100 KB at

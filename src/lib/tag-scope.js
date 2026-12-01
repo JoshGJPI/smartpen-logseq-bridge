@@ -422,12 +422,12 @@ export function blocksOf(lines, scope, maxChildren = 12) {
  *
  * @param {Array<object>} records  the scan records carrying the tag
  * @param {{tag: string, info?: object, blocks?: object, scopeLines?: Map<string, Array<object>>|null,
- *   dates?: Map<string, {first: string, last: string, lastMs?: number|null}>|null}} ctx
+ *   dates?: Map<string, {first: string, last: string, lastMs?: number|null}>|null, maxChildren?: number}} ctx
  * @returns {Array<{key: string, record: object, root: number, rootId: string|null, rootText: string,
  *   children: Array<{index: number, text: string, depth: number}>, more: number, wholePage: boolean,
  *   first: string|null, last: string|null}>}
  */
-export function tagBlockEntries(records, { tag, info = {}, blocks = {}, scopeLines = null, dates = null } = {}) {
+export function tagBlockEntries(records, { tag, info = {}, blocks = {}, scopeLines = null, dates = null, maxChildren = 12 } = {}) {
   if (!hasBlockScope(tag, info)) return [];
   const out = [];
   for (const r of records || []) {
@@ -439,7 +439,7 @@ export function tagBlockEntries(records, { tag, info = {}, blocks = {}, scopeLin
     const correction = (blocks && blocks[key] && blocks[key][tag]) || null;
     const scope = tagScope(lines, tag, { info, correction });
     const when = dates ? dates.get(key) : null;
-    for (const b of blocksOf(lines, scope)) {
+    for (const b of blocksOf(lines, scope, maxChildren)) {
       const id = lines[b.root] && typeof lines[b.root].id === 'string' ? lines[b.root].id : null;
       out.push({
         key, record: r, ...b, rootId: b.wholePage ? null : id,
