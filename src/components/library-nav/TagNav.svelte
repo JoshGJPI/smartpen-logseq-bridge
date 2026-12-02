@@ -4,11 +4,14 @@
   its page count, and Untagged; a click opens that tag's page, so moving from
   one project to the next takes no trip back to the Library home. The open
   tag is marked. Counts come from the tag store, never from a page read.
+  PRELIMINARY (v4.6.0) also shows how many of its blocks are still to assign
+  (stores/preliminary.js, the same list its page shows).
 -->
 <script>
   import { untaggedSummary, openLibraryView } from '$stores';
   import { tagStatsList, tagInfo } from '$stores/tags.js';
-  import { compareTags, groupByTagType, tagLabel } from '$lib/tags.js';
+  import { compareTags, groupByTagType, tagLabel, isPlaceholderProject } from '$lib/tags.js';
+  import { preliminaryToAssign } from '$stores/preliminary.js';
 
   /** The open Library view (`libraryView`), to mark the current tag. */
   export let view = null;
@@ -28,6 +31,9 @@
         on:click={() => openLibraryView({ kind: 'tag', tag: t.tag })}
         title="{label}: {t.pages} {t.pages === 1 ? 'page' : 'pages'} in {t.notebooks} {t.notebooks === 1 ? 'notebook' : 'notebooks'}">
         <span class="name" class:mono={g.id === 'project'}>{label}</span>
+        {#if isPlaceholderProject(t.tag) && $preliminaryToAssign}
+          <span class="todo" title="{$preliminaryToAssign} {$preliminaryToAssign === 1 ? 'block' : 'blocks'} to assign a project">{$preliminaryToAssign} to assign</span>
+        {/if}
         <span class="n">{t.pages}</span>
       </button>
     {/each}
@@ -71,5 +77,6 @@
   .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; }
   .untagged { font-style: italic; color: var(--text-secondary); }
   .n { font-size: 0.85rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .todo { padding: 0 6px; border: 1px dashed #d9a640; border-radius: 99px; background: #fff6e0; color: #8a5a00; font-size: 0.78rem; white-space: nowrap; }
   .note { margin: 0; font-size: 1rem; color: var(--text-secondary); }
 </style>

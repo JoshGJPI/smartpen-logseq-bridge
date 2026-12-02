@@ -20,7 +20,7 @@
 <script>
   import { pageTags, dismissedTags, setPageTagList, dismissSuggestion } from '$stores/tags.js';
   import { dataFolderReady } from '$stores/settings.js';
-  import { tagKey, suggestProjectNumbers } from '$lib/tags.js';
+  import { tagKey, suggestPageTags } from '$lib/tags.js';
   import TagChip from './TagChip.svelte';
   import TagInput from './TagInput.svelte';
 
@@ -40,7 +40,7 @@
   $: key = tagKey(book, pageId);
   $: tags = (key && $pageTags[key]) || [];
   $: dismissed = (key && $dismissedTags[key]) || [];
-  $: suggestions = key ? suggestProjectNumbers(lines, { exclude: [...tags, ...dismissed] }) : [];
+  $: suggestions = key ? suggestPageTags(lines, { exclude: [...tags, ...dismissed] }) : [];
   $: disabled = !$dataFolderReady || !key;
 
   const add = (t, typeAs) => setPageTagList(book, pageId, [...tags, t], { typeAs });

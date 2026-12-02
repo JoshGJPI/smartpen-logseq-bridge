@@ -49,7 +49,9 @@ src/lib/           pure logic, no UI, testable without DOM (tags: also tag types
                    tag-page-groups, viewer/retranscribe (the one Re-transcribe action, with Undo); v4.2.0: date-refs
                    (dates written in a line, resolved against the day it was written; store stores/date-refs.js); v4.3.0: pointed-here
                    (a Timeline day's "Pointed here" rows; store stores/pointed-here.js); v4.4.0: viewer/date-ink (which
-                   strokes of a line carry a date phrase, the reader's date marks; store stores/date-marks.js); one line each in
+                   strokes of a line carry a date phrase, the reader's date marks; store stores/date-marks.js); v4.6.0:
+                   preliminary (PRELIMINARY's To assign list, the one-patch assignment and the project picker; store
+                   stores/preliminary.js, UI tags/PreliminaryAssignList + ProjectPicker); one line each in
                    docs/ARCHITECTURE.md "Key Libraries")
 src/components/dialog/Dialog.svelte   the one dialog shell (v4.0.0): title, ✕, body, footer; Escape (topmost only, never
                    defaultPrevented / IME / busy) and ✕ ask the host to close; the backdrop closes only when not `dirty`.
@@ -159,6 +161,7 @@ each launch opens the Library on its home. Left panel tabs, Library views, the r
   name, case kept) and `company`; topic `label`; project `name`, `client`, `active` (boolean) and, on a proposal, `job`
   (the job number it became). Keys stay normalized tags (`tom`); capitals live only in `label` and `aliases`.
   `lib/tags.js` `normalizeTagInfo()` owns it (drops other fields, a label equal to the key, a type on a project).
+  The placeholder `preliminary` (v4.6.0) is a project whose record keeps only `aliases` and `note`.
 - **`_tags.json` `blocks`** (v3.23.0, spec Phase D; the version stays 1): hand corrections to block scope,
   `{ "<bookKey>/<pageId>": { "<tag>": { "add": [lineId], "remove": [lineId] } } }`. *add* makes a line a root of the
   tag although its name isn't written there, *remove* drops a root that matched by accident; an id is in one list at
@@ -327,6 +330,31 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   (`withInfoOnlyTags`) so they can be edited, renamed or deleted.
 - `collapsedTagGroups` holds type ids (`project`, `person`, `topic`); `parseCollapsedGroups()` reads the old
   `projects` / `keywords` as Projects / Topics.
+
+### PRELIMINARY, the placeholder project (v4.6.0, docs/PRELIMINARY-TAG-PLAN.html)
+
+- **One built-in tag, `preliminary`, of type Project, always shown as PRELIMINARY** (`lib/tags.js`
+  `PLACEHOLDER_PROJECT`, `isPlaceholderProject()`, `isProjectLike()`): a dashed amber chip, sorted after the numbers.
+  `isProjectTag()` stays pattern-only, so number parsing, `projectKind` and number suggestions never see it. Its type
+  can't be set, it can't be renamed or merged, and no tag can be renamed or merged into it (`renameRefused`, checked
+  in the lib edits and the store). Its `info` keeps only `aliases` and `note`.
+- **A root is PRELIMINARY in capitals**, whole word, case-sensitive, or an alias as written (`tag-scope.js`
+  `rootMatcher`): "preliminary options" in prose is never a root. Capitals in the ink suggest the tag (`suggestPageTags`
+  = numbers + `suggestPlaceholder`); never applied without a click.
+- **A block is assigned only by hand, from the tag's page** (D3): every block still in its scope is To assign
+  (`lib/preliminary.js` `preliminaryEntriesOf`, store `stores/preliminary.js`; an untranscribed tagged page is one
+  whole-page entry). A number written in the block or tagged on the page only puts it first in the picker
+  (`projectChoices`: Suggested, Active, All; a typed well-formed number is offered as new; nothing else).
+- **Assigning is ONE `_tags.json` patch with Undo** (`stores/tags.js` `assignPreliminary()` → `assignPlan()` →
+  `commit(…, { toast: true })`): the number on the page, the root line made the number's root (`blocks` add; skipped
+  when the number is already on the page with no root, so it isn't narrowed to one block), and the line out of
+  PRELIMINARY (`blocks` remove). **The page's last block takes PRELIMINARY off the page** and dismisses it there (a tag
+  with no roots would cover the whole page); a whole-page entry adds the number and removes PRELIMINARY. No history is
+  kept. The root line's id is read from the page at the click (`getPage`, as `openScopeLine`); a line that no longer
+  matches is refused with "The page changed. Try again." Never a PageDoc write.
+- **Tasks** (`lib/tasks.js` `buildTaskRows`): PRELIMINARY is in a row's `projects`, LAST, so a task in its block gets
+  it (nearest root) and it is never the fallback when a number is on the page. The MCP reads it (`list_tags`
+  `placeholder: true`); no tool assigns a block.
 
 ### Block scope and people (v3.23.0, docs/TRANSCRIPT-STRUCTURE-SPEC.md Phase D)
 

@@ -2,14 +2,16 @@
   TagChip.svelte — one tag as a pill (v3.1.0 page tags; mockups 1–7).
 
   Topics are grey, project numbers teal, people violet (v3.22.0: the type and
-  the label come from tagInfo, so the chip for `tom` reads "Tom"); a suggested
+  the label come from tagInfo, so the chip for `tom` reads "Tom"); PRELIMINARY,
+  the placeholder project (v4.6.0), is a dashed amber chip in capitals so it
+  never reads as a real number; a suggested
   project number is a dashed amber chip with ✓ (add as a tag) and ✕ (dismiss
   for this page). `onRemove` adds a × ; `onClick` makes the whole chip a toggle
   (filters), with `on` for a chosen filter and `count` for a small number after
   the name.
 -->
 <script>
-  import { tagTypeOf, tagLabel } from '$lib/tags.js';
+  import { tagTypeOf, tagLabel, isPlaceholderProject } from '$lib/tags.js';
   import { tagInfo } from '$stores/tags.js';
 
   export let tag;
@@ -29,6 +31,7 @@
 
   $: type = tagTypeOf(tag, $tagInfo);
   $: label = tagLabel(tag, $tagInfo);
+  $: pre = isPlaceholderProject(tag);
   $: tip = title || (label !== tag ? `${label} (${tag})` : tag);
 </script>
 
@@ -38,6 +41,7 @@
     class="tg"
     class:p={type === 'project'}
     class:pp={type === 'person'}
+    class:pre
     class:on
     class:link={!!onOpen}
     aria-pressed={onOpen ? undefined : on}
@@ -46,7 +50,7 @@
     on:click={onOpen || onClick}
   >{label}{#if count != null}<small>{count}</small>{/if}{#if on}<span class="x" aria-hidden="true">×</span>{/if}</button>
 {:else}
-  <span class="tg" class:p={type === 'project'} class:pp={type === 'person'} class:s={suggested} title={tip}>
+  <span class="tg" class:p={type === 'project'} class:pp={type === 'person'} class:pre class:s={suggested} title={tip}>
     {label}{#if count != null}<small>{count}</small>{/if}
     {#if onRemove}
       <button type="button" class="x" {disabled} aria-label="Remove tag {label}" title="Remove" on:click|stopPropagation={onRemove}>×</button>
@@ -80,6 +84,7 @@
   }
   .tg.p { background: #e3f5f2; color: #0f766e; font-weight: 600; font-variant-numeric: tabular-nums; }
   .tg.pp { background: #f1ebfb; color: #6a3fa8; font-weight: 600; }
+  .tg.pre { background: #fff6e0; color: #8a5a00; border: 1px dashed #d9a640; font-weight: 700; letter-spacing: 0.04em; }
   .tg.s { background: #fff8e1; color: #9a6700; border: 1px dashed #e0b84a; font-weight: 600; padding-right: 3px; }
   button.tg { cursor: pointer; }
   button.tg:hover:not(:disabled) { filter: brightness(0.95); }

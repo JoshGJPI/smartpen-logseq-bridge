@@ -430,3 +430,46 @@ describe('one task icon set (v4.0.0, V4-21) and the box label (TT-17)', () => {
     expect(taskBoxLabel('todo', 'Save first')).toBe('TODO. Save first');
   });
 });
+
+/* ----- PRELIMINARY (v4.6.0, plan D6): tasks follow the block ----- */
+
+import { buildTranscriptionText as scanTextOf } from '../tag-scope.js';
+
+describe('tasks under PRELIMINARY', () => {
+  const ln = (id, text, indentLevel = 0, checked = null) => ({ id, text, indentLevel, checked });
+  const lines = [
+    ln('h1', '10:00 5444-006 beam check'),
+    ln('t1', 'send calcs', 1, false),
+    ln('h2', '15:15 PRELIMINARY (6014) field measure'),
+    ln('t2', 'measure mezzanine', 1, false),
+    ln('h3', 'other notes'),
+    ln('t3', 'call back', 1, false)
+  ];
+  const rec = (tags) => ({
+    rows: buildTaskRows([{ book: '3017', page: 2, pageId: '2', tasks: buildTaskSummary(lines), transcriptionText: scanTextOf(lines) }],
+      { tags: { '3017/2': tags } })
+  });
+
+  it('a task in a PRELIMINARY block is PRELIMINARY; the placeholder is last and never the fallback beside a number', () => {
+    const { rows } = rec(['5444-006', 'preliminary']);
+    expect(rows[0].projects).toEqual(['5444-006', 'preliminary']);
+    expect(rows.map((r) => r.project)).toEqual(['5444-006', 'preliminary', '5444-006']);
+  });
+
+  it('assigned (the line moved to the number by hand), its task moves to the number', () => {
+    const rows = buildTaskRows([{ book: '3017', page: 2, pageId: '2', tasks: buildTaskSummary(lines), transcriptionText: scanTextOf(lines) }], {
+      tags: { '3017/2': ['P2026-219', '5444-006', 'preliminary'] },
+      blocks: { '3017/2': { 'P2026-219': { add: ['h2'] }, preliminary: { remove: ['h2'] } } }
+    });
+    expect(rows[1].project).toBe('P2026-219');
+  });
+
+  it('alone on a page it is the project; the tag page lists its tasks', () => {
+    const { rows } = rec(['preliminary']);
+    expect(rows.map((r) => r.project)).toEqual(['preliminary', 'preliminary', 'preliminary']);
+    const records = [{ book: '3017', page: 2, pageId: '2', transcriptionText: scanTextOf(lines) }];
+    const picked = tagTaskRows(rows, 'preliminary', { records, pageTags: { '3017/2': ['preliminary'] } });
+    expect(picked.rows.map((r) => r.lineId).sort()).toEqual(['t1', 't2', 't3']);
+    expect(searchTaskRows(rows, 'project:PRELIMINARY').length).toBe(3);
+  });
+});

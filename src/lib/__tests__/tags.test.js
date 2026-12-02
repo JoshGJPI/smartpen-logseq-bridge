@@ -897,3 +897,73 @@ describe('dropBlocksForUntagged (v3.23.0)', () => {
     expect(dropBlocksForUntagged({ '3017/172': { rich: { add: ['x'] } } }, {}, {})).toEqual({ '3017/172': { rich: { add: ['x'] } } });
   });
 });
+
+/* ----- PRELIMINARY, the placeholder project (v4.6.0) ----- */
+
+import * as T from '../tags.js';
+
+describe('the placeholder project PRELIMINARY', () => {
+  const P = T.PLACEHOLDER_PROJECT;
+
+  it('is one built-in tag of type Project, shown in capitals; isProjectTag stays pattern-only', () => {
+    expect(T.normalizeTag('PRELIMINARY')).toBe(P);
+    expect(T.isPlaceholderProject(P)).toBe(true);
+    expect(T.isProjectTag(P)).toBe(false);
+    expect(T.isProjectLike(P)).toBe(true);
+    expect(T.projectKind(P)).toBe(null);
+    expect(T.tagTypeOf(P, { [P]: { type: 'person' } })).toBe('project');
+    expect(T.tagLabel(P, { [P]: { label: 'Prelim' } })).toBe('PRELIMINARY');
+    expect(T.groupByTagType([{ tag: P }, { tag: 'beam' }], {}).map((g) => g.id)).toEqual(['project', 'topic']);
+  });
+
+  it('sorts after the numbers and before keywords', () => {
+    expect(['beam', P, 'P2026-141', '2327-018'].sort(T.compareTags)).toEqual(['2327-018', 'P2026-141', P, 'beam']);
+    expect(T.normalizeTagList(['zeta', 'preliminary', '5444-006'])).toEqual(['5444-006', P, 'zeta']);
+  });
+
+  it('keeps only aliases and a note in its info', () => {
+    expect(T.normalizeTagInfo(P, { type: 'person', label: 'X', name: 'N', client: 'C', active: true, aliases: ['PRELIM'], note: 'n' }))
+      .toEqual({ aliases: ['PRELIM'], note: 'n' });
+    expect(T.normalizeTagInfo(P, { name: 'N' })).toBe(null);
+  });
+
+  it('its type cannot be set, and it cannot be renamed, merged, or become another tag', () => {
+    const info = { [P]: { aliases: ['PRELIM'] }, beam: { label: 'Beam' } };
+    expect(T.withTagType(info, P, 'person')).toBe(info);
+    const pages = { '1/1': [P], '1/2': ['beam'] };
+    expect(T.renameRefused(P, 'other')).toBe(true);
+    expect(T.renameRefused('beam', 'PRELIMINARY')).toBe(true);
+    expect(T.renameRefused('beam', 'girder')).toBe(false);
+    expect(T.renameTagInMap(pages, P, 'other')).toBe(pages);
+    expect(T.renameTagInMap(pages, 'beam', P)).toBe(pages);
+    expect(T.renameTagInfo(info, 'beam', P, true)).toBe(info);
+    const blocks = { '1/1': { [P]: { add: ['x'] } } };
+    expect(T.renameTagBlocks(blocks, P, 'beam')).toBe(blocks);
+  });
+
+  it('is suggested where the ink writes it in capitals, never in prose', () => {
+    const text = 'preliminary options\n  15:15 PRELIMINARY (6014) field measure\nPRELIMINARY again';
+    expect(T.suggestPlaceholder(text)).toEqual([{ tag: P, lineId: null, line: '15:15 PRELIMINARY (6014) field measure', start: 6, end: 17 }]);
+    expect(T.suggestPlaceholder('Preliminary Rule-of-Thumb Sizing')).toEqual([]);
+    expect(T.suggestPlaceholder('PRELIMINARYX')).toEqual([]);
+    expect(T.suggestPlaceholder(text, { exclude: [P] })).toEqual([]);
+    expect(T.suggestPageTags('PRELIMINARY 5444-006').map((s) => s.tag)).toEqual(['5444-006', P]);
+    // Number suggestions are untouched.
+    expect(T.suggestProjectNumbers('PRELIMINARY')).toEqual([]);
+  });
+
+  it('the tag input offers it as a project', () => {
+    expect(T.placeholderOption('prel', [], [])).toEqual([{ tag: P, create: 'placeholder' }]);
+    expect(T.placeholderOption('pr', [], [])).toEqual([]);
+    expect(T.placeholderOption('prel', [{ tag: P, pages: 1 }], [])).toEqual([]);
+    expect(T.placeholderOption('prel', [], [P])).toEqual([]);
+    expect(T.placeholderOption('Preliminary', [], [])).toEqual([]);
+    expect(T.createRows(T.tagOptions('Preliminary', [], []).create, 'Preliminary')).toEqual([{ tag: P, create: 'placeholder' }]);
+  });
+
+  it('its card is a project card', () => {
+    const index = T.buildTagIndex({ '1/1': [P] });
+    const recs = new Map([['1/1', { book: '1', pageId: '1', page: 1 }]]);
+    expect(T.tagCards(index, recs)[0].project).toBe(true);
+  });
+});

@@ -84,16 +84,41 @@ export function normalizeTag(raw) {
   return kw || null;
 }
 
-/** True for a normalized project number (`P2026-141`, `2327-018`). */
+/** True for a normalized project number (`P2026-141`, `2327-018`). Pattern only: never PRELIMINARY. */
 export function isProjectTag(tag) {
   return typeof tag === 'string' && PROJECT_TAG_RE.test(tag);
 }
 
-/** Project numbers first, then keywords; each group in natural order. */
+/*
+ * The placeholder project (v4.6.0, docs/PRELIMINARY-TAG-PLAN.html D1): ONE built-in tag,
+ * `preliminary`, of type Project, always shown as PRELIMINARY. Notes are written under it first and
+ * given a real number later from its tag page (lib/preliminary.js). It is the one named exception to
+ * "a keyword is never a project": isProjectTag() stays pattern-only, so number parsing, projectKind
+ * and number suggestions never see it. Its info keeps only `aliases` and `note`; its type can't be
+ * set, it can't be renamed or merged, and no other tag can become it.
+ */
+export const PLACEHOLDER_PROJECT = 'preliminary';
+/** How the placeholder is shown and written in the ink: capitals, always. */
+export const PLACEHOLDER_LABEL = 'PRELIMINARY';
+
+/** True for the placeholder project tag (`preliminary`). */
+export function isPlaceholderProject(tag) {
+  return tag === PLACEHOLDER_PROJECT;
+}
+
+/** A project number or the placeholder: every tag whose type is Project. */
+export function isProjectLike(tag) {
+  return isProjectTag(tag) || isPlaceholderProject(tag);
+}
+
+/** Sort rank: project numbers, then the placeholder, then keywords. */
+const tagRank = (t) => (isProjectTag(t) ? 0 : isPlaceholderProject(t) ? 1 : 2);
+
+/** Project numbers first, then PRELIMINARY, then keywords; each group in natural order. */
 export function compareTags(a, b) {
-  const pa = isProjectTag(a);
-  const pb = isProjectTag(b);
-  if (pa !== pb) return pa ? -1 : 1;
+  const ra = tagRank(a);
+  const rb = tagRank(b);
+  if (ra !== rb) return ra - rb;
   return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }) ||
     (a < b ? -1 : a > b ? 1 : 0);
 }
@@ -234,8 +259,16 @@ export function normalizeAliases(list, label = '') {
 export function normalizeTagInfo(tag, raw) {
   const t = normalizeTag(tag);
   if (!t || t !== tag || !raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const type = isProjectTag(t) ? 'project' : raw.type === 'person' ? 'person' : 'topic';
   const out = {};
+  if (isPlaceholderProject(t)) {
+    // The placeholder keeps only names and a note: no type, label, number details or job.
+    const aliases = normalizeAliases(raw.aliases);
+    if (aliases.length) out.aliases = aliases;
+    const note = cleanNote(raw.note);
+    if (note) out.note = note;
+    return Object.keys(out).length ? out : null;
+  }
+  const type = isProjectTag(t) ? 'project' : raw.type === 'person' ? 'person' : 'topic';
   if (type === 'person') out.type = 'person';
   if (type !== 'project') {
     const label = cleanText(raw.label);
@@ -285,7 +318,7 @@ export function infoOf(info, tag) {
  * @returns {'project'|'person'|'topic'}
  */
 export function tagTypeOf(tag, info) {
-  if (isProjectTag(tag)) return 'project';
+  if (isProjectLike(tag)) return 'project';
   return infoOf(info, tag).type === 'person' ? 'person' : 'topic';
 }
 
@@ -298,6 +331,7 @@ export function projectKind(tag) {
 /** What a chip shows: a project's number, else the stored label (capitals kept), else the tag. */
 export function tagLabel(tag, info) {
   if (isProjectTag(tag)) return tag;
+  if (isPlaceholderProject(tag)) return PLACEHOLDER_LABEL;
   return infoOf(info, tag).label || tag;
 }
 
@@ -339,7 +373,7 @@ export function withTagInfo(info, tag, record) {
  * nothing can become a project: `info` comes back unchanged.
  */
 export function withTagType(info, tag, type, label = '') {
-  if (!normalizeTag(tag) || isProjectTag(tag) || (type !== 'person' && type !== 'topic')) return info || {};
+  if (!normalizeTag(tag) || isProjectLike(tag) || (type !== 'person' && type !== 'topic')) return info || {};
   const next = { ...infoOf(info, tag) };
   if (type === 'person') {
     next.type = 'person';
@@ -366,7 +400,7 @@ export function renameTagInfo(info, from, to, exists = false) {
   const f = normalizeTag(from);
   const t = normalizeTag(to);
   const map = info || {};
-  if (!f || !t || f === t) return map;
+  if (!f || !t || f === t || renameRefused(f, t)) return map;
   // v4.0.1: a project merged away with no details of its own still leaves its number as an alias,
   // so a line that writes it stays a root of the tag it became.
   if (!hasOwn(map, f)) {
@@ -389,6 +423,15 @@ export function renameTagInfo(info, from, to, exists = false) {
 }
 
 const hasOwn = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+
+/**
+ * A rename or merge that touches the placeholder (v4.6.0): PRELIMINARY can't be renamed or merged
+ * away, and no tag can be renamed or merged into it. renameTagInMap / renameTagInfo /
+ * renameTagBlocks leave their maps unchanged for such a pair; the store refuses it up front.
+ */
+export function renameRefused(from, to) {
+  return isPlaceholderProject(normalizeTag(from)) || isPlaceholderProject(normalizeTag(to));
+}
 
 /**
  * Is renaming onto `to` a merge? Yes when `to` is on some page OR has info of
@@ -567,7 +610,7 @@ export function withoutBlockRoot(blocks, key, tag, lineId, byText = false) {
 export function renameTagBlocks(blocks, from, to) {
   const f = normalizeTag(from);
   const t = normalizeTag(to);
-  if (!f || !t || f === t) return blocks || {};
+  if (!f || !t || f === t || renameRefused(f, t)) return blocks || {};
   let next = blocks || {};
   for (const key of Object.keys(next)) {
     const src = blockCorrection(next, key, f);
@@ -682,7 +725,7 @@ export function removeTagFromKeys(map, keys, tag) {
 export function renameTagInMap(map, from, to) {
   const f = normalizeTag(from);
   const t = normalizeTag(to);
-  if (!f || !t || f === t) return map || {};
+  if (!f || !t || f === t || renameRefused(f, t)) return map || {};
   let next = map || {};
   for (const key of Object.keys(next)) {
     const cur = next[key];
@@ -822,6 +865,36 @@ export function suggestProjectNumbers(lines, { exclude = [] } = {}) {
   return out;
 }
 
+const PLACEHOLDER_IN_TEXT_RE = /(?<![\p{L}\p{N}_])PRELIMINARY(?![\p{L}\p{N}_])/u;
+
+/**
+ * PRELIMINARY suggested as a tag (v4.6.0, plan D7): the first line that writes it in capitals as a
+ * whole word ("preliminary options" in prose never does), unless it is in `exclude`. Same shape as
+ * suggestProjectNumbers' entries; [] or one entry.
+ */
+export function suggestPlaceholder(lines, { exclude = [] } = {}) {
+  if ([...exclude].includes(PLACEHOLDER_PROJECT)) return [];
+  const list = typeof lines === 'string'
+    ? lines.split('\n').map((text) => ({ id: null, text }))
+    : Array.isArray(lines) ? lines : [];
+  for (const l of list) {
+    const text = l && typeof l.text === 'string' ? l.text : '';
+    const m = PLACEHOLDER_IN_TEXT_RE.exec(text);
+    if (!m) continue;
+    const lead = text.length - text.trimStart().length;
+    return [{ tag: PLACEHOLDER_PROJECT, lineId: l.id ?? null, line: text.trim(), start: m.index - lead, end: m.index + m[0].length - lead }];
+  }
+  return [];
+}
+
+/**
+ * Every tag a page's transcript suggests: its project numbers (suggestProjectNumbers), then
+ * PRELIMINARY when written in capitals (suggestPlaceholder). Never applied without a click.
+ */
+export function suggestPageTags(lines, opts = {}) {
+  return [...suggestProjectNumbers(lines, opts), ...suggestPlaceholder(lines, opts)];
+}
+
 /**
  * A suggestion's line split around the number, for highlighting without HTML.
  * Long lines are trimmed to about `max` characters around the match.
@@ -915,7 +988,7 @@ export function tagCards(index, records, dates = null) {
     const { fan, lastMs } = fanOf(recs, dates);
     out.push({
       tag,
-      project: isProjectTag(tag),
+      project: isProjectLike(tag),
       pageCount: recs.length,
       notebookCount: new Set(recs.map((r) => String(r.book))).size,
       lastMs,
@@ -1192,9 +1265,23 @@ export function tagOptions(input, stats, have = [], limit = 6, info = null) {
  */
 export function createRows(create, typed) {
   if (!create) return [];
+  if (isPlaceholderProject(create)) return [{ tag: create, create: 'placeholder' }];
   if (isProjectTag(create)) return [{ tag: create, create: 'project' }];
   const label = cleanText(typed);
   return [{ tag: create, create: 'topic' }, { tag: create, create: 'person', label: label || create }];
+}
+
+/**
+ * The placeholder offered while it is being typed (v4.6.0): "prel" offers PRELIMINARY as a project
+ * when no page carries it yet (once one does, tagOptions lists it like any tag). Typed in full it is
+ * tagOptions' `create` instead, so this gives [] then.
+ * @returns {Array<{tag: string, create: 'placeholder'}>}
+ */
+export function placeholderOption(input, stats, have = []) {
+  const q = normalizeTag(input);
+  if (!q || q.length < 3 || q === PLACEHOLDER_PROJECT || !PLACEHOLDER_PROJECT.startsWith(q)) return [];
+  if ((have || []).includes(PLACEHOLDER_PROJECT) || (stats || []).some((s) => s.tag === PLACEHOLDER_PROJECT)) return [];
+  return [{ tag: PLACEHOLDER_PROJECT, create: 'placeholder' }];
 }
 
 /**

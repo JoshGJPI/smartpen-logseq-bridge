@@ -6,6 +6,59 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.6.0 — PRELIMINARY, a placeholder project (December 2026)
+
+Josh writes notes before a job has a proposal or job number, and wants to give them the number later without hunting
+for them. Plan and mockup: [PRELIMINARY-TAG-PLAN.html](PRELIMINARY-TAG-PLAN.html) (decisions D1–D8, approved
+2 Dec 2026).
+
+**One built-in tag, not a type.** `preliminary` is the only placeholder, always shown as PRELIMINARY (capitals, the
+project colour, a dashed amber outline so it never reads as a real number), sorted after the numbers. A general
+"placeholder project" type was rejected (D1). It is the one named exception to "a keyword is never a project":
+`tagTypeOf()` says project, but `isProjectTag()` stays pattern-only (`isProjectLike()` covers both), so number
+parsing, `projectKind`, `projectHint` and number suggestions are untouched. Its info keeps only aliases and a note;
+it can't be typed, renamed or merged, and nothing can become it, because an assignment's undo and the To assign list
+both rely on its one key.
+
+**Capitals only.** A block's root is PRELIMINARY written in capitals as a whole word, or an alias as written (D2):
+Josh's notes use "preliminary options" and "Preliminary Rule-of-Thumb Sizing" in ordinary prose, which must not open
+a block. The same capitals suggest the tag (D7), beside the number suggestions, never applied without a click.
+
+**Assigned only by hand, and then forgotten (D3, D4).** Every block still in PRELIMINARY's scope is To assign; a
+number written in the block or already tagged on the page only ranks that number first in the picker (Suggested:
+tagged on the page, written in the block, and the `####-###` jobs of a 4-digit client number written there, so
+"(6014)" offers 6014-###; then Active; then All; a typed well-formed number is offered as a new tag; nothing else can
+be typed in). A pick is ONE `_tags.json` patch through the usual `commit()` with the Undo toast: the number on the
+page, the block's root line made the number's root (`blocks` add), and the line out of PRELIMINARY (`blocks`
+remove), so the block leaves the PRELIMINARY page at once; no history is kept. Two refinements to the plan's wording:
+- **The last block takes the tag off the page.** A tag with no roots covers the whole page, so removing the last
+  PRELIMINARY root would have made the whole page preliminary. On the page's last block the same patch removes the
+  tag from the page (its corrections go with it) and dismisses it as a suggestion there, so the capitals in the ink
+  don't offer it again. A page tagged PRELIMINARY that never writes it is one whole-page entry: the number is added
+  and PRELIMINARY removed (no dismissal: nothing there would suggest it). An untranscribed tagged page is a whole-page
+  entry too, so every tagged page can be assigned.
+- **A number that already covers the page is not narrowed.** When the page already carries the number and the number
+  has no root there (it covers the whole page), adding the block's line as its root would shrink the number to that
+  one block; the plan skips the `blocks` add then, and the block is the number's through the whole-page scope.
+
+The click reads the page once for the root line's id (the list is built from scan text, which has no ids), as
+`openScopeLine` does; if that line is no longer a PRELIMINARY root, the pick is refused with "The page changed. Try
+again." No PageDoc is read before the click or written at all; older builds read an assignment as an ordinary number
+tag with a block correction.
+
+**Tasks follow the block (D6).** PRELIMINARY is in a task row's `projects`, last: `projectOfTask` picks the nearest
+root, so a task in a PRELIMINARY block is PRELIMINARY's and, once assigned, the number's; with a number on the page
+PRELIMINARY is never the fallback. `electron/task-summary.cjs` needed no change (hints are numbers only).
+
+**Claude reads it, never assigns it (D8).** `list_tags` marks it `placeholder: true`; `list_tasks project:preliminary`
+and search's `project:preliminary` work through the usual tag rules. No MCP write tool.
+
+**UI.** `tags/PreliminaryAssignList.svelte` (To assign, shown by TagPages in place of Blocks for this tag only) and
+`tags/ProjectPicker.svelte` (a combobox whose list is fixed-position, placed by `lib/menu-placement.js`, and follows
+the field on scroll). The tag nav shows "N to assign" (`stores/preliminary.js`, the same list). TagInput offers "Add
+PRELIMINARY" from "prel". Manage tags disables Rename and Merge into… for it; Details shows Aliases and Note only.
+Not done: the reader's Tag this block… on a PRELIMINARY line does not run the assignment (docs/KNOWN-LIMITATIONS.md).
+
 ## v4.5.0 — Date marks on the Timeline (December 2026)
 
 D7 limited the date marks to the Library reader; Josh reads the Timeline more, so the feed's sitting strips now carry

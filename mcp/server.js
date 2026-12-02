@@ -61,8 +61,10 @@ reg('list_pages',
     limit: limit(100, 300), offset },
   'List pages');
 reg('list_tags',
-  'Page tags with page counts, each with its type (project: job 2327-018 or proposal P2026-141, by pattern; person; topic: every other keyword) '
-  + 'and label (display name), or with `tag` the pages under that tag and its details. Read-only: types and details are set in the app.',
+  'Page tags with page counts, each with its type (project: job 2327-018 or proposal P2026-141, by pattern, or the built-in placeholder PRELIMINARY, '
+  + 'marked `placeholder: true`, for notes written before they had a number; person; topic: every other keyword) '
+  + 'and label (display name), or with `tag` the pages under that tag and its details. Read-only: types and details are set, '
+  + 'and PRELIMINARY blocks given their number, in the app.',
   { tag: z.string().optional().describe('A tag (or its label or an alias): list its pages instead of all tags'),
     type: z.enum(['project', 'person', 'topic']).optional().describe('Only tags of this type') }, 'List tags');
 reg('get_transcript',
@@ -110,7 +112,7 @@ reg('list_tasks',
   + 'Read-only: ticking or changing a task is done in the app. Untranscribed pages have no tasks.',
   { state: z.enum(TASK_STATE_ARGS).optional()
       .describe('open (default) = TODO + WAITING; todo = TODO only; all = every state'),
-    project: z.string().optional().describe('Project tag, e.g. P2026-141 or 2327-018 (normalized like the app); "untagged" = pages with no project tag'),
+    project: z.string().optional().describe('Project tag, e.g. P2026-141 or 2327-018 (normalized like the app), or preliminary (the placeholder PRELIMINARY); "untagged" = pages with no project tag'),
     person: z.string().optional().describe('A Person tag by key, display name or alias (case-insensitive): tasks in that person\'s blocks on pages carrying the tag (block scope, as the app\'s Group by → Person)'),
     tag: z.union([z.string(), z.array(z.string())]).optional().describe('Page tag(s), any of the page\'s tags; several = all must be on the page'),
     book: book.optional(), from: day.optional(), to: day.optional(),

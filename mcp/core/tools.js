@@ -23,7 +23,7 @@ import { dayKey, dayStart, rangeBoundsMs, pagesInRange, pagesOnDay, eachDay, inR
 import { pageDayGroups, formatSittingLabel } from '../../src/lib/viewer/page-sittings.js';
 import { rotationFor } from '../../src/lib/page-orientation.js';
 import { isTrustworthyTranscript } from '../../src/lib/viewer/ink-text.js';
-import { buildTagIndex, tagStats, normalizeTag, tagTypeOf, tagLabel, tagAnswersTo, infoOf, TAG_TYPES } from '../../src/lib/tags.js';
+import { buildTagIndex, tagStats, normalizeTag, tagTypeOf, tagLabel, tagAnswersTo, infoOf, isPlaceholderProject, TAG_TYPES } from '../../src/lib/tags.js';
 import { taskStateOf, stateLabel, groupTaskRows } from '../../src/lib/tasks.js';
 import { isKindLine, lineScanText } from '../../src/lib/line-kinds.js';
 import { sketchEntries } from '../../src/lib/sketch-search.js';
@@ -344,6 +344,8 @@ export function createTools(root) {
             const n = (index.get(s.tag) || []).reduce((a, k) => a + (open.get(k) || 0), 0);
             const rec = infoOf(info, s.tag);
             const out = { ...s };
+            // v4.6.0: PRELIMINARY, the placeholder project (notes waiting for a number; assigned in the app only).
+            if (isPlaceholderProject(s.tag)) out.placeholder = true;
             if (rec.aliases) out.aliases = rec.aliases;
             if (n) out.openTasks = n;
             return out;
@@ -365,6 +367,7 @@ export function createTools(root) {
         return { page: k, notebook: bookName(scan.aliases, p.book), strokes: p.strokes, days: Object.keys(p.days).sort(), transcribed: p.lineCount > 0, openTasks: open.get(k) || undefined, tags: live[k] };
       });
       const head = { ...infoOf(info, tag), tag, type: tagTypeOf(tag, info), label: tagLabel(tag, info) };
+      if (isPlaceholderProject(tag)) head.placeholder = true;
       return { content: [text(`"${tag}": ${rows.length} page(s)\n${JSON.stringify(head)}\n${JSON.stringify(rows)}`)] };
     },
 

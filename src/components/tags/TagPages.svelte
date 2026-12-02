@@ -21,6 +21,9 @@
 
   Sketches (v3.24.0): a tag's page shows a Sketches strip (TagSketches).
 
+  PRELIMINARY (v4.6.0, docs/PRELIMINARY-TAG-PLAN.html): the placeholder project's page shows
+  To assign (PreliminaryAssignList, a project box per block) in place of Blocks.
+
   Order (v4.0.0, V4-26), the same for every tag type: Tasks and Blocks side by side
   (what a tag's page is for: a person's page reads like a standing meeting), then
   three folding groups, Sketches, Mentioned, not tagged (people) and Pages. Which
@@ -32,7 +35,7 @@
   import { savedPages, searchRecords, libraryPageDates, ensureTimelineLoaded, tagPageSort, setTagPageSort } from '$stores';
   import { pageTags, tagIndex, tagInfo, tagPageGroups, toggleTagPageGroupFor } from '$stores/tags.js';
   import { tagPageGroupOpen } from '$lib/tag-page-groups.js';
-  import { recordsForKeys, untaggedRecords, tagTypeOf, projectKind, sortTagPageTiles, TAG_PAGE_SORT_ORDERS } from '$lib/tags.js';
+  import { recordsForKeys, untaggedRecords, tagTypeOf, projectKind, sortTagPageTiles, TAG_PAGE_SORT_ORDERS, isPlaceholderProject } from '$lib/tags.js';
   import { openPrintDialog } from '$stores/print.js';
 
   const TYPE_HEADINGS = { person: 'Person', topic: 'Topic' };
@@ -42,6 +45,7 @@
   import PageGrid from './PageGrid.svelte';
   import TagTasksPanel from './TagTasksPanel.svelte';
   import TagBlocksList from './TagBlocksList.svelte';
+  import PreliminaryAssignList from './PreliminaryAssignList.svelte';
   import MentionedPages from './MentionedPages.svelte';
   import TagSketches from './TagSketches.svelte';
   import FoldHeading from './FoldHeading.svelte';
@@ -73,7 +77,7 @@
 <div class="tp">
   <div class="tp-head">
     {#if view.kind === 'tag'}
-      <h2>{projectKind(view.tag) === 'job' ? 'Job' : projectKind(view.tag) === 'proposal' ? 'Proposal' : TYPE_HEADINGS[tagTypeOf(view.tag, $tagInfo)]}</h2>
+      <h2>{projectKind(view.tag) === 'job' ? 'Job' : projectKind(view.tag) === 'proposal' ? 'Proposal' : isPlaceholderProject(view.tag) ? 'Preliminary' : TYPE_HEADINGS[tagTypeOf(view.tag, $tagInfo)]}</h2>
       <TagChip tag={view.tag} />
     {:else}
       <h2>Untagged pages</h2>
@@ -95,7 +99,11 @@
   {#if view.kind === 'tag'}
     <div class="tp-lead">
       <TagTasksPanel tag={view.tag} />
-      <TagBlocksList tag={view.tag} {records} />
+      {#if isPlaceholderProject(view.tag)}
+        <PreliminaryAssignList />
+      {:else}
+        <TagBlocksList tag={view.tag} {records} />
+      {/if}
     </div>
     <TagSketches tag={view.tag} {records} open={isOpen('sketches')} onToggle={toggler('sketches')} />
     {#if type === 'person'}

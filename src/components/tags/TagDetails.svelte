@@ -18,7 +18,7 @@
   import { tagInfo, setTagInfo } from '$stores/tags.js';
   import { dataFolderReady } from '$stores/settings.js';
   import { detailsDraft, detailsRecord, detailsChanged } from '$lib/tag-details.js';
-  import { infoOf } from '$lib/tags.js';
+  import { infoOf, isPlaceholderProject } from '$lib/tags.js';
   import TagChip from './TagChip.svelte';
   import { confirmDiscard } from '$stores/confirm.js';
 
@@ -37,7 +37,8 @@
     shownFor = `${tag}|${stored}`;
     draft = detailsDraft(tag, $tagInfo);
   }
-  $: project = draft.type === 'project';
+  $: placeholder = isPlaceholderProject(tag);
+  $: project = draft.type === 'project' && !placeholder;
   $: changed = detailsChanged(tag, $tagInfo, draft);
   $: dirty = changed;
   $: disabled = !$dataFolderReady || saving;
@@ -77,7 +78,9 @@
   <form on:submit|preventDefault={save}>
     <div class="row">
       <span class="lab">Type</span>
-      {#if project}
+      {#if placeholder}
+        <span class="fixed">Project · placeholder <small>(built in: assign its blocks from its tag page)</small></span>
+      {:else if project}
         <span class="fixed">Project · {draft.kind === 'proposal' ? 'proposal' : 'job'} <small>(set by the number)</small></span>
       {:else}
         <div class="seg" role="radiogroup" aria-label="Type">
@@ -100,7 +103,7 @@
       {#if draft.kind === 'proposal'}
         <label class="row"><span class="lab">Became job</span><input bind:value={draft.job} {disabled} placeholder="2327-018" /></label>
       {/if}
-    {:else}
+    {:else if !placeholder}
       <label class="row"><span class="lab">Display name</span><input bind:value={draft.label} {disabled} placeholder={tag} /></label>
       {#if draft.type === 'person'}
         <label class="row"><span class="lab">Company</span><input bind:value={draft.company} {disabled} /></label>
@@ -109,6 +112,9 @@
     <label class="row"><span class="lab">Aliases</span><input bind:value={draft.aliases} {disabled} placeholder="Comma-separated" /></label>
     <label class="row top"><span class="lab">Note</span><textarea rows="3" bind:value={draft.note} {disabled}></textarea></label>
 
+    {#if placeholder}
+      <p class="help">A block starts where PRELIMINARY is written in capitals; aliases count as written (PRELIM, not prelim).</p>
+    {/if}
     {#if draft.type === 'person'}
       <p class="help">Names and aliases keep their capitals: “Rich” is a person, “rich” is a word.</p>
     {/if}

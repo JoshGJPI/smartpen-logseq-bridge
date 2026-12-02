@@ -7,7 +7,8 @@
   label or an alias), most-used first with page counts (from the sidecar:
   tagStatsList), then rows for a new one: a project number (p2026-141 →
   P2026-141), or a keyword's "Add as Topic" and "Add as Person" (v3.22.0; the
-  person's label is the text as typed, capitals kept).
+  person's label is the text as typed, capitals kept). PRELIMINARY (v4.6.0) is
+  offered as a project once "prel" is typed (lib/tags.js placeholderOption).
   ↑ ↓ choose, Enter adds the chosen row or else exactly what was typed, as a
   Topic (the exact tag is listed first), Esc closes the list (then leaves the field),
   Backspace on an empty field removes the last chip (one per press, not on
@@ -17,7 +18,7 @@
 -->
 <script>
   import { tagStatsList, tagInfo } from '$stores/tags.js';
-  import { tagOptions, createRows, normalizeTag, tagEnterChoice, backspaceRemovesTag } from '$lib/tags.js';
+  import { tagOptions, createRows, placeholderOption, normalizeTag, tagEnterChoice, backspaceRemovesTag } from '$lib/tags.js';
   import { plural } from '$lib/plural.js';
   import TagChip from './TagChip.svelte';
 
@@ -61,7 +62,7 @@
   }
 
   $: res = tagOptions(text, $tagStatsList, exclude || tags, 6, $tagInfo);
-  $: items = [...res.options, ...createRows(res.create, text)];
+  $: items = [...res.options, ...placeholderOption(text, $tagStatsList, exclude || tags), ...createRows(res.create, text)];
   $: if (hi >= items.length) hi = Math.max(0, items.length - 1);
   $: showList = open && !disabled && items.length > 0;
 
@@ -145,7 +146,9 @@
           on:mousemove={() => (hi = i)}
           on:click|stopPropagation={() => choose(o)}
         >
-          {#if o.create === 'project'}
+          {#if o.create === 'placeholder'}
+            <span>Add <TagChip tag={o.tag} /></span><small>project, no number yet</small>
+          {:else if o.create === 'project'}
             <span>Create <b>“{o.tag}”</b></span><small>project number</small>
           {:else if o.create === 'topic'}
             <span>Add <b>“{o.tag}”</b> as Topic</span><small>Enter</small>

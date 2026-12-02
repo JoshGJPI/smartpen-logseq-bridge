@@ -22,7 +22,7 @@
   import { dataFolderReady } from '$stores/settings.js';
   import {
     normalizeTag, sortTagStats, nextTagStatSort, parseTagStatSort, tagTypeOf, tagLabel, renameIsMerge, withInfoOnlyTags,
-    TAG_MANAGER_SORT_KEY
+    isPlaceholderProject, renameRefused, TAG_MANAGER_SORT_KEY
   } from '$lib/tags.js';
   import { readJson, write } from '$lib/safe-storage.js';
   import { plural } from '$lib/plural.js';
@@ -78,7 +78,7 @@
     const from = editing;
     const to = normalizeTag(draft);
     editing = null;
-    if (!from || !to || to === from) return;
+    if (!from || !to || to === from || renameRefused(from, to)) return;
     if (renameIsMerge($pageTags, $tagInfo, to)) {
       if (!(await confirmAction({
         title: `Merge “${name(from)}” into “${name(to)}”?`,
@@ -174,13 +174,16 @@
               {#if merging === r.tag}
                 <select aria-label="Merge {r.tag} into" on:change={(e) => merge(r.tag, e.currentTarget.value)} on:blur={() => (merging = null)}>
                   <option value="">Merge into…</option>
-                  {#each rows.filter((x) => x.tag !== r.tag) as o (o.tag)}<option value={o.tag}>{o.tag}</option>{/each}
+                  {#each rows.filter((x) => x.tag !== r.tag && !isPlaceholderProject(x.tag)) as o (o.tag)}<option value={o.tag}>{o.tag}</option>{/each}
                 </select>
               {:else}
                 <button type="button" class:on={selected === r.tag} aria-pressed={selected === r.tag}
                   on:click={() => onDetails(selected === r.tag ? null : r.tag)}>Details</button>
-                <button type="button" on:click={() => startRename(r.tag)}>Rename</button>
-                <button type="button" disabled={rows.length < 2} on:click={() => { editing = null; merging = r.tag; }}>Merge into…</button>
+                {@const builtIn = isPlaceholderProject(r.tag)}
+                <button type="button" disabled={builtIn} title={builtIn ? 'PRELIMINARY is built in: it keeps its name' : null}
+                  on:click={() => startRename(r.tag)}>Rename</button>
+                <button type="button" disabled={rows.length < 2 || builtIn} title={builtIn ? 'Assign its blocks from its tag page instead' : null}
+                  on:click={() => { editing = null; merging = r.tag; }}>Merge into…</button>
                 <button type="button" class="del" on:click={() => remove(r.tag)}>Delete</button>
               {/if}
             </td>

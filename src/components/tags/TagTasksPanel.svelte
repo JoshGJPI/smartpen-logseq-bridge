@@ -16,7 +16,7 @@
   import { pageTags, tagInfo, tagBlocks } from '$stores/tags.js';
   import { scopeLines } from '$stores/tag-scope.js';
   import { tagTaskRows, rowsInStates, taskCounts, agendaMarkdown } from '$lib/tasks.js';
-  import { isProjectTag, tagLabel, tagTypeOf } from '$lib/tags.js';
+  import { tagLabel, tagTypeOf } from '$lib/tags.js';
   import { copyMarkdown } from '$lib/clipboard.js';
   import TaskRow from '../tasks/TaskRow.svelte';
   import TaskStateChips from '../tasks/TaskStateChips.svelte';
@@ -30,7 +30,7 @@
   $: named = picked.named;
   $: counts = taskCounts(all);
   $: shown = rowsInStates(all, $taskStatesShown);
-  $: project = isProjectTag(tag);
+  $: project = tagTypeOf(tag, $tagInfo) === 'project';
   $: person = tagTypeOf(tag, $tagInfo) === 'person';
   $: name = tagLabel(tag, $tagInfo);
   $: open = [...all, ...named].filter((r) => r.state === 'todo' || r.state === 'waiting');

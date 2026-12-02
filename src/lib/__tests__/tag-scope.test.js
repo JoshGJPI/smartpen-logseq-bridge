@@ -300,3 +300,26 @@ describe('transcriptionText: a line’s own leading spaces (v3.23.0)', () => {
     expect([...b.covered]).toEqual([...a.covered]);
   });
 });
+
+/* ----- PRELIMINARY (v4.6.0, plan D2) ----- */
+
+describe('PRELIMINARY roots', () => {
+  it('is a root only in capitals, as a whole word, plus its aliases as written', () => {
+    const m = rootMatcher('preliminary', { preliminary: { aliases: ['PRELIM'] } });
+    expect(m('15:15 PRELIMINARY (6014) Building Field Measurement')).toBe(true);
+    expect(m('PRELIM sizing')).toBe(true);
+    expect(m('preliminary options')).toBe(false);
+    expect(m('Preliminary Rule-of-Thumb Sizing')).toBe(false);
+    expect(m('prelim sizing')).toBe(false);
+    expect(m('PRELIMINARYX')).toBe(false);
+    expect(hasBlockScope('preliminary', {})).toBe(true);
+  });
+
+  it('covers its blocks; named nowhere it covers the whole page', () => {
+    const ls = [L('p0', 'PRELIMINARY call'), L('p1', 'note', 1), L('p2', 'preliminary options'), L('p3', 'more', 1)];
+    const s = tagScope(ls, 'preliminary');
+    expect(s.roots).toEqual([0]);
+    expect([...s.covered]).toEqual([0, 1]);
+    expect(tagScope([L('q', 'preliminary options')], 'preliminary').wholePage).toBe(true);
+  });
+});

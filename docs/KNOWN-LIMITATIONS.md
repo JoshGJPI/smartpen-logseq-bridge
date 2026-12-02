@@ -28,6 +28,11 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - Several components are over the ~300-line guideline (StrokeCanvas, ActionBar, TranscriptionEditorModal,
   SaveConfirmDialog, TranscriptPane, …); don't grow them, split when touching.
 - Global search covers transcribed text only; untranscribed pages are found by date or notebook (or by tag).
+- **PRELIMINARY (v4.6.0).** Blocks are assigned only from its tag page; the reader's Tag this block… with a number
+  on a PRELIMINARY line adds the number's root but leaves the line a PRELIMINARY root (take it off with Not this
+  block, or assign from the tag page). Its aliases are matched as written (case-sensitive), like a person's. The
+  picker's client-number match takes any standalone 4-digit number in the block, so a year can offer that year's
+  `####-###` jobs. No history of past assignments is kept, by decision (D4).
 - **Page tags (v3.1.0).** Suggestions are pattern-only: no check that a number is a real project, and letters read
   for digits (`P2O26-141`) are missed. Tags don't follow a *partial* volume move (they stay on the source page).
   Project names aren't shown on chips; no tags on Timeline cards; tags aren't exported to LogSeq. The Editor

@@ -12,6 +12,8 @@
  *   answers to its key capitalised ("isaiah" → "Isaiah"). A topic (v3.26.0):
  *   its key, display name or an alias in ANY case, a hyphen or space between
  *   words either way, a plural allowed ("dream" roots "Dreams last night").
+ *   PRELIMINARY (v4.6.0): the word in capitals, whole word, case-sensitive, or
+ *   an alias as written.
  * - **Block**: a root and every following line with a deeper indent, up to the
  *   next line at the root's indent or shallower. A root that is itself a child
  *   covers only itself and its own children.
@@ -36,7 +38,7 @@
  * Tested in src/lib/__tests__/tag-scope.test.js.
  */
 
-import { findProjectNumbers, isProjectTag, tagTypeOf, infoOf, normalizeTag } from './tags.js';
+import { findProjectNumbers, isProjectTag, isPlaceholderProject, PLACEHOLDER_LABEL, tagTypeOf, infoOf, normalizeTag } from './tags.js';
 import { isKindLine, lineScanText } from './line-kinds.js';
 
 /* ============================================================
@@ -191,6 +193,12 @@ export function textNamesAny(text, names) {
  * @param {Record<string, object>} [info]  the info map
  */
 export function rootMatcher(tag, info) {
+  if (isPlaceholderProject(tag)) {
+    // v4.6.0 (plan D2): PRELIMINARY in capitals as a whole word, case-sensitive like a person, plus
+    // its aliases as written; "preliminary options" in prose is no root.
+    const names = [PLACEHOLDER_LABEL, ...(infoOf(info, tag).aliases || []).filter((a) => typeof a === 'string' && a.trim())];
+    return (text) => textNamesAny(text, names);
+  }
   if (isProjectTag(tag)) {
     // v4.0.1: a project's aliases (a number merged into it, or any name) are roots too.
     const nums = new Set([tag]);

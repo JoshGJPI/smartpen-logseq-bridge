@@ -18,7 +18,7 @@
 <script>
   import { pageTags, dismissedTags, setPageTagList, dismissSuggestion } from '$stores/tags.js';
   import { dataFolderReady } from '$stores/settings.js';
-  import { recordTagKey, suggestProjectNumbers, splitSuggestionLine } from '$lib/tags.js';
+  import { recordTagKey, suggestPageTags, splitSuggestionLine } from '$lib/tags.js';
   import TagChip from './TagChip.svelte';
   import TagInput from './TagInput.svelte';
   import ScopeToggles from './ScopeToggles.svelte';
@@ -36,7 +36,7 @@
   $: tags = (focusKey && $pageTags[focusKey]) || [];
   $: dismissed = (focusKey && $dismissedTags[focusKey]) || [];
   $: suggestions = record && record.transcriptionText
-    ? suggestProjectNumbers(record.transcriptionText, { exclude: [...tags, ...dismissed] })
+    ? suggestPageTags(record.transcriptionText, { exclude: [...tags, ...dismissed] })
     : [];
   $: disabled = !$dataFolderReady || !focusKey;
 

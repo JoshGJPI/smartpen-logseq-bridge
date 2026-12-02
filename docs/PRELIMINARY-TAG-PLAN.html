@@ -1,0 +1,311 @@
+<title>PRELIMINARY Project Tag</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one reading column for the plan; the mockup sits in an app-like frame that copies smartpen-bridge's own tag-page look. */
+:root {
+  --bg: #f4f5f8; --panel: #ffffff; --fg: #222; --muted: #6b6f7a; --faint: #9a9ea8;
+  --line: #e3e3e3; --line-soft: #f0f0f0; --head: #f6f7fa;
+  --link: #2c56c4; --focus: #4a7cf7; --sel: #eef3ff;
+  --proj-bg: #e3f5f2; --proj-fg: #0f766e;
+  --prelim-fg: #8a5a00; --prelim-bg: #fff6e0; --prelim-bd: #d9a640;
+  --ok: #2f7d4f; --toast: #2a2d34; --toast-fg: #f2f3f5;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #16181d; --panel: #1f2228; --fg: #e6e7ea; --muted: #a2a6b0; --faint: #7b808b;
+  --line: #343841; --line-soft: #2a2d34; --head: #262a31;
+  --link: #8aa8f5; --focus: #8aa8f5; --sel: #26314d;
+  --proj-bg: #12352f; --proj-fg: #6fd3c0;
+  --prelim-fg: #f0c467; --prelim-bg: #3a2f14; --prelim-bd: #a5822f;
+  --ok: #5fbf86; --toast: #e6e7ea; --toast-fg: #1f2228; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #16181d; --panel: #1f2228; --fg: #e6e7ea; --muted: #a2a6b0; --faint: #7b808b;
+  --line: #343841; --line-soft: #2a2d34; --head: #262a31;
+  --link: #8aa8f5; --focus: #8aa8f5; --sel: #26314d;
+  --proj-bg: #12352f; --proj-fg: #6fd3c0;
+  --prelim-fg: #f0c467; --prelim-bg: #3a2f14; --prelim-bd: #a5822f;
+  --ok: #5fbf86; --toast: #e6e7ea; --toast-fg: #1f2228; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); line-height: 1.55; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-head); text-wrap: balance; }
+h1 { font-size: 28px; margin: 0 0 4px; }
+h2 { font-size: 19px; margin: 40px 0 10px; }
+h3 { font-size: 15px; margin: 22px 0 6px; }
+p, li { max-width: 72ch; }
+.lede { color: var(--muted); margin: 0 0 8px; }
+code { font-family: var(--f-mono); font-size: 0.86em; background: var(--head); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.status { display: inline-flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; font-size: 12.5px; }
+.status span { padding: 2px 9px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+
+/* ---------- chips, as the app draws them ---------- */
+.tg { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 99px; font-size: 11.5px; line-height: 1.5; white-space: nowrap; border: 1px solid transparent; }
+.tg.p { background: var(--proj-bg); color: var(--proj-fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tg.pre { background: var(--prelim-bg); color: var(--prelim-fg); border: 1px dashed var(--prelim-bd); font-weight: 700; letter-spacing: 0.04em; }
+
+/* ---------- mockup frame ---------- */
+.mock { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.mock-bar { display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--head); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.mock-bar b { color: var(--fg); font-weight: 600; }
+.mock-body { padding: 18px 22px 22px; }
+.tp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 14px; }
+.tp-head h4 { margin: 0; font-size: 18px; font-weight: 600; font-family: var(--f-body); }
+.tp-head .tg { font-size: 14px; padding: 2px 10px; }
+.sum { font-size: 13px; color: var(--muted); }
+.sec-h { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.sec-h .n { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--faint); }
+.list { border: 1px solid var(--line); border-radius: 8px; overflow: visible; background: var(--panel); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 8px 16px; align-items: start; padding: 10px 12px; }
+.row + .row { border-top: 1px solid var(--line-soft); }
+.row.gone { animation: out .25s ease forwards; }
+@keyframes out { to { opacity: 0; transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { .row.gone { animation: none; } }
+.src { font-size: 11.5px; color: var(--link); }
+.src .when { color: var(--faint); margin-left: 6px; }
+.root { font-size: 13.5px; font-weight: 500; overflow-wrap: anywhere; }
+.root mark { background: none; color: var(--prelim-fg); font-weight: 700; }
+.kid { font-size: 12.5px; color: var(--muted); padding-left: 14px; overflow-wrap: anywhere; }
+.whole { font-size: 13px; color: var(--faint); }
+.also { font-size: 11.5px; color: var(--faint); margin-top: 3px; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 640px) { .row { grid-template-columns: minmax(0, 1fr); } }
+
+/* the project picker (combobox) */
+.pick { position: relative; }
+.pick input { width: 100%; box-sizing: border-box; padding: 6px 30px 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--fg); font: 13px var(--f-body); }
+.pick input:focus { outline: 2px solid var(--focus); outline-offset: -1px; border-color: transparent; }
+.pick .caret { position: absolute; right: 9px; top: 7px; font-size: 11px; color: var(--faint); pointer-events: none; }
+.menu { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); max-height: 270px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 4px 0; }
+.menu h5 { margin: 6px 10px 2px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); font-weight: 600; }
+.opt { display: flex; flex-direction: column; gap: 0; width: 100%; padding: 5px 10px; border: 0; background: none; color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
+.opt:hover, .opt.hi { background: var(--sel); }
+.opt .num { font-family: var(--f-mono); font-size: 12.5px; font-weight: 600; color: var(--proj-fg); }
+.opt .why { font-size: 11px; color: var(--muted); }
+.opt.new .num { color: var(--link); }
+.menu .none { padding: 6px 10px; font-size: 12px; color: var(--faint); }
+
+.assigned .root { color: var(--muted); font-weight: 400; }
+.assigned .to { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.btn-l { border: 0; background: none; padding: 0; color: var(--link); font: 12px var(--f-body); cursor: pointer; }
+.btn-l:hover { text-decoration: underline; }
+.fold { display: flex; align-items: center; gap: 6px; margin-top: 22px; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; font: inherit; }
+.fold .sec-h { margin: 0; }
+.fold .arr { font-size: 10px; color: var(--faint); width: 10px; }
+.empty { padding: 14px 12px; font-size: 13px; color: var(--faint); }
+.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--toast); color: var(--toast-fg); padding: 9px 14px; border-radius: 8px; font-size: 13px; display: flex; gap: 14px; align-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: calc(100% - 32px); }
+.toast button { border: 0; background: none; color: inherit; font: 600 13px var(--f-body); text-decoration: underline; cursor: pointer; padding: 0; }
+.note-ex { font-size: 12px; color: var(--faint); margin: 8px 0 0; }
+
+/* ---------- plan parts ---------- */
+.dec { display: grid; gap: 10px; }
+.d { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.d .k { font-family: var(--f-mono); font-size: 12px; color: var(--faint); margin-right: 6px; }
+.d b { font-weight: 600; }
+.d p { margin: 6px 0 0; font-size: 13.5px; }
+.d .alt { color: var(--muted); font-size: 12.5px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.tbl { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+th { background: var(--head); font-weight: 600; font-size: 12px; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+ol.steps li { margin: 6px 0; }
+</style>
+
+<div class="wrap">
+  <h1>PRELIMINARY Project Tag</h1>
+  <p class="lede">Plan and mockup for a placeholder project in smartpen-bridge: notes written under PRELIMINARY now, given a proposal or job number later from the tag's own page.</p>
+  <div class="status"><span>Approved 2 Dec 2026 · D1, D3, D4 revised</span><span>Built in v4.6.0</span></div>
+
+  <h2>What exists today</h2>
+  <ul>
+    <li><b>A project is a pattern, never stored.</b> <code>lib/tags.js</code> <code>tagTypeOf()</code> returns <i>project</i> only for <code>P####-###</code> / <code>####-###</code>; every keyword is a topic or person, and the Phase C rule says a keyword is never a project. PRELIMINARY needs a narrow, named exception to that rule.</li>
+    <li><b>Block scope already does the hard part.</b> A tag's page lists its <i>Blocks</i> (<code>TagBlocksList</code>, built by <code>tagBlockEntries()</code> from scan text, no page reads). Each block is a root line plus its deeper lines. That list is the "instances" you want to assign.</li>
+    <li><b>The one-click write already exists.</b> <code>stores/tags.js</code> <code>tagBlock(book, pageId, tag, lineId)</code> adds a tag to a page and makes one line a root of it, in one <code>_tags.json</code> patch, with an Undo toast. Assigning a block to <span class="tg p">P2026-219</span> is that call plus dropping PRELIMINARY's root, in the same patch. No PageDoc is written.</li>
+    <li><b>Your notes already use it.</b> Search finds PRELIMINARY in capitals on JPI Legal P2 (<i>15:15 PRELIMINARY (6014) Building Field Measurement Discussion</i>) and P5, and lowercase "preliminary" in ordinary prose on three JPI Dotted pages (<i>preliminary options</i>, <i>Preliminary Rule-of-Thumb Sizing</i>). That is why the match below is capitals only.</li>
+  </ul>
+
+  <h2>Mockup: the PRELIMINARY tag page</h2>
+  <p>Click a project box, type to filter, and pick a number. The block leaves the page and the toast offers Undo, as every tag change does today. Rows are examples built from your notes; the picker lists real project tags from your data folder.</p>
+
+  <div class="mock" aria-label="Mockup of the PRELIMINARY tag page">
+    <div class="mock-bar"><span>‹ ›</span><b>Library</b><span>· Timeline · Editor · Tasks</span></div>
+    <div class="mock-body">
+      <div class="tp-head">
+        <h4>Preliminary</h4><span class="tg pre">PRELIMINARY</span>
+        <span class="sum" id="sum"></span>
+      </div>
+
+      <div class="sec-h">To assign <span class="n" id="n-open"></span></div>
+      <div class="list" id="open"></div>
+
+      <p class="note-ex">Below these, unchanged from every tag page: Tasks, Sketches, Pages.</p>
+    </div>
+  </div>
+
+  <h2>Decisions (approved)</h2>
+  <p>Approved 2 Dec 2026, with D1, D3 and D4 settled as below. Built in v4.6.0 (docs/CHANGELOG.md).</p>
+  <div class="dec">
+    <div class="d"><span class="k">D1</span><b>One built-in tag, <code>preliminary</code>, of type Project.</b>
+      <p>Shown as <span class="tg pre">PRELIMINARY</span>: capitals, the project colour, dashed outline so it never reads as a real number. Sorted after the numbers in every list. A new <code>isPlaceholderProject(tag)</code>; <code>isProjectTag()</code> stays pattern-only, so number parsing, <code>projectKind</code> and suggestions are untouched.</p>
+      <p class="alt">Settled: one built-in tag, always shown in capitals. No general "placeholder project" type.</p></div>
+    <div class="d"><span class="k">D2</span><b>A block is rooted where PRELIMINARY is written in capitals.</b>
+      <p>Whole word, case-sensitive (like a Person). "preliminary options" stays plain prose. Aliases from Details (e.g. <code>PRELIM</code>) count too. A page tagged PRELIMINARY that never writes it is one "whole page" entry, as today.</p></div>
+    <div class="d"><span class="k">D3</span><b>A block is assigned only by hand, in the app.</b>
+      <p>Every block that is still in PRELIMINARY's scope is to assign. A number written in the line does not assign it, and neither does a number tag on the page; both only put that number first in the picker ("Tagged on this page", "Written in the block"). Assignment happens with this picker (and, on the reader, Tag this block, which runs the same write).</p></div>
+    <div class="d"><span class="k">D4</span><b>Assigning drops PRELIMINARY from the block, in the same write. No history is kept.</b>
+      <p>One <code>_tags.json</code> patch (<code>assignPreliminary()</code>, through <code>commit()</code>, with Undo): the page gets the number tag, the block's root line becomes the number's root (<code>blocks</code> add), and the line stops being a PRELIMINARY root (<code>blocks</code> remove). The block leaves the PRELIMINARY page at once.</p>
+      <p><b>The last block on a page takes the tag off the page.</b> A tag with no roots left covers the whole page (<code>tagScope</code> <code>wholePage</code>), so removing the last PRELIMINARY root would turn the whole page preliminary. When the block is the page's last, the same patch removes <code>preliminary</code> from the page (its corrections go with it) and dismisses it as a suggestion there, so the capitals in the ink don't suggest it again (D7). A whole-page entry is handled the same way: the number is added and PRELIMINARY removed. Undo restores all of it.</p>
+      <p>The line id is read from the page at the click (as <code>openScopeLine</code> does); if the line no longer matches, the pick is refused with "The page changed. Try again."</p></div>
+    <div class="d"><span class="k">D5</span><b>The picker offers numbers you already have, never made-up ones.</b>
+      <p>Order: <i>Suggested</i> (numbers tagged on the same page; numbers or a 4-digit client number written in the block, so <i>(6014)</i> offers every <code>6014-###</code>), then <i>Active</i> (Details says active), then <i>All projects</i>. Filter by number, name or client. A typed, well-formed number not yet used appears as "Use P2026-226 (new tag)". Nothing else can be typed in.</p></div>
+    <div class="d"><span class="k">D6</span><b>Tasks follow the block.</b>
+      <p>A task inside a PRELIMINARY block shows project PRELIMINARY in Tasks (grouped under it). Once assigned, the block's line is the number's root and no longer PRELIMINARY's, so its tasks move to the number. PRELIMINARY is never the fallback "first project" when a page carries a number.</p></div>
+    <div class="d"><span class="k">D7</span><b>Capitals in the ink suggest the tag; nothing is applied without a click.</b>
+      <p>The existing suggestion queue (amber dots, review card) also offers PRELIMINARY on pages that write it in capitals and don't carry it. Dismissals work as for numbers.</p></div>
+    <div class="d"><span class="k">D8</span><b>Claude reads it, never assigns it.</b>
+      <p>The MCP's <code>list_tags</code> reports it as a project with <code>placeholder: true</code>; <code>list_tasks project:preliminary</code> and search <code>project:preliminary</code> work. No MCP write tool, as for every tag today.</p></div>
+  </div>
+
+  <h2>Implementation</h2>
+  <ol class="steps">
+    <li><b>Type</b> (<code>lib/tags.js</code>): <code>PLACEHOLDER_PROJECT = 'preliminary'</code>, <code>isPlaceholderProject()</code>; <code>tagTypeOf</code> → project; <code>tagLabel</code> → PRELIMINARY; <code>normalizeTagInfo</code> keeps only aliases and note; <code>withTagType</code>, rename and merge refuse to change it or to make another tag it; <code>compareTags</code> puts it after the numbers.</li>
+    <li><b>Scope</b> (<code>lib/tag-scope.js</code> <code>rootMatcher</code>): capitals-only whole word plus aliases.</li>
+    <li><b>Assignment logic</b>, new pure <code>lib/preliminary.js</code>: <code>assignPlan(state, entry, number)</code> returns the one patch for D4 (page tags, <code>blocks</code> add and remove, last-block tag removal and dismissal); <code>projectChoices()</code> builds the picker's groups (D5) from tag stats, info and the block's text. Every entry from <code>tagBlockEntries()</code> is to assign (D3).</li>
+    <li><b>Store</b> (<code>stores/tags.js</code>): <code>assignPreliminary(entry, number)</code> resolves the root line id from the page, then sends <code>assignPlan</code>'s patch through <code>commit()</code> with the Undo toast. The reader's Tag this block, on a PRELIMINARY line with a number, goes through it too.</li>
+    <li><b>UI</b>: new <code>tags/PreliminaryAssignList.svelte</code> (with a small <code>ProjectPicker.svelte</code> on <code>menu-placement</code>) shown by <code>TagPages</code> in place of Blocks for this tag only. <code>TagChip</code> gets the dashed style; <code>TagInput</code> offers "PRELIMINARY (project)" when typed; Tag nav shows the to-assign count.</li>
+    <li><b>Tasks</b> (<code>lib/tasks.js</code>): include the placeholder in <code>projects</code>, last, so it is never the fallback when a number is on the page (D6). <code>electron/task-summary.cjs</code> needs no change (hints are numbers only).</li>
+    <li><b>Suggestions</b> (<code>lib/tag-suggestions.js</code>): add the capitals match beside <code>suggestProjectNumbers()</code>.</li>
+    <li><b>MCP</b>: <code>list_tags</code> field and description text; nothing new to register.</li>
+    <li><b>Tests</b>: tags, tag-scope, tasks and tag-suggestions cases; a new <code>preliminary.test.js</code> (the patch for a middle block, the last block on a page and a whole-page entry; Undo restoring all three; picker order). Docs: CLAUDE.md data-format and invariants lines, ARCHITECTURE "Key Libraries", CHANGELOG, TESTING checklist.</li>
+  </ol>
+
+  <h3>Files it touches</h3>
+  <div class="tbl"><table>
+    <tr><th>File</th><th>Change</th></tr>
+    <tr><td><code>src/lib/tags.js</code></td><td>placeholder type, label, info rules, sort</td></tr>
+    <tr><td><code>src/lib/tag-scope.js</code></td><td>root matcher</td></tr>
+    <tr><td><code>src/lib/preliminary.js</code> (new)</td><td>to-assign / assigned, picker choices</td></tr>
+    <tr><td><code>src/lib/tasks.js</code></td><td>project list and tie rule</td></tr>
+    <tr><td><code>src/lib/tag-suggestions.js</code></td><td>capitals suggestion</td></tr>
+    <tr><td><code>src/stores/tags.js</code></td><td><code>assignPreliminary()</code></td></tr>
+    <tr><td><code>src/components/tags/</code> TagPages, TagChip, TagInput, new PreliminaryAssignList + ProjectPicker</td><td>UI</td></tr>
+    <tr><td><code>src/components/library-nav/TagNav.svelte</code></td><td>count badge</td></tr>
+    <tr><td><code>mcp/</code> list_tags</td><td>placeholder field, descriptions</td></tr>
+  </table></div>
+  <p>Nothing touches PageDocs, the save path or <code>_tags.json</code>'s format: assignments are ordinary <code>blocks</code> adds and page tags, so older builds read them as plain number tags. Before starting I'll check the other session's branch for overlap in these files and rebase onto it.</p>
+</div>
+
+<div class="toast" id="toast" hidden><span id="toast-msg"></span><button type="button" id="undo">Undo</button></div>
+
+<script>
+const PROJECTS = [
+  { n: "P2026-219", name: "", active: true }, { n: "5444-005", name: "", active: true }, { n: "5444-006", name: "", active: true },
+  { n: "P2026-215", name: "", active: true }, { n: "P2026-201", name: "", active: true }, { n: "P2026-196", name: "", active: true },
+  { n: "P2026-167", name: "", active: true }, { n: "9999-110", name: "", active: false }, { n: "2237-011", name: "", active: false },
+  { n: "2327-018", name: "", active: false }, { n: "5656-006", name: "", active: false }, { n: "6206-001", name: "", active: false },
+  { n: "6298-001", name: "", active: false }, { n: "6327-001", name: "", active: false }
+];
+// Example rows (built from the notes search found; children and dates are illustrative).
+let rows = [
+  { id: 1, page: "JPI Legal · P2", when: "1 Dec", root: "15:15 PRELIMINARY (6014) Building Field Measurement Discussion",
+    kids: ["Measure existing mezzanine framing", "TODO send field sheet to Angela"], pageTags: ["P2026-219"], client: "6014", to: null },
+  { id: 2, page: "JPI Legal · P5", when: "2 Dec", root: "Damaged column in paint and inspection area PRELIMINARY",
+    kids: ["Flange section loss at base, ~1/8\"", "Photos on phone"], pageTags: ["5444-005"], client: null, to: null },
+  { id: 3, page: "JPI Dotted · P171", when: "28 Nov", root: null, kids: [], pageTags: [], client: null, to: null },
+  { id: 4, page: "JPI Dotted · P169", when: "24 Nov", root: "10:30 PRELIMINARY P2026-201 canopy loads call",
+    kids: ["Snow drift at parapet"], pageTags: ["P2026-201"], client: null, to: null }
+];
+let last = null, timer = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const markRoot = (s) => esc(s).replace(/PRELIMINARY/g, "<mark>PRELIMINARY</mark>");
+
+function choices(row, q) {
+  q = q.trim().toUpperCase();
+  const fit = (p) => !q || p.n.toUpperCase().includes(q) || p.name.toUpperCase().includes(q);
+  const sug = PROJECTS.filter((p) => row.pageTags.includes(p.n) || (row.client && p.n.startsWith(row.client)));
+  const used = new Set(sug.map((p) => p.n));
+  const act = PROJECTS.filter((p) => p.active && !used.has(p.n));
+  act.forEach((p) => used.add(p.n));
+  const rest = PROJECTS.filter((p) => !used.has(p.n));
+  const groups = [
+    ["Suggested", sug.filter(fit).map((p) => ({ n: p.n, why: row.pageTags.includes(p.n) ? "Tagged on this page" : "Client " + row.client + " written in the block" }))],
+    ["Active", act.filter(fit).map((p) => ({ n: p.n, why: "" }))],
+    ["All projects", rest.filter(fit).map((p) => ({ n: p.n, why: "" }))]
+  ];
+  const m = q.replace(/\s+/g, "").replace(/[–—−]/g, "-").match(/^(P?)(\d{4})-(\d{3})$/);
+  if (m && !PROJECTS.some((p) => p.n === m[1] + m[2] + "-" + m[3])) groups.unshift(["New", [{ n: m[1] + m[2] + "-" + m[3], why: "New tag: you typed it", isNew: true }]]);
+  return groups.filter((g) => g[1].length);
+}
+
+function blockHtml(r) {
+  if (!r.root) return '<div class="whole">Whole page (PRELIMINARY not written)</div>';
+  return '<div class="root">' + markRoot(r.root) + '</div>' + r.kids.map((k) => '<div class="kid">' + esc(k) + '</div>').join("");
+}
+
+function render() {
+  const todo = rows.filter((r) => !r.to);
+  const nb = new Set(todo.map((r) => r.page.split(" · ")[0])).size;
+  $("sum").textContent = todo.length + (todo.length === 1 ? " block" : " blocks") + " · " + nb + (nb === 1 ? " notebook" : " notebooks");
+  $("n-open").textContent = todo.length + (todo.length === 1 ? " block" : " blocks");
+  $("open").innerHTML = todo.length ? todo.map((r) => {
+    const also = r.pageTags.length ? '<div class="also">Page also tagged ' + r.pageTags.map((t) => '<span class="tg p">' + t + '</span>').join(" ") + '</div>' : "";
+    return '<div class="row" data-id="' + r.id + '"><div><div class="src">' + r.page + '<span class="when">' + r.when + '</span></div>' + blockHtml(r) + also +
+      '</div><div class="pick"><input id="pick-' + r.id + '" type="text" placeholder="Assign to project…" autocomplete="off" aria-label="Assign this block to a project"><span class="caret">▾</span></div></div>';
+  }).join("") : '<div class="empty">Every PRELIMINARY block has a project.</div>';
+  todo.forEach(wire);
+}
+
+function wire(r) {
+  const input = $("pick-" + r.id), box = input.parentNode;
+  let menu = null, hi = 0, flat = [];
+  const close = () => { if (menu) { menu.remove(); menu = null; } };
+  const draw = () => {
+    close();
+    const groups = choices(r, input.value);
+    flat = groups.flatMap((g) => g[1]);
+    hi = Math.min(hi, Math.max(0, flat.length - 1));
+    menu = document.createElement("div"); menu.className = "menu"; menu.setAttribute("role", "listbox");
+    if (!flat.length) menu.innerHTML = '<div class="none">No project matches. Type a full number (P2026-226) to add one.</div>';
+    let i = 0;
+    groups.forEach(([h, items]) => {
+      menu.insertAdjacentHTML("beforeend", "<h5>" + h + "</h5>");
+      items.forEach((o) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "opt" + (o.isNew ? " new" : "") + (i === hi ? " hi" : "");
+        b.innerHTML = '<span class="num">' + o.n + '</span>' + (o.why ? '<span class="why">' + esc(o.why) + '</span>' : "");
+        b.onmousedown = (e) => { e.preventDefault(); assign(r, o.n); };
+        menu.appendChild(b); i++;
+      });
+    });
+    box.appendChild(menu);
+  };
+  input.onfocus = draw;
+  input.oninput = () => { hi = 0; draw(); };
+  input.onblur = () => setTimeout(close, 120);
+  input.onkeydown = (e) => {
+    if (e.key === "ArrowDown") { hi = Math.min(hi + 1, flat.length - 1); draw(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { hi = Math.max(hi - 1, 0); draw(); e.preventDefault(); }
+    else if (e.key === "Enter" && flat[hi]) { assign(r, flat[hi].n); e.preventDefault(); }
+    else if (e.key === "Escape") { close(); input.blur(); e.preventDefault(); }
+  };
+}
+
+function assign(r, n) {
+  const el = document.querySelector('.row[data-id="' + r.id + '"]');
+  if (el) el.classList.add("gone");
+  setTimeout(() => {
+    r.to = n;
+    if (!PROJECTS.some((p) => p.n === n)) PROJECTS.unshift({ n, name: "", active: true });
+    render();
+    const lastOnPage = !rows.some((x) => !x.to && x.page === r.page);
+    toast("Moved that block from PRELIMINARY to " + n + " on " + r.page + (lastOnPage ? " (PRELIMINARY removed from the page)" : ""), () => { r.to = null; });
+  }, 200);
+}
+
+function toast(msg, undo) {
+  last = undo; $("toast-msg").textContent = msg; $("toast").hidden = false;
+  clearTimeout(timer); timer = setTimeout(() => { $("toast").hidden = true; last = null; }, 6000);
+}
+$("undo").onclick = () => { if (last) { last(); last = null; render(); } $("toast").hidden = true; };
+render();
+</script>

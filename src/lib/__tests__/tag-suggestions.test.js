@@ -150,3 +150,17 @@ describe('suggestions store', () => {
     expect(get(suggestionScan).running).toBe(false);
   });
 });
+
+describe('foundInText: PRELIMINARY (v4.6.0)', () => {
+  it('finds PRELIMINARY in capitals beside the numbers, never prose', () => {
+    expect(foundInText('15:15 PRELIMINARY (6014) talk\n2327-018').map((f) => f.tag)).toEqual(['2327-018', 'preliminary']);
+    expect(foundInText('preliminary options')).toEqual([]);
+  });
+
+  it('a dismissal or the tag on the page clears it from pending', () => {
+    const found = new Map([['1/1', foundInText('PRELIMINARY call')]]);
+    expect(pendingFrom(found, {}, {}).get('1/1')).toEqual(['preliminary']);
+    expect(pendingFrom(found, {}, { '1/1': ['preliminary'] }).size).toBe(0);
+    expect(pendingFrom(found, { '1/1': ['preliminary'] }, {}).size).toBe(0);
+  });
+});

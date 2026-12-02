@@ -1,6 +1,8 @@
 /**
  * tag-suggestions — project numbers suggested as tags across the whole
  * Library (v3.1.0 page tags): the thumbnails' amber dot and the review queue.
+ * Since v4.6.0 also PRELIMINARY where a page writes it in capitals
+ * (lib/tags.js suggestPageTags); never applied without a click.
  *
  * Where the text comes from. Every scan record already carries its page's
  * stored transcript as `transcriptionText` (the metadata-only scan reads it
@@ -22,7 +24,7 @@
  * Tested in `src/lib/__tests__/tag-suggestions.test.js`.
  */
 
-import { suggestProjectNumbers, recordTagKey, compareRecords } from './tags.js';
+import { suggestPageTags, recordTagKey, compareRecords } from './tags.js';
 
 /** Longest source line kept per number (a small string, never the transcript). */
 const MAX_LINE = 140;
@@ -35,7 +37,7 @@ const MAX_LINE = 140;
  */
 export function foundInText(text) {
   if (!text) return [];
-  return suggestProjectNumbers(text).map((s) => {
+  return suggestPageTags(text).map((s) => {
     if (s.line.length <= MAX_LINE) return { tag: s.tag, line: s.line, start: s.start, end: s.end };
     const from = Math.max(0, Math.min(s.start - 40, s.line.length - MAX_LINE));
     const line = s.line.slice(from, from + MAX_LINE);

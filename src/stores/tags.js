@@ -39,9 +39,11 @@ import {
   renameTagInMap, deleteTagFromMap, diffTagMaps, rollbackPatch, buildTagIndex, tagStats, planTagCarry,
   withTagInfo, withTagType, renameTagInfo, deleteTagInfo, diffTagInfo, rollbackInfoPatch,
   renameTagBlocks, deleteTagBlocks, diffTagBlocks, rollbackBlocksPatch, withBlockRoot, withoutBlockRoot,
-  dropBlocksForUntagged, tagLabel
+  dropBlocksForUntagged, tagLabel, renameRefused, PLACEHOLDER_LABEL
 } from '../lib/tags.js';
-import { getTags, patchTags } from '../lib/storage/local-store.js';
+import { getTags, patchTags, getPage } from '../lib/storage/local-store.js';
+import { scopeLinesOf } from '../lib/tag-scope.js';
+import { assignPlan, ASSIGN_CHANGED_TEXT } from '../lib/preliminary.js';
 import { debug } from '../lib/debug.js';
 import { log } from './ui.js';
 import { showToast } from './toast.js';
@@ -255,6 +257,11 @@ export function renameTag(from, to) {
   const f = normalizeTag(from);
   const t = normalizeTag(to);
   if (!f || !t) return Promise.resolve(false);
+  if (renameRefused(f, t)) {
+    // v4.6.0: PRELIMINARY is built in: never renamed or merged, and nothing becomes it.
+    log(`${PLACEHOLDER_LABEL} is built in: it can't be renamed or merged, and no tag can become it.`, 'warning');
+    return Promise.resolve(false);
+  }
   const map = get(pageTags);
   // A merge whenever the target is on a page OR has details of its own (v3.22.0):
   // the same rule as the tag manager's confirm (lib/tags.js renameIsMerge).
@@ -393,6 +400,58 @@ export function untagBlock(book, pageId, tag, lineId, { byText = false } = {}) {
   if (!key || !t || !lineId) return Promise.resolve(false);
   return commit({ blocks: withoutBlockRoot(get(tagBlocks), key, t, lineId, byText) }, 'the block correction',
     `That block is no longer ${nameTag(t)}’s on ${namePage(key)}`, { toast: true });
+}
+
+/**
+ * Give one PRELIMINARY block its project number (v4.6.0, docs/PRELIMINARY-TAG-PLAN.html D4), from
+ * the tag page's To assign list. `entry` is a tagBlockEntries() entry (scan text: its root line has
+ * no id), so the page is read here, once, at the click, as openScopeLine does: the root is the line
+ * with that id, else the line at that index with that text, else the one line with that text. If it
+ * is no longer a PRELIMINARY root the pick is refused ("The page changed. Try again."). Otherwise
+ * lib/preliminary.js assignPlan()'s ONE patch (the number on the page and as the block's root, the
+ * line out of PRELIMINARY, or PRELIMINARY off the page when it was the last block) goes through
+ * commit() with the Undo toast. No PageDoc is written.
+ * @param {{key: string, record: object, root: number, rootId?: string|null, rootText: string, wholePage: boolean}} entry
+ * @param {string} number  a project number
+ * @returns {Promise<boolean>}
+ */
+export async function assignPreliminary(entry, number) {
+  const r = entry && entry.record;
+  if (!r) return false;
+  const book = String(r.book);
+  const pageId = r.pageId != null ? String(r.pageId) : String(r.page);
+  const key = tagKey(book, pageId);
+  let lines;
+  try {
+    lines = scopeLinesOf((await getPage(book, pageId))?.transcript?.lines);
+  } catch (err) {
+    log(`Could not read ${namePage(key)} to assign the block: ${err?.message || err}`, 'error');
+    showToast({ text: `Could not read ${namePage(key)}.`, kind: 'error' });
+    return false;
+  }
+  let lineId = null;
+  if (!entry.wholePage) {
+    const want = String(entry.rootText || '').trim();
+    const same = (l) => l && String(l.text || '').trim() === want;
+    if (entry.rootId && lines.some((l) => l.id === entry.rootId)) lineId = entry.rootId;
+    else if (same(lines[entry.root])) lineId = lines[entry.root].id;
+    else {
+      const hits = lines.filter(same);
+      if (hits.length === 1) lineId = hits[0].id;
+    }
+  }
+  const plan = lineId || entry.wholePage
+    ? assignPlan({ pages: get(pageTags), dismissed: get(dismissedTags), blocks: get(tagBlocks), info: get(tagInfo) },
+      { key, wholePage: !!entry.wholePage, lineId, lines }, number)
+    : { error: 'changed' };
+  if (plan.error) {
+    showToast({ text: plan.error === 'changed' ? ASSIGN_CHANGED_TEXT : `${number} is not a project number.`, kind: 'error' });
+    return false;
+  }
+  const what = entry.wholePage ? 'that page' : 'that block';
+  const label = `Moved ${what} from ${PLACEHOLDER_LABEL} to ${plan.number} on ${namePage(key)}`
+    + (plan.last && !entry.wholePage ? ` (${PLACEHOLDER_LABEL} removed from the page)` : '');
+  return commit({ pages: plan.pages, dismissed: plan.dismissed, blocks: plan.blocks }, 'the assignment', label, { toast: true });
 }
 
 /** A page's tags from a map: `tagsFor($pageTags, book, pageId)`. */

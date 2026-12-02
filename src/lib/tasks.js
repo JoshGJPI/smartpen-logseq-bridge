@@ -24,7 +24,7 @@
  */
 
 import { compareBookKeys } from './volumes.js';
-import { isProjectTag, findProjectNumbers, compareTags, tagAnswersTo, tagLabel, tagTypeOf } from './tags.js';
+import { isProjectTag, isPlaceholderProject, findProjectNumbers, compareTags, tagAnswersTo, tagLabel, tagTypeOf } from './tags.js';
 import { linesFromText, peopleForTasks, personNames, textNamesAny, tagScope, rootMatcher, taskInScope } from './tag-scope.js';
 import { extractFacets } from './search-query.js';
 import { isKindLine } from './line-kinds.js';
@@ -336,7 +336,9 @@ export function buildTaskRows(records, { tags = {}, dates = null, overrides = nu
     const pageId = idOf(r);
     const pageKey = `${r.book}/${pageId}`;
     const pageTagList = (tags && tags[pageKey]) || [];
-    const projects = pageTagList.filter(isProjectTag);
+    // v4.6.0 (plan D6): PRELIMINARY counts as a project, LAST, so it is never the fallback when a
+    // number is on the page; a task in its block still gets it (projectOfTask: nearest root).
+    const projects = [...pageTagList.filter(isProjectTag), ...pageTagList.filter(isPlaceholderProject)];
     const when = dates ? dates.get(pageKey) : null;
     const hasPeople = pageTagList.some((t) => tagTypeOf(t, info) === 'person');
     const people = hasPeople
@@ -502,7 +504,7 @@ export function tagTaskRows(rows, tag, { records = [], pageTags = {}, info = {},
     scopes.set(pageKey, s);
     return s;
   };
-  const project = isProjectTag(tag);
+  const project = tagTypeOf(tag, info) === 'project';
   const inScope = (r) => {
     const pageKey = `${r.book}/${r.pageId}`;
     if (!((pageTags && pageTags[pageKey]) || []).includes(tag)) return false;
