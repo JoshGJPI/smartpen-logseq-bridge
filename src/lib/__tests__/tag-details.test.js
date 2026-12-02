@@ -8,7 +8,7 @@
  * would write.
  */
 import { describe, it, expect } from 'vitest';
-import { detailsDraft, detailsRecord, detailsChanged } from '$lib/tag-details.js';
+import { detailsDraft, detailsRecord, detailsChanged, detailsSummary } from '$lib/tag-details.js';
 
 const info = {
   tom: { type: 'person', label: 'Tom', aliases: ['Thomas', 'TB'], company: 'Burnell', note: 'PM' },
@@ -64,5 +64,35 @@ describe('detailsChanged', () => {
     expect(detailsChanged('tom', info, { ...detailsDraft('tom', info), note: 'PM2' })).toBe(true);
     expect(detailsChanged('sketch', {}, detailsDraft('sketch', {}))).toBe(false);
     expect(detailsChanged('sketch', {}, { ...detailsDraft('sketch', {}), type: 'person' })).toBe(true);
+  });
+});
+
+describe('detailsSummary (the tag page)', () => {
+  it('a person: company, aliases and note; the label is the chip', () => {
+    expect(detailsSummary('tom', info)).toEqual({
+      fields: [{ label: 'Company', value: 'Burnell' }], aliases: ['Thomas', 'TB'], note: 'PM', empty: false
+    });
+  });
+
+  it('a proposal lists name, client, status and the job it became', () => {
+    expect(detailsSummary('P2026-141', info).fields).toEqual([
+      { label: 'Name', value: 'Stair' }, { label: 'Client', value: 'Acme' },
+      { label: 'Status', value: 'Active' }, { label: 'Became job', value: '2327-018' }
+    ]);
+  });
+
+  it('Closed is shown, Not set is not', () => {
+    const i = { '2327-018': { active: false } };
+    expect(detailsSummary('2327-018', i).fields).toEqual([{ label: 'Status', value: 'Closed' }]);
+    expect(detailsSummary('2327-018', { '2327-018': { name: 'Barn' } }).fields).toEqual([{ label: 'Name', value: 'Barn' }]);
+  });
+
+  it('a tag with no details, or only a display name, is empty', () => {
+    expect(detailsSummary('sketch', info).empty).toBe(true);
+    expect(detailsSummary('bob', { bob: { type: 'person', label: 'Bob' } }).empty).toBe(true);
+  });
+
+  it('a stored company on a topic is not shown (normalized away)', () => {
+    expect(detailsSummary('steel', { steel: { company: 'X', note: 'n' } })).toMatchObject({ fields: [], note: 'n' });
   });
 });

@@ -253,7 +253,7 @@ export function removeTagFromPages(keys, tag) {
  * Rename a tag on every page. Onto an existing name it is a merge (ask first:
  * the UI does). Dismissals are untouched.
  */
-export function renameTag(from, to) {
+export function renameTag(from, to, { toast = false } = {}) {
   const f = normalizeTag(from);
   const t = normalizeTag(to);
   if (!f || !t) return Promise.resolve(false);
@@ -271,12 +271,16 @@ export function renameTag(from, to) {
     pages: renameTagInMap(map, f, t),
     info: renameTagInfo(get(tagInfo), f, t, exists),
     blocks: renameTagBlocks(get(tagBlocks), f, t)
-  }, 'the renamed tag', label);
+  }, 'the renamed tag', label, { toast });
 }
 
-/** Merge `from` into `into` (a rename onto an existing tag). */
-export function mergeTags(from, into) {
-  return renameTag(from, into);
+/**
+ * Merge `from` into `into` (a rename onto an existing tag). `toast` (v4.7.0,
+ * the tag page's Merge into…) shows the change in the shared toast with Undo;
+ * Manage tags keeps its own Undo bar.
+ */
+export function mergeTags(from, into, { toast = false } = {}) {
+  return renameTag(from, into, { toast });
 }
 
 /**

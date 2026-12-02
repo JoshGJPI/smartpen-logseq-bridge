@@ -24,6 +24,10 @@
   PRELIMINARY (v4.6.0, docs/PRELIMINARY-TAG-PLAN.html): the placeholder project's page shows
   To assign (PreliminaryAssignList, a project box per block) in place of Blocks.
 
+  Details (v4.7.0): under the heading, the tag's Manage tags details (name,
+  aliases, client, …) with Edit details… in place (TagPageDetails); Merge into…
+  beside Print… (TagMergeButton, the same merge as Manage tags, then the merged-into tag's page).
+
   Order (v4.0.0, V4-26), the same for every tag type: Tasks and Blocks side by side
   (what a tag's page is for: a person's page reads like a standing meeting), then
   three folding groups, Sketches, Mentioned, not tagged (people) and Pages. Which
@@ -49,6 +53,8 @@
   import MentionedPages from './MentionedPages.svelte';
   import TagSketches from './TagSketches.svelte';
   import FoldHeading from './FoldHeading.svelte';
+  import TagPageDetails from './TagPageDetails.svelte';
+  import TagMergeButton from './TagMergeButton.svelte';
 
   /** `{ kind: 'tag', tag }` or `{ kind: 'untagged' }` */
   export let view;
@@ -83,8 +89,13 @@
       <h2>Untagged pages</h2>
     {/if}
     <span class="tp-sum">{records.length} {plural(records.length, 'page')} · {notebooks} {plural(notebooks, 'notebook')}</span>
-    {#if view.kind === 'tag' && records.length}
-      <button type="button" class="tp-print" on:click={print} title="Print this tag's pages to PDF">Print…</button>
+    {#if view.kind === 'tag'}
+      <span class="tp-acts">
+        <TagMergeButton tag={view.tag} />
+        {#if records.length}
+          <button type="button" class="tp-print" on:click={print} title="Print this tag's pages to PDF">Print…</button>
+        {/if}
+      </span>
     {/if}
     {#if records.length > 1}
       <div class="tp-sort" role="group" aria-label="Sort pages">
@@ -97,6 +108,7 @@
   </div>
 
   {#if view.kind === 'tag'}
+    <TagPageDetails tag={view.tag} />
     <div class="tp-lead">
       <TagTasksPanel tag={view.tag} />
       {#if isPlaceholderProject(view.tag)}
@@ -140,9 +152,10 @@
   .tp-pages { margin-top: 22px; }
   .tp-grid { min-width: 0; }
   .tp-sum { font-size: 13px; color: #888; }
-  .tp-print { margin-left: auto; padding: 3px 10px; border: 1px solid #ddd; border-radius: 7px; background: #fff; color: #555; font-size: 12px; cursor: pointer; }
+  .tp-acts { margin-left: auto; display: flex; gap: 6px; }
+  .tp-acts + .tp-sort { margin-left: 0; }
+  .tp-print { padding: 3px 10px; border: 1px solid #ddd; border-radius: 7px; background: #fff; color: #555; font-size: 12px; cursor: pointer; }
   .tp-print:hover { background: #f2f2f4; color: #333; }
-  .tp-print + .tp-sort { margin-left: 0; }
   .tp-sort { margin-left: auto; display: flex; gap: 2px; padding: 2px; border: 1px solid #ddd; border-radius: 7px; background: #fff; }
   .tp-sort button {
     padding: 3px 10px;

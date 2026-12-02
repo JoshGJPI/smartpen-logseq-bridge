@@ -13,6 +13,10 @@
   an Activity Log entry if the write fails). The form is rebuilt from the store
   whenever the tag or its stored record changes. lib/tag-details.js maps the
   form to the record.
+
+  v4.7.0: the tag's own page edits with the same form (TagPageDetails): `bare`
+  drops the chip / ✕ header and shows Cancel in place of Revert; a save that
+  wrote calls `onSaved()`. A failed write says so under the buttons.
 -->
 <script>
   import { tagInfo, setTagInfo } from '$stores/tags.js';
@@ -26,9 +30,14 @@
   export let onClose = () => {};
   /** Out: the form holds changes not saved (TagManagerView asks before showing another tag, V4-02). */
   export let dirty = false;
+  /** The tag page's inline form: no header, Cancel closes (asking once something changed). */
+  export let bare = false;
+  /** Called after a save that wrote. */
+  export let onSaved = () => {};
 
   let draft = detailsDraft(tag, $tagInfo);
   let saving = false;
+  let failed = false;
   let shownFor = null;
 
   // Rebuild the form when another tag is chosen or its stored record changes.
@@ -46,11 +55,15 @@
   async function save() {
     if (!changed) return;
     saving = true;
+    failed = false;
+    let ok = false;
     try {
-      await setTagInfo(tag, detailsRecord(tag, draft));
+      ok = await setTagInfo(tag, detailsRecord(tag, draft));
     } finally {
       saving = false;
     }
+    if (ok) onSaved();
+    else failed = true;
   }
 
   function revert() {
@@ -69,11 +82,13 @@
 </script>
 
 <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-<section class="td" aria-label="Details of {tag}" on:keydown={onKey}>
-  <header>
-    <TagChip {tag} />
-    <button type="button" class="x" aria-label="Close" title="Close" on:click={requestClose}>✕</button>
-  </header>
+<section class="td" class:bare aria-label="Details of {tag}" on:keydown={onKey}>
+  {#if !bare}
+    <header>
+      <TagChip {tag} />
+      <button type="button" class="x" aria-label="Close" title="Close" on:click={requestClose}>✕</button>
+    </header>
+  {/if}
 
   <form on:submit|preventDefault={save}>
     <div class="row">
@@ -121,8 +136,15 @@
 
     <div class="acts">
       <button type="submit" class="save" disabled={disabled || !changed}>{saving ? 'Saving…' : 'Save'}</button>
-      <button type="button" disabled={disabled || !changed} on:click={revert}>Revert</button>
+      {#if bare}
+        <button type="button" disabled={saving} on:click={requestClose}>Cancel</button>
+      {:else}
+        <button type="button" disabled={disabled || !changed} on:click={revert}>Revert</button>
+      {/if}
     </div>
+    {#if failed}
+      <p class="err" role="alert">Couldn’t save these details. The Activity Log has the reason.</p>
+    {/if}
   </form>
 </section>
 
@@ -156,6 +178,8 @@
   .seg label + label { border-left: 1px solid #ddd; }
   .seg label.on { background: #eef3ff; color: #2c56c4; font-weight: 600; }
   .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .td.bare { max-width: 560px; }
+  .err { margin: 0; font-size: 12px; color: #b42318; }
   .help { margin: 0; font-size: 11.5px; color: #888; }
   .acts { display: flex; gap: 6px; margin-top: 4px; }
   .acts button { padding: 4px 12px; border: 1px solid #ddd; border-radius: 6px; background: #fff; color: #555; font-size: 12px; cursor: pointer; }

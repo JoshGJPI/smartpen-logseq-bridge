@@ -6,6 +6,37 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.7.0 — A tag's details and Merge into… on its own page (December 2026)
+
+Josh asked to see and edit a tag's details (name, aliases, client, …) where he reads the tag, not only in Manage
+tags. The tag page now shows them under its heading (`TagPageDetails`): the fields with a value, the aliases as
+small pills and the note, then **Edit details…** (**Add details…** when there are none), which opens the Manage tags
+Details form in place (`TagDetails` with `bare`: no chip / ✕ header, Cancel in place of Revert, closed after a save
+that wrote). One form and one write path (`setTagInfo`), so the rules (a project's type fixed by its number,
+PRELIMINARY keeping only aliases and note, capitals kept) are the same in both places. The display name is not
+repeated in the summary because the page's chip already shows it. A failed write now says so under the form's
+buttons in both places, not only in the Activity Log. Rejected: editing each field in place (click-to-edit), which
+would need its own save and conflict rules for one record that the form already handles.
+
+**Merge into…** (`TagMergeButton`, beside Print…) merges the tag whose page is open into another, picked from a
+list grouped Projects, People, Topics and named by label (`lib/tag-merge.js`). It is Manage tags' merge
+(`mergeTags()`: one `_tags.json` write carrying pages, details and block corrections), so nothing new is written; the
+store's `mergeTags` / `renameTag` only gained `{ toast }` so the change shows in the shared toast with Undo, as other
+tag changes made outside Manage tags do. The confirm names both tags by label and lists the names the target will
+also answer to, read from `renameTagInfo()` itself so it can't disagree with the write. After the merge the page
+opens the merged-into tag, replacing the old tag in Back / Forward (`replaceNextView()`), since the old one no longer
+exists. A proposal whose details say which job it **Became** lists that job first, on its own: "Became job" is
+only a stored note (nothing else reads it), and merging the proposal into its job is how its pages move, with the
+P-number kept as an alias of the job so lines that write it stay roots there. Never offered on PRELIMINARY, and PRELIMINARY is never a target (`renameRefused`). Rejected: merging the
+other way round (another tag into this one) from the same button: "into" reads unambiguously only one way.
+
+**Project names in the left panel** (`TagNav`): a project number with a Name in its details shows it after the
+number, muted and cut short with …, so the list reads "4285-038 Komatsu Sinking Slab". People and topics already
+show their display name there.
+
+Limitation: leaving the tag page with the form open and changed discards the changes without asking (the Library's
+routes ask only about transcripts).
+
 ## v4.6.0 — PRELIMINARY, a placeholder project (December 2026)
 
 Josh writes notes before a job has a proposal or job number, and wants to give them the number later without hunting

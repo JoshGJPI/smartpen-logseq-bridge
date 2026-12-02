@@ -6,11 +6,13 @@
   tag is marked. Counts come from the tag store, never from a page read.
   PRELIMINARY (v4.6.0) also shows how many of its blocks are still to assign
   (stores/preliminary.js, the same list its page shows).
+  v4.7.0: a project with a Name in its details shows it after the number, muted
+  and cut short with … (people and topics already show their display name).
 -->
 <script>
   import { untaggedSummary, openLibraryView } from '$stores';
   import { tagStatsList, tagInfo } from '$stores/tags.js';
-  import { compareTags, groupByTagType, tagLabel, isPlaceholderProject } from '$lib/tags.js';
+  import { compareTags, groupByTagType, tagLabel, isPlaceholderProject, isProjectTag, infoOf } from '$lib/tags.js';
   import { preliminaryToAssign } from '$stores/preliminary.js';
 
   /** The open Library view (`libraryView`), to mark the current tag. */
@@ -27,10 +29,11 @@
     <p class="h">{g.label} <span>{g.items.length}</span></p>
     {#each g.items as t (t.tag)}
       {@const label = tagLabel(t.tag, $tagInfo)}
+      {@const pname = isProjectTag(t.tag) ? infoOf($tagInfo, t.tag).name || '' : ''}
       <button type="button" class="row" class:on={current === t.tag} aria-current={current === t.tag ? 'page' : undefined}
         on:click={() => openLibraryView({ kind: 'tag', tag: t.tag })}
-        title="{label}: {t.pages} {t.pages === 1 ? 'page' : 'pages'} in {t.notebooks} {t.notebooks === 1 ? 'notebook' : 'notebooks'}">
-        <span class="name" class:mono={g.id === 'project'}>{label}</span>
+        title="{label}{pname ? ` ${pname}` : ''}: {t.pages} {t.pages === 1 ? 'page' : 'pages'} in {t.notebooks} {t.notebooks === 1 ? 'notebook' : 'notebooks'}">
+        <span class="name"><span class:mono={g.id === 'project'}>{label}</span>{#if pname}<span class="pname">{pname}</span>{/if}</span>
         {#if isPlaceholderProject(t.tag) && $preliminaryToAssign}
           <span class="todo" title="{$preliminaryToAssign} {$preliminaryToAssign === 1 ? 'block' : 'blocks'} to assign a project">{$preliminaryToAssign} to assign</span>
         {/if}
@@ -74,6 +77,7 @@
   .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .row.on { background: var(--selected-bg); box-shadow: inset 3px 0 0 var(--selected-line); border-radius: 4px; }
   .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pname { margin-left: 8px; color: var(--text-secondary); font-size: 0.9rem; }
   .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; }
   .untagged { font-style: italic; color: var(--text-secondary); }
   .n { font-size: 0.85rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
