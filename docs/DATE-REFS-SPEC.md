@@ -2,7 +2,9 @@
 
 Status: **decisions settled** (Josh, 2026-12-01, all recommendations accepted; D8 deferred until Phase 3 is in use);
 **Phase 1 built** (v4.2.0, 2026-12-01: parser, `lineDays`, `stores/date-refs.js`, Tasks When); **Phase 2 built** (v4.3.0,
-2026-12-02: "Pointed here", `lib/pointed-here.js`, `PointedHere.svelte`); Phases 3–4 not started. Phase 2 as built: the
+2026-12-02: "Pointed here", `lib/pointed-here.js`, `PointedHere.svelte`); **Phase 3 built** (v4.4.0, 2026-12-02: ink marks
+in the reader, `lib/viewer/date-ink.js`, `DateMarkLayer.svelte`, `DateMarkChip.svelte`, View ▾ → Date marks); Phase 4 not
+started (D8: decide after Phase 3 is in use). Phase 2 as built: the
 list sits under the day heading, not in it; a row shows the day written, not the time (`lineDays` holds days); a D3
 guess is listed with "?".
 Built differently from the text below, on purpose: the task summary gained `lineIndex` (it carried no line index);
@@ -143,6 +145,17 @@ Respects every Timeline filter: a page excluded by notebook, type or tag filter 
 by line).
 
 ## Phase 3 — Ink marks in the reader
+
+*As built (v4.4.0):* step 3's word split is driven by the text's word count, not a fixed gap threshold. On the real
+folder (83 trustworthy pages, 124 date phrases on lines with ink) a fixed threshold matched the word count on at most
+28% of lines; splitting at the N − 1 widest gaps, trusted only when those gaps stand out (`MIN_CONTRAST`) and every
+word sits near its share of the text (`MAX_MISS`), places about 90% of phrases on their own ink. Added for what real
+pages do: a wrapped line's rows are read end to end; stray ink of the next line linked to this one (dashes, dots, a
+sparse row) is left out; each row alone is tried too (the next line's ink posing as a wrap); a dash is read both joined
+and apart ("schedule-just" written "schedule - just"); a line with much less ink than text (under 0.45 strokes per
+letter) gets no mark. Marks that can't go on the ink (untrusted page, too little linked ink) are listed in a
+**"N dates not marked"** list at the foot of the page's ink, not in the page header (PageHeader is left its size).
+Not built: the same chip on the transcript row in Ink + text (TranscriptLines is at the component guideline).
 
 ### 3.1 Finding the strokes of a phrase
 

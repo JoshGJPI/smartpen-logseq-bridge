@@ -12,8 +12,9 @@
     backgroundsEnabled, toggleBackgrounds, sittingHoverEnabled, toggleSittingHover,
     feedOrder, setFeedOrder
   } from '$stores';
+  import { dateMarksEnabled, toggleDateMarks } from '$stores/date-marks.js';
 
-  /** @type {Array<'content'|'layout'|'times'|'paper'|'order'>} */
+  /** @type {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'>} */
   export let options = [];
   export let contentMode = 'strokes';
   export let spread = true;
@@ -110,6 +111,13 @@
           <label class="vm-check" title="Hover ink to see when it was written">
             <input type="checkbox" checked={$sittingHoverEnabled} on:change={toggleSittingHover} />
             <span>Times<span class="vm-hint">Hover ink to see when it was written</span></span>
+          </label>
+        {/if}
+
+        {#if options.includes('dates')}
+          <label class="vm-check" title="Underline dates written in the ink; hover for the day, click to open it">
+            <input type="checkbox" checked={$dateMarksEnabled} on:change={toggleDateMarks} />
+            <span>Date marks<span class="vm-hint">Underline "tomorrow", "Friday", "12/14" on the ink</span></span>
           </label>
         {/if}
 

@@ -6,6 +6,48 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.4.0 — Date marks, Phase 3: marks on the ink in the reader (December 2026)
+
+The part of docs/DATE-REFS-SPEC.md Josh cares most about: he reads ink, not transcript text, so the date has to be
+marked on the strokes. In the Library reader (Ink and Ink + text; D7: on by default, nowhere else) a thin underline sits
+under the strokes of each date phrase: teal for today or later, the muted brown for earlier, dashed for a past-tense
+guess (D3). Hover or keyboard focus shows a chip above it ("Fri Oct 30 · written Tue Oct 27", "?" on a guess, "in this
+line" when only the line could be found); a click or Enter opens that day on the Timeline (`openDateMarkDay`: through
+`navigateTo`, so the unsaved prompt applies). A press that moves is a pan, and the mark's click never reaches
+SittingHover (which would open the ink's own day). View ▾ → **Date marks** switches them off (`dateMarksEnabled`,
+`lib/safe-storage.js`).
+
+**Finding the phrase's strokes** (`lib/viewer/date-ink.js` `phraseStrokes`, pure): only MyScript lines are stored,
+never its word boxes, so the phrase is found in the line's own linked strokes, in the page's reading frame. The spec's
+fixed gap threshold was measured first on the real folder (83 trustworthy pages, 124 date phrases on lines with ink):
+at its best setting it matched the text's word count on only 28% of lines, since Josh's gaps between letters and between
+words overlap. Built instead: split the line at as many widest gaps as the text has word breaks, and trust it
+(`words`) only when the gaps taken stand out from the widest one left (`MIN_CONTRAST` 1.25) and every word lands within
+8% of the line of where its letters put it (`MAX_MISS`); else the clusters nearest the phrase in proportion (`near`);
+else the whole line (`line`, "in this line"). What real pages needed on top, each found on a rendered sample: a wrapped
+line's rows (two groups of letter strokes over 1.2 line heights apart) are read end to end; the next line's dashes and
+dots linked to this one, a sparse row of its fragments, and a far speck at a row's end are left out as stray; each row
+alone is tried too (a date line with the next line's ink linked to it); a dash is read both joined and apart
+("schedule-just" written "schedule - just" shifted every later word by one); a line with under 0.45 strokes per letter
+gets no mark (most of its ink is linked elsewhere; "Roof Trusses come tomorrow" has 7 strokes for 39 letters).
+**Result** on that sample: 119 phrases marked (85 word for word, 34 near), 5 left unmarked; checked by eye, about 108
+on the phrase's own ink, 4 partly (a struck-out word beside it, two weekdays written as one "Saturday/Sunday"), about 7
+wrong, nearly all on lines whose stored links hold another line's ink (an insertion above, a mis-linked row).
+
+**Drawing**: `DateMarkLayer` renders in a new `<slot {viewBounds}>` inside PageInk's content group, so a mark is in the
+stored frame under the same single rotation transform as the ink (`markShapes` turns the reading-frame box back with
+`unrotatePoint`). The chip (`DateMarkChip`) is HTML beside PageInk, placed each frame from the hovered mark's screen box
+while one is hot, so it follows zoom, pan and turns and stays upright. **Cost**: marks are computed from the doc the
+reader already holds (`docDateRefs`: the doc's own lines through `buildTranscriptionText` and `pageDateRefs`, anchored on
+the raw index entry), one pass over the strokes for the lines that have a date, nothing for other lines; no page read,
+no page-cache access, nothing during pen capture or Mark sketch, never in the Editor. **Untrusted pages** and lines
+without enough linked ink: never underlined; the page's foot shows **N dates not marked ▾**, listing each with its day
+(a row opens it). **Rejected:** the list in PageHeader (the spec's place; PageHeader and PageSpreadView stay their
+size), and the chip on the transcript row in Ink + text (TranscriptLines is at the component guideline; not built).
+**Limits:** no page in the data folder is turned, so turned pages were checked by turning one by hand (the marks follow
+the ink); a line whose transcript differs from its ink (a struck-out word, an insertion) can mark a neighbour. Phase 4
+(D8) would make these exact for new pages. Checked in the app on a copy of the folder with its own profile.
+
 ## v4.3.0 — Date marks, Phase 2: "Pointed here" on a Timeline day (December 2026)
 
 The Timeline half of docs/DATE-REFS-SPEC.md: a day lists the notes, written on **other** days, whose dates resolve to

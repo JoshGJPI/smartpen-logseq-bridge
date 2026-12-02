@@ -18,19 +18,19 @@ describe('viewOptionsFor', () => {
     expect(viewOptionsFor({ destination: 'library', hasSelection: false, backgroundsAvailable: true })).toEqual([]);
   });
 
-  it('Library page showing strokes: content, layout, times, and paper when available', () => {
+  it('Library page showing strokes: content, layout, times, dates, and paper when available', () => {
     expect(viewOptionsFor({ destination: 'library', hasSelection: true, contentMode: 'strokes', backgroundsAvailable: true }))
-      .toEqual(['content', 'layout', 'times', 'paper']);
+      .toEqual(['content', 'layout', 'times', 'dates', 'paper']);
     expect(viewOptionsFor({ destination: 'library', hasSelection: true, contentMode: 'strokes' }))
-      .toEqual(['content', 'layout', 'times']);
+      .toEqual(['content', 'layout', 'times', 'dates']);
   });
 
   it('Library page in Ink + text: Times applies (ink is shown)', () => {
     expect(viewOptionsFor({ destination: 'library', hasSelection: true, contentMode: 'inktext', backgroundsAvailable: true }))
-      .toEqual(['content', 'layout', 'times', 'paper']);
+      .toEqual(['content', 'layout', 'times', 'dates', 'paper']);
   });
 
-  it('Library page showing the transcript: no Times', () => {
+  it('Library page showing the transcript: no Times, no Date marks', () => {
     expect(viewOptionsFor({ destination: 'library', hasSelection: true, contentMode: 'transcript' }))
       .toEqual(['content', 'layout']);
   });

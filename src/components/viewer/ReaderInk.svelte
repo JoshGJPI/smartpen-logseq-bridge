@@ -7,6 +7,10 @@
     - Mark sketch (SketchMarkLayer) and PageInk's box mode, in the Ink view as well as Ink + text
       (LIB-05, deferred past Wave 3: the page is biggest in the Ink view).
   zoomBy() / fit() and `zoom` pass straight through to PageInk.
+  Date marks (v4.4.0, docs/DATE-REFS-SPEC.md Phase 3): the page's date phrases
+  underlined on their ink (DateMarkLayer, in PageInk's frame) with the day on
+  hover (DateMarkChip), computed from `doc`, the page the reader already holds, and
+  the page's raw capture-date index entry; never during Mark sketch.
 -->
 <script>
   import { onDestroy } from 'svelte';
@@ -15,6 +19,14 @@
   import { sketchHover, readerSketches, stopSketchMark } from '$stores/sketch-lines.js';
   import PageInk from './PageInk.svelte';
   import SketchMarkLayer from './SketchMarkLayer.svelte';
+  import DateMarkLayer from './DateMarkLayer.svelte';
+  import DateMarkChip from './DateMarkChip.svelte';
+  import { timelineIndex } from '$stores/timeline.js';
+  import { pageOrientations } from '$stores/orientation.js';
+  import { dateMarksEnabled } from '$stores/date-marks.js';
+  import { rotationFor } from '$lib/page-orientation.js';
+  import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
+  import { docDateRefs, pageDateMarks } from '$lib/viewer/date-ink.js';
 
   export let book;
   export let pageId;
@@ -53,6 +65,16 @@
     if (published) readerSketches.update((m) => { const next = new Map(m); next.delete(published); return next; });
   });
 
+  // Date marks: a page's own lines, anchored on the RAW index entry (lineDays indexes its days).
+  $: dateEntry = $timelineIndex && $timelineIndex.pages ? $timelineIndex.pages[`${book}/${pageId}`] || null : null;
+  $: dateTrusted = doc ? isTrustworthyTranscript(doc) : false;
+  $: dateRefs = $dateMarksEnabled && doc ? docDateRefs(doc, dateEntry) : [];
+  $: dateMarks = dateRefs.length
+    ? pageDateMarks(doc, dateRefs, { trusted: dateTrusted, rotation: rotationFor($pageOrientations, book, pageId) })
+    : [];
+  $: shownDates = marks || boxMode ? [] : dateMarks;
+  let dateHot = null;
+
   $: hovered = $sketchHover && $sketchHover.key === key ? kindInk.get($sketchHover.lineId) : null;
   $: shown = hovered && hovered.length ? { strokes: hovered } : highlight;
 </script>
@@ -71,5 +93,9 @@
   onBox={(b, how, yFrac) => markLayer && markLayer.pick(b, how, yFrac)}
   onBoxClick={(pt, tol, how) => markLayer && markLayer.click(pt, tol, how)}
   onBoxCancel={stopSketchMark}
-/>
+  let:viewBounds
+>
+  <DateMarkLayer marks={shownDates} {viewBounds} bind:hot={dateHot} />
+</PageInk>
+<DateMarkChip marks={shownDates} hot={dateHot} trusted={dateTrusted} />
 <SketchMarkLayer bind:this={markLayer} bind:boxMode bind:marks {book} {pageId} {doc} />

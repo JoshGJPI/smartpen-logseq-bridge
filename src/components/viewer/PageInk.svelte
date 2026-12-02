@@ -227,6 +227,8 @@
               <SittingInk sitting={{ strokes: marks.offered }} {viewBounds} color="#3b82f6" widen={1.6} />
               <SittingInk sitting={{ strokes: marks.taken }} {viewBounds} color="#e8590c" widen={1.8} />
             {/if}
+            <!-- Overlays drawn in the page's frame, through the same transform (v4.4.0: date marks). -->
+            <slot {viewBounds} />
           </g>
         </svg>
       </div>

@@ -48,7 +48,8 @@ src/lib/           pure logic, no UI, testable without DOM (tags: also tag types
                    sheet's one list), settings-sections, settings-results, activity-log, pen-connect, timeline-place,
                    tag-page-groups, viewer/retranscribe (the one Re-transcribe action, with Undo); v4.2.0: date-refs
                    (dates written in a line, resolved against the day it was written; store stores/date-refs.js); v4.3.0: pointed-here
-                   (a Timeline day's "Pointed here" rows; store stores/pointed-here.js); one line each in
+                   (a Timeline day's "Pointed here" rows; store stores/pointed-here.js); v4.4.0: viewer/date-ink (which
+                   strokes of a line carry a date phrase, the reader's date marks; store stores/date-marks.js); one line each in
                    docs/ARCHITECTURE.md "Key Libraries")
 src/components/dialog/Dialog.svelte   the one dialog shell (v4.0.0): title, ✕, body, footer; Escape (topmost only, never
                    defaultPrevented / IME / busy) and ✕ ask the host to close; the backdrop closes only when not `dirty`.
@@ -580,6 +581,11 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   **"Pointed here"** (v4.3.0, `lib/pointed-here.js` over `refsByDay`, `viewer/PointedHere.svelte` under each FeedDay
   heading) never lists a ref written on the day itself or a month ref (D6), keeps a D3 guess marked "?", and under a tag
   filter counts only lines in the chosen tags' blocks (`scopedLineSet`, by line, from scan text; no page reads).
+  **Ink marks** (v4.4.0, `lib/viewer/date-ink.js`, `DateMarkLayer` / `DateMarkChip` in `ReaderInk`) are display-only and
+  drawn only on a trustworthy page (`isTrustworthyTranscript()`; elsewhere listed as "N dates not marked"): computed from
+  the doc the reader already holds (`docDateRefs`, its own lines + the raw index entry), never a page read, never during
+  Mark sketch, never in the Editor. The phrase's strokes are found in the reading frame (the page's rotation) and the
+  mark is drawn back in the stored frame inside PageInk's one rotation transform (its `<slot {viewBounds}>`).
 - The default day is picked after the book AND type filters; every active filter is a chip under the head with one
   Clear filters (`timelineFilterChips`, v3.31.0). Notebook exclusions stay remembered (decision D4), always shown.
 
@@ -732,7 +738,7 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 | [docs/MCP-SERVER-SPEC.md](docs/MCP-SERVER-SPEC.md), [mcp/README.md](mcp/README.md) | The read-only MCP server: decisions (spec); tools, caps and setup (README) |
 | [docs/MCP-WRITE-SPEC.md](docs/MCP-WRITE-SPEC.md) | **v3.18.0** transcript edits from Claude through the running app (built) |
 | [docs/TRANSCRIPT-STRUCTURE-SPEC.md](docs/TRANSCRIPT-STRUCTURE-SPEC.md) | Delete lines + Not text (A, v3.20.0), Relink (B, v3.21.0), tag types (C, v3.22.0), block scope and people (D, v3.23.0), sketch lines (E, v3.24.0) built |
-| [docs/DATE-REFS-SPEC.md](docs/DATE-REFS-SPEC.md) | Relative dates in the ink ("tomorrow", "Friday") resolved against when the line was written: **Phases 1–2 built (v4.2.0, v4.3.0)**, parser, `lineDays`, Tasks When, Timeline "Pointed here"; reader marks not built; with [mockup](docs/DATE-REFS-MOCKUP.html) |
+| [docs/DATE-REFS-SPEC.md](docs/DATE-REFS-SPEC.md) | Relative dates in the ink ("tomorrow", "Friday") resolved against when the line was written: **Phases 1–3 built (v4.2.0–v4.4.0)**, parser, `lineDays`, Tasks When, Timeline "Pointed here", reader ink marks; Phase 4 (word-exact ink) not started; with [mockup](docs/DATE-REFS-MOCKUP.html) |
 | [docs/NEOSMARTPEN-SDK-USAGE.md](docs/NEOSMARTPEN-SDK-USAGE.md) | Pen SDK usage |
 | [docs/EDITOR-IMPORT-SPEC.md](docs/EDITOR-IMPORT-SPEC.md) | The handwriting editor's import formats, which the JSON / Markdown exports follow |
 | [docs/v4-review/](docs/v4-review/) | **v4.0** wave reports and deferred-items report: what changed, manual check lists, what is left after 4.0 (the review itself is archived in `docs/Archive/2026-12-v4-ui-review/`) |

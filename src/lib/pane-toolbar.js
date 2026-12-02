@@ -16,6 +16,7 @@ export const CONTENT_MODES = ['strokes', 'transcript', 'inktext'];
  *   content  Strokes | Transcript | Ink + text   (an open page)
  *   layout   Spread | Single         (an open page)
  *   times    hover-to-reveal times   (an open page showing ink: Strokes or Ink + text)
+ *   dates    date marks on the ink   (same; v4.4.0, docs/DATE-REFS-SPEC.md D7: Library reader only)
  *   paper    printed page behind ink (Library page or Timeline, when any book has paper)
  *   order    Newest | Oldest first   (Timeline)
  *
@@ -23,13 +24,13 @@ export const CONTENT_MODES = ['strokes', 'transcript', 'inktext'];
  * The Library's home grid gets none either; its thumbnails draw no paper.
  *
  * @param {{destination: string, hasSelection?: boolean, contentMode?: string, backgroundsAvailable?: boolean}} s
- * @returns {Array<'content'|'layout'|'times'|'paper'|'order'>}
+ * @returns {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'>}
  */
 export function viewOptionsFor({ destination, hasSelection = false, contentMode = 'strokes', backgroundsAvailable = false }) {
   if (destination === 'library') {
     if (!hasSelection) return [];
     const opts = ['content', 'layout'];
-    if (contentMode !== 'transcript') opts.push('times');
+    if (contentMode !== 'transcript') opts.push('times', 'dates');
     if (backgroundsAvailable) opts.push('paper');
     return opts;
   }
