@@ -58,7 +58,7 @@ describe('buildTaskSummary', () => {
     expect(byId.t6.text).toBe('Deeper, under a sub-heading');
     expect(byId.t8.text.length).toBeLessThanOrEqual(TASK_TEXT_MAX);
     expect(byId.t8.text.endsWith('…')).toBe(true);
-    for (const t of out) expect(Object.keys(t).sort()).toEqual(['checked', 'heads', 'id', 'marker', 'parentText', 'projectHint', 'text']);
+    for (const t of out) expect(Object.keys(t).sort()).toEqual(['checked', 'heads', 'id', 'lineIndex', 'marker', 'parentText', 'projectHint', 'text']);
   });
 });
 
@@ -152,10 +152,10 @@ describe('normalizeTaskSummary / metaToRecord', () => {
       { text: 'no id', checked: false },
       null
     ])).toEqual([
-      { id: 'a', text: 'x', checked: false, marker: 'WAITING', parentText: null, projectHint: null, heads: [] },
-      { id: 'b', text: 'y', checked: true, marker: null, parentText: null, projectHint: null, heads: [] },
-      { id: 'k', text: 'w', checked: true, marker: 'CANCELLED', parentText: null, projectHint: null, heads: [] },
-      { id: 'm', text: 'v', checked: false, marker: null, parentText: null, projectHint: null, heads: [] }
+      { id: 'a', text: 'x', checked: false, marker: 'WAITING', parentText: null, projectHint: null, heads: [], lineIndex: null },
+      { id: 'b', text: 'y', checked: true, marker: null, parentText: null, projectHint: null, heads: [], lineIndex: null },
+      { id: 'k', text: 'w', checked: true, marker: 'CANCELLED', parentText: null, projectHint: null, heads: [], lineIndex: null },
+      { id: 'm', text: 'v', checked: false, marker: null, parentText: null, projectHint: null, heads: [], lineIndex: null }
     ]);
   });
 
@@ -172,5 +172,19 @@ describe('normalizeTaskSummary / metaToRecord', () => {
     ]);
     expect(a.projectHint).toBe('5444-006');
     expect(b.projectHint).toBeNull();
+  });
+});
+
+describe('buildTaskSummary: lineIndex (v4.1.0, date marks)', () => {
+  it('main and renderer give each task its line position, kind lines counted', () => {
+    const lines = [
+      { id: 'h', text: 'Head', indentLevel: 0, checked: null },
+      { id: 's', kind: 'sketch', text: 'Plan', indentLevel: 1, checked: null },
+      { id: 't', text: 'Send set Friday', indentLevel: 1, checked: false }
+    ];
+    expect(buildTaskSummary(lines).map((t) => t.lineIndex)).toEqual([2]);
+    expect(main.buildTaskSummary(lines).map((t) => t.lineIndex)).toEqual([2]);
+    expect(normalizeTaskSummary([{ id: 'a', text: 'x', checked: false, lineIndex: 3 }])[0].lineIndex).toBe(3);
+    expect(normalizeTaskSummary([{ id: 'a', text: 'x', checked: false, lineIndex: -1 }])[0].lineIndex).toBeNull();
   });
 });

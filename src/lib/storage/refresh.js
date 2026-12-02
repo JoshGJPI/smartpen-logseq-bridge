@@ -31,6 +31,7 @@ import { clearTags } from '$stores/tags.js';
 import { clearBookTypes } from '$stores/book-types.js';
 import { clearRetimed } from '$stores/retimed.js';
 import { clearTasks } from '$stores/tasks.js';
+import { clearDateRefs } from '$stores/date-refs.js';
 import { clearSuggestions } from '$stores/tag-suggestions.js';
 import { clearViewHistory } from '$stores/view-history.js';
 import { refreshBackgrounds } from '$stores/backgrounds.js';
@@ -78,6 +79,7 @@ export async function resetForDataFolder() {
   clearBookTypes();
   clearRetimed();
   clearTasks();
+  clearDateRefs();
   clearSuggestions();
   timelineIndex.set(null);
   clearTagFilter();

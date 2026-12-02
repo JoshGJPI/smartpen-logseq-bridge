@@ -5,7 +5,8 @@
   tag, person (v3.23.0: the Person tags whose blocks hold the task), date
   written or notebook. A project or person group's heading opens that tag's
   page in the Library (v3.12.0), which lists the same tasks beside its pages.
-  The find box takes `person:tom` (lib/tasks.js searchTaskRows).
+  The find box takes `person:tom` (lib/tasks.js searchTaskRows). Sort (v4.2.0) orders each group
+  by date written or by When (the date written in the task's line, stores/date-refs.js).
   The head (chips, search, Group by) stays at the top while the list scrolls. Opened from the Library home's Tasks card or the header's Tasks
   button (`libraryView: { kind: 'tasks' }`); the breadcrumb's Library goes back.
 
@@ -17,9 +18,9 @@
   import { onMount } from 'svelte';
   import { savedPages, isScanning, bookAliases, ensureTimelineLoaded, openLibraryView } from '$stores';
   import { dataFolderReady } from '$stores/settings.js';
-  import { taskRows, taskCountsStore, taskStatesShown, taskGroupBy, setTaskGroupBy, taskQuery, shownTaskGroups } from '$stores/tasks.js';
+  import { taskRows, taskCountsStore, taskStatesShown, taskGroupBy, setTaskGroupBy, taskQuery, shownTaskGroups, taskSort, setTaskSort } from '$stores/tasks.js';
   import { scanLocalPages } from '$lib/storage/scan.js';
-  import { rowsInStates, stateLabel, taskGroupDomId, TASK_GROUPS, NO_PROJECT, NO_PERSON } from '$lib/tasks.js';
+  import { rowsInStates, stateLabel, taskGroupDomId, TASK_GROUPS, TASK_SORTS, NO_PROJECT, NO_PERSON } from '$lib/tasks.js';
   import { dayStart } from '$lib/timeline.js';
   import { notebookName } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
@@ -66,6 +67,11 @@
     <label class="sel">Group by
       <select value={$taskGroupBy} on:change={(e) => setTaskGroupBy(e.currentTarget.value)}>
         {#each TASK_GROUPS as g (g.id)}<option value={g.id}>{g.label}</option>{/each}
+      </select>
+    </label>
+    <label class="sel">Sort
+      <select value={$taskSort} on:change={(e) => setTaskSort(e.currentTarget.value)}>
+        {#each TASK_SORTS as s (s.id)}<option value={s.id}>{s.label}</option>{/each}
       </select>
     </label>
   </div>

@@ -11,6 +11,7 @@ const penMatch = require('./pen-match.cjs');
 const pageStore = require('./page-store.cjs');
 const { buildTaskSummary, buildSketchSummary, lineScanText } = require('./task-summary.cjs');
 const { pageLinked } = require('./ink-trust.cjs');
+const { buildLineDays } = require('./line-days.cjs');
 const mcpEndpoint = require('./mcp-endpoint.cjs');
 const mcpEditLog = require('./mcp-edit-log.cjs');
 const relinkCache = require('./relink-cache.cjs');
@@ -466,7 +467,9 @@ async function listNamedPages(root, list) {
 
 // 2 (v3.18.0): entries carry `duplicateStrokes`; a version-1 cache is re-read once.
 // 3 (v3.27.0): entries carry `linked` (ink-trust.cjs: true / false, null = no transcript).
-const TIMELINE_VERSION = 3;
+// 4 (v4.1.0): entries carry `lineDays` (line-days.cjs: per transcript line, the index into the
+//   sorted day keys of its earliest linked stroke, else null; null = no transcript lines).
+const TIMELINE_VERSION = 4;
 
 function timelinePath(root) {
   return pageStore.sidecarPath(root, '_timeline.json');
@@ -560,6 +563,8 @@ async function timelineEntry(f, cached, onRead) {
     const info = extractCaptureDays(raw);
     let linked = null;
     try { linked = pageLinked(raw); } catch { linked = null; }
+    let lineDays = null;
+    try { lineDays = buildLineDays(raw, info.days, dayKeyLocal); } catch { lineDays = null; }
     if (onRead) onRead();
     return {
       book: f.book,
@@ -570,7 +575,9 @@ async function timelineEntry(f, cached, onRead) {
       size: st.size,
       ...info,
       // Transcript linked to its ink (Library left panel's relink count).
-      linked
+      linked,
+      // The day each transcript line was written (date marks, DATE-REFS-SPEC 1.2).
+      lineDays
     };
   } catch (err) {
     console.warn(`[storage] timeline: skipping unreadable ${f.path}:`, err.message);

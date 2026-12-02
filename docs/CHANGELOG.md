@@ -6,6 +6,33 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.2.0 — Date marks, Phase 1: a task's When (December 2026)
+
+Josh writes "tomorrow", "Friday", "next week", "12/14" in his notes, and the app knows when the ink was written, so it
+can work the day out (docs/DATE-REFS-SPEC.md, decisions D1–D7 settled 2026-12-01). **Phase 1** is the parser, the
+anchor and the Tasks view's When; the Timeline's "Pointed here" (Phase 2) and the reader's ink marks (Phase 3) are not
+built. **Parser** (`lib/date-refs.js`, pure): a narrow grammar on purpose, since a missed date costs nothing and a wrong
+mark costs trust. It reuses `search-query.js`'s month table and date patterns but not its year rule (D4: a date with no
+year is the occurrence nearest the day written, not the latest before today). Found on real pages and handled: building
+fractions ("3/4 in", "1-1/2", "4/12 pitch": a smaller number over 2, 3, 4, 8, 12, 16, 32 or 64 is not a date), a
+two-digit year (`search-query.js` reads "7/27/94" as 2094; here it is the century nearest the anchor) and a citation
+("dated 7/27/94": a written date over a year from the day written is no mark). **Anchor**: a page can hold ink from
+months apart, so each line is resolved against its own ink. `_timeline.json` entries gain `lineDays`
+(`electron/line-days.cjs`, read off the raw text in the same pass as `extractCaptureDays`, cached by mtime + size;
+`TIMELINE_VERSION` 3 → 4, so the first start re-reads every page once): per transcript line, the index into the
+entry's sorted day keys of its earliest linked stroke. Measured on the real folder (406 pages, 161 with transcripts,
+3,569 lines, 2,260 with linked ink): 100.7 KB → 117.8 KB. The renderer uses a line's own day only on a `linked` page
+(an untrusted page's links are wrong), else the page's only capture day, else none (found, never resolved). **Rejected:**
+a day key per line (bigger file), and anchoring on the filtered index (a tag filter replaces an entry's `days`, so the
+indexes would point at the wrong days). The scan's task summary gains `lineIndex` (both mirrors) so a task finds its
+line's refs; the spec assumed it was already there. **Tasks**: each row's `when` is the first firm date in its own line
+(never its heads, D5; a past-tense guess like "called Friday" never counts, D3), shown as a pill ("Fri Dec 4", hover:
+the phrase and the day written), **overdue** on an open task (TODO or WAITING) once the whole day / week / month has
+passed, and a new Sort (Date written / When) orders each group. Nothing is stored: editing the text or re-transcribing
+moves the When with it. On the real folder 5 of 143 tasks have a When today ("Send IFR set to city Friday", written
+Tue Dec 1 → Fri Dec 4). **Limits:** `refsByDay` is built but nothing shows it yet; a page written before Aug 2026 that
+spans several days gets no anchor until it is relinked.
+
 ## v4.1.0 — Search tab in the left panel; Ctrl K from any one-line field (December 2026)
 
 Josh asked for Ctrl K into the search bar and whether Transcripts → Search could fold into it. **Ctrl K** already

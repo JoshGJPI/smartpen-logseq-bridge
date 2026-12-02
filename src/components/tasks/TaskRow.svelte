@@ -1,16 +1,18 @@
 <!--
   TaskRow.svelte — one task in the Tasks view (v3.4.0): tick box, text, the
   line it sits under, a link to its page (opens the reader on that line), the
-  date written, the project chip (left out when grouped by project, where the
-  group heading names it), the people whose blocks hold it (v3.23.0; left out
+  date written, its When (v4.2.0: the first date written in the line, resolved
+  against the day the line was written; overdue on an open task), the project
+  chip (left out when grouped by project, where the group heading names it), the people whose blocks hold it (v3.23.0; left out
   when grouped by person) and the ⋯ menu that sets / clears WAITING and CANCELLED.
 -->
 <script>
   import { viewerDirtyPages, bookAliases } from '$stores';
   import { toggleTask, changeTask, openTaskLine } from '$stores/tasks.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
-  import { dayStart } from '$lib/timeline.js';
+  import { dayStart, dayKey } from '$lib/timeline.js';
   import { isClosedState, stateLabel, TASK_DRAFT_LOCK } from '$lib/tasks.js';
+  import { whenLabel, isOverdue, dayShort } from '$lib/date-refs.js';
   import TaskBox from './TaskBox.svelte';
   import TaskMenu from './TaskMenu.svelte';
   import TagChip from '../tags/TagChip.svelte';
@@ -37,12 +39,17 @@
   $: lock = $viewerDirtyPages.has(`${row.book}:${row.pageId}`) ? TASK_DRAFT_LOCK : '';
   $: where = pageLabel(row.book, row.pageId, $bookAliases);
   $: when = dayLabel(row.day, row.lastDay);
+  $: due = row.when ? whenLabel(row.when) : '';
+  $: overdue = (row.state === 'todo' || row.state === 'waiting') && isOverdue(row.when, dayKey(Date.now()));
+  $: dueTitle = row.when ? `“${row.when.phrase}”, written ${dayShort(row.when.writtenDay)}` : '';
 </script>
 
 <div class="row" class:done={isClosedState(row.state)}>
   <TaskBox state={row.state} {lock} onToggle={() => toggleTask(row.book, row.pageId, row.lineId)} />
   <span class="tx">{row.text}</span>
   <span class="meta">
+    {#if due}<span class="pill" title={dueTitle}>{due}</span>{/if}
+    {#if overdue}<span class="pill warn" title="Open, and {due} has passed">overdue</span>{/if}
     {#if row.state !== 'todo'}<span class="mk {row.state}">{stateLabel(row.state)}</span>{/if}
     {#if !hideProject}
       {#each row.projects as p (p)}<TagChip tag={p} />{/each}
@@ -93,6 +100,17 @@
     cursor: pointer;
   }
   .pg:hover { text-decoration: underline; }
+  .pill {
+    font-size: 10.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #d8eef0;
+    color: #0f7c8a;
+  }
+  .pill.warn { background: transparent; border: 1px solid #b4531a; color: #b4531a; padding: 0 7px; }
   .mk { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; padding: 0 6px; border-radius: 4px; }
   .mk.waiting { background: #f1eafe; color: #6d28d9; }
   .mk.done { background: #e8f5ec; color: #2f7d4f; }

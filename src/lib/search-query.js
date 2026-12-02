@@ -97,11 +97,16 @@ export function facetPages(facets, pageTags, info = {}) {
   return { tags: [...tags].sort(), keys };
 }
 
-const MONTH_RE =
+/** Month names and abbreviations (exported for lib/date-refs.js). */
+export const MONTH_RE =
   'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-const PATTERNS = [
+/**
+ * The written-date patterns, `parts(match)` → [year|null, month, day]; numeric dates month first.
+ * Shared with lib/date-refs.js, which reads a missing year its own way (nearest to the day written).
+ */
+export const DATE_PATTERNS = [
   // 2026-10-14
   { re: /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/gi, parts: (m) => [+m[1], +m[2], +m[3]] },
   // Oct 14, October 14th, Oct 14 2025, Oct. 14, 2025
@@ -121,12 +126,12 @@ const PATTERNS = [
   }
 ];
 
-function monthOf(name) {
+export function monthOf(name) {
   return MONTHS.indexOf(String(name).slice(0, 3).toLowerCase()) + 1;
 }
 
 /** A local day key for y/m/d, or null when it is not a real date. */
-function validDay(y, m, d) {
+export function validDay(y, m, d) {
   if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 1970 && y <= 9999)) return null;
   const date = new Date(y, m - 1, d);
   if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
@@ -164,7 +169,7 @@ export function parseSearchQuery(input, { now = new Date() } = {}) {
   const days = [];
   const add = (k) => { if (k && !days.includes(k)) days.push(k); };
 
-  for (const { re, parts } of PATTERNS) {
+  for (const { re, parts } of DATE_PATTERNS) {
     text = text.replace(re, (...args) => {
       const [y, m, d] = parts(args);
       const k = y == null ? resolveYear(m, d, now) : validDay(y, m, d);

@@ -1,7 +1,9 @@
 # Date marks: relative dates in the ink — spec
 
 Status: **decisions settled** (Josh, 2026-12-01, all recommendations accepted; D8 deferred until Phase 3 is in use);
-nothing built. Mockup:
+**Phase 1 built** (v4.2.0, 2026-12-01: parser, `lineDays`, `stores/date-refs.js`, Tasks When); Phases 2–4 not started.
+Built differently from the text below, on purpose: the task summary gained `lineIndex` (it carried no line index);
+`refsByPage` anchors on the raw index (see 1.3); a written date over a year from its anchor is no mark ("dated 7/27/94"). Mockup:
 [DATE-REFS-MOCKUP.html](DATE-REFS-MOCKUP.html). Feasibility review on the same day: about 75% at a moderate effort
 for Phases 1–3; Phase 4 is optional.
 
@@ -107,6 +109,9 @@ Derived from the scan records (`transcriptionText`, `tasks`) and the **filtered*
 
 - `refsByPage`: `"<bookKey>/<pageId>"` → `[{ lineIndex, start, end, phrase, from, to, unit, dir, firm, writtenDay }]`,
   parsed once per record and cached by `lastUpdated` + the index entry's `mtimeMs`.
+  *As built:* anchors come from the **raw** `timelineIndex` entry (a tag filter's scoped entry has other `days`, and
+  `lineDays` indexes the raw ones), and `refsByPage` covers every page (the Tasks view is not a Timeline view, as
+  `libraryPageDates` is unfiltered); only `refsByDay` is limited to the pages in `timelineIndexFiltered`.
 - `refsByDay`: day key → refs whose range covers it (day refs on their day; week refs on each day of the week; month
   refs left out in this release, see D6).
 

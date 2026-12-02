@@ -19,6 +19,7 @@ import { writable, derived, get } from 'svelte/store';
 import { savedPages } from './saved-pages.js';
 import { pageTags, tagInfo, tagBlocks } from './tags.js';
 import { scopeLines } from './tag-scope.js';
+import { refsByPage } from './date-refs.js';
 import { bookAliases, pageNameNow } from './book-aliases.js';
 import { formatBookName } from '$utils/formatting.js';
 import { libraryPageDates } from './library.js';
@@ -26,7 +27,7 @@ import { isViewerPageDirty, openPageInLibrary, focusReaderLineId } from './viewe
 import { log } from './ui.js';
 import { showToast, dismissToast, toast as toastStore } from './toast.js';
 import {
-  buildTaskRows, taskCounts, taskKey, parseTaskGroup, isLineState, toggledState, TASK_GROUP_KEY,
+  buildTaskRows, taskCounts, taskKey, parseTaskGroup, isLineState, toggledState, TASK_GROUP_KEY, parseTaskSort, TASK_SORT_KEY,
   DEFAULT_SHOWN_STATES, toggleShownState, rowsInStates, searchTaskRows, groupTaskRows, openTasks, nextTaskBatch, taskBatchText
 } from '$lib/tasks.js';
 import { setTaskState, taskChangeLabel } from '$lib/viewer/task-state.js';
@@ -40,11 +41,12 @@ export const taskOverrides = writable(new Map());
  * One row per task (lib/tasks.js buildTaskRows), unfiltered and unsorted.
  * v3.23.0: each row's `people` from block scope (tag info, hand corrections,
  * and lines read only for pages with corrections: stores/tag-scope.js).
+ * v4.1.0: each row's `when` from the dates written in its line (stores/date-refs.js).
  */
 export const taskRows = derived(
-  [savedPages, pageTags, libraryPageDates, taskOverrides, tagInfo, tagBlocks, scopeLines],
-  ([$pages, $tags, $dates, $over, $info, $blocks, $lines]) =>
-    buildTaskRows($pages, { tags: $tags, dates: $dates, overrides: $over, info: $info, blocks: $blocks, scopeLines: $lines })
+  [savedPages, pageTags, libraryPageDates, taskOverrides, tagInfo, tagBlocks, scopeLines, refsByPage],
+  ([$pages, $tags, $dates, $over, $info, $blocks, $lines, $refs]) =>
+    buildTaskRows($pages, { tags: $tags, dates: $dates, overrides: $over, info: $info, blocks: $blocks, scopeLines: $lines, dateRefs: $refs })
 );
 
 /** `{ open, waiting, done, cancelled, all }` */
@@ -80,6 +82,15 @@ export function setTaskGroupBy(id) {
   const next = parseTaskGroup(id);
   write(TASK_GROUP_KEY, next);
   taskGroupBy.set(next);
+}
+
+/** The order inside each group: 'written' (newest first) | 'when' (v4.1.0). A per-viewer convenience. */
+export const taskSort = writable(parseTaskSort(readString(TASK_SORT_KEY)));
+
+export function setTaskSort(id) {
+  const next = parseTaskSort(id);
+  write(TASK_SORT_KEY, next);
+  taskSort.set(next);
 }
 
 /** The last change, for Undo: `{ label, book, pageId, lineId, prev, state }` or null. */
@@ -291,7 +302,7 @@ export function clearTasks() {
  * (v3.14.0, shared so the left panel lists exactly the groups on screen).
  */
 export const shownTaskGroups = derived(
-  [taskRows, taskStatesShown, taskQuery, taskGroupBy, bookAliases, tagInfo],
-  ([$rows, $shown, $q, $by, $aliases, $info]) =>
-    groupTaskRows(searchTaskRows(rowsInStates($rows, $shown), $q, (b) => formatBookName(b, $aliases, 'full'), $info), $by)
+  [taskRows, taskStatesShown, taskQuery, taskGroupBy, bookAliases, tagInfo, taskSort],
+  ([$rows, $shown, $q, $by, $aliases, $info, $sort]) =>
+    groupTaskRows(searchTaskRows(rowsInStates($rows, $shown), $q, (b) => formatBookName(b, $aliases, 'full'), $info), $by, $sort)
 );

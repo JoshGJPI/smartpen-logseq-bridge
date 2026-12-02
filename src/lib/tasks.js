@@ -28,6 +28,7 @@ import { isProjectTag, findProjectNumbers, compareTags, tagAnswersTo, tagLabel, 
 import { linesFromText, peopleForTasks, personNames, textNamesAny, tagScope, rootMatcher, taskInScope } from './tag-scope.js';
 import { extractFacets } from './search-query.js';
 import { isKindLine } from './line-kinds.js';
+import { taskWhen } from './date-refs.js';
 
 export const WAITING = 'WAITING';
 export const CANCELLED = 'CANCELLED';
@@ -212,7 +213,7 @@ export function buildTaskSummary(lines) {
   for (const l of lines) if (l && typeof l.id === 'string') byId.set(l.id, l);
   const out = [];
   const stack = []; // [{ level, id, text, project }] of earlier lines with text
-  for (const l of lines) {
+  for (const [lineIndex, l] of lines.entries()) {
     // A sketch (any `kind`, v3.24.0) is never a task, never a head, and its label gives no project.
     if (!l || typeof l !== 'object' || isKindLine(l)) continue;
     const level = Math.max(0, Number(l.indentLevel) || 0);
@@ -231,7 +232,9 @@ export function buildTaskSummary(lines) {
         marker: markerOf(l),
         parentText: parent ? clip(parent, TASK_PARENT_MAX) : null,
         projectHint: hint,
-        heads: stack.slice(-TASK_HEADS_MAX).map((h) => ({ id: h.id, text: clip(h.text, TASK_HEAD_MAX) }))
+        heads: stack.slice(-TASK_HEADS_MAX).map((h) => ({ id: h.id, text: clip(h.text, TASK_HEAD_MAX) })),
+        // v4.2.0: the line's position in transcript.lines (and transcriptionText's rows), for date marks.
+        lineIndex
       });
     }
     if (typeof l.text === 'string' && l.text.trim()) stack.push({ level, id: typeof l.id === 'string' && l.id ? l.id : null, text: l.text, project: own[own.length - 1] || null });
@@ -255,7 +258,8 @@ export function normalizeTaskSummary(tasks) {
       marker: markerOf(t),
       parentText: typeof t.parentText === 'string' && t.parentText ? t.parentText : null,
       projectHint: isProjectTag(t.projectHint) ? t.projectHint : null,
-      heads: normalizeHeads(t.heads)
+      heads: normalizeHeads(t.heads),
+      lineIndex: Number.isInteger(t.lineIndex) && t.lineIndex >= 0 ? t.lineIndex : null
     }));
 }
 
@@ -316,11 +320,16 @@ export function projectOfTask(task, projects, info, corrections) {
  * (`pageKey → lines with ids`, read only for pages with hand corrections) when
  * given. Never from text alone: a page that doesn't carry the tag gives no one.
  *
+ * `when` (v4.2.0, DATE-REFS-SPEC 1.4): the first firm date written in the task's own line
+ * (`dateRefs`: page key → lib/date-refs.js pageDateRefs, matched by the summary's `lineIndex`), as
+ * `{ day, to, unit, firm }`, else null. Never from its heads (D5), never stored.
+ *
  * @param {Array<object>} records  scan records (`tasks` on each)
  * @param {{ tags?: Object<string, string[]>, dates?: Map<string, {first: string, last: string}>, overrides?: Map<string, string>,
- *   info?: Object<string, object>, blocks?: Object<string, object>, scopeLines?: Map<string, Array<object>> }} [ctx]
+ *   info?: Object<string, object>, blocks?: Object<string, object>, scopeLines?: Map<string, Array<object>>,
+ *   dateRefs?: Map<string, Array<object>> }} [ctx]
  */
-export function buildTaskRows(records, { tags = {}, dates = null, overrides = null, info = {}, blocks = {}, scopeLines = null } = {}) {
+export function buildTaskRows(records, { tags = {}, dates = null, overrides = null, info = {}, blocks = {}, scopeLines = null, dateRefs = null } = {}) {
   const rows = [];
   for (const r of records || []) {
     if (!r || !Array.isArray(r.tasks) || !r.tasks.length) continue;
@@ -353,7 +362,8 @@ export function buildTaskRows(records, { tags = {}, dates = null, overrides = nu
         people: (people && people.get(t.id)) || [],
         heads: t.heads || [],
         day: when ? when.first : null,
-        lastDay: when ? when.last : null
+        lastDay: when ? when.last : null,
+        when: (dateRefs && taskWhen(dateRefs.get(pageKey), t.lineIndex)) || null
       });
     });
   }
@@ -552,7 +562,7 @@ export function searchTaskRows(rows, query, bookLabel = (b) => b, info = {}) {
       r.text, r.parentText, bookLabel(r.book), r.book,
       `p.${r.pageId} page ${r.pageId} P${r.pageId}`, ...(r.projects || []), r.project,
       ...(r.people || []).map((t) => tagLabel(t, info)),
-      dayWords(r.day), dayWords(r.lastDay)
+      dayWords(r.day), dayWords(r.lastDay), dayWords(r.when && r.when.day)
     ].filter(Boolean).join(' | ').toLowerCase();
     return words.every((w) => hay.includes(w));
   });
@@ -566,6 +576,29 @@ export const TASK_GROUPS = [
 ];
 
 export const TASK_GROUP_KEY = 'smartpen-tasks-group';
+
+/** Within a group (v4.2.0): newest written first, or by When (soonest first, no When last). */
+export const TASK_SORTS = [
+  { id: 'written', label: 'Date written' },
+  { id: 'when', label: 'When' }
+];
+
+export const TASK_SORT_KEY = 'smartpen-tasks-sort';
+
+export function parseTaskSort(raw) {
+  return TASK_SORTS.some((s) => s.id === raw) ? raw : 'written';
+}
+
+/** By When: earliest day first (a week or month by its first day), then compareTaskRows; no When last. */
+export function compareTaskRowsByWhen(a, b) {
+  const wa = (a.when && a.when.day) || '';
+  const wb = (b.when && b.when.day) || '';
+  if (wa !== wb) {
+    if (!wa || !wb) return wa ? -1 : 1;
+    return wa < wb ? -1 : 1;
+  }
+  return compareTaskRows(a, b);
+}
 
 export function parseTaskGroup(raw) {
   return TASK_GROUPS.some((g) => g.id === raw) ? raw : 'project';
@@ -615,15 +648,17 @@ export const NO_PERSON = 'No person';
  *   book     by notebook (book order)
  * @param {Array<object>} rows
  * @param {'project'|'person'|'date'|'book'} by
+ * @param {'written'|'when'} [sort]  the order inside each group (v4.2.0)
  */
-export function groupTaskRows(rows, by) {
+export function groupTaskRows(rows, by, sort = 'written') {
   const mode = parseTaskGroup(by);
   const groups = new Map();
   const put = (id, r) => {
     if (!groups.has(id)) groups.set(id, { id, kind: mode, rows: [] });
     groups.get(id).rows.push(r);
   };
-  for (const r of [...(rows || [])].sort(compareTaskRows)) {
+  const order = parseTaskSort(sort) === 'when' ? compareTaskRowsByWhen : compareTaskRows;
+  for (const r of [...(rows || [])].sort(order)) {
     if (mode === 'person') {
       const people = r.people || [];
       if (!people.length) put('', r);

@@ -54,7 +54,7 @@ function buildTaskSummary(lines) {
   for (const l of lines) if (l && typeof l.id === 'string') byId.set(l.id, l);
   const out = [];
   const stack = [];
-  for (const l of lines) {
+  for (const [lineIndex, l] of lines.entries()) {
     if (!l || typeof l !== 'object' || isKindLine(l)) continue;
     const level = Math.max(0, Number(l.indentLevel) || 0);
     while (stack.length && stack[stack.length - 1].level >= level) stack.pop();
@@ -72,7 +72,9 @@ function buildTaskSummary(lines) {
         marker: markerOf(l),
         parentText: parent ? clip(parent, TASK_PARENT_MAX) : null,
         projectHint: hint,
-        heads: stack.slice(-TASK_HEADS_MAX).map((h) => ({ id: h.id, text: clip(h.text, TASK_HEAD_MAX) }))
+        heads: stack.slice(-TASK_HEADS_MAX).map((h) => ({ id: h.id, text: clip(h.text, TASK_HEAD_MAX) })),
+        // v4.1.0: the line's position in transcript.lines (and transcriptionText's rows), for date marks.
+        lineIndex
       });
     }
     if (typeof l.text === 'string' && l.text.trim()) stack.push({ level, id: typeof l.id === 'string' && l.id ? l.id : null, text: l.text, project: own[own.length - 1] || null });

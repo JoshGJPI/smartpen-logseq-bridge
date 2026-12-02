@@ -46,7 +46,8 @@ src/lib/           pure logic, no UI, testable without DOM (tags: also tag types
                    transcript-menu (the one Transcript ⋯ / Page ⋯), selection-actions (the Editor's one selection
                    menu), edit-history, editor-keys, index-remap, save-summary, canvas-pages, shortcuts (the `?`
                    sheet's one list), settings-sections, settings-results, activity-log, pen-connect, timeline-place,
-                   tag-page-groups, viewer/retranscribe (the one Re-transcribe action, with Undo); one line each in
+                   tag-page-groups, viewer/retranscribe (the one Re-transcribe action, with Undo); v4.2.0: date-refs
+                   (dates written in a line, resolved against the day it was written; store stores/date-refs.js); one line each in
                    docs/ARCHITECTURE.md "Key Libraries")
 src/components/dialog/Dialog.svelte   the one dialog shell (v4.0.0): title, ✕, body, footer; Escape (topmost only, never
                    defaultPrevented / IME / busy) and ✕ ask the host to close; the backdrop closes only when not `dirty`.
@@ -164,6 +165,8 @@ each launch opens the Library on its home. Left panel tabs, Library views, the r
 - **`transcriptionText`** (scan records): two spaces per indent level, then the line's text without its own leading
   spaces (v3.23.0), so it reads back at the stored indent. Built by main `buildTranscriptionText` and its mirror
   `lib/tag-scope.js` `buildTranscriptionText()` (the record refresh and the MCP use it); change both.
+- **Task summary `lineIndex`** (v4.2.0): each scan `tasks` entry's position in `transcript.lines`, in both builders, so a
+  task finds its line's date refs.
 - **Task summary `heads`** (v3.23.0): each scan `tasks` entry also has `heads: [{ id, text }]`, the task's ancestor
   lines by indent (earlier lines with text and a smaller indent that no line in between closed), the nearest 3,
   outermost first, each text clipped to 80. Built in both `lib/tasks.js` and `electron/task-summary.cjs`.
@@ -180,7 +183,9 @@ each launch opens the Library on its home. Left panel tabs, Library views, the r
   replaces it, `page-store.cjs` `readSidecarJson`), `_timeline.json` (per-page capture-day histograms and `linked`, transcript linked to ink: `electron/ink-trust.cjs`
   mirrors `lib/viewer/ink-text.js` `isTrustworthyTranscript()`, change both; it drives the Library Contents' orange
   "to relink" dots; a pure cache, safe to delete; after a save only the written pages are refreshed, `refreshAfterSave(pages)` →
-  `electron/timeline-pages.cjs`, v4.0.2, so a writer that skips `refreshAfterSave` leaves stale dates until the next full pass), `_orientation.json`
+  `electron/timeline-pages.cjs`, v4.0.2, so a writer that skips `refreshAfterSave` leaves stale dates until the next full pass;
+  v4.2.0 `lineDays`, `electron/line-days.cjs`: per transcript line the index into the entry's SORTED day keys of its earliest
+  linked stroke, else null, `TIMELINE_VERSION` 4), `_orientation.json`
   (display rotation per page, `"<bookKey>/<pageId>": 90|180|270`, portrait by absence; missing or corrupt = all portrait),
   `_tags.json` (page tags and dismissed suggestions, `{ version: 1, pages: { "<bookKey>/<pageId>": [tags] }, dismissed:
   {...}, info: {...} }`, untagged by absence; missing or corrupt = no tags, and a corrupt file is replaced only by the next tag change;
@@ -565,6 +570,12 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   (`narrowDayPages`). Untrusted links, no transcript or a tag named nowhere = the whole page. **Loads follow it**
   (v3.31.0): Load sitting / day / range pass `timelineLoadScope()` to `load-range.js`, so only the tags' blocks arrive
   live and the rest of each page is context ink (`splitWindow`), what the card draws.
+- **Date marks (v4.2.0, docs/DATE-REFS-SPEC.md)** resolve against the day the LINE was written, never the page's date:
+  `lib/date-refs.js` `lineAnchors()` takes the line's `lineDays` day only on a `linked` page, else the page's only capture
+  day, else none (found, never resolved, never a task's When). Anchors read the RAW `timelineIndex` entry (`lineDays`
+  indexes its `days`; a tag filter's scoped entry has other days); only `refsByDay` is limited to `timelineIndexFiltered`.
+  `transcriptionText` rows, `lineDays` and the task summary's `lineIndex` all count `transcript.lines` one-for-one (kind
+  lines included); if `lineDays` has another length the page reads as rule 2. Nothing is stored in a PageDoc.
 - The default day is picked after the book AND type filters; every active filter is a chip under the head with one
   Clear filters (`timelineFilterChips`, v3.31.0). Notebook exclusions stay remembered (decision D4), always shown.
 
@@ -717,7 +728,7 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 | [docs/MCP-SERVER-SPEC.md](docs/MCP-SERVER-SPEC.md), [mcp/README.md](mcp/README.md) | The read-only MCP server: decisions (spec); tools, caps and setup (README) |
 | [docs/MCP-WRITE-SPEC.md](docs/MCP-WRITE-SPEC.md) | **v3.18.0** transcript edits from Claude through the running app (built) |
 | [docs/TRANSCRIPT-STRUCTURE-SPEC.md](docs/TRANSCRIPT-STRUCTURE-SPEC.md) | Delete lines + Not text (A, v3.20.0), Relink (B, v3.21.0), tag types (C, v3.22.0), block scope and people (D, v3.23.0), sketch lines (E, v3.24.0) built |
-| [docs/DATE-REFS-SPEC.md](docs/DATE-REFS-SPEC.md) | **Decisions settled 2026-12-01, not built**: relative dates in the ink ("tomorrow", "Friday") resolved against when the line was written; Tasks When, Timeline "Pointed here", reader marks, with [mockup](docs/DATE-REFS-MOCKUP.html) |
+| [docs/DATE-REFS-SPEC.md](docs/DATE-REFS-SPEC.md) | Relative dates in the ink ("tomorrow", "Friday") resolved against when the line was written: **Phase 1 built (v4.2.0)**, parser, `lineDays`, Tasks When; Timeline "Pointed here" and reader marks not built; with [mockup](docs/DATE-REFS-MOCKUP.html) |
 | [docs/NEOSMARTPEN-SDK-USAGE.md](docs/NEOSMARTPEN-SDK-USAGE.md) | Pen SDK usage |
 | [docs/EDITOR-IMPORT-SPEC.md](docs/EDITOR-IMPORT-SPEC.md) | The handwriting editor's import formats, which the JSON / Markdown exports follow |
 | [docs/v4-review/](docs/v4-review/) | **v4.0** wave reports and deferred-items report: what changed, manual check lists, what is left after 4.0 (the review itself is archived in `docs/Archive/2026-12-v4-ui-review/`) |
