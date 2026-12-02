@@ -43,16 +43,17 @@ export function viewKey(e) {
 /**
  * The history with `entry` as the current view. The same view as the current
  * one only refreshes it (forward kept); `replace` swaps the current one and
- * drops forward; anything else is a new entry after the current one.
+ * drops forward; anything else is a new entry after the current one. `push` (v4.5.0) makes even
+ * the same view a new entry (a jump inside the Timeline: a date mark's day).
  * @param {ViewHistory} h
  * @param {object} entry
- * @param {{ replace?: boolean, max?: number }} [opts]
+ * @param {{ replace?: boolean, push?: boolean, max?: number }} [opts]
  * @returns {ViewHistory}
  */
-export function recordView(h, entry, { replace = false, max = HISTORY_MAX } = {}) {
+export function recordView(h, entry, { replace = false, push = false, max = HISTORY_MAX } = {}) {
   if (!entry || !viewKey(entry)) return h;
   const cur = h.entries[h.index];
-  if (cur && viewKey(cur) === viewKey(entry)) return refreshCurrent(h, entry);
+  if (!push && cur && viewKey(cur) === viewKey(entry)) return refreshCurrent(h, entry);
   const kept = h.entries.slice(0, cur && replace ? h.index : h.index + 1);
   const entries = [...kept, entry];
   const drop = Math.max(0, entries.length - Math.max(1, max));

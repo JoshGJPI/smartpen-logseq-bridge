@@ -91,6 +91,15 @@ export function replaceNextView() {
   replaceNext = true;
 }
 
+/**
+ * A copy of the current view as a new entry, made just BEFORE a jump that stays on the same view
+ * (v4.5.0: a date mark's day opened from the Timeline). The jump then writes its place into the
+ * copy (notePlace), and Back returns to the entry left behind, with the range and day it had.
+ */
+export function pushCurrentView() {
+  viewHistory.update((h) => recordView(h, currentView(), { push: true }));
+}
+
 /** Start recording (App onMount). Idempotent; returns a stop function. */
 export function startViewHistory() {
   if (unsubscribers.length) return stopViewHistory;

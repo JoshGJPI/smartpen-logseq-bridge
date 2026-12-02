@@ -36,8 +36,8 @@ describe('viewOptionsFor', () => {
   });
 
   it('Timeline: order, plus paper when available', () => {
-    expect(viewOptionsFor({ destination: 'timeline' })).toEqual(['order']);
-    expect(viewOptionsFor({ destination: 'timeline', backgroundsAvailable: true })).toEqual(['paper', 'order']);
+    expect(viewOptionsFor({ destination: 'timeline' })).toEqual(['dates', 'order']);
+    expect(viewOptionsFor({ destination: 'timeline', backgroundsAvailable: true })).toEqual(['dates', 'paper', 'order']);
   });
 
   it('unknown destination: nothing', () => {

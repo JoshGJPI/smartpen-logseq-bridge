@@ -3,7 +3,8 @@
 Status: **decisions settled** (Josh, 2026-12-01, all recommendations accepted; D8 deferred until Phase 3 is in use);
 **Phase 1 built** (v4.2.0, 2026-12-01: parser, `lineDays`, `stores/date-refs.js`, Tasks When); **Phase 2 built** (v4.3.0,
 2026-12-02: "Pointed here", `lib/pointed-here.js`, `PointedHere.svelte`); **Phase 3 built** (v4.4.0, 2026-12-02: ink marks
-in the reader, `lib/viewer/date-ink.js`, `DateMarkLayer.svelte`, `DateMarkChip.svelte`, View ▾ → Date marks); Phase 4 not
+in the reader, `lib/viewer/date-ink.js`, `DateMarkLayer.svelte`, `DateMarkChip.svelte`, View ▾ → Date marks); **marks on the
+Timeline's strips** (v4.5.0, 2026-12-02, D7 revised: `lib/viewer/feed-date-marks.js`, `FeedStrip.svelte`); Phase 4 not
 started (D8: decide after Phase 3 is in use). Phase 2 as built: the
 list sits under the day heading, not in it; a row shows the day written, not the time (`lineDays` holds days); a D3
 guess is listed with "?".
@@ -189,6 +190,16 @@ Performance: marks are computed when a page opens from strokes the reader alread
 ref; no page read of its own, nothing during pen capture. The Editor shows no marks (it is for changing ink, and its
 lines may be unsaved).
 
+*As built on the Timeline (v4.5.0, D7 revised):* the feed's sitting strips (`FeedPart` → `FeedStrip`) carry the same
+underlines and hover chip. FeedDay computes each page's marks once from the doc it already read for the strip
+(`lib/viewer/feed-date-marks.js` `feedPageMarks`: `docDateRefs` on the RAW index entry, then `pageDateMarks` only on a
+trustworthy page, memoised per doc, entry and turn), so a page without a date phrase costs one scan of its lines and no
+extra map. A collapsed strip marks only dates whose ink is at least half in the sitting's own (black) strokes
+(`marksInSitting`); the whole page marks every one; each mark is drawn in the first strip that holds its ink
+(`marksByView`). There is no "N dates not marked" list on the feed. The strip body is a `div role="button"`, so a click
+on a mark opens its day and never expands the strip, and Enter on a focused mark never toggles it. Opened from the
+Timeline, the jump is its own Back / Forward entry (`pushCurrentView()`), since every Timeline view shares one history key.
+
 ## Phase 4 — Word-exact ink (optional, new pages only)
 
 MyScript already returns every word's bounding box (the request asks for `bounding-box` and `words` in JIIX,
@@ -216,7 +227,7 @@ that list is why it is optional. Relink could fill it for old pages in the same 
 | D4 | A date with no year ("12/14") | The occurrence nearest the day written (Dec 14 written in Jan = last December). |
 | D5 | A parent line "Monday meeting" with task children | Not inherited in this release; a task's When comes from its own text only. |
 | D6 | Month refs ("next month", "EOM") on the Timeline | Marked in ink and offered as a When, not listed on Timeline days. |
-| D7 | Date marks shown by default | On, in the Library reader only. |
+| D7 | Date marks shown by default | On, in the Library reader and (revised 2026-12-02, v4.5.0: Josh reads the Timeline more) on the Timeline's strips; never in the Editor. One switch, View ▾ → Date marks, for both. |
 | D8 | Phase 4 | Decide after Phase 3 has been used on real pages. |
 
 ## Risks

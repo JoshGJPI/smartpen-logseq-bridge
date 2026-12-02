@@ -6,6 +6,39 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.5.0 — Date marks on the Timeline (December 2026)
+
+D7 limited the date marks to the Library reader; Josh reads the Timeline more, so the feed's sitting strips now carry
+them too (docs/DATE-REFS-SPEC.md D7, revised): the same underline, tone and hover chip, and a click opens that day.
+
+**Cost.** FeedDay already holds each page's whole PageDoc for its strips, so marks need no page read: the page's refs
+come from its own lines anchored on the RAW `timelineIndex` entry (never the tag-scoped one), and the marks are worked
+out only on a trustworthy page (`lib/viewer/feed-date-marks.js` `feedPageMarks`), memoised per doc, entry and turn. A
+page with no date phrase costs one scan of its lines, and when no page of the day has a mark the page map passed to the
+cards is the same object, so nothing re-renders. The switch is the reader's (View ▾ → Date marks, now offered on the
+Timeline as well).
+
+**Which marks.** A collapsed strip is the sitting, so it marks only dates whose ink is at least half in the sitting's
+own strokes (`marksInSitting`; half, so a later correction stroke doesn't drop it, and a date written in another sitting
+is never underlined in grey). Expanded to the whole page, every mark shows. A mark is drawn in the first strip that
+holds its ink (`marksByView`), so it is focused and tabbed to once. The feed has no "N dates not marked" list.
+
+**Clicks.** A focusable mark can't sit inside a `<button>`, so the strip body (split out of FeedPart as
+`FeedStrip.svelte`, which brought FeedPart from ~320 to ~230 lines) is a `div role="button" tabindex="0"`: a click on
+the ink, or Enter / Space on the body itself, expands or collapses it; a press that moves more than 4 px is no click. A
+mark's click and Enter stop at the mark (DateMarkLayer), so they open the day and never toggle the strip; the cursor
+is a pointer over a mark and the zoom glass elsewhere. Each strip's layer has its own hover slot (a shared one was
+cleared by the other strips' layers).
+
+**Back / Forward.** `openDateMarkDay` from the Timeline narrows the range to that day (the feed starts at its top).
+Every Timeline view shares one history key, so the jump would have overwritten the current entry's place and Back
+could not return to the day being read. Now a jump from the Timeline first copies the current entry
+(`stores/view-history.js` `pushCurrentView()`, `recordView(…, { push: true })`); the jump writes its place into the
+copy and Back restores the old range. Opening the day already shown adds nothing. Back also returns to the day that
+was in view: `TimelineFeed` used to go back to a kept place only on mount, so a Back while the Timeline was showing
+restored the range but started at its top; it now returns whenever the place matches the new feed (a place only
+matches a new feed key when Back / Forward put it there).
+
 ## v4.4.0 — Date marks, Phase 3: marks on the ink in the reader (December 2026)
 
 The part of docs/DATE-REFS-SPEC.md Josh cares most about: he reads ink, not transcript text, so the date has to be

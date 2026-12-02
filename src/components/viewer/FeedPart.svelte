@@ -8,7 +8,8 @@
   another at the bottom) becomes separate strips with the blank page between
   them cut out, marked by a dashed cut. Clicking the strip (or "Whole page")
   expands it to the full page, with the sitting's bands faintly tinted so they
-  can be found again.
+  can be found again. The strips themselves are FeedStrip (v4.5.0), with the
+  page's date marks: the sitting's own while collapsed, every one expanded.
 
   The sitting's strokes draw in ink and everything else on the page in the
   canvas's context-ink grey — the same convention as a date load in the Editor.
@@ -18,19 +19,21 @@
   tags and open tasks (FeedPartMarks).
 -->
 <script>
-  import { NCODE_SCALE, DEFAULT_STROKE_WIDTH, strokeToPathD, strokeToWidthRuns } from '$lib/viewer/page-svg.js';
+  import { NCODE_SCALE } from '$lib/viewer/page-svg.js';
   import { sessionBands } from '$lib/timeline-feed.js';
   import { dayKey, dayStart } from '$lib/timeline.js';
-  import { sketchProfile, backgroundsEnabled, resolvePageBackground } from '$stores';
+  import { backgroundsEnabled, resolvePageBackground } from '$stores';
   import { pageOrientations } from '$stores/orientation.js';
   import { rotationFor, rotateFrame, rotateBox, svgRotationTransform } from '$lib/page-orientation.js';
   import OverflowMenu from './OverflowMenu.svelte';
   import FeedPartMarks from './FeedPartMarks.svelte';
   import ScopeNote from './ScopeNote.svelte';
+  import FeedStrip from './FeedStrip.svelte';
+  import { marksInSitting } from '$lib/viewer/feed-date-marks.js';
 
   /** A part from daySessions(): { book, pageId, count, strokes, firstStart, lastStart }. */
   export let part;
-  /** { width, height, items } from indexPageStrokes(), for this part's page. */
+  /** { width, height, items } from indexPageStrokes(), for this part's page; `dateMarks` from FeedDay. */
   export let page;
   export let title = '';
   export let meta = '';
@@ -39,13 +42,6 @@
   export let onOpen = () => {};
   /** Extra ⋯ entries from the card: [{ label, onSelect, disabled?, title? }]. */
   export let menuItems = [];
-
-  const ORIGIN = { minX: 0, minY: 0 };
-  const S = NCODE_SCALE;
-  const INK = '#1a1a2e';
-  // canvas-renderer's contextInkColor: grey by colour, not by thinning, so it
-  // reads as background rather than as faint handwriting.
-  const CONTEXT = '#c3c7d4';
 
   let expanded = false;
 
@@ -83,7 +79,7 @@
   // per-stroke boxes are turned once (four numbers a stroke, not its points).
   $: rotation = rotationFor($pageOrientations, part.book, part.pageId);
   $: shown = rotateFrame(frame, rotation);
-  $: turn = svgRotationTransform(rotation, frame, S) || null;
+  $: turn = svgRotationTransform(rotation, frame, NCODE_SCALE) || null;
   $: items = rotation
     ? page.items.map((it) => ({ ...rotateBox(it, rotation, frame), stroke: it.stroke }))
     : page.items;
@@ -101,6 +97,9 @@
       theirs: visible.filter((it) => !part.strokes.has(it.stroke))
     };
   });
+  // Date marks (v4.5.0): FeedDay computes the page's once (`page.dateMarks`); a strip shows the
+  // sitting's own, the whole page every one.
+  $: dateMarks = expanded ? (page.dateMarks || []) : marksInSitting(page.dateMarks, part.strokes);
   $: greyNote = page.scopeWhy === 'scoped' && views.some((v) => v.theirs.length)
     ? 'Grey: outside the tagged blocks, or other times'
     : describeGrey(views.flatMap((v) => v.theirs), part.firstStart);
@@ -156,43 +155,7 @@
     <OverflowMenu items={overflowItems} label="More for this page" />
   </div>
 
-  <button type="button" class="fp-body" on:click={toggle} aria-expanded={expanded}
-    aria-label={expanded ? 'Show only this sitting' : 'Show the whole page'}>
-    {#each views as v, i}
-      {#if i > 0}
-        <span class="fp-cut" aria-hidden="true"></span>
-      {/if}
-      <svg viewBox="{shown.x0 * S} {v.y0 * S} {fw * S} {(v.y1 - v.y0) * S}" preserveAspectRatio="xMidYMin meet">
-        {#if bg}
-          <!-- The whole sheet, placed in Ncode units × S like the strokes; this
-               strip's viewBox just shows the slice of it the sitting covers. -->
-          <image href={bg.url} x={frame.x0 * S} y={frame.y0 * S} width={(frame.x1 - frame.x0) * S} height={(frame.y1 - frame.y0) * S} preserveAspectRatio="none" transform={turn} />
-        {/if}
-        {#if expanded}
-          {#each bands as b}
-            <rect x={shown.x0 * S} y={b.y0 * S} width={fw * S} height={(b.y1 - b.y0) * S} fill="rgba(47, 95, 216, 0.06)" />
-          {/each}
-        {/if}
-        <g transform={turn}>
-        {#each v.theirs as it}
-          <path d={strokeToPathD(it.stroke, ORIGIN)} stroke={CONTEXT} stroke-width={DEFAULT_STROKE_WIDTH} fill="none" stroke-linecap="round" stroke-linejoin="round" />
-        {/each}
-        {#each v.ours as it}
-          {#if it.stroke.sketch}
-            {#each strokeToWidthRuns(it.stroke, ORIGIN, $sketchProfile) as run}
-              <path d={run.d} stroke={INK} stroke-width={run.width} fill="none" stroke-linecap="round" stroke-linejoin="round" />
-            {/each}
-          {:else}
-            <path d={strokeToPathD(it.stroke, ORIGIN)} stroke={INK} stroke-width={DEFAULT_STROKE_WIDTH} fill="none" stroke-linecap="round" stroke-linejoin="round" />
-          {/if}
-        {/each}
-        </g>
-      </svg>
-    {/each}
-    {#if greyNote}
-      <span class="fp-legend"><i></i>{greyNote}</span>
-    {/if}
-  </button>
+  <FeedStrip {views} {bands} {expanded} {shown} {frame} {bg} {turn} {greyNote} marks={dateMarks} onToggle={toggle} />
   <!-- Under a tag filter: why this page wasn't narrowed, with Relink… where that is the fix (V4-25). -->
   <ScopeNote why={page.scopeWhy} book={part.book} pageId={part.pageId} />
 </div>
@@ -262,61 +225,5 @@
   .fp-btn:hover {
     background: #f2f2f4;
     border-color: #c8c8d0;
-  }
-
-  .fp-body {
-    position: relative;
-    display: block;
-    width: 100%;
-    padding: 0;
-    border: none;
-    background: #fdfdfb;
-    cursor: zoom-in;
-  }
-
-  .fp-body[aria-expanded='true'] {
-    cursor: zoom-out;
-  }
-
-  .fp-body:focus-visible {
-    outline: 2px solid #2f5fd8;
-    outline-offset: -2px;
-  }
-
-  .fp-body svg {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  /* Where blank page between two strips was cut out. */
-  .fp-cut {
-    display: block;
-    height: 0;
-    margin: 6px 12px;
-    border-top: 1.5px dashed #d2d2da;
-  }
-
-  .fp-legend {
-    position: absolute;
-    top: 8px;
-    right: 10px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(255, 255, 255, 0.92);
-    border: 1px solid #e4e4ea;
-    border-radius: 10px;
-    padding: 2px 8px;
-    font-size: 11px;
-    color: #62626e;
-    pointer-events: none;
-  }
-
-  .fp-legend i {
-    width: 14px;
-    height: 3px;
-    border-radius: 2px;
-    background: #c3c7d4;
   }
 </style>

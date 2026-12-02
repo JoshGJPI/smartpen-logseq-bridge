@@ -193,7 +193,9 @@
   $: if (feedKey !== lastKey) changedFeed();
 
   function changedFeed() {
-    const back = !lastKey && placeMatches($timelinePlace, feedKey) ? $timelinePlace.day : null;
+    // On mount, or (v4.5.0) a Back / Forward that put a place for this new feed back while the
+    // feed was showing (a date mark's jump and Back): a place only matches a new key then.
+    const back = placeMatches($timelinePlace, feedKey) ? $timelinePlace.day : null;
     lastKey = feedKey;
     if (!back) toTop();
     tick().then(() => {

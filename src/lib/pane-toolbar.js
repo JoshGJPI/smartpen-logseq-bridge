@@ -16,7 +16,7 @@ export const CONTENT_MODES = ['strokes', 'transcript', 'inktext'];
  *   content  Strokes | Transcript | Ink + text   (an open page)
  *   layout   Spread | Single         (an open page)
  *   times    hover-to-reveal times   (an open page showing ink: Strokes or Ink + text)
- *   dates    date marks on the ink   (same; v4.4.0, docs/DATE-REFS-SPEC.md D7: Library reader only)
+ *   dates    date marks on the ink   (same, and the Timeline since v4.5.0; docs/DATE-REFS-SPEC.md D7: never the Editor)
  *   paper    printed page behind ink (Library page or Timeline, when any book has paper)
  *   order    Newest | Oldest first   (Timeline)
  *
@@ -35,7 +35,7 @@ export function viewOptionsFor({ destination, hasSelection = false, contentMode 
     return opts;
   }
   if (destination === 'timeline') {
-    return backgroundsAvailable ? ['paper', 'order'] : ['order'];
+    return backgroundsAvailable ? ['dates', 'paper', 'order'] : ['dates', 'order'];
   }
   return [];
 }

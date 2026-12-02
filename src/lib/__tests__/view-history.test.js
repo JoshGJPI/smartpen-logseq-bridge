@@ -14,8 +14,9 @@ import {
 } from '$stores/viewer.js';
 import {
   viewHistory, startViewHistory, stopViewHistory, clearViewHistory, goBack, goForward, canGoBack, canGoForward,
-  replaceNextView, currentView
+  replaceNextView, currentView, pushCurrentView
 } from '$stores/view-history.js';
+import { openDateMarkDay } from '$stores/date-marks.js';
 import {
   timelinePlace, timelineRange, timelinePickedRange, timelineFocus, setTimelineRange, openTimelineAt
 } from '$stores/timeline.js';
@@ -51,6 +52,13 @@ describe('recordView', () => {
     expect(same.entries[0].extra).toBe(1);
     h = recordView(h, { dest: 'editor' });
     expect(h.entries.map(viewKey)).toEqual(['timeline', 'editor']);
+    expect(h.index).toBe(1);
+  });
+
+  it('push makes the same view a new entry (a jump inside the Timeline)', () => {
+    let h = recordView(emptyHistory(), { dest: 'timeline', place: 1 });
+    h = recordView(h, { dest: 'timeline', place: 2 }, { push: true });
+    expect(h.entries.map((e) => e.place)).toEqual([1, 2]);
     expect(h.index).toBe(1);
   });
 
@@ -216,6 +224,31 @@ describe('the view history store', () => {
     expect(get(timelinePickedRange)).toEqual({ from: '2026-11-03', to: '2026-11-03' });
     expect(get(timelinePlace)).toEqual(place);
     expect(get(timelineFocus)).toMatchObject({ n: n + 1, day: '2026-10-28', startTime: 1000, book: '388', pageId: '42' });
+  });
+
+  it('a date mark opened on the Timeline is a new entry; Back returns to the day being read (v4.5.0)', async () => {
+    setTimelineRange('2026-11-03', '2026-11-03');
+    const place = { feedKey: 'k', range: { ...get(timelineRange) }, picked: { ...get(timelinePickedRange) }, day: '2026-11-03', card: null };
+    timelinePlace.set(place);
+    await openDateMarkDay('2026-11-20');
+    await tick();
+    expect(get(timelineRange)).toEqual({ from: '2026-11-20', to: '2026-11-20' });
+    expect(get(viewHistory).entries.map(viewKey)).toEqual(['timeline', 'timeline']);
+    expect(get(viewHistory).entries[0].place).toEqual(place);
+    expect(goBack()).toBe('moved');
+    await tick();
+    expect(get(timelineRange)).toEqual({ from: '2026-11-03', to: '2026-11-03' });
+
+    // The day already shown: no extra entry.
+    await openDateMarkDay('2026-11-03');
+    await tick();
+    expect(get(viewHistory).entries).toHaveLength(2);
+  });
+
+  it('pushCurrentView copies the current entry', async () => {
+    pushCurrentView();
+    expect(get(viewHistory).entries.map(viewKey)).toEqual(['timeline', 'timeline']);
+    expect(get(viewHistory).index).toBe(1);
   });
 
   it('openTimelineAt drops an old place so it never rides along with the new view', async () => {

@@ -14,6 +14,10 @@
   Under a tag filter (v3.26.0) the sittings are built from the tagged blocks'
   strokes only (narrowDayPages); the rest of each page stays grey context, and a
   page that couldn't be narrowed says so on its strip.
+
+  Date marks (v4.5.0, docs/DATE-REFS-SPEC.md D7): each page's are computed once
+  here from the doc already read (feedPageMarks, anchored on the RAW index entry,
+  never the tag-scoped one) and ride to FeedPart on the page map as `dateMarks`.
 -->
 <script>
   import { onMount, onDestroy } from 'svelte';
@@ -26,7 +30,11 @@
   import { debug } from '$lib/debug.js';
   import { bookAliases } from '$stores';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
-  import { timelineTagFilter, loadTimeline } from '$stores/timeline.js';
+  import { timelineTagFilter, timelineIndex, loadTimeline } from '$stores/timeline.js';
+  import { pageOrientations } from '$stores/orientation.js';
+  import { dateMarksEnabled } from '$stores/date-marks.js';
+  import { rotationFor } from '$lib/page-orientation.js';
+  import { feedPageMarks } from '$lib/viewer/feed-date-marks.js';
   import { pageTags, tagInfo, tagBlocks } from '$stores/tags.js';
   import { narrowDayPages } from '$lib/timeline-tags.js';
   import { isTrustworthyTranscript } from '$lib/viewer/ink-text.js';
@@ -48,6 +56,7 @@
   let status = 'idle'; // 'idle' | 'loading' | 'ready' | 'error'
   let sessions = [];   // ascending
   let pagesByKey = new Map();
+  let docs = [];       // the pages read, while ready (for date marks)
   let held = [];       // entries acquired from the loader
   let loadedCount = 0;
   let loadedFor = '';
@@ -63,6 +72,31 @@
 
   $: if (active && status === 'idle') load();
   $: if (!active && (status === 'ready' || status === 'error')) unload();
+
+  // The page map with each page's date marks, recomputed only when the switch, the index or a
+  // turn changes (and per page only when its entry or turn did: `markMemo`).
+  $: shownPages = withDateMarks(pagesByKey, docs, $dateMarksEnabled, $timelineIndex, $pageOrientations);
+  const markMemo = new WeakMap();
+  function withDateMarks(map, list, on, index, orientations) {
+    if (!on || !list.length) return map;
+    let out = null; // a new map only when some page has marks: pages with none cost nothing
+    for (const p of list) {
+      const key = `${p.book}/${p.pageId}`;
+      const base = map.get(key);
+      if (!base) continue;
+      const entry = index && index.pages ? index.pages[key] || null : null;
+      const rotation = rotationFor(orientations, p.book, p.pageId);
+      let memo = markMemo.get(p.doc);
+      if (!memo || memo.entry !== entry || memo.rotation !== rotation) {
+        memo = { entry, rotation, marks: feedPageMarks(p.doc, entry, { rotation }) };
+        markMemo.set(p.doc, memo);
+      }
+      if (!memo.marks.length) continue;
+      out = out || new Map(map);
+      out.set(key, { ...base, dateMarks: memo.marks });
+    }
+    return out || map;
+  }
 
   $: placeholder = measured || estimateDayHeight(item.entries, pxPerUnit);
 
@@ -95,6 +129,7 @@
         map.set(`${p.book}/${p.pageId}`, { book: p.book, pageId: p.pageId, scopeWhy: why, ...indexPageStrokes(p.doc) });
       }
       pagesByKey = map;
+      docs = present;
       sessions = daySessions(narrowed.pages, item.day);
       loadedFor = signature;
       status = 'ready';
@@ -112,6 +147,7 @@
     releaseAll();
     sessions = [];
     pagesByKey = new Map();
+    docs = [];
     status = 'idle';
   }
 
@@ -180,7 +216,7 @@
         </div>
         <FeedCard
           session={s}
-          pages={pagesByKey}
+          pages={shownPages}
           onOpen={onOpenPage}
           onLoad={onLoadSession}
         />

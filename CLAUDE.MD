@@ -581,10 +581,11 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   **"Pointed here"** (v4.3.0, `lib/pointed-here.js` over `refsByDay`, `viewer/PointedHere.svelte` under each FeedDay
   heading) never lists a ref written on the day itself or a month ref (D6), keeps a D3 guess marked "?", and under a tag
   filter counts only lines in the chosen tags' blocks (`scopedLineSet`, by line, from scan text; no page reads).
-  **Ink marks** (v4.4.0, `lib/viewer/date-ink.js`, `DateMarkLayer` / `DateMarkChip` in `ReaderInk`) are display-only and
+  **Ink marks** (v4.4.0, `lib/viewer/date-ink.js`, `DateMarkLayer` / `DateMarkChip` in `ReaderInk`; on the Timeline's strips
+  since v4.5.0, `lib/viewer/feed-date-marks.js` in FeedDay → `FeedStrip`, a collapsed strip only the sitting's) are display-only and
   drawn only on a trustworthy page (`isTrustworthyTranscript()`; elsewhere listed as "N dates not marked"): computed from
   the doc the reader already holds (`docDateRefs`, its own lines + the raw index entry), never a page read, never during
-  Mark sketch, never in the Editor. The phrase's strokes are found in the reading frame (the page's rotation) and the
+  Mark sketch, never in the Editor. A date-mark jump from the Timeline is its own Back entry (`pushCurrentView()`). The phrase's strokes are found in the reading frame (the page's rotation) and the
   mark is drawn back in the stored frame inside PageInk's one rotation transform (its `<slot {viewBounds}>`).
 - The default day is picked after the book AND type filters; every active filter is a chip under the head with one
   Clear filters (`timelineFilterChips`, v3.31.0). Notebook exclusions stay remembered (decision D4), always shown.
