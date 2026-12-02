@@ -1,7 +1,10 @@
 # Date marks: relative dates in the ink — spec
 
 Status: **decisions settled** (Josh, 2026-12-01, all recommendations accepted; D8 deferred until Phase 3 is in use);
-**Phase 1 built** (v4.2.0, 2026-12-01: parser, `lineDays`, `stores/date-refs.js`, Tasks When); Phases 2–4 not started.
+**Phase 1 built** (v4.2.0, 2026-12-01: parser, `lineDays`, `stores/date-refs.js`, Tasks When); **Phase 2 built** (v4.3.0,
+2026-12-02: "Pointed here", `lib/pointed-here.js`, `PointedHere.svelte`); Phases 3–4 not started. Phase 2 as built: the
+list sits under the day heading, not in it; a row shows the day written, not the time (`lineDays` holds days); a D3
+guess is listed with "?".
 Built differently from the text below, on purpose: the task summary gained `lineIndex` (it carried no line index);
 `refsByPage` anchors on the raw index (see 1.3); a written date over a year from its anchor is no mark ("dated 7/27/94"). Mockup:
 [DATE-REFS-MOCKUP.html](DATE-REFS-MOCKUP.html). Feasibility review on the same day: about 75% at a moderate effort

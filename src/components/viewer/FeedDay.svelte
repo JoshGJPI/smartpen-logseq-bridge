@@ -19,6 +19,7 @@
   import { onMount, onDestroy } from 'svelte';
   import FeedCard from './FeedCard.svelte';
   import OverflowMenu from './OverflowMenu.svelte';
+  import PointedHere from './PointedHere.svelte';
   import { addToPrintList } from '$stores/print.js';
   import { daySessions, indexPageStrokes, estimateDayHeight, formatDuration, SITTING_TITLE } from '$lib/timeline-feed.js';
   import { dayLabel } from '$lib/timeline.js';
@@ -165,6 +166,7 @@
       onSelect: () => addToPrintList(item.entries)
     }]} />
   </div>
+  <PointedHere day={item.day} />
 
   {#if status === 'ready'}
     {#each sessions as s, i (s.id)}

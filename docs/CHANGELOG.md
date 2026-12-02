@@ -6,6 +6,29 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.3.0 — Date marks, Phase 2: "Pointed here" on a Timeline day (December 2026)
+
+The Timeline half of docs/DATE-REFS-SPEC.md: a day lists the notes, written on **other** days, whose dates resolve to
+it ("Roof Trusses come tomorrow-install next week", written Thu Nov 5, under Fri Nov 6). Under each day heading a pill
+**N notes pointed here**, collapsed to the count, opens to one row per line: how long before it was written ("1 d
+before", "9 d", "2 wk", "3 mo"), the line with its date words marked, the page (`pageLabel()`) and the day written.
+Week refs ("next week", "EOW") list under **Sometime this week**; a line that names both the day and its week is one
+day row. A row opens its page in the Library at that line (`openScopeLine` → `openPageInLibrary`, so the unsaved prompt
+and Back apply). **Rules** (`lib/pointed-here.js`, pure, over `refsByDay`): refs written on the day itself are left out
+(they add nothing to the day's own sittings); month refs never list (D6, already out of `refsByDay`); a past-tense
+guess (D3, "John called Wednesday" → the Wednesday before) stays, after firm rows at the same distance, with **?** and
+a tooltip saying it is a guess: the row says when it was written, so a wrong day is visible, and leaving it out would
+hide a real note about that day. **Filters**: `refsByDay` already keeps only pages in `timelineIndexFiltered`
+(notebooks, type, tag); under a tag filter only lines inside the chosen tags' blocks count (`scopedLineSet`:
+`lib/tag-scope.js` `pageScopes` over the scan text, with hand corrections through `scopeLines` when its lines line up
+with the text), the same rule, by line, that the Timeline's strokes follow. No page reads; anchors still come from the
+raw index. A row shows the day written, not the time: `lineDays` holds a day index, and a clock time would need the
+line's strokes (a page read per row). **Rejected:** the pill inside the sticky day heading (FeedDay is already over the
+component guideline; the list is its own `PointedHere.svelte` under the heading, two lines in FeedDay). **Limits:** the
+feed shows only days with ink in the range, so a day nothing was written on (a future Friday) lists nothing yet; under
+a tag filter a day with none of the tags' ink drops out of the feed with its list. Checked in the app on a copy of the
+real folder (Nov 3 – Dec 2: 17 of 26 days have notes pointing at them; a row opens the page at its line).
+
 ## v4.2.0 — Date marks, Phase 1: a task's When (December 2026)
 
 Josh writes "tomorrow", "Friday", "next week", "12/14" in his notes, and the app knows when the ink was written, so it
