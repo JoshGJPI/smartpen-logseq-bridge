@@ -37,6 +37,9 @@ shrank (365 to about 325 lines) rather than grew.
 Not done (the mockup's phase 2): an ink crop of the referencing line on each card; it would cost a page read per row.
 A short day with many refs grows to the column's height, since the column lives in the day's grid row.
 
+Also (commit f3839bc, no version bump): a Timeline card's "+N" after its three tag pills (`FeedPartMarks`) is now a button that
+expands to every tag and back ("Show less"); the state is per card and session-only.
+
 ## v4.7.1 — Tag pages follow the notebook type filter; closed projects hidden (December 2026)
 
 Josh asked that with the notebook type filter on (Work only, …) a tag's page stop linking to pages in the
