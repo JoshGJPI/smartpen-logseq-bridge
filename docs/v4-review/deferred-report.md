@@ -24,7 +24,7 @@ Edit dialog engines (D3) stays after 4.0, as Josh decided.
 | TL-10 sitting explained, one depth | **Done** | Every card has one header ("Sitting · time · length · strokes", tooltip says what a sitting is) with the sitting's ⋯ (Load, Print); a page's ⋯ only Show the whole page; the rail's time has the same tooltip |
 | TL-13 strip gestures / spy line | **Done** | Hint under the strip on first hover per session; spy line blue with ▾ |
 | TL-14 Days panel | **Done** | Chips open the page (`openPageInLibrary`); "Filtered: …" line with Clear filters; feed's empty wording; tooltip and stale comment gone |
-| Tags / open tasks on Timeline cards | **Done** | `FeedPartMarks` under each page title (up to 3 tags, "☐ N open" from the scan summary; no page read) |
+| Tags / open tasks on Timeline cards | **Done** | `FeedPartMarks` under each page title (up to 3 tags, then "+N" expands to all of them, session-only per card; "☐ N open" from the scan summary; no page read) |
 | Save PDF "Saved · Open folder" | **Done** | Toast "Saved PDF of 4 pages · name.pdf" + Open folder → `print:showSavedPdf`, which reveals only the file main just wrote (it takes no path from the renderer). Nothing opened or printed by itself |
 | SHELL-15 search facets | **Done** | Clickable facet line (`person:` `topic:` `project:` `type:person` `is:job` `is:proposal` `has:sketch`, the parser's real list); placeholder; sketch rows use `pageLabel()` |
 | "Undo 3" for several ticks | **Done** | `stores/tasks.js` `taskUndoBatch`: changes made while the toast is up join a run; the toast reads "… · 3 changes" with Undo 3 (newest first; skips a task changed since or a page with a Library draft). Ctrl Z / Undo still take back only the last |
