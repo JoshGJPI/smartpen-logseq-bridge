@@ -37,6 +37,7 @@ Reviewed 2026-12-03, before commit, on the uncommitted worktree `timeline-refs-p
    - **Applied:** `.ref:focus-visible` uses `outline-offset: -2px`.
 8. **Empty line under a tag filter.** "Nothing written on other days points at Dec 1" is misleading while the Timeline tag filter is narrowing it. When `$timelineTagFilter.size` is non-zero, add "in the chosen tags' blocks" or similar.
    - **Applied:** under a tag filter it reads "Nothing in the filtered tags' blocks, written on other days, points at Dec 1."
+   - **Superseded (Josh, 2026-12-03):** a day nothing points at now shows an empty column, no message.
 
 After the fixes: `npm test` 167 files, 3016 tests passed; `npm run build` succeeded. Not re-checked in a running app.
 

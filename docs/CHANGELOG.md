@@ -22,8 +22,8 @@ and Tasks (`changeTask()`). A sketch line shows its label and is never a heading
 tags whose block scope holds the line (`tagsOnLine`, the Blocks rule), so a two-project page shows only the project the
 line is under. Groups: refs written before the day, **Sometime this week** (a week ref shows on every day of its week,
 as the pill does) and **Written later** (a ref written after the day, "yesterday" written the next morning). A
-past-tense guess keeps "?" and a dashed edge. A day with no refs says "Nothing written on other days points at Dec 1."
-so the column never reads as broken. A card opens its page in the Library at the line (`openPointedLine`).
+past-tense guess keeps "?" and a dashed edge. A day with no refs shows nothing in the column
+(an empty column, so ink cards keep one width). A card opens its page in the Library at the line (`openPointedLine`).
 
 Layout: `FeedDay`'s section becomes a two-column grid only while the panel shows; the column's box is
 `position: sticky` below the day heading and scrolls inside itself when taller than the feed (`--tf-view-h`, the

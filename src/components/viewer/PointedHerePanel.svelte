@@ -7,7 +7,7 @@
   was written and the day, the page, the block (nearest heading, the line with its date words marked,
   its deeper lines, "+N more"), task boxes read-only, and the tags whose block holds the line. Groups:
   refs to the day, "Sometime this week", "Written later". A past-tense guess keeps "?" and a dashed
-  edge. A card opens its page in the Library at that line (openPointedLine → openPageInLibrary).
+  edge. A day nothing points at shows an empty column (no heading). A card opens its page in the Library at that line (openPointedLine → openPageInLibrary).
 
   Rows: lib/pointed-here.js pointedHereRows (every Timeline filter, tag filter by block) and
   lib/pointed-here-panel.js panelGroups (block, task state, tags), from scan records only: nothing
@@ -18,12 +18,10 @@
   import TagChip from '../tags/TagChip.svelte';
   import { bookAliases } from '$stores';
   import { refsByDay } from '$stores/date-refs.js';
-  import { timelineTagFilter } from '$stores/timeline.js';
   import { pointedHereContext, openPointedLine } from '$stores/pointed-here.js';
   import { pointedHereRows, phraseSegments } from '$lib/pointed-here.js';
   import { panelGroups, CHIPS_MAX } from '$lib/pointed-here-panel.js';
   import { dayShort } from '$lib/date-refs.js';
-  import { dayStart } from '$lib/timeline.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   /** The day key this column is for. */
@@ -32,8 +30,6 @@
   $: list = pointedHereRows($refsByDay.get(day), day, $pointedHereContext);
   $: panel = panelGroups(list, $pointedHereContext);
   $: short = dayShort(day);
-  $: filtered = $timelineTagFilter && $timelineTagFilter.size > 0;
-  $: monthDay = dayStart(day)?.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) || '';
 
   const GUESS = 'A guess: the line is in the past tense, so the day is read as the one before it was written';
 
@@ -48,10 +44,11 @@
   }
 </script>
 
+{#if panel.count}
 <aside class="php" aria-label="Notes written on other days that point at {short}">
   <div class="php-in">
     <h3 class="php-h">Pointed at {short}
-      {#if panel.count}<small>{panel.count} {panel.count === 1 ? 'note' : 'notes'}</small>{/if}
+      <small>{panel.count} {panel.count === 1 ? 'note' : 'notes'}</small>
     </h3>
 
     {#each panel.groups as g (g.id)}
@@ -87,13 +84,13 @@
           {/if}
         </button>
       {/each}
-    {:else}
-      <p class="php-empty">{filtered
-        ? `Nothing in the filtered tags' blocks, written on other days, points at ${monthDay}.`
-        : `Nothing written on other days points at ${monthDay}.`}</p>
     {/each}
   </div>
 </aside>
+{:else}
+  <!-- Nothing points here: the column stays empty, so the feed keeps its width. -->
+  <div class="php" aria-hidden="true"></div>
+{/if}
 
 <style>
   .php { min-width: 0; }
@@ -184,11 +181,4 @@
   .ref-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }
   .more-tags { font-size: 11px; color: #62626e; }
 
-  .php-empty {
-    margin: 0;
-    padding: 8px 2px;
-    border-top: 1px dashed #d8d8e0;
-    font-size: 12.5px;
-    color: #6b6b76;
-  }
 </style>

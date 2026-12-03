@@ -221,7 +221,7 @@ When making changes, also verify manually:
   (raw key in its tooltip), the heading line, the line with its date words underlined, its children ("+N more" past 4
   lines), task boxes (WAITING label, CANCELLED struck through) and tag chips; the inline pill is gone. Scroll through
   a long day: its column stays below the day heading, then the next day's takes over. A day with nothing pointing at
-  it says "Nothing written on other days points at …". A card → the Library at that line; Back returns. Ink cards
+  it shows an empty column: no heading, no message. A card → the Library at that line; Back returns. Ink cards
   keep their size with the column on. Narrow the window (pane under about 1000 px): the column goes, the pill comes
   back, the switch's tooltip says the pane is too narrow. Switch off: pill back; the setting survives a restart.
   Filter → a project tag: only refs in that tag's blocks.
