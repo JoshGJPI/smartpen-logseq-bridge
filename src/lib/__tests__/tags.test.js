@@ -5,6 +5,7 @@
 
 import { describe, it, expect } from 'vitest';
 import {
+  isClosedProject, withoutClosedProjects,
   normalizeTag, isProjectTag, compareTags, normalizeTagList, tagKey, parseTagKey, recordTagKey,
   normalizeTagsFile, withPageList, addTagToKeys, removeTagFromKeys, renameTagInMap,
   deleteTagFromMap, tagExists, diffTagMaps, rollbackPatch, findProjectNumbers,
@@ -965,5 +966,24 @@ describe('the placeholder project PRELIMINARY', () => {
     const index = T.buildTagIndex({ '1/1': [P] });
     const recs = new Map([['1/1', { book: '1', pageId: '1', page: 1 }]]);
     expect(T.tagCards(index, recs)[0].project).toBe(true);
+  });
+});
+
+describe('closed projects in the Tags sidebar (v4.7.1)', () => {
+  const info = { '2007-147': { active: false }, '2002-105': { active: true }, 'p2026-149': {}, tom: { type: 'person', active: false } };
+  const rows = ['2007-147', '2002-105', '2023-036', 'p2026-149', 'preliminary', 'tom'].map((tag) => ({ tag, pages: 1 }));
+
+  it('only a project number marked Active: No is closed', () => {
+    expect(rows.filter((r) => isClosedProject(r.tag, info)).map((r) => r.tag)).toEqual(['2007-147']);
+  });
+  it('hides closed projects by default, keeps Active and Not set', () => {
+    const out = withoutClosedProjects(rows, info);
+    expect(out.rows.map((r) => r.tag)).toEqual(['2002-105', '2023-036', 'p2026-149', 'preliminary', 'tom']);
+    expect(out.hidden).toBe(1);
+  });
+  it('shows them when asked, and always keeps the open tag', () => {
+    expect(withoutClosedProjects(rows, info, { showClosed: true }).rows).toBe(rows);
+    expect(withoutClosedProjects(rows, info, { keep: '2007-147' }).rows).toHaveLength(6);
+    expect(withoutClosedProjects(null, info).rows).toEqual([]);
   });
 });

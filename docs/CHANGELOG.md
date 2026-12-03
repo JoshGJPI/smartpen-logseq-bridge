@@ -6,6 +6,31 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.7.1 — Tag pages follow the notebook type filter; closed projects hidden (December 2026)
+
+Josh asked that with the notebook type filter on (Work only, …) a tag's page stop linking to pages in the
+notebooks it leaves out: a person's **Mentioned, not tagged** listed Study Notes and Printed Grid pages under
+Work. Every list on a tag page (and the Untagged view) now reads only the notebooks the filter keeps: Tasks
+(including "WAITING that name …"), Blocks, Sketches, Mentioned, not tagged and Pages, and with them the page count and
+Print…. One helper, `lib/book-types.js` `inTypeFilter()`, filters anything with a `book` key (scan records, task
+rows), the same rule (`matchesTypeFilter`) as the Library home and the Timeline. The heading says "Work notebooks
+only · N pages hidden" with **Show all**, which clears the filter, so a short list is never a silent surprise.
+
+The **Tags sidebar** (`TagNav`) counts only those notebooks too (`pageTagsInTypeFilter()` over the page-tag map,
+then `tagStats`), and leaves out a tag with no page in them, except the tag whose page is open, which stays at 0.
+Untagged counts the same way.
+
+**Closed projects** (a project number whose details say Active: No, `lib/tags.js` `isClosedProject()`) are left out
+of the Tags sidebar by default (`withoutClosedProjects()`); Active and Not set always show, and PRELIMINARY, people and
+topics are never closed. The Projects heading's **Show closed (N)** / **Hide closed (N)** toggles them
+(`showClosedProjects`, localStorage `smartpen-tags-show-closed`, off at first); with every project closed the heading
+stays so the toggle is reachable. A shown closed project reads in muted text with a neutral "closed" pill (the shape of
+PRELIMINARY's "to assign"), and the open tag always stays listed so marking it Active: No doesn't pull it from under
+the reader.
+
+Not filtered, on purpose: PRELIMINARY's To assign list and its sidebar count (hiding blocks still to assign would
+hide work); the tag manager and the type-ahead (they name tags, not pages to read).
+
 ## v4.7.0 — A tag's details and Merge into… on its own page (December 2026)
 
 Josh asked to see and edit a tag's details (name, aliases, client, …) where he reads the tag, not only in Manage

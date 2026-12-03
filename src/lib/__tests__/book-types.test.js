@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
 import {
   normalizeBookType, normalizeBookTypes, bookTypeOf, isInheritedType, typeNames, canonicalType,
-  parseTypeFilter, matchesTypeFilter, booksOutsideType, typeFilterLabel, NO_TYPE, MAX_TYPE_LENGTH
+  parseTypeFilter, matchesTypeFilter, booksOutsideType, typeFilterLabel, inTypeFilter, pageTagsInTypeFilter, NO_TYPE, MAX_TYPE_LENGTH
 } from '../book-types.js';
 
 const require = createRequire(import.meta.url);
@@ -89,6 +89,20 @@ describe('type filter', () => {
   });
   it('No type matches untyped notebooks', () => {
     expect(books.filter((b) => matchesTypeFilter(b, NO_TYPE, types))).toEqual(['3']);
+  });
+  it('inTypeFilter keeps records and task rows of the filtered notebooks (tag pages, v4.7.1)', () => {
+    const items = [{ book: 1, page: 2 }, { book: '1v2' }, { book: '2' }, { book: 3 }, null];
+    expect(inTypeFilter(items, null, types)).toBe(items);
+    expect(inTypeFilter(items, 'Work', types)).toEqual([{ book: 1, page: 2 }, { book: '1v2' }]);
+    expect(inTypeFilter(items, NO_TYPE, types)).toEqual([{ book: 3 }]);
+    expect(inTypeFilter(undefined, 'Work', types)).toEqual([]);
+  });
+  it('pageTagsInTypeFilter keeps the filtered notebooks’ page keys (Tags sidebar, v4.7.1)', () => {
+    const map = { '1/P2': ['a'], '1v2/P3b': ['b'], '2/P1': ['a'], '3/P9': ['c'] };
+    expect(pageTagsInTypeFilter(map, null, types)).toBe(map);
+    expect(pageTagsInTypeFilter(map, 'Work', types)).toEqual({ '1/P2': ['a'], '1v2/P3b': ['b'] });
+    expect(pageTagsInTypeFilter(map, NO_TYPE, types)).toEqual({ '3/P9': ['c'] });
+    expect(pageTagsInTypeFilter(null, 'Work', types)).toEqual({});
   });
   it('a type nobody has matches nothing', () => {
     expect(books.filter((b) => matchesTypeFilter(b, 'Gone', types))).toEqual([]);

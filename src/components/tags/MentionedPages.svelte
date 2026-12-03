@@ -4,7 +4,8 @@
   the person (display name or alias, whole word, case-sensitive) but don't carry
   the tag, each with the line that names them and *Tag page*. Suggestions only:
   nothing is tagged without that click (decision 5). From the scan records' text
-  (lib/tag-scope.js mentionedNotTagged), no page reads.
+  (lib/tag-scope.js mentionedNotTagged), no page reads. Only notebooks the type
+  filter keeps (v4.7.1).
 -->
 <script>
   import { savedPages, bookAliases } from '$stores';
@@ -15,6 +16,8 @@
   import { pageLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
   import FoldHeading from './FoldHeading.svelte';
+  import { bookTypes, bookTypeFilter } from '$stores/book-types.js';
+  import { inTypeFilter } from '$lib/book-types.js';
 
   export let tag;
   /** (record) => void: open the page */
@@ -26,7 +29,7 @@
   const FIRST = 10;
   let all = false;
 
-  $: list = mentionedNotTagged($savedPages, tag, $tagInfo, $pageTags);
+  $: list = mentionedNotTagged(inTypeFilter($savedPages, $bookTypeFilter, $bookTypes), tag, $tagInfo, $pageTags);
   $: shown = all ? list : list.slice(0, FIRST);
   $: name = tagLabel(tag, $tagInfo);
 

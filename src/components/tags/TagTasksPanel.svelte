@@ -9,6 +9,7 @@
   Copy agenda copies the open ones (TODO, WAITING) as indented markdown, grouped under their project,
   to the clipboard only. Rows are the same TaskRow: tick, ⋯ menu and the page link, so task state
   still has one write path (stores/tasks.js changeTask). Built from the scan, never from a page read.
+  Only tasks in notebooks the type filter keeps (v4.7.1).
 -->
 <script>
   import { log, savedPages } from '$stores';
@@ -19,11 +20,13 @@
   import { tagLabel, tagTypeOf } from '$lib/tags.js';
   import { copyMarkdown } from '$lib/clipboard.js';
   import TaskRow from '../tasks/TaskRow.svelte';
+  import { bookTypes, bookTypeFilter } from '$stores/book-types.js';
+  import { inTypeFilter } from '$lib/book-types.js';
   import TaskStateChips from '../tasks/TaskStateChips.svelte';
 
   export let tag;
 
-  $: picked = tagTaskRows($taskRows, tag, {
+  $: picked = tagTaskRows(inTypeFilter($taskRows, $bookTypeFilter, $bookTypes), tag, {
     records: $savedPages, pageTags: $pageTags, info: $tagInfo, blocks: $tagBlocks, scopeLines: $scopeLines
   });
   $: all = picked.rows;

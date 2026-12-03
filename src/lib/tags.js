@@ -111,6 +111,31 @@ export function isProjectLike(tag) {
   return isProjectTag(tag) || isPlaceholderProject(tag);
 }
 
+/**
+ * A closed project (v4.7.1): a project number whose details say Active: No
+ * (`active: false`). Active and Not set are open; PRELIMINARY is never closed.
+ */
+export function isClosedProject(tag, info) {
+  return isProjectTag(tag) && infoOf(info, tag).active === false;
+}
+
+/**
+ * The Tags sidebar's rows without closed projects, unless `showClosed`; the tag
+ * whose page is open (`keep`) always stays. Returns `{ rows, hidden }`, hidden =
+ * how many closed projects were left out.
+ * @template {{tag: string}} T
+ * @param {T[]} rows
+ */
+export function withoutClosedProjects(rows, info, { showClosed = false, keep = null } = {}) {
+  const list = rows || [];
+  if (showClosed) return { rows: list, hidden: 0 };
+  const out = list.filter((r) => r.tag === keep || !isClosedProject(r.tag, info));
+  return { rows: out, hidden: list.length - out.length };
+}
+
+/** localStorage key: whether the Tags sidebar lists closed projects (off by default). */
+export const SHOW_CLOSED_PROJECTS_KEY = 'smartpen-tags-show-closed';
+
 /** Sort rank: project numbers, then the placeholder, then keywords. */
 const tagRank = (t) => (isProjectTag(t) ? 0 : isPlaceholderProject(t) ? 1 : 2);
 

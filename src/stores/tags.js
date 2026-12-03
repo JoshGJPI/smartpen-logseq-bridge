@@ -39,7 +39,7 @@ import {
   renameTagInMap, deleteTagFromMap, diffTagMaps, rollbackPatch, buildTagIndex, tagStats, planTagCarry,
   withTagInfo, withTagType, renameTagInfo, deleteTagInfo, diffTagInfo, rollbackInfoPatch,
   renameTagBlocks, deleteTagBlocks, diffTagBlocks, rollbackBlocksPatch, withBlockRoot, withoutBlockRoot,
-  dropBlocksForUntagged, tagLabel, renameRefused, PLACEHOLDER_LABEL
+  dropBlocksForUntagged, tagLabel, renameRefused, PLACEHOLDER_LABEL, SHOW_CLOSED_PROJECTS_KEY
 } from '../lib/tags.js';
 import { getTags, patchTags, getPage } from '../lib/storage/local-store.js';
 import { scopeLinesOf } from '../lib/tag-scope.js';
@@ -462,6 +462,18 @@ export async function assignPreliminary(entry, number) {
 export function tagsFor(map, book, pageId) {
   const key = tagKey(book, pageId);
   return (key && map && map[key]) || [];
+}
+
+/* ----- Closed projects in the Tags sidebar (v4.7.1): hidden by default, a per-viewer preference ----- */
+
+/** Whether the Tags sidebar lists projects marked Active: No. */
+export const showClosedProjects = writable(readJson(SHOW_CLOSED_PROJECTS_KEY, false, (v) => typeof v === 'boolean'));
+
+export function toggleShowClosedProjects() {
+  showClosedProjects.update((on) => {
+    writeStorage(SHOW_CLOSED_PROJECTS_KEY, !on);
+    return !on;
+  });
 }
 
 /* ----- A tag page's folding groups (v4.0.0, V4-26): a display preference, per tag type ----- */

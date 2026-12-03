@@ -126,6 +126,34 @@ export function booksOutsideType(bookKeys, filter, types) {
   return out;
 }
 
+/**
+ * The items (scan records, task rows: anything with a `book` key) whose
+ * notebook passes the type filter. The same array back when there's no filter.
+ * @template {{book: string|number}} T
+ * @param {T[]} items
+ * @returns {T[]}
+ */
+export function inTypeFilter(items, filter, types) {
+  const list = Array.isArray(items) ? items : [];
+  if (!filter) return list;
+  return list.filter((it) => it && matchesTypeFilter(String(it.book), filter, types));
+}
+
+/**
+ * A page-tag map (`{ "<bookKey>/<pageId>": [tags] }`) cut to the pages whose
+ * notebook passes the type filter: the Tags sidebar's counts (v4.7.1). The same
+ * map back when there's no filter.
+ */
+export function pageTagsInTypeFilter(map, filter, types) {
+  if (!filter || !map) return map || {};
+  const out = {};
+  for (const [key, tags] of Object.entries(map)) {
+    const slash = key.indexOf('/');
+    if (slash > 0 && matchesTypeFilter(key.slice(0, slash), filter, types)) out[key] = tags;
+  }
+  return out;
+}
+
 /** "Work", "No type" or "All types": the filter as a label. */
 export function typeFilterLabel(filter) {
   if (!filter) return 'All types';

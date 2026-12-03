@@ -28,6 +28,10 @@
   aliases, client, …) with Edit details… in place (TagPageDetails); Merge into…
   beside Print… (TagMergeButton, the same merge as Manage tags, then the merged-into tag's page).
 
+  Notebook type filter (v4.7.1): with a type filter on (Work only, …) every list on
+  the page (Tasks, Blocks, Sketches, Mentioned, Pages) leaves out the other
+  notebooks' pages, as the Library home does; the summary says how many are hidden.
+
   Order (v4.0.0, V4-26), the same for every tag type: Tasks and Blocks side by side
   (what a tag's page is for: a person's page reads like a standing meeting), then
   three folding groups, Sketches, Mentioned, not tagged (people) and Pages. Which
@@ -41,6 +45,8 @@
   import { tagPageGroupOpen } from '$lib/tag-page-groups.js';
   import { recordsForKeys, untaggedRecords, tagTypeOf, projectKind, sortTagPageTiles, TAG_PAGE_SORT_ORDERS, isPlaceholderProject } from '$lib/tags.js';
   import { openPrintDialog } from '$stores/print.js';
+  import { bookTypes, bookTypeFilter, setBookTypeFilter } from '$stores/book-types.js';
+  import { inTypeFilter, typeFilterLabel } from '$lib/book-types.js';
 
   const TYPE_HEADINGS = { person: 'Person', topic: 'Topic' };
   import { pageTiles } from '$lib/library-home.js';
@@ -61,9 +67,12 @@
   /** (record) => void */
   export let onOpen = () => {};
 
-  $: records = view.kind === 'tag'
+  $: allRecords = view.kind === 'tag'
     ? recordsForKeys($tagIndex.get(view.tag) || [], $searchRecords)
     : untaggedRecords($savedPages, $pageTags);
+  // The type filter (Work only, …) leaves the other notebooks' pages out of every list here.
+  $: records = inTypeFilter(allRecords, $bookTypeFilter, $bookTypes);
+  $: hidden = allRecords.length - records.length;
   $: tiles = sortTagPageTiles(pageTiles(records, null, $libraryPageDates), $tagPageSort);
   $: notebooks = new Set(records.map((r) => String(r.book))).size;
   $: type = view.kind === 'tag' ? tagTypeOf(view.tag, $tagInfo) : null;
@@ -89,6 +98,12 @@
       <h2>Untagged pages</h2>
     {/if}
     <span class="tp-sum">{records.length} {plural(records.length, 'page')} · {notebooks} {plural(notebooks, 'notebook')}</span>
+    {#if $bookTypeFilter}
+      <span class="tp-filter" title="The notebook type filter leaves other notebooks' pages out of this page">
+        {typeFilterLabel($bookTypeFilter)} notebooks only{#if hidden} · {hidden} {plural(hidden, 'page')} hidden{/if}
+        <button type="button" on:click={() => setBookTypeFilter(null)} title="Show every notebook type">Show all</button>
+      </span>
+    {/if}
     {#if view.kind === 'tag'}
       <span class="tp-acts">
         <TagMergeButton tag={view.tag} />
@@ -135,7 +150,9 @@
     filterKey={view.kind === 'tag' ? `tag:${view.tag}` : 'untagged'}
     {onOpen}
     hideTag={view.kind === 'tag' ? view.tag : null}
-    emptyText={view.kind === 'tag' ? 'No page carries this tag any more.' : 'Every page has a tag.'}
+    emptyText={hidden && !records.length
+      ? `No ${typeFilterLabel($bookTypeFilter)} notebook page here.`
+      : view.kind === 'tag' ? 'No page carries this tag any more.' : 'Every page has a tag.'}
   />
   </div>
   {/if}
@@ -152,6 +169,9 @@
   .tp-pages { margin-top: 22px; }
   .tp-grid { min-width: 0; }
   .tp-sum { font-size: 13px; color: #888; }
+  .tp-filter { font-size: 12px; color: #8a6d1f; background: #fdf6e3; border: 1px solid #f0e2b8; border-radius: 6px; padding: 1px 8px; }
+  .tp-filter button { margin-left: 4px; padding: 0; border: none; background: none; color: #2c56c4; font-size: 12px; cursor: pointer; }
+  .tp-filter button:hover { text-decoration: underline; }
   .tp-acts { margin-left: auto; display: flex; gap: 6px; }
   .tp-acts + .tp-sort { margin-left: 0; }
   .tp-print { padding: 3px 10px; border: 1px solid #ddd; border-radius: 7px; background: #fff; color: #555; font-size: 12px; cursor: pointer; }
