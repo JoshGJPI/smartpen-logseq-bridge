@@ -51,7 +51,10 @@ src/lib/           pure logic, no UI, testable without DOM (tags: also tag types
                    (a Timeline day's "Pointed here" rows; store stores/pointed-here.js); v4.4.0: viewer/date-ink (which
                    strokes of a line carry a date phrase, the reader's date marks; store stores/date-marks.js); v4.6.0:
                    preliminary (PRELIMINARY's To assign list, the one-patch assignment and the project picker; store
-                   stores/preliminary.js, UI tags/PreliminaryAssignList + ProjectPicker); one line each in
+                   stores/preliminary.js, UI tags/PreliminaryAssignList + ProjectPicker); v4.7.0: tag-merge (the tag page's
+                   Merge into… targets and what it asks), tag-details `detailsSummary` (the page's read-only details, UI
+                   tags/TagPageDetails + TagMergeButton); v4.7.1: book-types `inTypeFilter`, tags `isClosedProject` /
+                   `withoutClosedProjects`; one line each in
                    docs/ARCHITECTURE.md "Key Libraries")
 src/components/dialog/Dialog.svelte   the one dialog shell (v4.0.0): title, ✕, body, footer; Escape (topmost only, never
                    defaultPrevented / IME / busy) and ✕ ask the host to close; the backdrop closes only when not `dirty`.
@@ -202,6 +205,10 @@ each launch opens the Library on its home. Left panel tabs, Library views, the r
   takes volume 1's; untyped by absence; missing or corrupt = no types). Display metadata like tags: set at once through
   `stores/book-types.js` `setNotebookType()`, never in a PageDoc. The type filter (`bookTypeFilter`, localStorage) is one
   store read by the Library home, Contents and `timelineIndexFiltered`; `lib/book-types.js` has the rules.
+  Since v4.7.1 every list on a tag page (Tasks, Blocks, Sketches, Mentioned, not tagged, Pages, the count, Print…) and
+  the Untagged view read only the notebooks it keeps, through `inTypeFilter()` (anything with a `book` key); the heading
+  says "N pages hidden" with Show all. The Tags sidebar counts the same way (`pageTagsInTypeFilter()`). Not filtered on
+  purpose: PRELIMINARY's To assign list, the tag manager and the type-ahead.
 
 ## Invariants
 
@@ -330,6 +337,12 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   (`withInfoOnlyTags`) so they can be edited, renamed or deleted.
 - `collapsedTagGroups` holds type ids (`project`, `person`, `topic`); `parseCollapsedGroups()` reads the old
   `projects` / `keywords` as Projects / Topics.
+- **Details and Merge on the tag's own page** (v4.7.0): `TagPageDetails` shows the record and opens the Manage tags form
+  in place (`TagDetails` `bare`); one form, one write path (`setTagInfo`). Merge into… (`TagMergeButton`, `lib/tag-merge.js`
+  `mergeTargetGroups`) uses the same rename-is-merge rule and one patch as the manager; never into itself or PRELIMINARY.
+- **Closed projects** (v4.7.1, `isClosedProject()`: details say Active: No) are left out of the Tags sidebar unless
+  Show closed is on (`showClosedProjects`, localStorage `smartpen-tags-show-closed`, off at first). Active, Not set,
+  PRELIMINARY, people and topics always show, and the open tag stays listed.
 
 ### PRELIMINARY, the placeholder project (v4.6.0, docs/PRELIMINARY-TAG-PLAN.html)
 

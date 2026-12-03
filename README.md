@@ -9,7 +9,7 @@ in a folder you choose: `<data folder>/pages/B###/P##.json`.
 > empty canvas. Three destinations, **Library**, **Timeline** and **Editor**, replace
 > the old Book View / Books / Timeline modes; the Library opens on your notebooks;
 > a header search (Ctrl K) finds pages by text, date or notebook. Your data folder
-> opens unchanged: PageDoc files stay at version `"2.0"` (current release: v3.19.0). The repository is still
+> opens unchanged: PageDoc files stay at version `"2.0"` (current release: v4.7.1). The repository is still
 > called `smartpen-logseq-bridge` for history's sake; v1 stored notes in LogSeq, v2
 > moved them to the local folder.
 
@@ -212,7 +212,24 @@ show fewer pages.
 
 ## Version history
 
-- **3.19.0** (Current) - Tag pages from the Editor (toolbar 🏷 Tags, Pages tab cards)
+- **4.7.1** (Current) - Tag pages follow the notebook type filter; closed projects hidden in the Tags sidebar
+- **4.7.0** - A tag's details and Merge into… on its own page
+- **4.6.0** - PRELIMINARY placeholder project; assign its blocks from the tag page
+- **4.5.0** - Date marks on the Timeline's sitting strips
+- **4.4.0** - Date marks on the ink in the Library reader
+- **4.3.0** - "Pointed here" on a Timeline day
+- **4.2.0** - Relative dates in the ink ("Friday") resolved to a task's When
+- **4.1.0** - Search tab in the left panel; Ctrl K from any one-line field
+- **4.0.0** - UI/UX cleanup: destination switch, one dialog shell, one undo stack (4.0.1–4.0.3: task project, faster saves, tag pills open tag pages)
+- **3.32.0 / 3.31.0** - One vocabulary; fix-first wave (in-app confirmations, shared toast, MyScript error banner)
+- **3.30.0 - 3.27.0** - Relink refinements, Mark sketch stroke by stroke, pages still to relink
+- **3.26.0 / 3.25.0** - Timeline tag filter, narrowed to tagged blocks
+- **3.24.0** - Sketch lines
+- **3.23.0** - Block scope, Person pages, people on tasks
+- **3.22.0** - Tag types and details
+- **3.21.0** - Relink old transcripts
+- **3.20.0** - Delete lines in Edit Transcription; "Not text" ink
+- **3.19.0** - Tag pages from the Editor (toolbar 🏷 Tags, Pages tab cards)
 - **3.18.0** - Claude edits transcripts through the running app (opt-in); duplicate stroke ids:
   save guard and a cleanup dialog
 - **3.17.0** - Re-transcribe a saved page; move transcript lines as a group
