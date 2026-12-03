@@ -624,7 +624,8 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   heading) never lists a ref written on the day itself or a month ref (D6), keeps a D3 guess marked "?", and under a tag
   filter counts only lines in the chosen tags' blocks (`scopedLineSet`, by line, from scan text; no page reads).
   **The column** (v4.8.0, `lib/pointed-here-panel.js`, `viewer/PointedHerePanel.svelte`, the head's Pointed here switch)
-  shows the same rows with their block, built from the scan record only (`transcriptionText`, `tasks` by `lineIndex`,
+  shows the same rows with their block under "References <day>" (nothing at all on a day no ref points at; the empty
+  column keeps its width), built from the scan record only (`transcriptionText`, `tasks` by `lineIndex`,
   `sketches`), never a page read; task boxes are read-only. With it showing, FeedDay is a two-column grid and the
   inline pill hides; under 1000 px of pane the pill stays. `pxPerUnit` subtracts the column so ink keeps its size.
   **Ink marks** (v4.4.0, `lib/viewer/date-ink.js`, `DateMarkLayer` / `DateMarkChip` in `ReaderInk`; on the Timeline's strips

@@ -177,7 +177,8 @@ App.svelte (Root)
         │       └── StripScroll (its 6 px scroll bar, shown only while zoomed in)
         ├── FeedDay ×N (one per day with ink; loads its pages when near; ⋯ = Load day)
         │   ├── PointedHere (v4.3.0: "N notes pointed here", lines from other days whose dates name this day; hidden while the panel shows)
-        │   ├── PointedHerePanel (v4.8.0: the same rows as cards with their block, a sticky column right of the day;
+        │   ├── PointedHerePanel (v4.8.0: the same rows as cards with their block, a sticky column right of the day headed
+        │   │    "References <day>", empty on a day no ref points at;
         │   │    only with the Pointed here switch on and a pane of at least 1000 px)
         │   ├── FeedDayStatus (v4.8.0: reading / error / placeholder, moved out of FeedDay)
         │   └── FeedCard ×N (one sitting — any number of pages; ⋯ = Load sitting)
