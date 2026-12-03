@@ -69,6 +69,7 @@ import {
   import { toast } from '$stores/toast.js';
   import { editorKeyAction, editorHint } from '$lib/editor-keys.js';
   import CanvasSearch from './CanvasSearch.svelte';
+  import { closeAllPages } from '$stores/canvas.js';
   import EditorEmptyState from './EditorEmptyState.svelte';
   import { editorActionsHost } from '$stores/editor-actions.js';
   import CreatePageDialog from '../dialog/CreatePageDialog.svelte';
@@ -1527,6 +1528,17 @@ if (!md) {
         title={$selectionCount > 0 ? 'Clear the stroke selection (Esc)' : 'Nothing selected'}
       >
         Select none
+      </button>
+      <!-- Also in Pages ▾; here so it is one click away (v4.8.2). -->
+      <button
+        class="hdr-btn"
+        on:click={() => closeAllPages()}
+        disabled={$pages.size === 0}
+        title={$pages.size > 0
+          ? 'Take every page off the canvas (asks first if anything is unsaved; saved pages are untouched)'
+          : 'No pages on the canvas'}
+      >
+        Close all pages
       </button>
 
       <CanvasSearch
