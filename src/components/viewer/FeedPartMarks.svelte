@@ -16,6 +16,7 @@
   export let pageId;
 
   const MAX_TAGS = 3;
+  let expanded = false;
 
   $: tags = $pageTags[tagKey(book, pageId)] || [];
   $: record = $savedPages.find((r) => String(r.book) === String(book) && String(r.pageId ?? r.page) === String(pageId));
@@ -24,8 +25,12 @@
 
 {#if tags.length || open}
   <div class="fpm">
-    {#each tags.slice(0, MAX_TAGS) as t (t)}<TagChip tag={t} onOpen={() => openLibraryView({ kind: 'tag', tag: t })} title="Open {tagLabel(t, $tagInfo)}'s page" />{/each}
-    {#if tags.length > MAX_TAGS}<span class="fpm-more" title={tags.slice(MAX_TAGS).join(', ')}>+{tags.length - MAX_TAGS}</span>{/if}
+    {#each expanded ? tags : tags.slice(0, MAX_TAGS) as t (t)}<TagChip tag={t} onOpen={() => openLibraryView({ kind: 'tag', tag: t })} title="Open {tagLabel(t, $tagInfo)}'s page" />{/each}
+    {#if tags.length > MAX_TAGS}
+      <button type="button" class="fpm-more" aria-expanded={expanded}
+        title={expanded ? 'Show fewer tags' : 'Show all ' + tags.length + ' tags on this page'}
+        on:click|stopPropagation={() => (expanded = !expanded)}>{expanded ? 'Show less' : '+' + (tags.length - MAX_TAGS)}</button>
+    {/if}
     {#if open}
       <span class="fpm-open" title="Open tasks on this page (TODO and WAITING)">☐ {open} open</span>
     {/if}
@@ -34,7 +39,11 @@
 
 <style>
   .fpm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }
-  .fpm-more { font-size: 11px; color: #62626e; }
+  .fpm-more {
+    font: inherit; font-size: 11px; color: #62626e; background: none; border: 1px solid transparent;
+    border-radius: 9px; padding: 0 5px; line-height: 16px; cursor: pointer;
+  }
+  .fpm-more:hover { background: #f0f0f4; border-color: #d8d8e0; }
   .fpm-open {
     font-size: 11px; color: #8a5a00; background: #fff6e0; border: 1px solid #f0d9a8;
     border-radius: 9px; padding: 0 6px; line-height: 16px; white-space: nowrap;
