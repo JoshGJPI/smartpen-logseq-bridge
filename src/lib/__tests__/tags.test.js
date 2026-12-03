@@ -985,5 +985,8 @@ describe('closed projects in the Tags sidebar (v4.7.1)', () => {
     expect(withoutClosedProjects(rows, info, { showClosed: true }).rows).toBe(rows);
     expect(withoutClosedProjects(rows, info, { keep: '2007-147' }).rows).toHaveLength(6);
     expect(withoutClosedProjects(null, info).rows).toEqual([]);
+    // The Timeline tag column keeps every ticked tag (a Set).
+    expect(withoutClosedProjects(rows, info, { keep: new Set(['2007-147', 'tom']) }).rows).toHaveLength(6);
+    expect(withoutClosedProjects(rows, info, { keep: new Set() }).hidden).toBe(1);
   });
 });

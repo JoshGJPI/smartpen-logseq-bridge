@@ -343,7 +343,8 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   `mergeTargetGroups`) uses the same rename-is-merge rule and one patch as the manager; never into itself or PRELIMINARY.
 - **Closed projects** (v4.7.1, `isClosedProject()`: details say Active: No) are left out of the Tags sidebar unless
   Show closed is on (`showClosedProjects`, localStorage `smartpen-tags-show-closed`, off at first). Active, Not set,
-  PRELIMINARY, people and topics always show, and the open tag stays listed.
+  PRELIMINARY, people and topics always show, and the open tag stays listed. Since v4.8.1 the Timeline filter's Tags
+  column (`TagFilterColumn`) follows the same preference with its own Show closed toggle; a ticked tag always stays.
 
 ### PRELIMINARY, the placeholder project (v4.6.0, docs/PRELIMINARY-TAG-PLAN.html)
 

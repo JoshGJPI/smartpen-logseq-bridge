@@ -6,6 +6,18 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.8.1 — Closed projects hidden in the Timeline tag filter (December 2026)
+
+Josh asked for v4.7.1's closed-project toggle in the Timeline filter's Tags column too. Projects marked Active: No
+are left out of the column unless **Show closed (N)** in its heading is on. It is the same preference as the Library's
+Tags sidebar (`showClosedProjects`), not a second one, so the two lists never disagree about whether closed projects
+are shown. A ticked tag always stays listed (`withoutClosedProjects` now takes a Set to keep), so a filter in force is
+never hidden from the column that clears it. A shown closed project reads muted with a "closed" pill in the popup's
+own greys. When every tag in range is closed, the column says so rather than "No tagged pages".
+
+Not changed: the filter itself. Hiding a closed project's row hides only the row; it never takes the project's pages
+out of the Timeline.
+
 ## v4.8.0 — "Pointed here" beside each Timeline day (December 2026)
 
 Josh approved a mockup (docs/TIMELINE-REFS-PANEL-MOCKUP.html) for reading the notes that point at a day without

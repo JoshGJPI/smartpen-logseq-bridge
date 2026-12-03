@@ -171,7 +171,7 @@ App.svelte (Root)
                                 TaskBox glyphs + TaskMenu, v3.4.0)
     └── TimelineFeed (Timeline — the Dates range as a scrolling feed;
         │             grows the range as you scroll off its end)
-        ├── TimelineHead (‹ RangeMenu › · summary · Pointed here (v4.8.0 switch) · BookFilterMenu (+ TagFilterColumn) · Load range into Editor)
+        ├── TimelineHead (‹ RangeMenu › · summary · Pointed here (v4.8.0 switch) · BookFilterMenu (+ TagFilterColumn; v4.8.1 closed projects hidden unless Show closed) · Load range into Editor)
         │   ├── RangeMenu ("Range ▾": From / To, Latest day · 1 · 7 · 30 days)
         │   └── ActivityStrip (the ink as a zoomable strip; the range as a draggable window)
         │       └── StripScroll (its 6 px scroll bar, shown only while zoomed in)

@@ -120,8 +120,9 @@ export function isClosedProject(tag, info) {
 }
 
 /**
- * The Tags sidebar's rows without closed projects, unless `showClosed`; the tag
- * whose page is open (`keep`) always stays. Returns `{ rows, hidden }`, hidden =
+ * The Tags sidebar's (and the Timeline tag column's) rows without closed
+ * projects, unless `showClosed`; `keep` (a tag, or a Set of tags: the open tag,
+ * the ticked ones) always stays. Returns `{ rows, hidden }`, hidden =
  * how many closed projects were left out.
  * @template {{tag: string}} T
  * @param {T[]} rows
@@ -129,7 +130,8 @@ export function isClosedProject(tag, info) {
 export function withoutClosedProjects(rows, info, { showClosed = false, keep = null } = {}) {
   const list = rows || [];
   if (showClosed) return { rows: list, hidden: 0 };
-  const out = list.filter((r) => r.tag === keep || !isClosedProject(r.tag, info));
+  const kept = keep instanceof Set ? keep : new Set(keep == null ? [] : [keep]);
+  const out = list.filter((r) => kept.has(r.tag) || !isClosedProject(r.tag, info));
   return { rows: out, hidden: list.length - out.length };
 }
 
