@@ -18,18 +18,22 @@
   Date marks (v4.5.0, docs/DATE-REFS-SPEC.md D7): each page's are computed once
   here from the doc already read (feedPageMarks, anchored on the RAW index entry,
   never the tag-scoped one) and ride to FeedPart on the page map as `dateMarks`.
+
+  "Pointed here" (v4.8.0): with `panel` on, the section is two columns, the day's feed and
+  PointedHerePanel beside it (sticky below the heading), and the inline pill hides. The loading,
+  error and placeholder states are FeedDayStatus.
 -->
 <script>
   import { onMount, onDestroy } from 'svelte';
   import FeedCard from './FeedCard.svelte';
   import OverflowMenu from './OverflowMenu.svelte';
   import PointedHere from './PointedHere.svelte';
+  import PointedHerePanel from './PointedHerePanel.svelte';
+  import FeedDayStatus from './FeedDayStatus.svelte';
   import { addToPrintList } from '$stores/print.js';
   import { daySessions, indexPageStrokes, estimateDayHeight, formatDuration, SITTING_TITLE } from '$lib/timeline-feed.js';
   import { dayLabel } from '$lib/timeline.js';
   import { debug } from '$lib/debug.js';
-  import { bookAliases } from '$stores';
-  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { timelineTagFilter, timelineIndex, loadTimeline } from '$stores/timeline.js';
   import { pageOrientations } from '$stores/orientation.js';
   import { dateMarksEnabled } from '$stores/date-marks.js';
@@ -51,6 +55,8 @@
   export let onOpenPage = () => {};
   export let onLoadSession = async () => {};
   export let onLoadDay = () => {};
+  /** The "Pointed here" column beside the day (v4.8.0), instead of the inline pill. */
+  export let panel = false;
 
   let el;
   let status = 'idle'; // 'idle' | 'loading' | 'ready' | 'error'
@@ -185,68 +191,59 @@
   }
 </script>
 
-<section class="fd" bind:this={el} data-day={item.day}
+<section class="fd" class:with-panel={panel} bind:this={el} data-day={item.day}
   style:min-height={status === 'ready' ? null : `${placeholder}px`}>
-  <div class="fd-head">
-    <div class="fd-title">
-      <h2>{heading}</h2>
-      <span>{fmt(item.strokes)} strokes · {item.pages} page{item.pages === 1 ? '' : 's'}{span}</span>
+  <div class="fd-main">
+    <div class="fd-head">
+      <div class="fd-title">
+        <h2>{heading}</h2>
+        <span>{fmt(item.strokes)} strokes · {item.pages} page{item.pages === 1 ? '' : 's'}{span}</span>
+      </div>
+      <!-- Day-level load, in an overflow like the cards' (package C). -->
+      <OverflowMenu label="More for this day" items={[{
+        label: busy ? 'Loading…' : 'Load day into Editor',
+        disabled: busy,
+        onSelect: () => onLoadDay(item.day)
+      }, {
+        label: `Add the day's ${item.entries.length === 1 ? 'page' : `${item.entries.length} pages`} to print list`,
+        onSelect: () => addToPrintList(item.entries)
+      }]} />
     </div>
-    <!-- Day-level load, in an overflow like the cards' (package C). -->
-    <OverflowMenu label="More for this day" items={[{
-      label: busy ? 'Loading…' : 'Load day into Editor',
-      disabled: busy,
-      onSelect: () => onLoadDay(item.day)
-    }, {
-      label: `Add the day's ${item.entries.length === 1 ? 'page' : `${item.entries.length} pages`} to print list`,
-      onSelect: () => addToPrintList(item.entries)
-    }]} />
-  </div>
-  <PointedHere day={item.day} />
+    {#if !panel}<PointedHere day={item.day} />{/if}
 
-  {#if status === 'ready'}
-    {#each sessions as s, i (s.id)}
-      {#if i > 0}
-        <div class="fd-gap"><div class="fd-rail"><i class="line"></i></div><span>{gapLabel(sessions[i - 1], s)}</span></div>
-      {/if}
-      <div class="fd-row">
-        <div class="fd-rail">
-          <i class="line"></i><i class="dot"></i>
-          <span class="fd-time" title={SITTING_TITLE}>{clock(s.startTime)}</span>
+    {#if status === 'ready'}
+      {#each sessions as s, i (s.id)}
+        {#if i > 0}
+          <div class="fd-gap"><div class="fd-rail"><i class="line"></i></div><span>{gapLabel(sessions[i - 1], s)}</span></div>
+        {/if}
+        <div class="fd-row">
+          <div class="fd-rail">
+            <i class="line"></i><i class="dot"></i>
+            <span class="fd-time" title={SITTING_TITLE}>{clock(s.startTime)}</span>
+          </div>
+          <FeedCard
+            session={s}
+            pages={shownPages}
+            onOpen={onOpenPage}
+            onLoad={onLoadSession}
+          />
         </div>
-        <FeedCard
-          session={s}
-          pages={shownPages}
-          onOpen={onOpenPage}
-          onLoad={onLoadSession}
-        />
-      </div>
+      {:else}
+        <p class="fd-note">This day's ink isn't on disk any more. <button type="button" class="fd-link" on:click={() => loadTimeline({ force: true })}>Refresh dates</button></p>
+      {/each}
     {:else}
-      <p class="fd-note">This day's ink isn't on disk any more. <button type="button" class="fd-link" on:click={() => loadTimeline({ force: true })}>Refresh dates</button></p>
-    {/each}
-  {:else if status === 'loading'}
-    <div class="fd-status">
-      <span>Reading {item.entries.length} page{item.entries.length === 1 ? '' : 's'}…</span>
-      <span class="fd-bar"><i style:width={`${(loadedCount / Math.max(1, item.entries.length)) * 100}%`}></i></span>
-      <span>{loadedCount} of {item.entries.length}</span>
-    </div>
-  {:else if status === 'error'}
-    <p class="fd-note">Couldn't read this day's pages: {error}
-      <button type="button" class="fd-link" on:click={retry}>Retry</button></p>
-  {:else}
-    <div class="fd-placeholder">
-      <div class="fd-chips">
-        {#each item.entries as e (e.book + '/' + e.pageId)}
-          <span class="fd-chip" title={pageKeyLabel(e.book, e.pageId)}>{pageLabel(e.book, e.pageId, $bookAliases)} <em>{fmt(e.strokes)}</em></span>
-        {/each}
-      </div>
-      <span>Loads as you scroll closer</span>
-    </div>
-  {/if}
+      <FeedDayStatus {status} entries={item.entries} {loadedCount} {error} onRetry={retry} />
+    {/if}
+  </div>
+  {#if panel}<PointedHerePanel day={item.day} />{/if}
 </section>
 
 <style>
   .fd { padding-bottom: 26px; }
+  /* v4.8.0: the feed and the "Pointed here" column; the column stretches the day's height so its
+     sticky box follows you through the day and hands over at the next. */
+  .fd.with-panel { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; }
+  .fd-main { min-width: 0; }
 
   .fd-head {
     position: sticky;
@@ -321,45 +318,6 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-
-  .fd-status {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-left: 84px;
-    font-size: 12px;
-    color: #62626e;
-    font-variant-numeric: tabular-nums;
-  }
-  .fd-bar { width: 140px; height: 4px; border-radius: 2px; background: #e4e4ea; overflow: hidden; }
-  .fd-bar i { display: block; height: 100%; background: #2f5fd8; transition: width 0.2s; }
-
-  .fd-placeholder {
-    margin-left: 84px;
-    min-height: 120px;
-    box-sizing: border-box;
-    border: 1.5px dashed #d2d2da;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 16px;
-    font-size: 12px;
-    color: #6b6b76;
-  }
-  .fd-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .fd-chip {
-    display: inline-flex;
-    gap: 6px;
-    background: #fff;
-    border: 1px solid #dedee5;
-    border-radius: 12px;
-    padding: 3px 10px;
-    color: #45454f;
-  }
-  .fd-chip em { font-style: normal; color: #75757f; font-variant-numeric: tabular-nums; }
 
   .fd-note { margin: 0 0 0 84px; font-size: 12.5px; color: #62626e; }
 </style>

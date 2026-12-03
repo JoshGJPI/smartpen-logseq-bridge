@@ -94,6 +94,20 @@ export function phraseSegments(text, phrases) {
   return out;
 }
 
+/**
+ * A page's lines for scope: the lines with ids (stores/tag-scope.js `scopeLines`, only pages with hand
+ * corrections) when they still match the scan text one-for-one, else the scan text's lines; the
+ * corrections apply only with ids.
+ * @returns {{ lines: Array<{id: string|null, text: string, indentLevel: number}>, corrections: object }}
+ */
+export function pageLinesOf(pageKey, record, { blocks = {}, scopeLines = null } = {}) {
+  const fromText = linesFromText(record && record.transcriptionText);
+  const withIds = scopeLines && scopeLines.get(pageKey);
+  const lines = withIds && withIds.length === fromText.length ? withIds : fromText;
+  const corrections = lines === withIds ? ((blocks && blocks[pageKey]) || {}) : {};
+  return { lines, corrections };
+}
+
 function splitKey(pageKey) {
   const i = pageKey.lastIndexOf('/');
   return { book: pageKey.slice(0, i), pageId: pageKey.slice(i + 1) };
@@ -120,11 +134,8 @@ export function pointedHereRows(refs, day, ctx = {}) {
   const pageOf = (pageKey) => {
     if (pages.has(pageKey)) return pages.get(pageKey);
     const record = records.get(pageKey) || null;
-    const fromText = linesFromText(record && record.transcriptionText);
-    const withIds = scopeLines && scopeLines.get(pageKey);
-    const lines = withIds && withIds.length === fromText.length ? withIds : fromText;
+    const { lines, corrections } = pageLinesOf(pageKey, record, { blocks, scopeLines });
     const tags = chosen && chosen.size ? ((pageTags && pageTags[pageKey]) || []).filter((t) => chosen.has(t)).sort() : [];
-    const corrections = lines === withIds ? ((blocks && blocks[pageKey]) || {}) : {};
     const p = { record, lines, scope: scopedLineSet(lines, tags, info, corrections) };
     pages.set(pageKey, p);
     return p;

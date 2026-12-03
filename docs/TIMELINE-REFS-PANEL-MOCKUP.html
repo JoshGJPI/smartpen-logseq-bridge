@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timeline: Pointed-here side panel (mockup)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 "Segoe UI", system-ui, sans-serif; background: #1e2130; color: #1f1f28; }
+  .note-top { color: #c9cbe0; padding: 14px 24px 0; font-size: 13px; }
+  .note-top b { color: #fff; }
+
+  /* ---- app chrome (simplified) ---- */
+  .pane { margin: 12px 24px 24px; }
+  .pane-title { color: #fff; font-weight: 600; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border: 1px solid #d5d7e0; border-radius: 6px; background: #fff; font: inherit; font-size: 13px; color: #2b2b33; cursor: pointer; }
+  .btn.dark { background: #262a3b; border-color: #3a3f55; color: #dfe1ee; }
+  .btn.on { background: #e6edfb; border-color: #b9caf2; color: #2f5fd8; font-weight: 600; }
+  .count { background: #2f5fd8; color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11px; font-weight: 700; }
+
+  .tf { background: #f5f5f5; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; height: 820px; }
+  .tf-head { background: #fff; border-bottom: 1px solid #e3e3ea; padding: 10px 20px; display: flex; gap: 10px; align-items: center; }
+  .tf-head .date { font-size: 18px; font-weight: 600; margin: 0 4px; }
+  .tf-head .meta { color: #6b6b78; font-size: 12.5px; }
+  .tf-head .spacer { flex: 1; }
+  .tf-scroll { flex: 1; overflow-y: auto; }
+
+  /* ---- the new layout: feed column + refs column per day ---- */
+  .tf-col { max-width: 1120px; margin: 0 auto; padding: 0 20px 12px; }
+  .fd { display: grid; grid-template-columns: minmax(0, 780px) 300px; gap: 22px; padding-bottom: 26px; }
+  .fd-main { min-width: 0; }
+  .fd-head { position: sticky; top: 0; z-index: 3; background: #f5f5f5; padding: 14px 0 10px 84px; border-bottom: 1px solid #e3e3ea; margin-bottom: 14px; display: flex; gap: 10px; align-items: baseline; }
+  .fd-head h2 { margin: 0; font-size: 17px; }
+  .fd-head span { color: #6b6b78; font-size: 13px; }
+
+  .row { display: grid; grid-template-columns: 84px 1fr; margin-bottom: 14px; }
+  .rail { position: relative; font-size: 12.5px; color: #4a4a55; padding-top: 14px; }
+  .rail::after { content: ""; position: absolute; right: 14px; top: 34px; bottom: -14px; width: 2px; background: #d8d8e0; }
+  .card { background: #fff; border: 1px solid #e0e0e6; border-radius: 10px; overflow: hidden; }
+  .card-top { padding: 10px 12px; border-bottom: 1px solid #eee; color: #6b6b78; font-size: 12.5px; }
+  .card-page { padding: 10px 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .card-page b { font-weight: 600; }
+  .chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #d9f2ec; color: #136b58; }
+  .chip.person { background: #f3e4fb; color: #7a2f9c; }
+  .chip.task { background: #fff4dc; color: #a66a00; border: 1px solid #f0c65a; }
+  .ink { margin: 4px 12px 14px; font-family: "Segoe Print", "Bradley Hand", cursive; font-size: 15px; line-height: 26px;
+         background: repeating-linear-gradient(#fff 0 25px, #d6d8de 25px 26px); padding: 0 8px; }
+  .ink .boxed { border: 1.5px solid #222; padding: 0 3px; }
+  .ink .i1 { padding-left: 28px; }
+  .ink .date-mark { border-bottom: 2px solid #2f9a8a; }
+  .sketch { height: 70px; margin: 2px 0 4px 60px; border: 1.5px solid #333; width: 220px; border-radius: 2px; }
+
+  /* ---- the refs column ---- */
+  .fd-refs { position: relative; }
+  .refs { position: sticky; top: 58px; max-height: calc(820px - 140px); overflow-y: auto; padding-top: 14px; }
+  .refs-h { display: flex; align-items: baseline; justify-content: space-between; font-size: 12px; font-weight: 700; color: #2f5fd8; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+  .refs-h small { font-weight: 500; text-transform: none; letter-spacing: 0; color: #6b6b78; }
+  .grp { font-size: 11.5px; font-weight: 600; color: #62626e; margin: 12px 0 6px; }
+  .ref { background: #fff; border: 1px solid #e0e0e6; border-left: 3px solid #2f5fd8; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; cursor: pointer; }
+  .ref:hover { border-color: #c4cfe9; border-left-color: #2f5fd8; background: #fafbff; }
+  .ref.guess { border-left-color: #b9b9c6; border-left-style: dashed; }
+  .ref-top { display: flex; justify-content: space-between; font-size: 11.5px; color: #62626e; margin-bottom: 4px; }
+  .ref-top b { color: #2b2b33; }
+  .ref-line { font-size: 13px; color: #1f1f28; }
+  .ref-line.root { font-weight: 500; }
+  .ref-line.c1 { padding-left: 14px; color: #3d3d48; }
+  .ref-line.c2 { padding-left: 28px; color: #3d3d48; }
+  .ref-line.more { padding-left: 14px; color: #8a8a96; font-size: 12px; }
+  mark { background: none; color: #2f5fd8; font-weight: 600; text-decoration: underline; text-decoration-color: #b8c8ee; text-underline-offset: 3px; }
+  .box { display: inline-block; width: 11px; height: 11px; border: 1.5px solid #666; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .box.done { background: #3a8a5c; border-color: #3a8a5c; }
+  .waiting { font-size: 10.5px; font-weight: 700; color: #a66a00; margin-right: 4px; }
+  .ref-foot { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .ref-foot .chip { font-size: 11px; }
+  .ref-ink { margin-top: 6px; height: 34px; border-radius: 4px; background: repeating-linear-gradient(#fafafa 0 16px, #e5e6ea 16px 17px);
+             font-family: "Segoe Print", cursive; font-size: 12px; color: #333; padding: 1px 6px; overflow: hidden; white-space: nowrap; }
+  .refs-empty { color: #8a8a96; font-size: 12.5px; padding: 8px 2px; border-top: 1px dashed #d8d8e0; }
+  .collapsed { color: #6b6b78; font-size: 12px; }
+
+  /* ---- the write-up ---- */
+  .doc { max-width: 980px; margin: 0 auto 60px; background: #fff; border-radius: 12px; padding: 24px 32px; }
+  .doc h2 { margin-top: 0; }
+  .doc h3 { margin-bottom: 4px; }
+  .doc code { background: #f1f2f6; padding: 0 4px; border-radius: 3px; font-size: 12.5px; }
+  .doc td, .doc th { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 13px; }
+  .doc table { border-collapse: collapse; width: 100%; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+  .t-have { background: #d9f2ec; color: #136b58; }
+  .t-new { background: #e6edfb; color: #2f5fd8; }
+  .t-q { background: #fff4dc; color: #a66a00; }
+</style>
+</head>
+<body>
+
+<p class="note-top"><b>Mockup:</b> the Timeline with the new <b>Pointed here</b> column on. Scroll inside the Timeline: each day's column sticks beside it while that day is on screen, then hands over to the next day. The referencing lines are sample text, not your notes.</p>
+
+<div class="pane">
+  <div class="pane-title">Timeline
+    <span style="display:flex;gap:8px">
+      <button class="btn on" id="toggle" title="Show the notes, written on other days, that name each day">◧ Pointed here</button>
+      <button class="btn dark">View ▾</button>
+    </span>
+  </div>
+
+  <div class="tf">
+    <div class="tf-head">
+      <button class="btn">‹</button><span class="date">December 3, 2026 ▾</span><button class="btn">›</button>
+      <button class="btn">Today</button><button class="btn">↓ Newest first</button>
+      <span class="meta">2 days · 2 pages · 812 strokes</span>
+      <span class="spacer"></span>
+      <button class="btn" style="color:#2f5fd8">▽ Filter (1)</button>
+    </div>
+
+    <div class="tf-scroll">
+      <div class="tf-col" id="col">
+
+        <!-- ================= Thursday, December 3 ================= -->
+        <section class="fd">
+          <div class="fd-main">
+            <div class="fd-head"><h2>Thursday, December 3</h2><span>517 strokes · 1 page · 9:14 AM – 9:19 AM</span></div>
+            <div class="row">
+              <div class="rail">9:14 AM</div>
+              <div class="card">
+                <div class="card-top">Sitting · 9:14 AM – 9:19 AM · 5 min · 517 strokes</div>
+                <div class="card-page"><b>JPI Legal · P5</b>
+                  <span class="chip">2206-017</span><span class="chip">2225-279</span><span class="chip">5444-005</span>
+                  <span style="color:#888;font-size:12px">+3</span><span class="chip task">☐ 2 open</span></div>
+                <div class="ink">
+                  <div><span class="boxed" style="border-radius:50%">12/3/26</span></div>
+                  <div>8:15 <span class="boxed">5444-006</span> Discussed X-Braced footing design with Isaiah</div>
+                  <div class="sketch"></div>
+                  <div>8:30 <span class="boxed">2225-279</span> Cable tray bridge discussion with Isaiah</div>
+                  <div>8:45 <span class="boxed">6206-001</span> Fireproofing discussion with Doug</div>
+                  <div class="i1">60 ft clear lets us go unlimited square footage</div>
+                  <div class="i1">May need to spray steel supporting offset CMU</div>
+                  <div>9:00 <span class="boxed">5444-005</span> Header window conflict with Doug</div>
+                  <div class="i1">We can increase the window spacing from the center to fit the jambs</div>
+                  <div>9:30 <span class="boxed">2206-017</span> Gonzales floor seepage with Doug</div>
+                  <div>☐ Discuss what should be done with Victor</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="fd-refs">
+            <div class="refs">
+              <div class="refs-h">Pointed at Thu Dec 3 <small>4 notes</small></div>
+
+              <div class="ref" title="Open JPI Dotted · P118 in the Library at this line">
+                <div class="ref-top"><span><b>2 d</b> before · Tue Dec 1</span><span>JPI Dotted · P118</span></div>
+                <div class="ref-line root">2:10 <b>5444-005</b> Window header RFI from GC</div>
+                <div class="ref-line c1"><span class="box"></span>Review header w/ Doug <mark>Thursday</mark></div>
+                <div class="ref-line c1">Need jamb dims from window supplier first</div>
+                <div class="ref-foot"><span class="chip">5444-005</span><span class="chip person">Doug</span></div>
+              </div>
+
+              <div class="ref">
+                <div class="ref-top"><span><b>9 d</b> before · Tue Nov 24</span><span>JPI Legal · P2</span></div>
+                <div class="ref-line root">10:00 <b>2206-017</b> Gonzales site visit</div>
+                <div class="ref-line c1">Seepage at NE corner slab, efflorescence on CMU</div>
+                <div class="ref-line c1"><span class="box done"></span>Follow up w/ owner on <mark>12/3</mark></div>
+                <div class="ref-line more">+2 more lines</div>
+                <div class="ref-ink">Follow up w/ owner on 12/3 ✓</div>
+                <div class="ref-foot"><span class="chip">2206-017</span></div>
+              </div>
+
+              <div class="ref">
+                <div class="ref-top"><span><b>1 d</b> before · Wed Dec 2</span><span>JPI Dotted · P119</span></div>
+                <div class="ref-line root"><span class="box"></span><span class="waiting">WAITING</span>on Isaiah for footing sketch <mark>tomorrow</mark></div>
+                <div class="ref-foot"><span class="chip">5444-006</span><span class="chip person">Isaiah</span></div>
+              </div>
+
+              <div class="grp">Sometime this week</div>
+              <div class="ref">
+                <div class="ref-top"><span><b>4 d</b> before · Sun Nov 29</span><span>Study Notes · P31</span></div>
+                <div class="ref-line root">Send fireproofing memo <mark>this week</mark></div>
+                <div class="ref-foot"><span class="chip">6206-001</span></div>
+              </div>
+
+              <div class="grp">Written later</div>
+              <div class="ref guess">
+                <div class="ref-top"><span><b>1 d ?</b> after · Fri Dec 4</span><span>JPI Dotted · P120</span></div>
+                <div class="ref-line root">Victor said <mark>yesterday</mark> he'd price the drain tile</div>
+                <div class="ref-foot"><span class="chip">2206-017</span><span class="chip person">Victor</span></div>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- ================= Wednesday, December 2 ================= -->
+        <section class="fd">
+          <div class="fd-main">
+            <div class="fd-head"><h2>Wednesday, December 2</h2><span>295 strokes · 1 page · 1:40 PM – 2:05 PM</span></div>
+            <div class="row">
+              <div class="rail">1:40 PM</div>
+              <div class="card">
+                <div class="card-top">Sitting · 1:40 PM – 2:05 PM · 25 min · 295 strokes</div>
+                <div class="card-page"><b>JPI Dotted · P119</b><span class="chip">5444-006</span><span class="chip person">Isaiah</span><span class="chip task">☐ 1 open</span></div>
+                <div class="ink">
+                  <div><span class="boxed" style="border-radius:50%">12/2/26</span></div>
+                  <div>1:40 <span class="boxed">5444-006</span> Footing layout check</div>
+                  <div class="i1">Grid C footings undersized for uplift</div>
+                  <div class="i1">☐ WAITING on Isaiah for footing sketch <span class="date-mark">tomorrow</span></div>
+                  <div>2:00 Lunch &amp; learn notes, anchor bolts</div>
+                  <div class="i1">Edge distance governs on 8" walls</div>
+                  <div class="i1">Look at hairpins for shear</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="fd-refs">
+            <div class="refs">
+              <div class="refs-h">Pointed at Wed Dec 2 <small>1 note</small></div>
+              <div class="ref">
+                <div class="ref-top"><span><b>2 wk</b> before · Wed Nov 18</span><span>JPI Ruled · P44</span></div>
+                <div class="ref-line root">Lunch &amp; learn: Simpson anchors <mark>12/2</mark></div>
+                <div class="ref-line c1">Room B, bring the uplift questions</div>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- ================= Tuesday, December 1 (nothing points here) ================= -->
+        <section class="fd">
+          <div class="fd-main">
+            <div class="fd-head"><h2>Tuesday, December 1</h2><span>340 strokes · 1 page · 2:10 PM – 2:40 PM</span></div>
+            <div class="row">
+              <div class="rail">2:10 PM</div>
+              <div class="card">
+                <div class="card-top">Sitting · 2:10 PM – 2:40 PM · 30 min · 340 strokes</div>
+                <div class="card-page"><b>JPI Dotted · P118</b><span class="chip">5444-005</span><span class="chip person">Doug</span></div>
+                <div class="ink">
+                  <div>2:10 <span class="boxed">5444-005</span> Window header RFI from GC</div>
+                  <div class="i1">☐ Review header w/ Doug <span class="date-mark">Thursday</span></div>
+                  <div class="i1">Need jamb dims from window supplier first</div>
+                  <div>2:30 Weekly PM meeting</div>
+                  <div class="i1">Staffing through January</div>
+                  <div class="i1">Holiday schedule posted</div>
+                  <div class="i1">Revit template update next month</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <aside class="fd-refs"><div class="refs"><div class="refs-empty">Nothing written on other days points at Dec 1.</div></div></aside>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="doc">
+  <h2>Feasibility</h2>
+  <p><b>Short answer: very doable, and most of it exists.</b> v4.3.0 already lists these notes: the collapsed
+  "N notes pointed here" pill under each day's heading (<code>PointedHere.svelte</code>). The panel is the same data
+  laid out as a second column, plus each line's block. No new parsing, no page reads, nothing stored.</p>
+
+  <table>
+    <tr><th>Piece</th><th></th><th>Where</th></tr>
+    <tr><td>Which lines name a day, resolved against the day the line was written; filters, tag scope, guesses, week refs</td><td><span class="tag t-have">exists</span></td><td><code>stores/date-refs.js</code> <code>refsByDay</code> → <code>lib/pointed-here.js</code> <code>pointedHereRows()</code></td></tr>
+    <tr><td>Opening a row in the Library at its line</td><td><span class="tag t-have">exists</span></td><td><code>openPointedLine()</code> → <code>openScopeLine</code></td></tr>
+    <tr><td>The <b>block</b>: the ref's line plus its parent heading and its children</td><td><span class="tag t-new">new, small</span></td><td>From the scan record's <code>transcriptionText</code> (<code>linesFromText</code> already gives indent). Show the nearest ancestor (like task <code>heads</code>), the line, and its deeper lines, capped at ~4 with "+N more". Pure function in <code>lib/pointed-here.js</code>, tested.</td></tr>
+    <tr><td>Task boxes and WAITING in the block</td><td><span class="tag t-new">new, small</span></td><td>Join the record's <code>tasks</code> summary by <code>lineIndex</code> (v4.2.0 added it). Read-only display; a click on the box could go through <code>changeTask()</code> later.</td></tr>
+    <tr><td>Refs written <b>after</b> the day ("yesterday", written Dec 4)</td><td><span class="tag t-have">exists</span></td><td><code>agoLabel</code> already returns side "after"; the panel just groups them as "Written later". Past-tense guesses keep the dashed "?" style.</td></tr>
+    <tr><td>Layout: a column right of the feed, sticky beside its day</td><td><span class="tag t-new">new, medium</span></td><td><code>.fd</code> becomes a two-column grid; the aside is <code>position: sticky</code> below the sticky day heading, so it follows you through a long day and hands over at the next. <code>.tf-col</code> max width grows from 780 to ~1120 px only while the panel is on. <code>pxPerUnit</code> already reads the column width, so ink cards keep their size.</td></tr>
+    <tr><td>Toggle</td><td><span class="tag t-new">new, small</span></td><td>A "Pointed here" switch in the Timeline head (or View ▾), localStorage like other display prefs. Under ~1100 px of pane width it falls back to today's inline pill.</td></tr>
+    <tr><td>Ink crop of the referencing line (optional)</td><td><span class="tag t-q">phase 2</span></td><td><code>viewer/thumbs.js</code> already crops by line id for sketches; a text line works the same on a trustworthy page. Costs a page read per row, so only when on screen, and only if text isn't enough.</td></tr>
+  </table>
+
+  <h3>Cost and risk</h3>
+  <ul>
+    <li><b>Performance:</b> refs are already parsed once per page and cached; rows are computed per visible day. Blocks come from text already in memory. No issue at current volumes.</li>
+    <li><b>Overlap with the pill:</b> with the panel on, the inline pill hides (one place, not two). With it off, nothing changes.</li>
+    <li><b>Component size:</b> <code>FeedDay</code> is ~365 lines, over the guideline, so the aside should be its own <code>PointedHerePanel.svelte</code> sharing a row builder with <code>PointedHere</code>, not more code in FeedDay.</li>
+    <li><b>Gaps:</b> only <i>transcribed</i> text is searched, and a line on an untrusted page with ink over several days has no anchor, so it is found but never resolved (spec D-rules). Those won't appear, same as today.</li>
+    <li><b>Open questions:</b> should "Sometime this week" refs show on every day of that week, or only Monday? (Today's pill: every day.) Should a day with no refs show the empty line, or nothing?</li>
+  </ul>
+  <p><b>Estimate:</b> one release (v4.8.0) worth: a block builder + tests, the panel component, the grid layout and toggle, docs. No data format change.</p>
+</div>
+
+<script>
+  // Toggle the column, to compare with today's layout.
+  const t = document.getElementById('toggle');
+  t.addEventListener('click', () => {
+    const on = t.classList.toggle('on');
+    document.querySelectorAll('.fd').forEach((fd) => { fd.style.gridTemplateColumns = on ? '' : 'minmax(0,780px)'; });
+    document.querySelectorAll('.fd-refs').forEach((a) => { a.style.display = on ? '' : 'none'; });
+    document.getElementById('col').style.maxWidth = on ? '' : '780px';
+  });
+</script>
+</body>
+</html>

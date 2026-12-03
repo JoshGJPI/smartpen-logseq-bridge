@@ -10,6 +10,9 @@
   v4.0.0: the summary says block scope under a tag filter ("· only the blocks under
   P2026-141", V4-25 e); Newest / Oldest first sits beside Today (TL-16); the notes
   under the row (grown by scrolling, a page hidden by the filter) are TimelineHeadNotes.
+
+  v4.8.0: "Pointed here" switches the column beside each day (stores/pointed-here.js pointedPanelOn);
+  in a pane too narrow for it (`panelRoom` false) the days keep their inline pill.
 -->
 <script>
   import RangeMenu from './RangeMenu.svelte';
@@ -20,12 +23,15 @@
   import { timelineRange, timelineSummary, showTimelineToday, feedOrder } from '$stores';
   import { setFeedOrder } from '$stores/viewer.js';
   import { timelineTagFilter } from '$stores/timeline.js';
+  import { pointedPanelOn, togglePointedPanel } from '$stores/pointed-here.js';
   import { tagInfo } from '$stores/tags.js';
   import { tagLabel } from '$lib/tags.js';
   import { timelineSummaryText } from '$lib/timeline-filters.js';
   import { dayStart, dayKey } from '$lib/timeline.js';
 
   export let busy = false;
+  /** The pane is wide enough for the "Pointed here" column. */
+  export let panelRoom = true;
   export let onLoadRange = () => {};
   /** -1 = the same-length range before, +1 = after. */
   export let onShift = (direction) => {};
@@ -39,6 +45,11 @@
   $: tagNames = [...$timelineTagFilter].sort().map((t) => tagLabel(t, $tagInfo));
   $: summaryLine = range.from ? timelineSummaryText(summary, tagNames) : '';
   $: newest = $feedOrder !== 'oldest';
+  $: panelTitle = !$pointedPanelOn
+    ? 'Show, beside each day, the notes written on other days that name it'
+    : panelRoom
+      ? 'Hide the column of notes from other days; each day lists them under its heading instead'
+      : 'On, but the pane is too narrow for the column: each day lists them under its heading. Widen the window or close the Days list, or click to switch off';
 
   function spanLabel(from, to) {
     const a = dayStart(from), b = dayStart(to);
@@ -69,6 +80,10 @@
       <span class="th-sub" class:scoped={tagNames.length > 0}>{summaryLine}</span>
     </div>
     <div class="th-actions">
+      <button type="button" class="th-btn" class:th-panel={$pointedPanelOn} class:th-panel-narrow={$pointedPanelOn && !panelRoom}
+        aria-pressed={$pointedPanelOn} on:click={togglePointedPanel} title={panelTitle}>
+        <span aria-hidden="true">◧</span>&nbsp;Pointed here
+      </button>
       <BookFilterMenu theme="light" align="right" />
       <button type="button" class="th-btn" on:click={onLoadRange} disabled={busy || summary.strokes === 0}
         title="Add this range's ink to the Editor canvas (what is already there stays)">
@@ -138,4 +153,10 @@
   .th-btn:disabled { opacity: 0.55; cursor: default; }
   /* Today while today is the range: neutral raised, like a selected tab. */
   .th-btn.th-on { background: #ececf1; border-color: #c8c8d0; color: #1f1f27; }
+  /* "Pointed here" while on (v4.8.0): the blue of the column's heading. */
+  .th-btn.th-panel,
+  .th-btn.th-panel:hover { background: #e6edfb; border-color: #b9caf2; color: #2f5fd8; font-weight: 600; }
+  /* On, but no room for the column: dashed, so it is clear why no column shows. */
+  .th-btn.th-panel-narrow,
+  .th-btn.th-panel-narrow:hover { background: #fff; border-style: dashed; border-color: #7f9be0; }
 </style>

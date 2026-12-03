@@ -10,8 +10,13 @@
  *
  * `openPointedLine(row)` opens a row's page in the Library reader at its line (`openScopeLine`, which
  * goes through `openPageInLibrary`).
+ *
+ * v4.8.0: `pointedPanelOn`, the Timeline head's "Pointed here" switch (a display pref, off until
+ * switched on): the rows in a column beside each day (viewer/PointedHerePanel.svelte) instead of the
+ * inline pill.
  */
-import { derived } from 'svelte/store';
+import { derived, writable } from 'svelte/store';
+import { readString, write } from '$lib/safe-storage.js';
 import { savedPages } from './saved-pages.js';
 import { timelineTagFilter } from './timeline.js';
 import { pageTags, tagInfo, tagBlocks } from './tags.js';
@@ -33,4 +38,16 @@ export const pointedHereContext = derived(
 export function openPointedLine(row) {
   if (!row || !row.record) return Promise.resolve(false);
   return openScopeLine(row.record, row.lineIndex, row.text);
+}
+
+const PANEL_KEY = 'smartpen-timeline-pointed-panel';
+
+/** The Timeline's "Pointed here" column beside each day (v4.8.0). Off unless switched on. */
+export const pointedPanelOn = writable(readString(PANEL_KEY) === 'on');
+
+export function togglePointedPanel() {
+  pointedPanelOn.update((on) => {
+    write(PANEL_KEY, on ? 'off' : 'on');
+    return !on;
+  });
 }

@@ -48,7 +48,8 @@ src/lib/           pure logic, no UI, testable without DOM (tags: also tag types
                    sheet's one list), settings-sections, settings-results, activity-log, pen-connect, timeline-place,
                    tag-page-groups, viewer/retranscribe (the one Re-transcribe action, with Undo); v4.2.0: date-refs
                    (dates written in a line, resolved against the day it was written; store stores/date-refs.js); v4.3.0: pointed-here
-                   (a Timeline day's "Pointed here" rows; store stores/pointed-here.js); v4.4.0: viewer/date-ink (which
+                   (a Timeline day's "Pointed here" rows; store stores/pointed-here.js; v4.8.0 pointed-here-panel: each row's block, task
+                   boxes, tags and groups for the column beside the day, UI viewer/PointedHerePanel, switch `pointedPanelOn`); v4.4.0: viewer/date-ink (which
                    strokes of a line carry a date phrase, the reader's date marks; store stores/date-marks.js); v4.6.0:
                    preliminary (PRELIMINARY's To assign list, the one-patch assignment and the project picker; store
                    stores/preliminary.js, UI tags/PreliminaryAssignList + ProjectPicker); v4.7.0: tag-merge (the tag page's
@@ -622,6 +623,10 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   **"Pointed here"** (v4.3.0, `lib/pointed-here.js` over `refsByDay`, `viewer/PointedHere.svelte` under each FeedDay
   heading) never lists a ref written on the day itself or a month ref (D6), keeps a D3 guess marked "?", and under a tag
   filter counts only lines in the chosen tags' blocks (`scopedLineSet`, by line, from scan text; no page reads).
+  **The column** (v4.8.0, `lib/pointed-here-panel.js`, `viewer/PointedHerePanel.svelte`, the head's Pointed here switch)
+  shows the same rows with their block, built from the scan record only (`transcriptionText`, `tasks` by `lineIndex`,
+  `sketches`), never a page read; task boxes are read-only. With it showing, FeedDay is a two-column grid and the
+  inline pill hides; under 1000 px of pane the pill stays. `pxPerUnit` subtracts the column so ink keeps its size.
   **Ink marks** (v4.4.0, `lib/viewer/date-ink.js`, `DateMarkLayer` / `DateMarkChip` in `ReaderInk`; on the Timeline's strips
   since v4.5.0, `lib/viewer/feed-date-marks.js` in FeedDay → `FeedStrip`, a collapsed strip only the sitting's) are display-only and
   drawn only on a trustworthy page (`isTrustworthyTranscript()`; elsewhere listed as "N dates not marked"): computed from

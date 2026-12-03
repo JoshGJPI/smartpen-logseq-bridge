@@ -30,6 +30,10 @@
   answers timelineFocus (a sitting asked for by Back or by ink clicked in the
   Library). The loads live in stores/timeline-actions.js, the messages in
   FeedStatus, the notes under the head in TimelineHeadNotes.
+
+  v4.8.0: with the head's "Pointed here" switch on and room for it (PANEL_MIN_PANE), each day gets
+  its PointedHerePanel column; the column widens (.wide) and pxPerUnit reads the feed's own share of
+  it, so the ink keeps its size. Narrower panes keep the inline pill.
 -->
 <script>
   import { onMount, onDestroy, tick } from 'svelte';
@@ -51,11 +55,15 @@
   } from '$stores';
   import { dataFolderReady } from '$stores/settings.js';
   import { timelinePlace, timelinePickedRange, timelineFocus } from '$stores/timeline.js';
+  import { pointedPanelOn } from '$stores/pointed-here.js';
   import {
     timelineLoadBusy, loadTimelineSession, loadTimelineDay, loadTimelineRange
   } from '$stores/timeline-actions.js';
 
   const RAIL = 84;
+  // The "Pointed here" column and its gap (FeedDay .with-panel), and the narrowest pane that shows it.
+  const PANEL_SPACE = 300 + 22;
+  const PANEL_MIN_PANE = 1000; // a 1586 px window at 150 % with the Days list open has a 1059 px pane
   // Days with ink added each time the feed runs out.
   const EXTEND_DAYS = 3;
 
@@ -63,12 +71,15 @@
   let scrollEl;
   let endEl;
   let colWidth = 760;
+  let paneWidth = 0;
+  let viewHeight = 0;
 
   $: busy = $timelineLoadBusy;
   $: range = $timelineRange;
   $: order = $feedOrder;
   $: skeleton = feedSkeleton($timelineIndexFiltered, $timelineDays, range.from, range.to, order);
-  $: pxPerUnit = Math.max(4, (colWidth - RAIL) / PAGE_MIN_WIDTH);
+  $: panel = $pointedPanelOn && paneWidth >= PANEL_MIN_PANE;
+  $: pxPerUnit = Math.max(4, (colWidth - (panel ? PANEL_SPACE : 0) - RAIL) / PAGE_MIN_WIDTH);
   $: more = extendFeedRange($timelineDays, range.from, range.to, order, EXTEND_DAYS);
   $: filtering = $timelineFiltering;
   // What shows instead of days: no folder, an error, the first read, or no ink at all (V4-25 d).
@@ -260,10 +271,11 @@
 </script>
 
 <div class="tf">
-  <TimelineHead {busy} onLoadRange={loadTimelineRange} onShift={shiftRange} />
+  <TimelineHead {busy} panelRoom={paneWidth >= PANEL_MIN_PANE} onLoadRange={loadTimelineRange} onShift={shiftRange} />
 
-  <div class="tf-scroll" bind:this={scrollEl} on:scroll={onScroll} on:wheel|passive={onWheel}>
-    <div class="tf-col" bind:clientWidth={colWidth}>
+  <div class="tf-scroll" bind:this={scrollEl} bind:clientWidth={paneWidth} bind:clientHeight={viewHeight}
+    on:scroll={onScroll} on:wheel|passive={onWheel}>
+    <div class="tf-col" class:wide={panel} bind:clientWidth={colWidth} style:--tf-view-h={viewHeight ? `${viewHeight}px` : null}>
       {#if status}
         <FeedStatus kind={status} />
       {:else}
@@ -275,6 +287,7 @@
               {loader}
               {pxPerUnit}
               {busy}
+              {panel}
               {register}
               onOpenPage={openPage}
               onLoadSession={loadTimelineSession}
@@ -326,6 +339,7 @@
     padding: 0 20px 12px;
     box-sizing: border-box;
   }
+  .tf-col.wide { max-width: 1120px; }
 
   .tf-end {
     margin: 14px 0 28px 84px;

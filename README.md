@@ -9,7 +9,7 @@ in a folder you choose: `<data folder>/pages/B###/P##.json`.
 > empty canvas. Three destinations, **Library**, **Timeline** and **Editor**, replace
 > the old Book View / Books / Timeline modes; the Library opens on your notebooks;
 > a header search (Ctrl K) finds pages by text, date or notebook. Your data folder
-> opens unchanged: PageDoc files stay at version `"2.0"` (current release: v4.7.1). The repository is still
+> opens unchanged: PageDoc files stay at version `"2.0"` (current release: v4.8.0). The repository is still
 > called `smartpen-logseq-bridge` for history's sake; v1 stored notes in LogSeq, v2
 > moved them to the local folder.
 
@@ -212,7 +212,8 @@ show fewer pages.
 
 ## Version history
 
-- **4.7.1** (Current) - Tag pages follow the notebook type filter; closed projects hidden in the Tags sidebar
+- **4.8.0** (Current) - "Pointed here" column beside each Timeline day: the notes from other days that name it, with their blocks
+- **4.7.1** - Tag pages follow the notebook type filter; closed projects hidden in the Tags sidebar
 - **4.7.0** - A tag's details and Merge into… on its own page
 - **4.6.0** - PRELIMINARY placeholder project; assign its blocks from the tag page
 - **4.5.0** - Date marks on the Timeline's sitting strips

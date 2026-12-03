@@ -6,6 +6,35 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.8.0 — "Pointed here" beside each Timeline day (December 2026)
+
+Josh approved a mockup (docs/TIMELINE-REFS-PANEL-MOCKUP.html) for reading the notes that point at a day without
+opening the collapsed "N notes pointed here" pill: a column to the right of each day, sticky beside the day while you
+scroll through it. The **Pointed here** switch in the Timeline head turns it on (`pointedPanelOn`, localStorage
+`smartpen-timeline-pointed-panel`, off at first); with it on, the inline pill hides, so the rows are said in one place.
+
+Same rows as the pill (`pointedHereRows`, every Timeline filter, tag filter by block), so nothing new is parsed and
+nothing is read from a page. New is each row's **block**, from the scan record alone (`lib/pointed-here-panel.js`):
+the nearest ancestor line (as a task's `heads`), the line with its date words marked, and its deeper lines, at most 4
+lines in all, then "+N more". Task boxes come from the record's `tasks` summary joined on `lineIndex` (v4.2.0): TODO,
+DONE, WAITING; CANCELLED reads closed (grey box, struck through). They are read-only here; ticking stays in the reader
+and Tasks (`changeTask()`). A sketch line shows its label and is never a heading or a task. The chips are the page's
+tags whose block scope holds the line (`tagsOnLine`, the Blocks rule), so a two-project page shows only the project the
+line is under. Groups: refs written before the day, **Sometime this week** (a week ref shows on every day of its week,
+as the pill does) and **Written later** (a ref written after the day, "yesterday" written the next morning). A
+past-tense guess keeps "?" and a dashed edge. A day with no refs says "Nothing written on other days points at Dec 1."
+so the column never reads as broken. A card opens its page in the Library at the line (`openPointedLine`).
+
+Layout: `FeedDay`'s section becomes a two-column grid only while the panel shows; the column's box is
+`position: sticky` below the day heading and scrolls inside itself when taller than the feed (`--tf-view-h`, the
+feed's height, set by `TimelineFeed`). `.tf-col` widens from 780 to 1120 px only then, and `pxPerUnit` subtracts the
+column (300 px + 22 px gap), so ink cards keep their size. Under 1000 px of pane width the days keep the inline pill
+(the switch's tooltip says why). FeedDay's loading / error / placeholder states moved to `FeedDayStatus`, so FeedDay
+shrank (365 to about 325 lines) rather than grew.
+
+Not done (the mockup's phase 2): an ink crop of the referencing line on each card; it would cost a page read per row.
+A short day with many refs grows to the column's height, since the column lives in the day's grid row.
+
 ## v4.7.1 — Tag pages follow the notebook type filter; closed projects hidden (December 2026)
 
 Josh asked that with the notebook type filter on (Work only, …) a tag's page stop linking to pages in the
