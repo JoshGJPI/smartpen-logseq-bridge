@@ -217,7 +217,7 @@ When making changes, also verify manually:
   focused; Back returns to the Timeline. Filter → a project tag: only lines in that tag's blocks list; exclude a
   notebook: its rows go
 - "Pointed here" column (v4.8.0), same copy / profile as above. Timeline head → **Pointed here** (blue while on):
-  each day gets a column on the right, "Pointed at Thu Nov 5 · N notes", cards with "N d before · day", the page name
+  each day gets a column on the right, "References Thu Nov 5 · N notes", cards with "N d before · day", the page name
   (raw key in its tooltip), the heading line, the line with its date words underlined, its children ("+N more" past 4
   lines), task boxes (WAITING label, CANCELLED struck through) and tag chips; the inline pill is gone. Scroll through
   a long day: its column stays below the day heading, then the next day's takes over. A day with nothing pointing at

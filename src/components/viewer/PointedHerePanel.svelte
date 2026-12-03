@@ -47,7 +47,7 @@
 {#if panel.count}
 <aside class="php" aria-label="Notes written on other days that point at {short}">
   <div class="php-in">
-    <h3 class="php-h">Pointed at {short}
+    <h3 class="php-h">References {short}
       <small>{panel.count} {panel.count === 1 ? 'note' : 'notes'}</small>
     </h3>
 
