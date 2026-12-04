@@ -1,7 +1,8 @@
 <!--
   TranscriptEditRow.svelte — one line of TranscriptPane's Edit mode: a select
   box (for Merge), the text, which wraps (a one-row textarea that grows,
-  lib/autosize.js), and the reorder / indent buttons revealed on hover or focus.
+  lib/autosize.js), and the reorder / indent buttons revealed on hover (not on
+  the text's focus, so they never cover the caret).
   Keys and edits are the pane's (onKey, onEdit); this row only lays them out.
 
   A sketch line (v3.24.0, `sketch`) shows a small thumbnail of its ink and a
@@ -128,7 +129,9 @@
   .tp-sk-badge { padding: 0 4px; border-radius: 3px; background: #f5b942; color: #1c1f2b; font-size: 9px; font-weight: 700; letter-spacing: 0.04em; }
   .tp-edit-row.selected .tp-input { background: #f3f7ff; border-color: #b9ccfb; }
   /* The action group floats over the top right of the (full-width) text,
-     revealed on hover / keyboard focus. Its white background + feathered shadow
+     revealed on hover only (or while one of its own buttons has focus), never
+     because the text field has focus: the caret at the end of the line must
+     stay visible while typing. Its white background + feathered shadow
      covers the text underneath so the controls stay legible; at rest the row
      gives its whole width to the transcript text. */
   .tp-row-actions {
@@ -146,7 +149,7 @@
     transition: opacity 0.15s;
   }
   .tp-edit-row:hover .tp-row-actions,
-  .tp-edit-row:focus-within .tp-row-actions {
+  .tp-row-actions:focus-within {
     opacity: 1;
     pointer-events: auto;
   }
