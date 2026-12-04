@@ -8,7 +8,10 @@
   A click opens the reader at the sketch line.
 -->
 <script>
-  import { searchDates, openPageInLibrary, focusReaderLineId, bookAliases } from '$stores';
+  import { searchDates, openPageInLibrary, focusReaderLineId, bookAliases, log } from '$stores';
+  import { graphFolderReady } from '$stores/settings.js';
+  import { showToast } from '$stores/toast.js';
+  import { sendSketchToGraph } from '$lib/storage/sketch-graph-send.js';
   import { pageTags, tagInfo, tagBlocks } from '$stores/tags.js';
   import { scopeLines } from '$stores/tag-scope.js';
   import { sketchesOfTag } from '$lib/sketch-search.js';
@@ -30,6 +33,52 @@
   });
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
 
+  /** Keys of sketches being sent, so a double click sends once. */
+  let sending = new Set();
+
+  async function copyMacro(macro) {
+    try {
+      await navigator.clipboard.writeText(macro);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** `+`: send the sketch's own strokes to the LogSeq graph and copy its renderer block (v4.9.0). */
+  async function sendSketch(e) {
+    const k = e.key + '#' + e.id;
+    if (sending.has(k)) return;
+    sending = new Set(sending).add(k);
+    const name = `"${e.label}" (${pageLabel(e.record.book, idOf(e.record), $bookAliases)})`;
+    try {
+      const r = await sendSketchToGraph({ book: e.record.book, pageId: idOf(e.record), lineId: e.id, ready: $graphFolderReady });
+      if (!r.ok) {
+        log(`Send to LogSeq failed for ${name}: ${r.error}`, 'error');
+        showToast({ text: `Send to LogSeq failed: ${r.error}`, kind: 'error' });
+        return;
+      }
+      const copied = await copyMacro(r.macro);
+      const sent = r.added > 0
+        ? `+${r.added} ${plural(r.added, 'stroke')}${r.duplicates ? `, ${r.duplicates} already sent` : ''}`
+        : 'already sent, nothing new';
+      log(`Sent sketch ${name} to LogSeq: ${sent}. Block: ${r.macro}`, r.added > 0 ? 'success' : 'info');
+      showToast({
+        text: `Sent ${name} to LogSeq (${sent}). ${copied ? 'Its block is copied: paste it in LogSeq.' : 'Copy its block to paste it in LogSeq.'}`,
+        kind: 'success',
+        actions: [{ label: copied ? 'Copy again' : 'Copy block', run: () => copyMacro(r.macro) }],
+        ms: 10000
+      });
+    } catch (err) {
+      log(`Send to LogSeq failed for ${name}: ${err.message}`, 'error');
+      showToast({ text: `Send to LogSeq failed: ${err.message}`, kind: 'error' });
+    } finally {
+      const next = new Set(sending);
+      next.delete(k);
+      sending = next;
+    }
+  }
+
   async function openSketch(e) {
     const r = e.record;
     if ((await openPageInLibrary(r.book, idOf(r))) === 'cancelled') return;
@@ -47,11 +96,19 @@
     {#if open}
     <div class="ts-strip">
       {#each list as e (e.key + '#' + e.id)}
-        <button type="button" class="ts-card" on:click={() => openSketch(e)} title="Open {pageLabel(e.record.book, idOf(e.record), $bookAliases)} at this sketch">
-          <PageThumb book={e.record.book} pageId={idOf(e.record)} lineId={e.id} height="96px" />
-          <span class="ts-label">{e.label}</span>
-          <span class="ts-sub">{pageLabel(e.record.book, idOf(e.record), $bookAliases)}{#if when(e)} · {when(e)}{/if}</span>
-        </button>
+        <div class="ts-item">
+          <button type="button" class="ts-card" on:click={() => openSketch(e)} title="Open {pageLabel(e.record.book, idOf(e.record), $bookAliases)} at this sketch">
+            <PageThumb book={e.record.book} pageId={idOf(e.record)} lineId={e.id} height="96px" />
+            <span class="ts-label">{e.label}</span>
+            <span class="ts-sub">{pageLabel(e.record.book, idOf(e.record), $bookAliases)}{#if when(e)} · {when(e)}{/if}</span>
+          </button>
+          {#if $graphFolderReady}
+            <button type="button" class="ts-send" disabled={sending.has(e.key + '#' + e.id)}
+              on:click={() => sendSketch(e)}
+              aria-label="Send {e.label} to LogSeq"
+              title="Send this sketch to LogSeq and copy its block (strokes already sent are skipped)">+</button>
+          {/if}
+        </div>
       {/each}
     </div>
     {/if}
@@ -61,8 +118,18 @@
 <style>
   .ts { margin: 22px 0 4px; }
   .ts-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+  .ts-item { position: relative; flex: 0 0 132px; display: flex; }
+  .ts-send {
+    position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0;
+    border: 1px solid #d8d8d8; border-radius: 50%; background: #fff; color: #555;
+    font-size: 16px; line-height: 20px; font-weight: 600; cursor: pointer;
+    opacity: 0; transition: opacity 0.12s;
+  }
+  .ts-item:hover .ts-send, .ts-send:focus-visible, .ts-send:disabled { opacity: 1; }
+  .ts-send:hover { border-color: #f5b942; color: #222; }
+  .ts-send:disabled { cursor: progress; color: #aaa; }
   .ts-card {
-    flex: 0 0 132px; display: flex; flex-direction: column; gap: 3px; padding: 6px;
+    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 6px;
     border: 1px solid #e6e6e6; border-radius: 8px; background: #fff; text-align: left; cursor: pointer;
   }
   .ts-card:hover { border-color: #f5b942; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }

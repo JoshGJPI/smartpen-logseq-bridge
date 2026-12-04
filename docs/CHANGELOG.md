@@ -6,6 +6,27 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.9.0 — Send a sketch to LogSeq from a tag page (December 2026)
+
+Josh asked for a quick way to put a sketch line into LogSeq, and asked whether the `sketch` page tag's page should
+get a toggle for transcript sketches. No toggle: every tag page already has the Sketches strip (sketch lines in the
+tag's blocks; for a topic like `sketch`, the sketch lines on its pages), and a page tag can't say which strokes are the
+drawing. So the strip got the button instead, and the project pages and the `sketch` page get it from one place.
+
+Each card in the strip has a **+** (on hover, only while a LogSeq graph folder is set). It sends only the strokes
+linked to that sketch line (`lib/storage/sketch-graph-send.js`, never textless ink) through the existing
+`exportStoredStrokesToGraphPage`, so it is additive and transcript-free like the Editor's Send to LogSeq. Strokes
+already in the asset are skipped by id, so a second click or two sketches that share strokes never double ink.
+It also copies the plugin's block, `{{renderer :smartpen-sketch, smartpen/B###/P##, minX, minY, maxX, maxY}}`, with
+the sketch's own ink box (rounded outward to 2 decimals), so nothing has to be cropped in the Visualizer. The toast
+says what was sent and offers Copy again.
+
+Limits (unchanged from the graph export): an already-sent stroke is never updated (point edits, Pressure ink), a
+retimed stroke is sent again under its new id, and deletions never reach the graph. Vol 2+ notebooks are refused
+with a reason (the plugin keys assets by NCode book alone). The Editor's Send to LogSeq used to read a volume 2
+stroke's book key as a number, get NaN and report the strokes as "no page info"; `groupCanvasStrokesByPage` now keeps
+the key, so main refuses them with the same reason.
+
 ## v4.8.1 — Closed projects hidden in the Timeline tag filter (December 2026)
 
 Josh asked for v4.7.1's closed-project toggle in the Timeline filter's Tags column too. Projects marked Active: No

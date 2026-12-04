@@ -63,6 +63,7 @@ src/components/dialog/Dialog.svelte   the one dialog shell (v4.0.0): title, ✕,
 src/components/saved-pages/SavedTranscriptEditor.svelte   a saved page's Edit transcript dialog and its write
                    (v3.30.0): the Pages tab's Edit and the Transcripts tab's ✎ Edit beside Re-transcribe
 src/lib/storage/   PageDoc layer: local-store (IPC facade), save-page, load-page, load-range, scan, page-changes, graph-export,
+                   sketch-graph-send (a tag page sketch's `+`: its strokes to the graph + the renderer block, v4.9.0),
                    convert-task-boxes (one-off conversion of old transcripts), line-match (stroke ↔ MyScript line, v3.21.0)
 src/lib/relink.js, relink-plan.js, line-align.js   Relink old pages (v3.21.0, spec Phase B): what is sent, classify,
                    word fixes, guards; the write plan; in-order line alignment shared with the MCP. stores/relink.js runs

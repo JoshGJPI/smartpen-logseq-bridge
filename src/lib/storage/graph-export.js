@@ -31,7 +31,7 @@
 import { PAGE_DOC_VERSION, computeBounds } from './page-doc.js';
 import { strokeToStored } from './save-page.js';
 import { readGraphPage, writeGraphPage } from './publish-graph.js';
-import { compareBookKeys } from '$lib/volumes.js';
+import { compareBookKeys, parseBookKey } from '$lib/volumes.js';
 
 /* -----------------------------------------------------------------
  *  Pure core
@@ -159,9 +159,13 @@ export function groupCanvasStrokesByPage(canvasStrokes) {
 
   for (const stroke of canvasStrokes || []) {
     const info = stroke?.pageInfo;
-    const book = Number(info?.book);
+    // The in-memory book is a key ("388", "388v2"). Volume 1 goes out as its NCode
+    // number; a later volume keeps its key, so main refuses it with a message that
+    // says why (requireGraphBook) instead of the stroke reading as "no page info".
+    const parsed = parseBookKey(info?.book);
+    const book = parsed ? (parsed.volume > 1 ? String(info.book) : parsed.ncodeBook) : NaN;
     const page = Number(info?.page);
-    if (!Number.isFinite(book) || !Number.isFinite(page)) {
+    if ((typeof book === 'number' && !Number.isFinite(book)) || !Number.isFinite(page)) {
       orphans++;
       continue;
     }
