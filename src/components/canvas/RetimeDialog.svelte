@@ -185,7 +185,7 @@
 
         <div class="delta">
           {#if !valid}
-            Pick a date after 2000.
+            {Number.isFinite(newStart) ? 'Pick a date after 1970.' : 'Pick a date and time.'}
           {:else if delta === 0}
             No change.
           {:else}

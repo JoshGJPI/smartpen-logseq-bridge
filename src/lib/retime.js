@@ -25,8 +25,8 @@
 import { dayKey } from './timeline.js';
 import { toBookKey, ncodeBookOf } from './volumes.js';
 
-/** Retimes before this are refused (guards a typo like year 0202). */
-export const RETIME_MIN_MS = Date.UTC(2000, 0, 1);
+/** Retimes before this are refused: a stroke's id is `s{startTime}`, which can't be negative. */
+export const RETIME_MIN_MS = 0;
 
 /** The id this canvas stroke has on disk now (or would have, if never saved). */
 export function strokeDiskId(stroke) {
