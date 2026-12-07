@@ -81,9 +81,9 @@
   .dm.unknown { --dm: #9aa3af; --dm-soft: rgba(154, 163, 175, 0.16); }
   .dm.dead { cursor: default; }
   .dm-hit { fill: transparent; stroke: none; }
-  .dm-line { stroke: var(--dm); stroke-width: 0.9; stroke-linecap: round; opacity: 0.85; }
+  .dm-line { stroke: var(--dm); stroke-width: 0.6; stroke-linecap: round; opacity: 0.85; }
   .dm.guess .dm-line, .dm.unknown .dm-line { stroke-dasharray: 2 1.4; }
   .dm:hover .dm-hit, .dm.on .dm-hit { fill: var(--dm-soft); }
   .dm:focus-visible .dm-hit { fill: var(--dm-soft); stroke: var(--dm); stroke-width: 0.5; }
-  .dm:hover .dm-line, .dm.on .dm-line { opacity: 1; stroke-width: 1.2; }
+  .dm:hover .dm-line, .dm.on .dm-line { opacity: 1; stroke-width: 0.85; }
 </style>
