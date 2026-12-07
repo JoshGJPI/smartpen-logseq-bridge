@@ -1,5 +1,5 @@
 /**
- * Ink weight store — the Library / Timeline line-weight preference (v4.11.0).
+ * Ink weight store — the Library / Timeline line-weight preference (v4.10.0).
  * A display preference, so localStorage (read defensively), never a PageDoc.
  * The rule is lib/ink-weight.js.
  */

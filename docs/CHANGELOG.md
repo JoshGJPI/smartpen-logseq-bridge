@@ -6,7 +6,16 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## v4.10.0 (unreleased) — Empty days with a header; "Pointed here" opens the Timeline (December 2026)
+## v4.10.0 — Empty days with a header; "Pointed here" opens the Timeline (December 2026)
+
+**Line weight matches page size, with a slider.** Stroke widths are fixed in page units, but the Timeline and
+reader fit each page to the pane, so a narrow frame (a small notebook: `max(66, ink width)`) was magnified more
+and drew about a third heavier than a letter sheet (91+). `lib/ink-weight.js` `inkWeight()` multiplies every
+width by `frameWidth / 91` (never above 1, never below 0.5), so wide pages are unchanged, times the View ▾
+**Line weight** slider (50-150%); **Match page sizes** turns the automatic part off (`stores/ink-weight.js`,
+localStorage). Applied in FeedStrip, PageInk and SittingInk only; the Editor and print keep their own width
+rules and no stroke is touched. In the reader with no paper the frame is the ink's box, so a small cluster of
+ink is thinned too (floor 0.5). Date-mark underlines are thinner (0.6, hovered 0.85).
 
 **Hybrid empty days.** The feed used to show only days with ink, folding every run of empty days into
 one "— nothing written" line (kept: a gap is information). Days a note pointed at, today when nothing

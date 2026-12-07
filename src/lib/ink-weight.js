@@ -1,5 +1,5 @@
 /**
- * ink-weight — how heavy the reading views draw a page's lines (v4.11.0).
+ * ink-weight — how heavy the reading views draw a page's lines (v4.10.0).
  *
  * Stroke widths are fixed in page units, but the Library and Timeline fit a page
  * to the pane, so a narrower page is magnified more and its lines come out

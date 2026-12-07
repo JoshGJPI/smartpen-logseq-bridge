@@ -130,7 +130,7 @@
           </label>
         {/if}
 
-        <!-- Line weight (v4.11.0, lib/ink-weight.js): every reading view, so it is always here. -->
+        <!-- Line weight (v4.10.0, lib/ink-weight.js): every reading view, so it is always here. -->
         <div class="vm-weight">
           <label class="vm-wlabel" for="vm-weight">
             <span>Line weight</span>
