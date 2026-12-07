@@ -34,6 +34,11 @@
   v4.8.0: with the head's "Pointed here" switch on and room for it (PANEL_MIN_PANE), each day gets
   its PointedHerePanel column; the column widens (.wide) and pxPerUnit reads the feed's own share of
   it, so the ink keeps its size. Narrower panes keep the inline pill.
+
+  v4.10.0 (hybrid empty days): a day without ink gets a compact FeedEmptyDay header when notes point
+  at it, when it is today, or when it is the range's only day (a jump's landing); other empty runs
+  stay FeedGap lines. At the present (the range reaches the newest ink) today and referenced days up
+  to 90 days ahead show above it (stores/feed-empty-days.js). They change no range or tally.
 -->
 <script>
   import { onMount, onDestroy, tick } from 'svelte';
@@ -42,9 +47,12 @@
   import FeedEnd from './FeedEnd.svelte';
   import FeedStatus from './FeedStatus.svelte';
   import FeedGap from './FeedGap.svelte';
+  import FeedEmptyDay from './FeedEmptyDay.svelte';
   import { spanLabel } from '$lib/timeline-span-label.js';
   import { createDayWatcher } from '$lib/viewer/feed-watch.js';
+  import { createStartPin, firstRangeDay } from '$lib/viewer/feed-start-pin.js';
   import { feedSkeleton, nextFeedRange, extendFeedRange, PAGE_MIN_WIDTH } from '$lib/timeline-feed.js';
+  import { feedEmptyDays } from '$stores/feed-empty-days.js';
   import { dayTotals, dayLabel } from '$lib/timeline.js';
   import { feedKeyOf, placeMatches, focusFresh } from '$lib/timeline-place.js';
   import { createFeedPageLoader } from '$lib/viewer/feed-pages.js';
@@ -77,7 +85,10 @@
   $: busy = $timelineLoadBusy;
   $: range = $timelineRange;
   $: order = $feedOrder;
-  $: skeleton = feedSkeleton($timelineIndexFiltered, $timelineDays, range.from, range.to, order);
+  $: marks = $feedEmptyDays;
+  $: today = marks.today;
+  $: skeleton = feedSkeleton($timelineIndexFiltered, $timelineDays, range.from, range.to, order, marks);
+  $: inkDays = skeleton.filter((e) => e.kind === 'day' && !e.empty).length;
   $: panel = $pointedPanelOn && paneWidth >= PANEL_MIN_PANE;
   $: pxPerUnit = Math.max(4, (colWidth - (panel ? PANEL_SPACE : 0) - RAIL) / PAGE_MIN_WIDTH);
   $: more = extendFeedRange($timelineDays, range.from, range.to, order, EXTEND_DAYS);
@@ -131,6 +142,7 @@
   }
 
   function onWheel(event) {
+    release();
     // Covers a feed shorter than its viewport, which has nothing to scroll and
     // so fires no scroll events at all.
     if (event.deltaY > 0 && endIsNear()) extendWhileNear();
@@ -144,6 +156,7 @@
     requestAnimationFrame(() => {
       spyQueued = false;
       updateSpy();
+      if (pin.holding()) return; // not the user's scroll yet: never grows the range
       if (endIsNear()) extendWhileNear();
     });
   }
@@ -188,6 +201,15 @@
     }
   }
 
+  // v4.10.0: open on today (else the range's day), days ahead above it (lib/viewer/feed-start-pin.js).
+  const pin = createStartPin();
+  const release = () => pin.release();
+  $: aheadKey = `${marks.ahead || ''}:${skeleton.length}`;
+  $: if (marks.ahead && aheadKey) tick().then(applyPin);
+  // The place returned to, else today when it is shown (ink or not), else the range's newest day.
+  let pinDay = null;
+  function applyPin() { pin.apply(jumpTo, pinDay || firstRangeDay(skeleton, range, today)); }
+
   function toTop() {
     scrollEl?.scrollTo(0, 0);
   }
@@ -209,8 +231,16 @@
     const back = placeMatches($timelinePlace, feedKey) ? $timelinePlace.day : null;
     lastKey = feedKey;
     if (!back) toTop();
+    // Until the user scrolls, clicks or types, no scroll event grows the range (the feed's own jumps,
+    // a day's ink loading), whichever way it opens.
+    pin.hold();
     tick().then(() => {
-      if (back) jumpTo(back);
+      // Armed, then applied at once: the days ahead may already be here (refs parsed before this
+      // mount), and then nothing else would move the feed off its top, the farthest day ahead. A place
+      // returned to is pinned the same way, since days ahead arriving above it would push it down.
+      pinDay = back;
+      pin.arm(!!back || order !== 'oldest');
+      applyPin();
       placeReady = true;
       updateSpy();
     });
@@ -228,7 +258,7 @@
   const unsubJump = feedJumpRequest.subscribe((r) => {
     if (r.n === lastJump) return;
     lastJump = r.n;
-    if (r.day) jumpTo(r.day);
+    if (r.day) { release(); jumpTo(r.day); }
   });
 
   // A sitting asked for (Back to the card opened, ink clicked in the Library):
@@ -236,7 +266,7 @@
   const unsubFocus = timelineFocus.subscribe((f) => {
     if (!f.n || f.n === lastFocus) return;
     lastFocus = f.n;
-    if (f.day && focusFresh(f)) tick().then(() => jumpTo(f.day));
+    if (f.day && focusFresh(f)) { release(); tick().then(() => jumpTo(f.day)); }
   });
 
   onMount(() => {
@@ -274,13 +304,15 @@
   <TimelineHead {busy} panelRoom={paneWidth >= PANEL_MIN_PANE} onLoadRange={loadTimelineRange} onShift={shiftRange} />
 
   <div class="tf-scroll" bind:this={scrollEl} bind:clientWidth={paneWidth} bind:clientHeight={viewHeight}
-    on:scroll={onScroll} on:wheel|passive={onWheel}>
+    on:scroll={onScroll} on:wheel|passive={onWheel} on:pointerdown={release} on:keydown={release}>
     <div class="tf-col" class:wide={panel} bind:clientWidth={colWidth} style:--tf-view-h={viewHeight ? `${viewHeight}px` : null}>
       {#if status}
         <FeedStatus kind={status} />
       {:else}
         {#each skeleton as entry (entry.kind === 'day' ? entry.day : `gap:${entry.from}`)}
-          {#if entry.kind === 'day'}
+          {#if entry.kind === 'day' && entry.empty}
+            <FeedEmptyDay item={entry} {today} {panel} {register} />
+          {:else if entry.kind === 'day'}
             <FeedDay
               item={entry}
               active={near.has(entry.day)}
@@ -302,7 +334,7 @@
 
         {#if range.from}
           <footer class="tf-end" bind:this={endEl}>
-            <FeedEnd empty={!skeleton.length} hasMore={!!more} {order} {filtering} {rangeLabel} {farDay}
+            <FeedEnd empty={!inkDays} hasMore={!!more} {order} {filtering} {rangeLabel} {farDay}
               onMore={() => extendWhileNear(true)} onTop={toTop} />
           </footer>
         {/if}

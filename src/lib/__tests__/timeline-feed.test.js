@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   SESSION_GAP_MS, PAGE_MIN_WIDTH, PAGE_MIN_HEIGHT, BAND_PAD, BAND_MIN_HEIGHT, BAND_MERGE_GAP,
   indexPageStrokes, sessionBand, sessionBands, daySessions, feedSkeleton, nextFeedRange, extendFeedRange,
-  estimateDayHeight, formatDuration
+  estimateDayHeight, formatDuration, emptyDayMarks
 } from '../timeline-feed.js';
 import { dayTotals } from '../timeline.js';
 
@@ -456,5 +456,60 @@ describe('createFeedPageLoader', () => {
     await loader.acquire('388', '12');
     loader.clear();
     expect(loader.size()).toBe(0);
+  });
+});
+
+describe('hybrid empty days (v4.10.0)', () => {
+  const idx = index(
+    timelinePage('388', '31', { '2026-09-14': 311 }),
+    timelinePage('390', '13', { '2026-09-18': 345 })
+  );
+  const days = dayTotals(idx);
+
+  it('a marked day without ink splits the gap and gets its own empty header', () => {
+    const items = feedSkeleton(idx, days, '2026-09-14', '2026-09-18', 'oldest', { marked: ['2026-09-16'] });
+    expect(items.map(i => i.kind === 'day' ? (i.empty ? `empty:${i.day}` : i.day) : `gap:${i.from}-${i.to}`)).toEqual([
+      '2026-09-14', 'gap:2026-09-15-2026-09-15', 'empty:2026-09-16', 'gap:2026-09-17-2026-09-17', '2026-09-18'
+    ]);
+    expect(items[2]).toEqual({ kind: 'day', day: '2026-09-16', strokes: 0, pages: 0, entries: [], empty: true });
+  });
+
+  it('a marked day with ink stays a normal day; marks outside the range are ignored', () => {
+    const items = feedSkeleton(idx, days, '2026-09-14', '2026-09-18', 'oldest', { marked: ['2026-09-14', '2026-09-30', '2026-09-01'] });
+    expect(items.filter(i => i.kind === 'day').map(i => [i.day, !!i.empty])).toEqual([['2026-09-14', false], ['2026-09-18', false]]);
+  });
+
+  it('`ahead` shows marked days past the range, newest on top', () => {
+    const items = feedSkeleton(idx, days, '2026-09-14', '2026-09-18', 'newest', { marked: ['2026-09-21'], ahead: '2026-09-21' });
+    expect(items[0]).toMatchObject({ day: '2026-09-21', empty: true });
+    expect(items[1]).toEqual({ kind: 'empty', from: '2026-09-19', to: '2026-09-20', count: 2 });
+  });
+
+  it('a one-day empty range shows its day (a jump lands somewhere)', () => {
+    const m = emptyDayMarks({ from: '2026-09-16', to: '2026-09-16', today: '2026-12-07', lastInk: '2026-09-18', pointedDays: () => [] });
+    expect([...m.marked]).toEqual(['2026-09-16']);
+    expect(feedSkeleton(idx, days, '2026-09-16', '2026-09-16', 'newest', m)).toEqual([
+      { kind: 'day', day: '2026-09-16', strokes: 0, pages: 0, entries: [], empty: true }
+    ]);
+  });
+
+  it('at the present: today and pointed days up to 90 days ahead, never far-off ones', () => {
+    const asked = [];
+    const m = emptyDayMarks({
+      from: '2026-09-14', to: '2026-09-18', today: '2026-09-20', lastInk: '2026-09-18',
+      pointedDays: (lo, hi) => { asked.push([lo, hi]); return ['2026-09-16', '2026-10-02']; }
+    });
+    expect(asked).toEqual([['2026-09-14', '2026-12-19']]);
+    expect([...m.marked].sort()).toEqual(['2026-09-16', '2026-09-20', '2026-10-02']);
+    expect(m.ahead).toBe('2026-10-02');
+  });
+
+  it('a range in the past never reaches ahead', () => {
+    const m = emptyDayMarks({
+      from: '2026-09-01', to: '2026-09-10', today: '2026-09-20', lastInk: '2026-09-18',
+      pointedDays: (lo, hi) => (hi === '2026-09-10' ? ['2026-09-05'] : ['2026-09-05', '2026-09-19'])
+    });
+    expect([...m.marked]).toEqual(['2026-09-05']);
+    expect(m.ahead).toBeNull();
   });
 });

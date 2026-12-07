@@ -6,6 +6,41 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.10.0 (unreleased) — Empty days with a header; "Pointed here" opens the Timeline (December 2026)
+
+**Hybrid empty days.** The feed used to show only days with ink, folding every run of empty days into
+one "— nothing written" line (kept: a gap is information). Days a note pointed at, today when nothing
+was written yet, and the day a jump landed on were then nowhere: a date mark's jump to an empty day
+showed an empty feed, and "Pointed here" for a day not yet come was never seen. Compared in
+docs/TIMELINE-EMPTY-DAYS-MOCKUP.html: (A) gap lines only, (B) a header for every day,
+(C) the hybrid built here. B was rejected: a holiday or a Work-only filter becomes a column of "no
+notes" rows. Now a day without ink gets a compact header (`FeedEmptyDay`: the date, "Nothing written",
+TODAY on today, its Pointed here list open, or the column) when (`lib/timeline-feed.js`
+`emptyDayMarks`): notes written on other days name it (`lib/pointed-here.js` `pointedDaysIn`, day refs
+only, the same filters and tag scope as the list; week refs alone never keep a day), it is today, or
+it is a one-day range's only day. When the range reaches the newest ink (the present), today and
+referenced days up to 90 days ahead show above it (`feedSkeleton` `ahead`), so a deadline written
+last week shows as its own day at the top. Newest first, the feed opens on TODAY (its ink, or
+its empty header when nothing is written yet; else the range's newest day), the days ahead above it,
+reached by scrolling up: they arrive after the feed opens (refs come from the
+scan), so the feed keeps the start pinned until you scroll, click or type (a place returned to, such as
+coming back from the Library, is pinned the same way), and scroll events before
+then (its own jump, a day's ink loading) never grow the range (`lib/viewer/feed-start-pin.js`; the marks are `stores/feed-empty-days.js`). These headers read no page and change no range, tally or
+load: the Dates tab still describes the ink; FeedEnd's "No ink in …" counts only days with ink.
+
+**"Pointed here" opens the Timeline.**
+
+A "Pointed here" row or card (the inline pill and the column) used to open its page in the Library at
+the line. It now stays on the Timeline: the day the line was written, scrolled to and outlining that
+page's sitting (`stores/pointed-here.js` `openPointedSitting`). The sitting is found at the click with
+one page read, `lib/pointed-here.js` `writtenStartTime()`: the line's earliest linked ink on that day,
+else the page's earliest ink that day. Before moving, the click checks the Timeline's filtered index (`filteredInkOnDay()`): the page must
+have ink that day under the current filters (notebook, type, and the tags' blocks), so personal ink
+never validates a day while viewing Work. Otherwise the view does not move and a short toast says no
+strokes exist for that day ("with the current filters" when only the filters hide it). The jump is its own Back entry
+(`pushCurrentView()`, as a date mark's), so Back returns to the day that was pointed at. A page the
+filters hide is offered "Show it this time" by the feed, as for any focused sitting.
+
 ## v4.9.0 — Send a sketch to LogSeq from a tag page (December 2026)
 
 Josh asked for a quick way to put a sketch line into LogSeq, and asked whether the `sketch` page tag's page should

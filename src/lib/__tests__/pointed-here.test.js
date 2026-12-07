@@ -2,7 +2,7 @@
  * pointed-here.test.js — a Timeline day's "Pointed here" list (v4.3.0, docs/DATE-REFS-SPEC.md Phase 2).
  */
 import { describe, it, expect } from 'vitest';
-import { pointedHereRows, agoLabel, daysBetween, scopedLineSet } from '$lib/pointed-here.js';
+import { pointedHereRows, agoLabel, daysBetween, scopedLineSet, writtenStartTime, filteredInkOnDay, pointedDaysIn } from '$lib/pointed-here.js';
 import { pageDateRefs, refsByDayOf } from '$lib/date-refs.js';
 import { linesFromText } from '$lib/tag-scope.js';
 
@@ -133,5 +133,62 @@ describe('phraseSegments', () => {
     expect(phraseSegments('tomorrow', ['tomorrow'])).toEqual([{ text: 'tomorrow', hit: true }]);
     expect(phraseSegments('Pour slab', ['Friday'])).toEqual([{ text: 'Pour slab', hit: false }]);
     expect(phraseSegments('', ['x'])).toEqual([]);
+  });
+});
+
+describe('writtenStartTime (v4.10.0: a row opens the Timeline where its line was written)', () => {
+  const at = (d, h) => new Date(`${d}T${String(h).padStart(2, '0')}:00:00`).getTime();
+  const doc = {
+    transcript: { lines: [{ id: 'a' }, { id: 'b' }] },
+    strokes: [
+      { startTime: at('2026-11-03', 9), lineId: 'b' },
+      { startTime: at('2026-11-04', 8), lineId: 'a' },
+      { startTime: at('2026-11-04', 14), lineId: 'b' },
+      { startTime: at('2026-11-04', 15), lineId: 'b' }
+    ]
+  };
+
+  it("the line's earliest ink on the day written", () => {
+    expect(writtenStartTime(doc, 1, '2026-11-04')).toBe(at('2026-11-04', 14));
+  });
+
+  it("the page's earliest ink that day when the line has none then", () => {
+    expect(writtenStartTime(doc, 0, '2026-11-03')).toBe(at('2026-11-03', 9));
+    expect(writtenStartTime(doc, 9, '2026-11-04')).toBe(at('2026-11-04', 8));
+  });
+
+  it('null with no ink that day or no page', () => {
+    expect(writtenStartTime(doc, 1, '2026-11-10')).toBeNull();
+    expect(writtenStartTime(null, 0, '2026-11-04')).toBeNull();
+  });
+});
+
+describe('filteredInkOnDay (v4.10.0: only ink the filters leave in counts)', () => {
+  const index = { pages: { '388/12': { days: { '2026-11-04': 30, '2026-11-05': 0 } } } };
+
+  it('true only for a page with ink that day in the filtered index', () => {
+    expect(filteredInkOnDay(index, '388/12', '2026-11-04')).toBe(true);
+    expect(filteredInkOnDay(index, '388/12', '2026-11-05')).toBe(false);
+    expect(filteredInkOnDay(index, '388/12', '2026-11-06')).toBe(false);
+  });
+
+  it('a page the filters left out (a personal notebook while viewing Work) never counts', () => {
+    expect(filteredInkOnDay(index, '27/3', '2026-11-04')).toBe(false);
+    expect(filteredInkOnDay(null, '388/12', '2026-11-04')).toBe(false);
+  });
+});
+
+describe('pointedDaysIn (v4.10.0: days that keep an empty header)', () => {
+  const refs = new Map([
+    ['2026-11-05', [{ pageKey: '388/12', lineIndex: 0, phrase: 'tomorrow', unit: 'day', firm: true, writtenDay: '2026-11-04' }]],
+    ['2026-11-06', [{ pageKey: '388/12', lineIndex: 1, phrase: 'this week', unit: 'week', firm: true, writtenDay: '2026-11-04' }]],
+    ['2026-11-07', [{ pageKey: '388/12', lineIndex: 2, phrase: 'today', unit: 'day', firm: true, writtenDay: '2026-11-07' }]],
+    ['2026-12-01', [{ pageKey: '388/12', lineIndex: 3, phrase: 'Dec 1', unit: 'day', firm: true, writtenDay: '2026-11-04' }]]
+  ]);
+
+  it('day refs from other days, in the range; never week refs alone or a ref to its own day', () => {
+    expect(pointedDaysIn(refs, '2026-11-01', '2026-11-30')).toEqual(['2026-11-05']);
+    expect(pointedDaysIn(refs, '2026-11-01', '2026-12-31')).toEqual(['2026-11-05', '2026-12-01']);
+    expect(pointedDaysIn(null, '2026-11-01', '2026-12-31')).toEqual([]);
   });
 });

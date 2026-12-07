@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timeline: empty days, three options</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: #e9e9ee; color: #1f1f28; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .intro { font-size: 13.5px; color: #4a4a55; max-width: 1180px; margin: 0 0 18px; line-height: 1.5; }
+  .intro b { color: #1f1f28; }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  .col h3 { margin: 0 0 4px; font-size: 14.5px; }
+  .col .sub { font-size: 12px; color: #5c5c68; margin: 0 0 10px; min-height: 3.2em; line-height: 1.4; }
+  .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; }
+  .tag.now { background: #ececf1; color: #4a4a55; }
+  .tag.rec { background: #dff3e4; color: #1d6b35; }
+
+  /* the feed frame (TimelineFeed .tf) */
+  .tf { background: #f5f5f5; border: 1px solid #e0e0e0; border-radius: 12px; height: 860px; overflow-y: auto; padding: 0 14px 12px; }
+  .head { position: sticky; top: 0; z-index: 5; background: #f5f5f5; padding: 10px 0 8px; font-size: 12px; color: #62626e; border-bottom: 1px solid #e2e2e7; display: flex; gap: 8px; align-items: center; }
+  .chip { background: #fff; border: 1px solid #dcdce4; border-radius: 999px; padding: 1px 9px; font-size: 11.5px; color: #3a3a45; }
+
+  /* FeedDay */
+  .fd { padding-bottom: 20px; }
+  .fd-head { display: flex; align-items: baseline; gap: 10px; padding: 14px 0 8px; margin-bottom: 10px; border-bottom: 1px solid #e2e2e7; }
+  .fd-head h2 { margin: 0; font-size: 16px; font-weight: 650; }
+  .fd-head span { font-size: 12px; color: #62626e; }
+  .fd-row { display: flex; }
+  .rail { position: relative; width: 64px; flex-shrink: 0; }
+  .rail .line { position: absolute; top: 0; bottom: 0; right: 12px; width: 2px; background: #dcdce2; }
+  .rail .dot { position: absolute; top: 17px; right: 7px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #1a1a2e; }
+  .rail .time { position: absolute; top: 13px; right: 25px; font-size: 11.5px; font-weight: 600; color: #2b2b33; }
+  .fc { flex: 1; min-width: 0; background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .fc-top { background: #fafafb; border-bottom: 1px solid #e6e6ea; padding: 5px 10px; font-size: 11.5px; color: #4a4a55; display: flex; justify-content: space-between; }
+  .ink { padding: 8px 12px 10px; font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; font-size: 13px; line-height: 1.55; color: #22223a; }
+  .ink .i1 { padding-left: 16px; }
+  .ink .box { display: inline-block; width: 10px; height: 10px; border: 1.5px solid #22223a; margin-right: 5px; vertical-align: -1px; }
+  .ink .dt { text-decoration: underline; text-decoration-color: #9fb6ec; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .ink svg { display: block; margin: 4px 0 2px 16px; }
+
+  /* PointedHere pill and rows */
+  .ph { margin: -2px 0 12px 64px; display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+  .pill { display: inline-flex; gap: 5px; padding: 2px 10px; border-radius: 999px; background: #e6edfb; color: #2f5fd8; font-size: 11.5px; font-weight: 600; }
+  .ph-row { width: 100%; display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid #e0e0e6; border-radius: 8px; background: #fff; }
+  .ph-ago { text-align: center; font-size: 10.5px; color: #75757f; line-height: 1.1; }
+  .ph-ago b { display: block; font-size: 13px; color: #2b2b33; }
+  .ph-text { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ph-text mark { background: none; color: #2f5fd8; font-weight: 600; text-decoration: underline; text-decoration-color: #b8c8ee; text-underline-offset: 3px; }
+  .ph-meta { font-size: 10.5px; color: #62626e; text-align: right; line-height: 1.2; }
+
+  /* FeedGap (the current "nothing written" divider) */
+  .gap { display: flex; align-items: center; gap: 12px; margin: 2px 0 22px; font-size: 12px; color: #6b6b76; }
+  .gap i { flex: 1; height: 1px; background: #dedee4; }
+
+  /* B: compact empty-day header */
+  .ed { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px dashed #e0e0e6; }
+  .ed h2 { margin: 0; font-size: 13.5px; font-weight: 600; color: #8a8a95; }
+  .ed span { font-size: 11.5px; color: #a0a0aa; font-style: italic; }
+  .ed.wkend h2 { color: #a6a6b0; }
+  .ed + .ph, .edc + .ph { margin-top: 6px; }
+  .ed.has-ref h2 { color: #3a3a48; }
+
+  /* C: a referenced / today empty day lifted out of a gap run */
+  .edc { display: flex; align-items: baseline; gap: 10px; padding: 10px 0 7px; border-bottom: 1px solid #e2e2e7; margin-bottom: 4px; }
+  .edc h2 { margin: 0; font-size: 15px; font-weight: 650; color: #3a3a48; }
+  .edc span { font-size: 11.5px; color: #8a8a95; font-style: italic; }
+  .today { font-size: 10.5px; font-weight: 700; color: #fff !important; background: #2f5fd8; border-radius: 4px; padding: 0 5px; font-style: normal !important; }
+  .landed { outline: 3px solid rgba(47, 95, 216, 0.35); outline-offset: 3px; border-radius: 4px; }
+  .note { font-size: 11px; color: #1d6b35; background: #eef8f0; border: 1px solid #cfe8d6; border-radius: 6px; padding: 4px 8px; margin: 0 0 10px 64px; }
+  .warn { font-size: 11px; color: #8a4b00; background: #fff6e6; border: 1px solid #f0dcb4; border-radius: 6px; padding: 4px 8px; margin: 0 0 10px 64px; }
+
+  .legend { margin-top: 18px; font-size: 12.5px; color: #4a4a55; max-width: 1180px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<h1>Timeline: what to draw for days without ink</h1>
+<p class="intro">
+  The same week in all three, newest first, filter <b>Work</b>. Ink on Thu Dec 3, Wed Dec 2 and Wed Nov 25; nothing
+  Nov 26 &ndash; Dec 1 (Thanksgiving and the weekend) and nothing yet today, Mon Dec 7. Two lines point at days with no ink:
+  &ldquo;inspection <u>Monday</u>&rdquo; (written Nov 25, points at Mon Nov 30) and &ldquo;calcs to Halvorsen <u>Tuesday</u>&rdquo;
+  (written Dec 3, points at Tue Dec 8). All names, projects and notes are made up.
+</p>
+
+<div class="cols">
+
+<!-- ===================== A ===================== -->
+<div class="col">
+  <h3>A &middot; Gap rows (what the feed does today)<span class="tag now">current</span></h3>
+  <p class="sub">Days with ink only; each run of empty days between them is one &ldquo;nothing written&rdquo; line
+    (feedSkeleton). Nothing newer than the newest ink day. Refs to an empty day have nowhere to show.</p>
+  <div class="tf">
+    <div class="head"><span class="chip">Work</span> Nov 25 &ndash; Dec 3</div>
+
+    <div class="fd">
+      <div class="fd-head"><h2>Thursday, December 3</h2><span>2 pages &middot; 418 strokes</span></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">8:42</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P41</span><span>8:42&ndash;9:30</span></div>
+          <div class="ink">2327-018 Mill St. warehouse<div class="i1">W12x26 roof girder &ndash; deflection OK, L/412</div>
+          <div class="i1"><span class="box"></span>Send calcs to Halvorsen <span class="dt">Tuesday</span></div></div></div></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">14:05</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P42</span><span>14:05&ndash;14:40</span></div>
+          <div class="ink">P2026-141 parking deck repair<div class="i1">Spall at grid C-4, rebar section loss ~20%</div></div></div></div>
+    </div>
+
+    <div class="fd">
+      <div class="fd-head"><h2>Wednesday, December 2</h2><span>1 page &middot; 205 strokes</span></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">10:15</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P40</span><span>10:15&ndash;11:02</span></div>
+          <div class="ink">2331-004 Elm Ave. residence<div class="i1">Flush beam (3) 1.75x11.875 LVL</div>
+          <svg width="150" height="34" viewBox="0 0 150 34"><path d="M4 26 L146 26 M14 26 L14 10 M136 26 L136 10 M4 10 L146 10" stroke="#22223a" stroke-width="1.6" fill="none"/></svg></div></div></div>
+    </div>
+
+    <div class="gap"><i></i><span>Nov 26 &ndash; Dec 1 &mdash; nothing written</span><i></i></div>
+
+    <div class="fd">
+      <div class="fd-head"><h2>Wednesday, November 25</h2><span>1 page &middot; 312 strokes</span></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">9:10</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P39</span><span>9:10&ndash;10:05</span></div>
+          <div class="ink">2327-018 Mill St. warehouse<div class="i1"><span class="box"></span>Footing pour &ndash; call for inspection <span class="dt">Monday</span></div>
+          <div class="i1">Spread ftg F3: 6&rsquo;-0&rdquo; sq x 18&rdquo;, (7) #5 EW</div></div></div></div>
+    </div>
+    <div class="warn">&ldquo;Pointed here&rdquo; for Mon Nov 30 and Tue Dec 8 exists in the data but has no day heading to sit under.</div>
+  </div>
+</div>
+
+<!-- ===================== B ===================== -->
+<div class="col">
+  <h3>B &middot; A compact header for every day</h3>
+  <p class="sub">A continuous calendar: every day from the newest ref back gets a heading, empty ones a thin grey line.
+    Every ref has a landing spot, at the cost of length on quiet stretches.</p>
+  <div class="tf">
+    <div class="head"><span class="chip">Work</span> Nov 25 &ndash; Dec 8</div>
+
+    <div class="ed has-ref"><h2>Tue Dec 8</h2><span>no notes</span></div>
+    <div class="ph"><span class="pill">&#9656; 1 pointed here</span></div>
+    <div class="ed has-ref"><h2>Mon Dec 7</h2><span class="today">TODAY</span><span>no notes</span></div>
+    <div class="ed wkend"><h2>Sun Dec 6</h2><span>no notes</span></div>
+    <div class="ed wkend"><h2>Sat Dec 5</h2><span>no notes</span></div>
+    <div class="ed"><h2>Fri Dec 4</h2><span>no notes</span></div>
+
+    <div class="fd">
+      <div class="fd-head"><h2>Thursday, December 3</h2><span>2 pages &middot; 418 strokes</span></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">8:42</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P41</span><span>8:42&ndash;9:30</span></div>
+          <div class="ink">2327-018 Mill St. warehouse<div class="i1">W12x26 roof girder &ndash; deflection OK, L/412</div>
+          <div class="i1"><span class="box"></span>Send calcs to Halvorsen <span class="dt">Tuesday</span></div></div></div></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">14:05</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P42</span><span>14:05&ndash;14:40</span></div>
+          <div class="ink">P2026-141 parking deck repair<div class="i1">Spall at grid C-4, rebar section loss ~20%</div></div></div></div>
+    </div>
+
+    <div class="fd">
+      <div class="fd-head"><h2>Wednesday, December 2</h2><span>1 page &middot; 205 strokes</span></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">10:15</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P40</span><span>10:15&ndash;11:02</span></div>
+          <div class="ink">2331-004 Elm Ave. residence<div class="i1">Flush beam (3) 1.75x11.875 LVL</div></div></div></div>
+    </div>
+
+    <div class="ed"><h2>Tue Dec 1</h2><span>no notes</span></div>
+    <div class="ed has-ref landed"><h2>Mon Nov 30</h2><span>no notes</span></div>
+    <div class="ph">
+      <div class="ph-row"><div class="ph-ago"><b>5d</b>before</div>
+        <div class="ph-text">Footing pour &ndash; call for inspection <mark>Monday</mark></div>
+        <div class="ph-meta">P39<br>Wed Nov 25</div></div>
+    </div>
+    <div class="ed wkend"><h2>Sun Nov 29</h2><span>no notes</span></div>
+    <div class="ed wkend"><h2>Sat Nov 28</h2><span>no notes</span></div>
+    <div class="ed"><h2>Fri Nov 27</h2><span>no notes</span></div>
+    <div class="ed"><h2>Thu Nov 26</h2><span>no notes</span></div>
+
+    <div class="fd">
+      <div class="fd-head"><h2>Wednesday, November 25</h2><span>1 page &middot; 312 strokes</span></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">9:10</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P39</span><span>9:10&ndash;10:05</span></div>
+          <div class="ink">2327-018 Mill St. warehouse<div class="i1"><span class="box"></span>Footing pour &ndash; call for inspection <span class="dt">Monday</span></div></div></div></div>
+    </div>
+    <div class="warn">11 rows for 10 quiet days here; a two-week vacation is ~14 rows of &ldquo;no notes&rdquo;.</div>
+  </div>
+</div>
+
+<!-- ===================== C ===================== -->
+<div class="col">
+  <h3>C &middot; Gap rows, split at days that matter<span class="tag rec">recommended</span></h3>
+  <p class="sub">Keep A&rsquo;s one-line runs, but lift an empty day out of its run when something points at it, when it
+    is today, or when it is a jump target. Upcoming days with refs sit above today.</p>
+  <div class="tf">
+    <div class="head"><span class="chip">Work</span> Nov 25 &ndash; Dec 8</div>
+
+    <div class="edc"><h2>Tuesday, December 8</h2><span>no notes yet</span></div>
+    <div class="ph">
+      <div class="ph-row"><div class="ph-ago"><b>5d</b>before</div>
+        <div class="ph-text">Send calcs to Halvorsen <mark>Tuesday</mark></div>
+        <div class="ph-meta">P41<br>Thu Dec 3</div></div>
+    </div>
+    <div class="edc"><h2>Monday, December 7</h2><span class="today">TODAY</span><span>no notes yet</span></div>
+    <div class="gap" style="margin-top:12px"><i></i><span>Dec 4 &ndash; Dec 6 &mdash; nothing written</span><i></i></div>
+
+    <div class="fd">
+      <div class="fd-head"><h2>Thursday, December 3</h2><span>2 pages &middot; 418 strokes</span></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">8:42</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P41</span><span>8:42&ndash;9:30</span></div>
+          <div class="ink">2327-018 Mill St. warehouse<div class="i1">W12x26 roof girder &ndash; deflection OK, L/412</div>
+          <div class="i1"><span class="box"></span>Send calcs to Halvorsen <span class="dt">Tuesday</span></div></div></div></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">14:05</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P42</span><span>14:05&ndash;14:40</span></div>
+          <div class="ink">P2026-141 parking deck repair<div class="i1">Spall at grid C-4, rebar section loss ~20%</div></div></div></div>
+    </div>
+
+    <div class="fd">
+      <div class="fd-head"><h2>Wednesday, December 2</h2><span>1 page &middot; 205 strokes</span></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">10:15</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P40</span><span>10:15&ndash;11:02</span></div>
+          <div class="ink">2331-004 Elm Ave. residence<div class="i1">Flush beam (3) 1.75x11.875 LVL</div></div></div></div>
+    </div>
+
+    <div class="gap"><i></i><span>Tuesday, December 1 &mdash; nothing written</span><i></i></div>
+    <div class="edc landed"><h2>Monday, November 30</h2><span>no notes</span></div>
+    <div class="ph">
+      <div class="ph-row"><div class="ph-ago"><b>5d</b>before</div>
+        <div class="ph-text">Footing pour &ndash; call for inspection <mark>Monday</mark></div>
+        <div class="ph-meta">P39<br>Wed Nov 25</div></div>
+    </div>
+    <div class="gap" style="margin-top:12px"><i></i><span>Nov 26 &ndash; Nov 29 &mdash; nothing written</span><i></i></div>
+
+    <div class="fd">
+      <div class="fd-head"><h2>Wednesday, November 25</h2><span>1 page &middot; 312 strokes</span></div>
+      <div class="fd-row"><div class="rail"><i class="line"></i><i class="dot"></i><span class="time">9:10</span></div>
+        <div class="fc"><div class="fc-top"><span>JPI Dotted &middot; P39</span><span>9:10&ndash;10:05</span></div>
+          <div class="ink">2327-018 Mill St. warehouse<div class="i1"><span class="box"></span>Footing pour &ndash; call for inspection <span class="dt">Monday</span></div></div></div></div>
+    </div>
+    <div class="note">About A&rsquo;s length on quiet weeks; every ref, today and every jump has a heading to land on.</div>
+  </div>
+</div>
+
+</div>
+
+<p class="legend">The blue outline on Mon Nov 30 (B and C) is where a jump to that day lands, for example from the date
+  mark &ldquo;Monday&rdquo; on the Nov 25 card, or from the Dates tab. In A that jump has no heading to land on: the feed opens
+  a one-day range with nothing in it.</p>
+</body>
+</html>

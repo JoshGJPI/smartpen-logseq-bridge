@@ -277,23 +277,35 @@ export function daySessions(pages, day, { gapMs = SESSION_GAP_MS } = {}) {
  * run of empty days between them (a gap is information — the same reason the
  * activity grid draws empty cells rather than squeezing them out).
  *
+ * v4.10.0 (hybrid empty days): `marked` days without ink get a compact header of their own
+ * (`empty: true`, no entries) instead of disappearing into a gap: days that notes point at, today,
+ * a one-day range's day (where a jump lands). `ahead`: the last day the feed may show past `to`,
+ * marked days only (the present: today and referenced days after the newest ink).
+ *
  * @param {Object} index  the capture-date index
  * @param {Array<{day: string, strokes: number, pages: number}>} days  `dayTotals(index)`
  * @param {string} from
  * @param {string} to
  * @param {'newest'|'oldest'} [order]
+ * @param {{ marked?: Iterable<string>, ahead?: string|null }} [opts]
  * @returns {Array<{kind: 'day', day: string, strokes: number, pages: number,
- *                  entries: Array} | {kind: 'empty', from: string, to: string, count: number}>}
+ *                  entries: Array, empty?: true} | {kind: 'empty', from: string, to: string, count: number}>}
  */
-export function feedSkeleton(index, days, from, to, order = 'newest') {
+export function feedSkeleton(index, days, from, to, order = 'newest', { marked = [], ahead = null } = {}) {
   if (!index || !from || !to || !Array.isArray(days)) return [];
   const lo = from <= to ? from : to;
   const hi = from <= to ? to : from;
   const inRange = days.filter(d => d.day >= lo && d.day <= hi && d.strokes > 0);
+  const inked = new Set(inRange.map(d => d.day));
+  const last = ahead && ahead > hi ? ahead : hi;
+  const extra = [...new Set(marked || [])]
+    .filter(d => typeof d === 'string' && d >= lo && d <= last && !inked.has(d))
+    .map(d => ({ day: d, strokes: 0, pages: 0, empty: true }));
+  const all = [...inRange, ...extra].sort((a, b) => a.day.localeCompare(b.day));
 
   const out = [];
   let prev = null;
-  for (const d of inRange) {
+  for (const d of all) {
     if (prev) {
       const gapFrom = addDays(prev, 1);
       const gapTo = addDays(d.day, -1);
@@ -301,10 +313,36 @@ export function feedSkeleton(index, days, from, to, order = 'newest') {
         out.push({ kind: 'empty', from: gapFrom, to: gapTo, count: daysBetween(gapFrom, gapTo) });
       }
     }
-    out.push({ kind: 'day', day: d.day, strokes: d.strokes, pages: d.pages, entries: pagesOnDay(index, d.day) });
+    out.push(d.empty
+      ? { kind: 'day', day: d.day, strokes: 0, pages: 0, entries: [], empty: true }
+      : { kind: 'day', day: d.day, strokes: d.strokes, pages: d.pages, entries: pagesOnDay(index, d.day) });
     prev = d.day;
   }
   return order === 'oldest' ? out : out.reverse();
+}
+
+/**
+ * The days an empty header is kept for (v4.10.0): days in `[from, until]` with "Pointed here"
+ * day rows (`pointedDays`), today, and a one-day range's day. Plus `ahead`: how far past `to` the
+ * feed reaches, only when `to` is at or after the newest ink (the feed is at the present), capped
+ * at `maxAhead` days after today so a misread far-off date can't stretch it.
+ * @param {{ from: string, to: string, today: string, lastInk: string|null, pointedDays: (from: string, to: string) => Iterable<string>, maxAhead?: number }} a
+ * @returns {{ marked: Set<string>, ahead: string|null }}
+ */
+export function emptyDayMarks({ from, to, today, lastInk, pointedDays, maxAhead = 90 }) {
+  const marked = new Set();
+  if (!from || !to) return { marked, ahead: null };
+  const lo = from <= to ? from : to;
+  const hi = from <= to ? to : from;
+  const present = !lastInk || hi >= lastInk;
+  const cap = today ? addDays(today, maxAhead) : hi;
+  const until = present && cap > hi ? cap : hi;
+  if (lo === hi) marked.add(lo);
+  if (today && today >= lo && today <= until) marked.add(today);
+  for (const d of pointedDays(lo, until) || []) marked.add(d);
+  let ahead = null;
+  for (const d of marked) if (d > hi && (!ahead || d > ahead)) ahead = d;
+  return { marked, ahead };
 }
 
 function daysBetween(from, to) {

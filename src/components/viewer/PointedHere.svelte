@@ -4,8 +4,8 @@
   The lines, written on other days, whose dates resolve to this day ("Roof Trusses come tomorrow",
   written Wed Nov 4, under Thu Nov 5). Collapsed to the count; open, one row per line: how long before
   it was written, the line with its date words marked, the page and the day written. Week refs list
-  under "Sometime this week". A past-tense guess (D3) shows "?". A row opens its page in the Library at
-  that line (stores/pointed-here.js openPointedLine → openPageInLibrary).
+  under "Sometime this week". A past-tense guess (D3) shows "?". A row opens the Timeline on the day it
+  was written, at its page's sitting (stores/pointed-here.js openPointedSitting, v4.10.0; no ink that day under the filters = a toast, no move).
 
   Rows come from lib/pointed-here.js pointedHereRows over stores/date-refs.js refsByDay (every Timeline
   filter; tag filter by block, by line). Month refs are never listed (D6). Nothing here reads a page.
@@ -13,15 +13,17 @@
 <script>
   import { bookAliases } from '$stores';
   import { refsByDay } from '$stores/date-refs.js';
-  import { pointedHereContext, openPointedLine } from '$stores/pointed-here.js';
+  import { pointedHereContext, openPointedSitting } from '$stores/pointed-here.js';
   import { pointedHereRows, phraseSegments } from '$lib/pointed-here.js';
   import { dayShort } from '$lib/date-refs.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   /** The day key this list is for. */
   export let day;
+  /** Open at first (v4.10.0: an empty day's header, where the list is the point). */
+  export let startOpen = false;
 
-  let open = false;
+  let open = startOpen;
 
   $: list = pointedHereRows($refsByDay.get(day), day, $pointedHereContext);
   $: groups = [
@@ -50,8 +52,8 @@
         <ul class="ph-rows">
           {#each g.rows as r (r.key)}
             <li>
-              <button type="button" class="ph-row" on:click={() => openPointedLine(r)}
-                title="Open {pageLabel(r.book, r.pageId, $bookAliases)} in the Library at this line">
+              <button type="button" class="ph-row" on:click={() => openPointedSitting(r)}
+                title="Open {pageLabel(r.book, r.pageId, $bookAliases)} on the Timeline, on the day this was written">
                 <span class="ph-ago" title={agoTitle(r)}>
                   <b>{r.ago ? r.ago.n : ''}{r.guess ? ' ?' : ''}</b>{r.ago ? r.ago.side : ''}
                 </span>

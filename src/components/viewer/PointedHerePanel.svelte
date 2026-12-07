@@ -7,7 +7,7 @@
   was written and the day, the page, the block (nearest heading, the line with its date words marked,
   its deeper lines, "+N more"), task boxes read-only, and the tags whose block holds the line. Groups:
   refs to the day, "Sometime this week", "Written later". A past-tense guess keeps "?" and a dashed
-  edge. A day nothing points at shows an empty column (no heading). A card opens its page in the Library at that line (openPointedLine → openPageInLibrary).
+  edge. A day nothing points at shows an empty column (no heading). A card opens the Timeline on the day it was written, at its page's sitting (openPointedSitting, v4.10.0).
 
   Rows: lib/pointed-here.js pointedHereRows (every Timeline filter, tag filter by block) and
   lib/pointed-here-panel.js panelGroups (block, task state, tags), from scan records only: nothing
@@ -18,7 +18,7 @@
   import TagChip from '../tags/TagChip.svelte';
   import { bookAliases } from '$stores';
   import { refsByDay } from '$stores/date-refs.js';
-  import { pointedHereContext, openPointedLine } from '$stores/pointed-here.js';
+  import { pointedHereContext, openPointedSitting } from '$stores/pointed-here.js';
   import { pointedHereRows, phraseSegments } from '$lib/pointed-here.js';
   import { panelGroups, CHIPS_MAX } from '$lib/pointed-here-panel.js';
   import { dayShort } from '$lib/date-refs.js';
@@ -54,8 +54,8 @@
     {#each panel.groups as g (g.id)}
       {#if g.title}<div class="php-grp">{g.title}</div>{/if}
       {#each g.rows as r (r.key)}
-        <button type="button" class="ref" class:guess={r.guess} on:click={() => openPointedLine(r)}
-          title="Open {pageLabel(r.book, r.pageId, $bookAliases)} in the Library at this line">
+        <button type="button" class="ref" class:guess={r.guess} on:click={() => openPointedSitting(r)}
+          title="Open {pageLabel(r.book, r.pageId, $bookAliases)} on the Timeline, on the day this was written">
           <span class="ref-top">
             <span title={agoTitle(r)}><b>{r.ago ? r.ago.n : ''}{r.guess ? ' ?' : ''}</b> {r.ago ? r.ago.side : ''} · {dayShort(r.writtenDay)}</span>
             <span class="ref-page" title={pageKeyLabel(r.book, r.pageId)}>{pageLabel(r.book, r.pageId, $bookAliases)}</span>

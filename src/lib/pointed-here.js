@@ -15,7 +15,7 @@
  * Tested in src/lib/__tests__/pointed-here.test.js.
  */
 
-import { dayStart } from './timeline.js';
+import { dayStart, dayKey } from './timeline.js';
 import { linesFromText, pageScopes } from './tag-scope.js';
 
 const DAY_MS = 86400000;
@@ -174,4 +174,57 @@ export function pointedHereRows(refs, day, ctx = {}) {
   const days = [...groups.day.values()].sort(order);
   const weeks = [...groups.week.values()].filter((w) => !groups.day.has(w.key)).sort(order);
   return { days, weeks, count: days.length + weeks.length };
+}
+
+/**
+ * Where a "Pointed here" row's line was written, for the Timeline to open at (v4.10.0): the start
+ * of the line's earliest linked stroke on `writtenDay`; else the page's earliest stroke that day;
+ * else null (the feed opens at the top of the day; whether there is ink at all is
+ * `filteredInkOnDay()`'s call, under the filters).
+ * @param {object|null} doc  the row's PageDoc
+ * @param {number} lineIndex
+ * @param {string} writtenDay  day key
+ * @returns {number|null}
+ */
+export function writtenStartTime(doc, lineIndex, writtenDay) {
+  const strokes = (doc && Array.isArray(doc.strokes)) ? doc.strokes : [];
+  const onDay = strokes.filter((s) => s && Number.isFinite(s.startTime) && dayKey(s.startTime) === writtenDay);
+  if (!onDay.length) return null;
+  const line = doc.transcript && Array.isArray(doc.transcript.lines) ? doc.transcript.lines[lineIndex] : null;
+  const linked = line && line.id ? onDay.filter((s) => s.lineId === line.id) : [];
+  const pick = linked.length ? linked : onDay;
+  return Math.min(...pick.map((s) => s.startTime));
+}
+
+/**
+ * True when the Timeline's filtered index has ink for this page on `day` (v4.10.0): the notebook and
+ * type filters, and under a tag filter only the tags' blocks. A pointed-here click lands only there,
+ * so ink the filters hide (a personal notebook while viewing Work) never counts.
+ * @param {{ pages?: Record<string, { days?: Record<string, number> }> }|null} index  timelineIndexFiltered
+ * @param {string} pageKey  `<bookKey>/<pageId>`
+ * @param {string} day
+ */
+export function filteredInkOnDay(index, pageKey, day) {
+  const entry = index && index.pages ? index.pages[pageKey] : null;
+  return !!(entry && entry.days && entry.days[day] > 0);
+}
+
+/**
+ * The days in `[from, to]` that some note written on another day names (day refs only, after
+ * the same filters and tag scope as the list): the Timeline keeps an empty header for each
+ * (v4.10.0). Week refs alone never keep a day.
+ * @param {Map<string, Array<object>>} refsByDay
+ * @param {string} from
+ * @param {string} to
+ * @param {object} [ctx]  as pointedHereRows
+ * @returns {string[]}
+ */
+export function pointedDaysIn(refsByDay, from, to, ctx = {}) {
+  const out = [];
+  for (const [day, refs] of refsByDay || []) {
+    if (day < from || day > to) continue;
+    if (!(refs || []).some((r) => r && r.unit === 'day' && r.writtenDay && r.writtenDay !== day)) continue;
+    if (pointedHereRows(refs, day, ctx).days.length) out.push(day);
+  }
+  return out.sort();
 }
