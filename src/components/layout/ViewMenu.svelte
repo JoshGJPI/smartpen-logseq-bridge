@@ -13,6 +13,8 @@
     feedOrder, setFeedOrder
   } from '$stores';
   import { dateMarksEnabled, toggleDateMarks } from '$stores/date-marks.js';
+  import { inkWeightPrefs, updateInkWeight } from '$stores/ink-weight.js';
+  import { SCALE_MIN, SCALE_MAX } from '$lib/ink-weight.js';
 
   /** @type {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'>} */
   export let options = [];
@@ -127,6 +129,24 @@
             <span>Paper<span class="vm-hint">Printed page behind the ink</span></span>
           </label>
         {/if}
+
+        <!-- Line weight (v4.11.0, lib/ink-weight.js): every reading view, so it is always here. -->
+        <div class="vm-weight">
+          <label class="vm-wlabel" for="vm-weight">
+            <span>Line weight</span>
+            <span class="vm-wval">{Math.round($inkWeightPrefs.scale * 100)}%</span>
+          </label>
+          <input id="vm-weight" type="range" min={SCALE_MIN * 100} max={SCALE_MAX * 100} step="5"
+            value={Math.round($inkWeightPrefs.scale * 100)}
+            on:input={(e) => updateInkWeight({ scale: Number(e.currentTarget.value) / 100 })} />
+          <label class="vm-check" title="Draw lines on small notebook pages thinner, so they look like those on larger pages">
+            <input type="checkbox" checked={$inkWeightPrefs.match} on:change={(e) => updateInkWeight({ match: e.currentTarget.checked })} />
+            <span>Match page sizes<span class="vm-hint">Thinner lines on small notebooks</span></span>
+          </label>
+          {#if $inkWeightPrefs.scale !== 1}
+            <button type="button" class="vm-reset" on:click={() => updateInkWeight({ scale: 1 })}>Reset to 100%</button>
+          {/if}
+        </div>
       </div>
     {/if}
   </div>
@@ -221,6 +241,22 @@
   }
 
   .vm-check input { margin-top: 4px; }
+
+  .vm-weight { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .vm-wlabel { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-primary); }
+  .vm-wval { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+  .vm-weight input[type='range'] { width: 100%; accent-color: #7c5cff; }
+  .vm-reset {
+    align-self: flex-start;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+  .vm-reset:hover { color: var(--text-primary); }
 
   .vm-hint {
     display: block;

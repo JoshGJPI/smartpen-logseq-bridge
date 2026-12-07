@@ -104,9 +104,10 @@ export function strokePointPressures(stroke) {
  * @param {{minX:number,minY:number}} bounds
  * @param {Partial<import('../sketch-width.js').SketchProfile>} profile
  * @param {number} [scale]
+ * @param {number} [weight]  multiplies every width (lib/ink-weight.js); 1 = as the profile says
  * @returns {Array<{d: string, width: number}>}
  */
-export function strokeToWidthRuns(stroke, bounds, profile, scale = NCODE_SCALE) {
+export function strokeToWidthRuns(stroke, bounds, profile, scale = NCODE_SCALE, weight = 1) {
   const points = (stroke && stroke.points) || [];
   if (!bounds || points.length < 2) return [];
 
@@ -125,7 +126,7 @@ export function strokeToWidthRuns(stroke, bounds, profile, scale = NCODE_SCALE) 
   const widthAt = (segment) => {
     // Widths are per-vertex; a segment takes the mean of its two endpoints.
     const mm = (widthsMm[segment] + widthsMm[segment + 1]) / 2;
-    const units = mm * scale;
+    const units = mm * scale * (weight > 0 ? weight : 1);
     return Math.max(SVG_WIDTH_QUANTUM, Math.round(units / SVG_WIDTH_QUANTUM) * SVG_WIDTH_QUANTUM);
   };
 

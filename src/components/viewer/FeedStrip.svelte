@@ -14,6 +14,8 @@
   import { NCODE_SCALE as S, DEFAULT_STROKE_WIDTH, strokeToPathD, strokeToWidthRuns } from '$lib/viewer/page-svg.js';
   import { marksByView } from '$lib/viewer/feed-date-marks.js';
   import { sketchProfile } from '$stores';
+  import { inkWeightPrefs } from '$stores/ink-weight.js';
+  import { inkWeight } from '$lib/ink-weight.js';
   import DateMarkLayer from './DateMarkLayer.svelte';
   import DateMarkChip from './DateMarkChip.svelte';
 
@@ -44,6 +46,9 @@
   const CLICK_SLOP = 4;
 
   $: fw = shown.x1 - shown.x0;
+  // Lines are drawn thinner on a narrow frame, which is magnified more (lib/ink-weight.js).
+  $: weight = inkWeight(fw, $inkWeightPrefs);
+  $: lineWidth = DEFAULT_STROKE_WIDTH * weight;
   $: viewMarks = marksByView(marks, views.map((v) => [...v.ours, ...v.theirs].map((it) => it.stroke)));
   // One hot mark per strip's layer (a shared one would be cleared by the other layers).
   let hots = [];
@@ -88,15 +93,15 @@
       {/if}
       <g transform={turn}>
       {#each v.theirs as it}
-        <path d={strokeToPathD(it.stroke, ORIGIN)} stroke={CONTEXT} stroke-width={DEFAULT_STROKE_WIDTH} fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path d={strokeToPathD(it.stroke, ORIGIN)} stroke={CONTEXT} stroke-width={lineWidth} fill="none" stroke-linecap="round" stroke-linejoin="round" />
       {/each}
       {#each v.ours as it}
         {#if it.stroke.sketch}
-          {#each strokeToWidthRuns(it.stroke, ORIGIN, $sketchProfile) as run}
+          {#each strokeToWidthRuns(it.stroke, ORIGIN, $sketchProfile, S, weight) as run}
             <path d={run.d} stroke={INK} stroke-width={run.width} fill="none" stroke-linecap="round" stroke-linejoin="round" />
           {/each}
         {:else}
-          <path d={strokeToPathD(it.stroke, ORIGIN)} stroke={INK} stroke-width={DEFAULT_STROKE_WIDTH} fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          <path d={strokeToPathD(it.stroke, ORIGIN)} stroke={INK} stroke-width={lineWidth} fill="none" stroke-linecap="round" stroke-linejoin="round" />
         {/if}
       {/each}
       {#if viewMarks[i] && viewMarks[i].length}

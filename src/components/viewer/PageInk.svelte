@@ -26,6 +26,8 @@
   import { NCODE_SCALE, DEFAULT_STROKE_WIDTH, computeStrokeBounds, strokeToPathD, strokeToWidthRuns } from '$lib/viewer/page-svg.js';
   import { sketchProfile, backgroundsEnabled, resolvePageBackground } from '$stores';
   import { frameToBounds } from '$lib/neo-backgrounds.js';
+  import { inkWeightPrefs } from '$stores/ink-weight.js';
+  import { inkWeight } from '$lib/ink-weight.js';
   import { pageOrientations } from '$stores/orientation.js';
   import { rotationFor, rotateFrame, svgRotationTransform } from '$lib/page-orientation.js';
   import SittingHover from './SittingHover.svelte';
@@ -115,6 +117,8 @@
   $: shownWidth = shownFrame.x1 - shownFrame.x0;
   $: shownHeight = shownFrame.y1 - shownFrame.y0;
   $: contentTransform = svgRotationTransform(rotation, pageFrame) || null;
+  // The page fits the pane, so a narrow frame is magnified more: thin its lines to match (lib/ink-weight.js).
+  $: weight = inkWeight(shownWidth / NCODE_SCALE, $inkWeightPrefs);
   $: rotation, refit();
   $: strokes, refit();
 
@@ -214,18 +218,18 @@
               {#if stroke.sketch}
                 <!-- One <path> per constant-width run: SVG applies a single
                      stroke-width per path, so a pressure-varying line is split. -->
-                {#each strokeToWidthRuns(stroke, viewBounds, $sketchProfile) as run, i (i)}
+                {#each strokeToWidthRuns(stroke, viewBounds, $sketchProfile, NCODE_SCALE, weight) as run, i (i)}
                   <path d={run.d} stroke="#1a1a2e" stroke-width={run.width} fill="none" stroke-linecap="round" stroke-linejoin="round" />
                 {/each}
               {:else}
-                <path d={strokeToPathD(stroke, viewBounds)} stroke="#1a1a2e" stroke-width={DEFAULT_STROKE_WIDTH} fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                <path d={strokeToPathD(stroke, viewBounds)} stroke="#1a1a2e" stroke-width={DEFAULT_STROKE_WIDTH * weight} fill="none" stroke-linecap="round" stroke-linejoin="round" />
               {/if}
             {/each}
-            <SittingInk sitting={shown} {viewBounds} />
+            <SittingInk sitting={shown} {viewBounds} {weight} />
             {#if marks}
-              <SittingInk sitting={{ strokes: marks.base }} {viewBounds} />
-              <SittingInk sitting={{ strokes: marks.offered }} {viewBounds} color="#3b82f6" widen={1.6} />
-              <SittingInk sitting={{ strokes: marks.taken }} {viewBounds} color="#e8590c" widen={1.8} />
+              <SittingInk sitting={{ strokes: marks.base }} {viewBounds} {weight} />
+              <SittingInk sitting={{ strokes: marks.offered }} {viewBounds} {weight} color="#3b82f6" widen={1.6} />
+              <SittingInk sitting={{ strokes: marks.taken }} {viewBounds} {weight} color="#e8590c" widen={1.8} />
             {/if}
             <!-- Overlays drawn in the page's frame, through the same transform (v4.4.0: date marks). -->
             <slot {viewBounds} />
