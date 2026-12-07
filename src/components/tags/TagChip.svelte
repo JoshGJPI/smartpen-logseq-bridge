@@ -20,6 +20,8 @@
   /** Small count after the name (filter chips). */
   export let count = null;
   export let onRemove = null;
+  /** Makes the name part of a removable chip a link (the × stays a separate button). */
+  export let onOpenName = null;
   export let onClick = null;
   /** A link-style chip (v4.0.3): opens something, so it is no toggle (no aria-pressed). */
   export let onOpen = null;
@@ -51,7 +53,9 @@
   >{label}{#if count != null}<small>{count}</small>{/if}{#if on}<span class="x" aria-hidden="true">×</span>{/if}</button>
 {:else}
   <span class="tg" class:p={type === 'project'} class:pp={type === 'person'} class:pre class:s={suggested} title={tip}>
-    {label}{#if count != null}<small>{count}</small>{/if}
+    {#if onOpenName}
+      <button type="button" class="nm" {disabled} title="Open {label}'s page" on:click|stopPropagation={onOpenName}>{label}</button>
+    {:else}{label}{/if}{#if count != null}<small>{count}</small>{/if}
     {#if onRemove}
       <button type="button" class="x" {disabled} aria-label="Remove tag {label}" title="Remove" on:click|stopPropagation={onRemove}>×</button>
     {/if}
@@ -93,6 +97,9 @@
   button.tg.on { outline: 2px solid #4a7cf7; outline-offset: -1px; background: #eef3ff; color: #2c56c4; }
   small { opacity: 0.6; font-size: 10.5px; font-weight: 400; }
 
+  .nm { padding: 0; border: none; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .nm:hover:not(:disabled) { text-decoration: underline; }
+  .nm:focus-visible { outline: 2px solid #4a7cf7; outline-offset: 1px; border-radius: 3px; }
   .x, .ok, .no {
     display: inline-flex;
     align-items: center;

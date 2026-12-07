@@ -18,6 +18,7 @@
 <script>
   import { pageTags, dismissedTags, setPageTagList, dismissSuggestion } from '$stores/tags.js';
   import { dataFolderReady } from '$stores/settings.js';
+  import { openLibraryView } from '$stores/viewer.js';
   import { recordTagKey, suggestPageTags, splitSuggestionLine } from '$lib/tags.js';
   import TagChip from './TagChip.svelte';
   import TagInput from './TagInput.svelte';
@@ -66,7 +67,7 @@
       <p class="msg">Choose a data folder (Settings → Data Folder) to tag pages.</p>
     {:else}
       {#key focusKey}
-        <TagInput {tags} {disabled} onAdd={add} onRemove={remove} label="Add a tag to P{record ? idOf(record) : ''}" />
+        <TagInput {tags} {disabled} onAdd={add} onRemove={remove} onOpenTag={(t) => openLibraryView({ kind: 'tag', tag: t })} label="Add a tag to P{record ? idOf(record) : ''}" />
       {/key}
       <p class="hint">Enter adds · Backspace removes the last · a keyword, or a project number.</p>
     {/if}

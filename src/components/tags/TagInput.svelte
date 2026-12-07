@@ -28,6 +28,8 @@
   export let onAdd = () => {};
   /** (tag) => void; null hides the chips' × */
   export let onRemove = null;
+  /** (tag) => void; when set, a chip's name opens that tag's page */
+  export let onOpenTag = null;
   export let showChips = true;
   /** Tags to leave out of the list (defaults to `tags`). */
   export let exclude = null;
@@ -112,7 +114,7 @@
 <div class="tagbox" bind:this={box} class:dark class:disabled on:click={() => !disabled && input.focus()} role="presentation">
   {#if showChips}
     {#each tags as t (t)}
-      <TagChip tag={t} {disabled} onRemove={onRemove ? () => onRemove(t) : null} />
+      <TagChip tag={t} {disabled} onRemove={onRemove ? () => onRemove(t) : null} onOpenName={onOpenTag ? () => onOpenTag(t) : null} />
     {/each}
   {/if}
   <input
