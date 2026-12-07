@@ -391,7 +391,9 @@ export function peopleForTasks(tasks, lines, tags, info, corrections = {}) {
 /**
  * One page's blocks under a tag, for the Person / Project page: each outermost
  * block's root and children as `{ index, text, depth }` (depth relative to the
- * root), or one whole-page entry when the tag is named nowhere on the page.
+ * root), or one whole-page entry when the tag is named nowhere on the page: no
+ * root text, every line of the page as its children (depth from the page's
+ * shallowest line).
  *
  * @param {Array<object>} lines
  * @param {ReturnType<typeof tagScope>} scope
@@ -402,7 +404,18 @@ export function blocksOf(lines, scope, maxChildren = 12) {
   if (!scope) return [];
   const list = Array.isArray(lines) ? lines : [];
   if (scope.wholePage) {
-    return [{ root: 0, rootText: '', children: [], more: 0, wholePage: true }];
+    // The whole page is the block: every line with text, depth from the page's
+    // shallowest line, so a page tagged once (a poem, a calc) reads on the tag's page.
+    const kept = list.filter((l) => textOf(l).trim());
+    const base = kept.length ? Math.min(...kept.map(levelOf)) : 0;
+    const children = [];
+    list.forEach((l, i) => {
+      if (textOf(l).trim()) children.push({ index: i, text: textOf(l).trim(), depth: levelOf(l) - base });
+    });
+    return [{
+      root: 0, rootText: '', children: children.slice(0, maxChildren),
+      more: Math.max(0, children.length - maxChildren), wholePage: true
+    }];
   }
   return scope.blocks.map(({ root, end }) => {
     const base = levelOf(list[root]);

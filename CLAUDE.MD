@@ -30,7 +30,7 @@ src/stores/        one store per concern (strokes, selection, pending-changes, v
                    v3.31.0: confirm (the one in-app confirmDiscard / confirmAction), toast (the shared status
                    toast, AppToast), myscript-status (the last MyScript failure and the monthly request count);
                    v4.0.0: edit-history (the Editor's one undo / redo stack) + editor-edits (the edits that use it),
-                   canvas-pages (`shownPages`, the On canvas ticks and Pages ▾), save-request (`requestCanvasSave()`:
+                   canvas-pages (`shownPages`, the On canvas ticks and Pages ▾), tag-ink (v4.10.0: `tagBlocksView`, a tag page's Blocks as text or ink), save-request (`requestCanvasSave()`:
                    open the header's Save dialog from anywhere), timeline-actions (the feed's loads into the Editor));
                    the Editor's Save and Transcribe run in canvas-save.js / canvas-transcribe.js (ActionBar only wires them)
 src/lib/           pure logic, no UI, testable without DOM (tags: also tag types and `info`, v3.22.0; tag-details: the
@@ -378,7 +378,7 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   project by `findProjectNumbers()`; a person by display name or alias, whole word, **case-sensitive** (decision 4),
   possessive allowed; no display name = the key capitalised; a topic (v3.26.0) by key, display name or alias, whole
   word, **any case**, plural allowed), a block is a root and every following deeper line, a
-  nested root covers only itself and its children, and no root = the whole page. Scope is computed only for tags ON the
+  nested root covers only itself and its children, and no root = the whole page (since v4.10.0 a whole-page entry on the tag's page lists every line, `blocksOf()`; never a per-tag exception. Its Ink view draws a block's strokes by `lib/timeline-tags.js` `blockInk()` → `strokesInBlocks()`, the Timeline tag filter's rule; never give it its own). Scope is computed only for tags ON the
   page; a name in text never puts a page under a person (decision 5): "Mentioned, not tagged" and "Tag this block…"
   tag a page only from a click.
 - **`blocks` lives in `_tags.json`, never in a PageDoc**, in the same `storage:patchTags` and lock as pages and info

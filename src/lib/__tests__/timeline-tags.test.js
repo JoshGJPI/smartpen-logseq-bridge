@@ -20,7 +20,8 @@ vi.mock('$lib/storage/local-store.js', () => ({
 
 import { get } from 'svelte/store';
 import {
-  filterIndexByTags, indexTags, scopedStrokes, dayHistogram, scopeIndex, narrowDayPages, SCOPE_PAD
+  filterIndexByTags, indexTags, scopedStrokes, dayHistogram, scopeIndex, narrowDayPages, SCOPE_PAD,
+  strokesInBlocks, blockInk
 } from '$lib/timeline-tags.js';
 import {
   timelineIndex, timelineRange, timelineExcludedBooks, timelineTagFilter, timelineTags,
@@ -203,6 +204,41 @@ describe('scopedStrokes', () => {
   it('the pad is a few Ncode units', () => {
     expect(SCOPE_PAD).toBeGreaterThan(0);
     expect(SCOPE_PAD).toBeLessThan(10);
+  });
+});
+
+describe('blockInk (a tag page block as ink, v4.10.0)', () => {
+  // A second project block lower down, so one block's ink is told from another's.
+  const two = {
+    ...doc,
+    transcript: { ...doc.transcript, lines: [...doc.transcript.lines, ln('c', '2327-018 follow-up'), ln('c1', 'call Tom', 1)] },
+    strokes: [...doc.strokes, st('s5', 'c', 5, 80, T(2026, 12, 1)), st('s6', 'c1', 8, 85, T(2026, 12, 2))]
+  };
+
+  it('one block, every day its ink was written, plus unlinked ink in its box', () => {
+    expect(ids(blockInk(two, { root: 0 }, { tag: '2327-018' }).strokes)).toEqual(['s1', 's2', 'u1']);
+    expect(ids(blockInk(two, { root: 4 }, { tag: '2327-018' }).strokes)).toEqual(['s5', 's6']);
+  });
+
+  it('the same rule as the Timeline filter: the blocks together are its strokes', () => {
+    const a = blockInk(two, { root: 0 }, { tag: '2327-018' }).strokes;
+    const c = blockInk(two, { root: 4 }, { tag: '2327-018' }).strokes;
+    expect(ids(new Set([...a, ...c]))).toEqual(ids(scopedStrokes(two, ['2327-018']).strokes));
+    expect(ids(strokesInBlocks(two, two.transcript.lines, [{ root: 2, end: 4 }]))).toEqual(['s3', 's4']);
+  });
+
+  it('a hand correction is read', () => {
+    const r = blockInk(doc, { root: 2 }, { tag: '2327-018', correction: { remove: ['a'], add: ['b'] } });
+    expect(ids(r.strokes)).toEqual(['s3', 's4']);
+  });
+
+  it('the whole page, a moved block, untrusted links, no transcript: not narrowed, with why', () => {
+    expect(blockInk(doc, { root: 0, wholePage: true }, { tag: 'poem' })).toEqual({ strokes: null, why: 'whole-page' });
+    expect(blockInk(doc, { root: 1 }, { tag: '2327-018' })).toEqual({ strokes: null, why: 'changed' });
+    expect(blockInk(doc, { root: 0 }, { tag: 'isaiah' })).toEqual({ strokes: null, why: 'changed' });
+    expect(blockInk(doc, { root: 0 }, { tag: '2327-018', trusted: false })).toEqual({ strokes: null, why: 'untrusted' });
+    expect(blockInk({ strokes: doc.strokes }, { root: 0 }, { tag: '2327-018' })).toEqual({ strokes: null, why: 'untranscribed' });
+    expect(blockInk(doc, null, { tag: 'x' }).why).toBe('whole-page');
   });
 });
 

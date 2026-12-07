@@ -82,6 +82,9 @@
             title={e.wholePage ? 'Open the page' : 'Open the page at this line'}>
             {#if e.wholePage}
               <span class="root dim">Whole page ({e.untranscribed ? 'not transcribed' : `${PLACEHOLDER_LABEL} not written`})</span>
+              {#each v.shown as c (c.index)}
+                <span class="kid" style="padding-left: {Math.min(c.depth, 4) * 14}px">{c.text}</span>
+              {/each}
             {:else}
               <span class="root">{#each parts(e.rootText) as p, i}{#if i % 2}<mark>{p}</mark>{:else}{p}{/if}{/each}</span>
               {#each v.shown as c (c.index)}

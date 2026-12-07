@@ -247,7 +247,20 @@ describe('blocks for a tag page (D.2)', () => {
       ['guard rail', 2], ['Compare with 2327-018', 1]
     ]);
     expect(blocksOf(page, s, 2)[0].more).toBe(3);
-    expect(blocksOf(page, tagScope(page, 'loren', { info }))).toEqual([{ root: 0, rootText: '', children: [], more: 0, wholePage: true }]);
+    const [whole] = blocksOf(page, tagScope(page, 'loren', { info }));
+    expect(whole).toMatchObject({ root: 0, rootText: '', more: 0, wholePage: true });
+    const withText = page.filter((l) => l.text.trim());
+    expect(whole.children.map((c) => c.text)).toEqual(withText.map((l) => l.text.trim()));
+    expect(whole.children.map((c) => c.index)).toEqual(withText.map((l) => page.indexOf(l)));
+    expect(blocksOf(page, tagScope(page, 'loren', { info }), 2)[0].more).toBe(withText.length - 2);
+  });
+
+  it('blocksOf: a whole page counts depth from its shallowest line', () => {
+    const poem = [L('p1', 'Title', 1), L('p2', 'first verse', 2), L('p3', '', 1), L('p4', 'second verse', 2)];
+    const [w] = blocksOf(poem, tagScope(poem, 'poem'));
+    expect(w.wholePage).toBe(true);
+    expect(w.children.map((c) => [c.index, c.text, c.depth])).toEqual([[0, 'Title', 0], [1, 'first verse', 1], [3, 'second verse', 1]]);
+    expect(blocksOf([], tagScope([], 'poem'))[0].children).toEqual([]);
   });
 
   it('tagBlockEntries: newest page first, from the scan text; corrections need lines with ids', () => {

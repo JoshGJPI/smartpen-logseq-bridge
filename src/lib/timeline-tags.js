@@ -7,7 +7,7 @@
  * `src/lib/__tests__/timeline-tags.test.js`.
  */
 import { timelinePages, inRange, dayKey } from './timeline.js';
-import { pageScopes } from './tag-scope.js';
+import { pageScopes, tagScope, scopeLinesOf } from './tag-scope.js';
 import { tagKey, compareTags } from './tags.js';
 
 /** A timeline page entry's tags from the `pageTags` map (`_tags.json` pages). */
@@ -109,15 +109,26 @@ export function scopedStrokes(doc, tags, { info = {}, corrections = {}, trusted 
   if (!scopes.length || scopes.some((s) => s.wholePage)) return { strokes: null, why: 'whole-page' };
   if (!trusted) return { strokes: null, why: 'untrusted' };
 
+  return { strokes: strokesInBlocks(doc, lines, scopes.flatMap((sc) => sc.blocks)), why: 'scoped' };
+}
+
+/**
+ * The strokes of `blocks` (`[{ root, end }]`, line ranges of `lines`): ink linked to
+ * a line inside one, plus unlinked ink whose centre lies inside a block's linked ink
+ * box padded by `SCOPE_PAD`. The one rule for the Timeline's tag filter
+ * (`scopedStrokes`) and a tag page's block ink (`blockInk`, v4.10.0).
+ *
+ * @param {{strokes?: Array}} doc
+ * @param {Array<{id?: string}>} lines  the doc's transcript lines
+ * @param {Array<{root: number, end: number}>} blocks
+ * @returns {Set<object>}
+ */
+export function strokesInBlocks(doc, lines, blocks) {
   const lineIds = new Set(lines.map((l) => l && l.id).filter(Boolean));
   const blockOf = new Map();   // covered line id → block number
-  let n = 0;
-  for (const s of scopes) {
-    for (const b of s.blocks) {
-      for (let i = b.root; i < b.end; i++) if (lines[i] && lines[i].id) blockOf.set(lines[i].id, n);
-      n++;
-    }
-  }
+  (blocks || []).forEach((b, n) => {
+    for (let i = b.root; i < b.end; i++) if (lines[i] && lines[i].id) blockOf.set(lines[i].id, n);
+  });
   const strokes = (doc && Array.isArray(doc.strokes)) ? doc.strokes : [];
   const out = new Set();
   const boxes = [];
@@ -152,7 +163,35 @@ export function scopedStrokes(doc, tags, { info = {}, corrections = {}, trusted 
       out.add(st);
     }
   }
-  return { strokes: out, why: 'scoped' };
+  return out;
+}
+
+/**
+ * One tag-page block's ink (v4.10.0, the Blocks list's Ink view): every stroke of
+ * the block, whatever day it was written. `entry` is a `tagBlockEntries()` entry;
+ * its `root` indexes the doc's transcript lines (scan text counts them
+ * one-for-one). The block is found again in the doc's own lines, with the hand
+ * corrections, so its ids are real.
+ *
+ * `strokes: null` = draw the whole page's ink as the block's, with `why`:
+ * 'whole-page' (the entry is the whole page), 'untrusted' (lines not linked to
+ * ink), 'changed' (the block is not at that line any more), 'untranscribed'.
+ *
+ * @param {{strokes?: Array, transcript?: {lines?: Array}}} doc
+ * @param {{root: number, wholePage?: boolean}} entry
+ * @param {{tag: string, info?: object, correction?: object|null, trusted?: boolean}} ctx
+ * @returns {{strokes: Set<object>|null, why: string}}
+ */
+export function blockInk(doc, entry, { tag, info = {}, correction = null, trusted = true } = {}) {
+  if (!entry || entry.wholePage) return { strokes: null, why: 'whole-page' };
+  const lines = (doc && doc.transcript && Array.isArray(doc.transcript.lines)) ? doc.transcript.lines : [];
+  if (!lines.length) return { strokes: null, why: 'untranscribed' };
+  // Scope reads lines as the scan does (a sketch line by its scan text), so roots match the entry's.
+  const scope = tagScope(scopeLinesOf(lines), tag, { info, correction });
+  const block = scope && !scope.wholePage ? scope.blocks.find((b) => b.root === entry.root) : null;
+  if (!block) return { strokes: null, why: 'changed' };
+  if (!trusted) return { strokes: null, why: 'untrusted' };
+  return { strokes: strokesInBlocks(doc, lines, [block]), why: 'scoped' };
 }
 
 /** `{ day: count }` for strokes by local capture day (startTime), as the index stores it. */
@@ -216,3 +255,4 @@ export function narrowDayPages(pages, chosen, { pageTags = {}, info = {}, blocks
   });
   return { pages: out, why };
 }
+

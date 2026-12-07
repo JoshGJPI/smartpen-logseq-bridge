@@ -41,6 +41,29 @@ strokes exist for that day ("with the current filters" when only the filters hid
 (`pushCurrentView()`, as a date mark's), so Back returns to the day that was pointed at. A page the
 filters hide is offered "Show it this time" by the feed, as for any focused sitting.
 
+**Whole-page tags show their page; Text | Ink on a tag's Blocks.** A page tagged with a name written
+nowhere on it (a poem tagged `poem`, a calc page tagged with its job) was one "Whole page (name not
+written)" row with no text, so the tag's page showed nothing of it. A special case for `poem` was
+rejected: the scope rule already says such a tag covers the whole page, only the display dropped the
+lines. `lib/tag-scope.js` `blocksOf()` now fills a whole-page entry's `children` with every line of the
+page (depth from its shallowest line), so the Blocks list and PRELIMINARY's To assign list show it with
+their usual 12-line cut and "… N more". Nothing that reads scope (`wholePage`, `covered`) changed.
+For ink, the Blocks heading has a Text | Ink switch (`stores/tag-ink.js` `tagBlocksView`, session
+only). Ink replaces each block's lines in place with its handwriting, in the same groups and order:
+`TagBlockInk` draws it with the Timeline's own `FeedPart` (strips around the block's ink, the rest of
+the page grey, click for the whole page), from every day the block was written, not one sitting.
+Which strokes are a block's is `lib/timeline-tags.js` `blockInk()`, built on `strokesInBlocks()`, the
+rule `scopedStrokes()` (the Timeline's tag filter) now also uses, so the two never disagree. The block
+is found again in the doc's own lines (`scopeLinesOf`, with hand corrections) by its root index; a
+whole-page entry, untrusted links or a block no longer at that line draw the whole page, with
+ScopeNote saying why ('changed' is new). Pages are read only while a card is near the screen, through
+one `feed-pages` loader for the list (never the reader's page cache), and let go when far; a page
+write (`lastPageWrite`) starts a new loader and the cards read again. Rejected: jumping to the
+Timeline with the tag filter on (tried first in this release): it left the tag page and showed only
+the ink written on each day, not a block's whole ink. Each group of the Blocks list (a day under
+Last written, a page under Page order) folds from its heading, with Collapse all / Expand all; session
+only, cleared on another tag. A folded group draws nothing, so in Ink its pages are never read.
+
 ## v4.9.0 — Send a sketch to LogSeq from a tag page (December 2026)
 
 Josh asked for a quick way to put a sketch line into LogSeq, and asked whether the `sketch` page tag's page should

@@ -3,7 +3,8 @@
   (v4.0.0, V4-25 f / TL-04). It used to sit inside the strip's zoom button, with nothing to click.
   Now each reason is a line under the strip, and the one with a fix offers it: a page whose lines
   aren't linked to ink opens the existing Relink dialog (stores/relink.js openRelink).
-  `why` is timeline-tags.js scopedStrokes' reason; 'scoped' and 'no-tag' say nothing.
+  `why` is timeline-tags.js scopedStrokes' reason (or blockInk's, which adds 'changed', v4.10.0);
+  'scoped' and 'no-tag' say nothing.
 -->
 <script>
   import { openRelink } from '$stores/relink.js';
@@ -15,7 +16,8 @@
   $: text = why === 'untrusted' ? 'Not narrowed: this page’s lines aren’t linked to its ink.'
     : why === 'untranscribed' ? 'Not narrowed: this page isn’t transcribed yet.'
       : why === 'whole-page' ? 'Tag not written on this page: the whole page counts.'
-        : why === 'unreadable' ? 'Not narrowed: this page couldn’t be read.' : '';
+        : why === 'unreadable' ? 'Not narrowed: this page couldn’t be read.'
+          : why === 'changed' ? 'Not narrowed: this block isn’t at that line any more. Rescan to update.' : '';
 </script>
 
 {#if text}
