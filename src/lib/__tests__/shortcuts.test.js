@@ -33,7 +33,7 @@ describe('SHORTCUT_GROUPS', () => {
     expect(all).toContain('Ctrl K');
     expect(all).toContain('Ctrl 1 / Ctrl 2 / Ctrl 3');
     expect(all).toContain('?');
-    expect(all).toContain('[');
+    expect(all).toContain('Ctrl L / [');
   });
 });
 

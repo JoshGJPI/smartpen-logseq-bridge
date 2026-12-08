@@ -10,7 +10,7 @@
   is called from elsewhere (ActionBar, after a transcription run) and renaming
   ids for a label change would be churn with a chance of a silent miss.
 
-  Collapsible (reading-first package B): a chevron or the `[` key (App.svelte)
+  Collapsible (reading-first package B): a chevron, Ctrl L or the `[` key (App.svelte)
   folds the panel to a ~48 px rail. The rail keeps what a hidden panel would
   lose: an expand chevron, one icon per tab (click = expand and select) and the
   Transcripts badge. The tab content is not mounted while collapsed.
@@ -68,7 +68,7 @@
       <button
         class="rail-btn rail-chevron"
         on:click={toggleLeftPanel}
-        title="Expand the panel  ( [ )"
+        title="Expand the panel  (Ctrl L or [ )"
         aria-label="Expand the panel"
         aria-expanded="false"
       >

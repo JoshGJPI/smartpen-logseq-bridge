@@ -25,7 +25,7 @@ export const SHORTCUT_GROUPS = [
       { combos: [['Ctrl', 'Enter']], label: 'In search: list every page in the Search tab' },
       { combos: [['Alt', '←'], ['Alt', '→']], label: 'Back / Forward' },
       { combos: [['Ctrl', '1'], ['Ctrl', '2'], ['Ctrl', '3']], label: 'Library / Timeline / Editor' },
-      { combos: [['[']], label: 'Fold the left panel' },
+      { combos: [['Ctrl', 'L'], ['[']], label: 'Fold / unfold the left panel' },
       { combos: [['Ctrl', 'Z']], label: 'Undo, while a message offers Undo' },
       { combos: [['?']], label: 'This list' }
     ]

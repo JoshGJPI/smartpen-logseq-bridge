@@ -1,5 +1,5 @@
 <!--
-  PanelCollapseButton.svelte: the left panel's ‹ (fold to the rail, also the `[` key), shared by the
+  PanelCollapseButton.svelte: the left panel's ‹ (fold to the rail, also Ctrl L and `[`), shared by the
   tab row and the single-tab heading (v4.0.0, V4-23).
 -->
 <script>
@@ -10,7 +10,7 @@
 </script>
 
 <button class="collapse-btn" class:in-heading={inHeading} on:click={toggleLeftPanel}
-  title="Collapse the panel  ( [ )" aria-label="Collapse the panel" aria-expanded="true">
+  title="Collapse the panel  (Ctrl L or [ )" aria-label="Collapse the panel" aria-expanded="true">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
 </button>
 

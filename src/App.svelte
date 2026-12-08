@@ -135,7 +135,7 @@
   let bookViewerZoom = '';
   let bookViewerOpenBook = null;
 
-  // Window keys the shell owns: `[` folds the left panel to its rail and back (isPanelToggleKey keeps
+  // Window keys the shell owns: Ctrl L and `[` fold the left panel to its rail and back (isPanelToggleKey keeps
   // it out of text fields and modifier chords), `?` opens the Keyboard shortcuts sheet and Ctrl 1 / 2 / 3
   // go to Library / Timeline / Editor (v4.0.0, V4-24, lib/shortcuts.js). All stand down under a modal.
   function handleGlobalKeydown(e) {

@@ -28,6 +28,12 @@ it folds only when the open find box would otherwise push Save off. Fit was chec
 (a 1280 px window with the left panel open). ActionBar's window-width media queries now apply only outside
 the Editor; in the pane the fold decides, by the pane's width.
 
+**Ctrl L folds the left panel** (Josh asked for Ctrl L or Ctrl ←). Beside `[`, which stays. Ctrl L was free: no app
+handler, no Electron menu accelerator, and no address bar for Chromium to focus. Ctrl ← was rejected: in every text
+field it is "word left", it sits beside Alt ← (Back), and ← / → already turn the reader's pages. Like `[` it stands
+down while typing, mid-IME, under a modal and when another handler took the key (`lib/left-panel.js`
+`isPanelToggleKey`); listed in the `?` sheet and the chevrons' tooltips.
+
 ## v4.10.0 — Empty days with a header; "Pointed here" opens the Timeline (December 2026)
 
 **Line weight matches page size, with a slider.** Stroke widths are fixed in page units, but the Timeline and

@@ -73,6 +73,27 @@ describe('isTypingTarget', () => {
   });
 });
 
+describe('isPanelToggleKey: Ctrl L (v4.11.0)', () => {
+  it('accepts Ctrl L and Cmd L, either case, and by code on another layout', () => {
+    expect(isPanelToggleKey(key({ key: 'l', ctrlKey: true }))).toBe(true);
+    expect(isPanelToggleKey(key({ key: 'L', ctrlKey: true }))).toBe(true);
+    expect(isPanelToggleKey(key({ key: 'l', metaKey: true }))).toBe(true);
+    expect(isPanelToggleKey(key({ key: 'д', code: 'KeyL', ctrlKey: true }))).toBe(true);
+  });
+
+  it('rejects bare L, Ctrl Shift L, Ctrl Alt L', () => {
+    expect(isPanelToggleKey(key({ key: 'l' }))).toBe(false);
+    expect(isPanelToggleKey(key({ key: 'L', ctrlKey: true, shiftKey: true }))).toBe(false);
+    expect(isPanelToggleKey(key({ key: 'l', ctrlKey: true, altKey: true }))).toBe(false);
+  });
+
+  it('stands down while typing, mid-IME and when already handled', () => {
+    expect(isPanelToggleKey(key({ key: 'l', ctrlKey: true, target: el('input') }))).toBe(false);
+    expect(isPanelToggleKey(key({ key: 'l', ctrlKey: true, isComposing: true }))).toBe(false);
+    expect(isPanelToggleKey(key({ key: 'l', ctrlKey: true, defaultPrevented: true }))).toBe(false);
+  });
+});
+
 describe('isPanelToggleKey', () => {
   it('accepts a bare [ outside a field', () => {
     expect(isPanelToggleKey(key())).toBe(true);

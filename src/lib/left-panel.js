@@ -53,16 +53,22 @@ export function modalOpen(doc = typeof document !== 'undefined' ? document : nul
 }
 
 /**
- * Is this keydown the "toggle the left panel" shortcut (`[`)?
- * Never while typing, never with Ctrl/Alt/Meta (Ctrl+[ is outdent in the
- * transcript editor, and Alt/Meta combos belong to the OS), never mid-IME, and
- * never when something else already handled the key.
+ * Is this keydown the "toggle the left panel" shortcut? Two keys do it:
+ * - a bare `[` (never with Ctrl/Alt/Meta: Ctrl+[ is outdent in the transcript editor, and Alt/Meta
+ *   combos belong to the OS);
+ * - Ctrl L (v4.11.0; Cmd L too, never with Shift or Alt). Nothing else in the app or the Electron menu
+ *   uses it, and there is no address bar for it to focus. `code` is read too, so a layout whose L key
+ *   types another letter still works.
+ * Both: never while typing, never mid-IME, and never when something else already handled the key.
  * @param {KeyboardEvent} e
  */
 export function isPanelToggleKey(e) {
-  if (!e || e.key !== '[') return false;
-  if (e.ctrlKey || e.altKey || e.metaKey) return false;
-  if (e.isComposing || e.defaultPrevented) return false;
+  if (!e || e.isComposing || e.defaultPrevented) return false;
+  const mod = !!(e.ctrlKey || e.metaKey);
+  const bracket = e.key === '[' && !mod && !e.altKey;
+  const ctrlL = mod && !e.altKey && !e.shiftKey
+    && ((typeof e.key === 'string' && e.key.toLowerCase() === 'l') || e.code === 'KeyL');
+  if (!bracket && !ctrlL) return false;
   return !isTypingTarget(e.target);
 }
 
