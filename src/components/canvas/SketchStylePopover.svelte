@@ -50,7 +50,7 @@
     aria-haspopup="dialog"
     aria-expanded={isOpen}
   >
-    Pressure ink style…
+    <svg class="pi-icon" width="16" height="11" viewBox="0 0 16 11" aria-hidden="true"><path d="M1 10 C4 2 9 1 15 4.5 L15 5.6 C9 3.2 5 4.5 1.6 10.6 Z" fill="currentColor"/></svg><span data-fold="7">{' '}Pressure ink style…</span>
   </button>
 
   {#if isOpen}
@@ -81,6 +81,7 @@
     display: inline-flex;
   }
 
+  .pi-icon { vertical-align: -1px; }
   .style-btn {
     padding: 6px 10px;
     font-size: 0.75rem;

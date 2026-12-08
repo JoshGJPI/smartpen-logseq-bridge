@@ -79,6 +79,10 @@ export function buildSelectionActions(state) {
     { type: 'item', id: 'relink', label: 'Relink selection…', savedNow: true, disabled: tl.off === 0,
       title: tl.off === 0 ? 'Select strokes that are not Not text'
         : `Send only these strokes (one page) to MyScript and link them to the stored lines they belong to; ${SAVED_NOW_TIP}. Save the page first.` },
+    // In the menu too since v4.11.0: the toolbar's Edit points button folds away on a narrow Editor.
+    { type: 'item', id: 'point-edit', label: 'Edit points', disabled: none,
+      title: none ? 'Select the stroke(s) you want to edit first'
+        : `Show the points of the ${strokes} so single stray points can be deleted or snapped` },
     { type: 'sep', id: 'sep-2' },
     { type: 'item', id: 'not-text-on', label: 'Mark as Not text', hint: tl.off ? String(tl.off) : '', disabled: tl.off === 0,
       title: 'Not text (never sent to MyScript): take these strokes out of their transcript line' },

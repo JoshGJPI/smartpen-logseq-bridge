@@ -11,14 +11,16 @@
   export let visibleCount = 0;
 </script>
 
-<span class="stroke-count">
+<!-- data-fold="0": the very last to fold, only when the find box is open on a narrow Editor. -->
+<span class="stroke-count" data-fold="0">
+  <!-- The extras fold away first on a narrow Editor (lib/fold-to-fit.js); the count stays. -->
   {#if pastedCount > 0 && pastedSelected > 0}
-    <span class="pasted-indicator">{pastedSelected} of {pastedCount} copies selected</span> •
+    <span data-fold="10"><span class="pasted-indicator">{pastedSelected} of {pastedCount} copies selected</span> •</span>
   {:else if pastedCount > 0}
-    <span class="pasted-indicator">{pastedCount} {pastedCount === 1 ? 'copy' : 'copies'}</span> •
+    <span data-fold="10"><span class="pasted-indicator">{pastedCount} {pastedCount === 1 ? 'copy' : 'copies'}</span> •</span>
   {/if}
   {#if sketchCount > 0}
-    <span class="sketch-indicator" title="Strokes drawn with pen pressure (Pressure ink)">{sketchCount} with Pressure ink</span> •
+    <span data-fold="10"><span class="sketch-indicator" title="Strokes drawn with pen pressure (Pressure ink)">{sketchCount} with Pressure ink</span> •</span>
   {/if}
   {#if selectionCount > 0}
     <span class="selection-indicator">{selectionCount} of {strokeCount} selected</span>

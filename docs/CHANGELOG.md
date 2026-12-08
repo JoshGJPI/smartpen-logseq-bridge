@@ -6,6 +6,28 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v4.11.0 — Editor toolbars fit a laptop (December 2026)
+
+**One title row, page tools below, fold to fit.** On a laptop with the left panel open the Editor's two top rows ran
+past the pane: Transcribe, Save and Export were cut off, and only part of the tools row scrolled. Compared in
+docs/EDITOR-TOOLBAR-MOCKUPS.html: (A) fold the overflow into ⋯, (B) shorter labels by width, (C) one row on top
+with the page tools moved to the bottom bar, (D) a tool rail down the canvas edge. Wrapping to a second line was
+ruled out (it takes canvas height, and the row would reflow under the pointer). Josh picked C, with Decorative kept
+on the top level (used as often as Transcribe). Now the title row holds Select ▾ (Select all / none, Close all
+pages), a 🔍 that opens the find box, the count, the selection tools and Undo / Redo / Transcribe / Save; Tags,
+rotate and Export sit on the bottom bar beside Pages ▾. The canvas gains a row of height.
+
+Neither bar wraps; both fold to fit (`lib/fold-to-fit.js`, a Svelte action with a ResizeObserver and a
+MutationObserver, refitting once per frame). An element marked `data-fold="N"` hides, highest N first, until the
+row's in-flow children fit; `data-folded` is an attribute Svelte never writes, so a re-render can't undo a fold.
+Only things reachable another way fold: Volume, Set time…, Edit points, Make sketch… (all in More ▾; Edit points
+was added to the list for this), Reset view and the Order switch (both added to Layout ▾), the "Editor" title (the
+header's destination switch says it), and label text whose icon and tooltip stay (Undo / Redo descriptions,
+Transcribe's count, Ink roles, Pressure ink style, Tags, the rotate arrows). The stroke count is `data-fold="0"`:
+it folds only when the open find box would otherwise push Save off. Fit was checked down to an ~800 px Editor
+(a 1280 px window with the left panel open). ActionBar's window-width media queries now apply only outside
+the Editor; in the pane the fold decides, by the pane's width.
+
 ## v4.10.0 — Empty days with a header; "Pointed here" opens the Timeline (December 2026)
 
 **Line weight matches page size, with a slider.** Stroke widths are fixed in page units, but the Timeline and

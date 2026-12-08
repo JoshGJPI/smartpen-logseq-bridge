@@ -8,7 +8,7 @@ const ids = (list) => list.filter((a) => a.type !== 'sep').map((a) => a.id);
 describe('buildSelectionActions', () => {
   it('lists every selection action in the fixed order', () => {
     expect(ids(buildSelectionActions({ count: 0 }))).toEqual([
-      'delete', 'duplicate', 'set-time', 'volume', 'make-sketch', 'relink',
+      'delete', 'duplicate', 'set-time', 'volume', 'make-sketch', 'relink', 'point-edit',
       'not-text-on', 'not-text-off', 'pressure'
     ]);
   });

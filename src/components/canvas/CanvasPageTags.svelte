@@ -125,7 +125,7 @@
   aria-haspopup="dialog"
   aria-expanded={open}
 >
-  <span aria-hidden="true">🏷</span> Tags{#if tagCount > 0}<span class="cpt-count" aria-label="{tagCount} {tagCount === 1 ? 'tag' : 'different tags'} on {target.pages.length === 1 ? 'this page' : 'these pages'}">{tagCount}</span>{/if}
+  <span aria-hidden="true">🏷</span><span data-fold="6">Tags</span>{#if tagCount > 0}<span class="cpt-count" aria-label="{tagCount} {tagCount === 1 ? 'tag' : 'different tags'} on {target.pages.length === 1 ? 'this page' : 'these pages'}">{tagCount}</span>{/if}
 </button>
 
 {#if open}

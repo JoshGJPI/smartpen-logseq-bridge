@@ -1,8 +1,9 @@
 <!--
   StrokeCanvas.svelte - The Editor: the canvas, its mouse handling and the
-  wiring of its bars. The top row is EditorToolbar (selection actions, the
-  More ▾ / right-click menu, page tools), the bottom EditorViewBar (view
-  controls, Pages ▾); keys are lib/editor-keys.js; save-later edits go through
+  wiring of its bars. The top row (v4.11.0, one row that folds to fit) is the
+  title, Select ▾, find, the count, EditorToolbar (selection actions, the More ▾ /
+  right-click menu) and ActionBar's Undo / Redo / Transcribe / Save; the bottom
+  EditorViewBar (view controls, Pages ▾, EditorPageTools: Tags, rotate, Export); keys are lib/editor-keys.js; save-later edits go through
   stores/editor-edits.js onto the one undo stack (stores/edit-history.js).
   Pulled out (v4.0.0): lib/canvas-view-helpers.js (gesture maths), canvas-text-render.js
   (text view drawing), canvas-transcript-copy.js (Copy as LogSeq markdown),
@@ -58,6 +59,9 @@ import {
   import PointEditPanel from './PointEditPanel.svelte';
   import EditorToolbar from './EditorToolbar.svelte';
   import EditorViewBar from './EditorViewBar.svelte';
+  import EditorPageTools from './EditorPageTools.svelte';
+  import EditorSelectMenu from './EditorSelectMenu.svelte';
+  import { foldToFit } from '$lib/fold-to-fit.js';
   import { showInkRoles, canvasKindLines } from '$stores/ink-roles.js';
   import { inkRole, inkRolePageKey } from '$lib/ink-roles.js';
   import { openMakeSketchFromSelection } from '$stores/sketch-lines.js';
@@ -1506,47 +1510,29 @@ if (!md) {
 </script>
 
 <div class="canvas-panel panel">
-  <div class="panel-header">
-    <span class="header-title">Editor</span>
+  <!-- One row, never wrapped (v4.11.0, docs/EDITOR-TOOLBAR-MOCKUPS.html option C): the
+       selection, its tools, then Undo / Redo / Transcribe / Save. It folds to fit
+       (lib/fold-to-fit.js): items marked data-fold hide, highest first; Delete,
+       Decorative and Transcribe never do. -->
+  <div class="panel-header" use:foldToFit>
+    <!-- Folds last: the header's destination switch already says Editor. -->
+    <span class="header-title" data-fold="1">Editor</span>
 
-    <!-- Selection lives beside the count it changes. -->
-    <div class="header-selection" role="group" aria-label="Selection">
-      <button
-        class="hdr-btn"
-        on:click={selectAllVisible}
-        disabled={visibleStrokes.length === 0}
-        title={visibleStrokes.length > 0
-          ? `Select all ${visibleStrokes.length} visible strokes (Ctrl+A)`
-          : 'No strokes on the canvas'}
-      >
-        Select all
-      </button>
-      <button
-        class="hdr-btn"
-        on:click={() => clearSelection()}
-        disabled={$selectionCount === 0}
-        title={$selectionCount > 0 ? 'Clear the stroke selection (Esc)' : 'Nothing selected'}
-      >
-        Select none
-      </button>
-      <!-- Also in Pages ▾; here so it is one click away (v4.8.2). -->
-      <button
-        class="hdr-btn"
-        on:click={() => closeAllPages()}
-        disabled={$pages.size === 0}
-        title={$pages.size > 0
-          ? 'Take every page off the canvas (asks first if anything is unsaved; saved pages are untouched)'
-          : 'No pages on the canvas'}
-      >
-        Close all pages
-      </button>
+    <EditorSelectMenu
+      visibleCount={visibleStrokes.length}
+      selectionCount={$selectionCount}
+      pageCount={$pages.size}
+      onSelectAll={selectAllVisible}
+      onSelectNone={() => clearSelection()}
+      onCloseAll={() => closeAllPages()}
+    />
 
-      <CanvasSearch
-        bind:this={canvasSearch}
-        bind:term={canvasSearchTerm}
-        on:goto={handleSearchGoto}
-      />
-    </div>
+    <CanvasSearch
+      bind:this={canvasSearch}
+      bind:term={canvasSearchTerm}
+      collapsible
+      on:goto={handleSearchGoto}
+    />
 
     <CanvasStatusLine
       pastedCount={$pastedCount}
@@ -1557,20 +1543,19 @@ if (!md) {
       visibleCount={visibleStrokes.length}
     />
 
+    {#if !canvasEmpty}<span class="header-sep" aria-hidden="true"></span>{/if}
+    <EditorToolbar
+      bind:this={toolbar}
+      hidden={canvasEmpty}
+      onAction={handleAction}
+      {isDetecting}
+    />
+
+    <span class="header-grow" data-fold-spacer></span>
+
     <!-- Undo, Redo, Transcribe, Save: ActionBar's row, moved here (v3.14.0). -->
     <div class="editor-actions" use:editorActionsHost></div>
   </div>
-
-  <EditorToolbar
-    bind:this={toolbar}
-    hidden={canvasEmpty}
-    onAction={handleAction}
-    {isDetecting}
-    {selectionPageIds}
-    {shownPageIds}
-    {orientationTarget}
-    {visibleStrokes}
-  />
 
   <div class="canvas-container" bind:this={containerElement}>
     <canvas
@@ -1637,7 +1622,11 @@ if (!md) {
     onCopy={copyAllVisibleTranscripts}
     onResetLayout={resetPageLayout}
     onResetSizes={resetPageSizes}
-  />
+  >
+    <svelte:fragment slot="pages">
+      <EditorPageTools {selectionPageIds} {shownPageIds} {orientationTarget} {visibleStrokes} />
+    </svelte:fragment>
+  </EditorViewBar>
 
   <!-- Create Page Dialog -->
   <CreatePageDialog bind:isOpen={showCreatePageDialog} />
@@ -1660,54 +1649,31 @@ if (!md) {
      so they no longer compete with the status line for horizontal space. */
   .panel-header {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 12px;
+    align-items: center;
+    gap: 8px;
     flex-wrap: nowrap;
-    padding-bottom: 6px;
+    min-width: 0;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
   }
+  .panel-header > :global(*) { flex-shrink: 0; }
+  .panel-header > :global(.canvas-search) { flex-shrink: 1; }
+  /* Last resort: never widen the pane (menus open downward, so only x is clipped). */
+  .panel-header { overflow-x: clip; }
+  .panel-header :global([data-folded]) { display: none !important; }
 
   .header-title {
     font-size: 1rem;
     font-weight: 600;
     color: var(--text-primary);
-    flex-shrink: 0;
+    margin-right: 4px;
   }
 
-  /* Selection controls, beside the title. `margin-right: auto` pushes the
-     stroke count to the far right — the header is baseline-aligned, so these
-     get their own alignment. */
-  .header-selection {
-    display: flex;
-    gap: 4px;
-    flex-shrink: 0;
-    margin-right: auto;
-    align-self: center;
-  }
+  .header-sep { width: 1px; align-self: stretch; margin: 2px; background: var(--border); }
+  .header-grow { flex: 1 1 auto !important; min-width: 0; }
 
-  .hdr-btn {
-    padding: 4px 10px;
-    font-size: 0.72rem;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    color: var(--text-primary);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.15s;
-  }
-
-  .hdr-btn:hover:not(:disabled) {
-    background: var(--bg-tertiary);
-    border-color: var(--accent);
-  }
-
-  .hdr-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .editor-actions { display: flex; align-items: center; align-self: center; margin-left: 12px; }
+  .editor-actions { display: flex; align-items: center; }
   .empty-hide { display: none !important; }
 
   .canvas-container {

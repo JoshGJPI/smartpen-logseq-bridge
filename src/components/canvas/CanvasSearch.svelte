@@ -11,9 +11,12 @@
   Transcripts come from memory either way — fresh MyScript results, or the
   `transcriptionText` the metadata-only scan already carries for saved pages —
   so typing here never touches disk.
+
+  `collapsible` (v4.11.0, the Editor's one title row): a 🔍 button until it is
+  clicked or focused (Ctrl F), and again once the box is left empty.
 -->
 <script>
-  import { createEventDispatcher, onDestroy } from 'svelte';
+  import { createEventDispatcher, onDestroy, tick } from 'svelte';
   import { pages, pageTranscriptionsArray, savedPages, bookAliases } from '$stores';
   import { buildIndex, search } from '$lib/canvas-search.js';
   import CanvasSearchResults from './CanvasSearchResults.svelte';
@@ -22,6 +25,11 @@
 
   /** Bound out so text view can highlight the same term on the page. */
   export let term = '';
+  /** Draw only the 🔍 until used. */
+  export let collapsible = false;
+
+  let expanded = false;
+  $: showBox = !collapsible || expanded || !!query;
 
   let query = '';
   $: term = query.trim();
@@ -77,9 +85,17 @@
   }
 
   /** Called by the parent so the toolbar / Ctrl+F can jump here. */
-  export function focus() {
+  export async function focus() {
+    if (!showBox) {
+      expanded = true;
+      await tick();
+    }
     inputEl?.focus();
     inputEl?.select();
+  }
+
+  function onBlur() {
+    if (!query) expanded = false;
   }
 
   onDestroy(() => { isOpen = false; });
@@ -87,7 +103,16 @@
 
 <svelte:window on:click={handleWindowClick} />
 
-<div class="canvas-search" bind:this={wrapper}>
+{#if !showBox}
+  <button
+    class="cs-open"
+    on:click={focus}
+    disabled={index.length === 0}
+    title={index.length === 0 ? 'No pages on the canvas yet' : 'Find a page on the canvas by name or transcript (Ctrl F)'}
+    aria-label="Find page on canvas"
+  >🔍</button>
+{:else}
+<div class="canvas-search" class:slim={collapsible} bind:this={wrapper}>
   <span class="cs-icon" aria-hidden="true">🔍</span>
   <input
     bind:this={inputEl}
@@ -101,6 +126,7 @@
       : `Search the ${index.length} page${index.length !== 1 ? 's' : ''} on the canvas`}
     on:keydown={handleKeydown}
     on:focus={() => { if (query.trim()) isOpen = true; }}
+    on:blur={onBlur}
   />
   {#if query}
     <button class="cs-clear" on:click={() => { query = ''; isOpen = false; focus(); }} title="Clear search" aria-label="Clear search">✕</button>
@@ -117,6 +143,7 @@
     />
   {/if}
 </div>
+{/if}
 
 <style>
   .canvas-search {
@@ -132,6 +159,21 @@
     max-width: 240px;
     flex: 0 1 auto;
   }
+
+  .cs-open {
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .cs-open:hover:not(:disabled) { border-color: var(--accent); }
+  .cs-open:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* In a row that folds to fit, the open box gives way before anything is pushed off. */
+  .canvas-search.slim { min-width: 110px; max-width: 220px; flex: 0 1 220px; }
 
   .canvas-search:focus-within {
     border-color: var(--accent);

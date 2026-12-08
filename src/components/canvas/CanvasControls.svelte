@@ -44,12 +44,13 @@
   <!-- "Reset View" rather than "Reset": this resets zoom and pan only. The ⋯
        menu's Reset Layout and Reset Sizes act on the pages themselves, and the
        bare label made this one look like it already covered them. -->
-  <button class="view-btn" on:click={() => dispatch('reset')} title="Reset zoom to 100% and recentre">
+  <!-- Folds away on a narrow Editor (lib/fold-to-fit.js); Layout ▾ has it too (v4.11.0). -->
+  <button class="view-btn" data-fold="9" on:click={() => dispatch('reset')} title="Reset zoom to 100% and recentre">
     Reset view
   </button>
 
-  <div class="order" role="group" aria-label="Page order">
-    <span class="order-label">Order</span>
+  <div class="order" role="group" aria-label="Page order" data-fold="2">
+    <span class="order-label" data-fold="8">Order</span>
     <button class="order-btn" class:active={$canvasPageOrder !== 'date'} aria-pressed={$canvasPageOrder !== 'date'}
       on:click={() => setCanvasPageOrder('book')} title="Lay pages out by notebook and page number">Notebook</button>
     <button class="order-btn" class:active={$canvasPageOrder === 'date'} aria-pressed={$canvasPageOrder === 'date'}

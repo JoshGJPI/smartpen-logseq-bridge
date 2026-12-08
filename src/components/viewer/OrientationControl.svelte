@@ -23,6 +23,8 @@
   export let disabledReason = 'Select strokes on one page to rotate it';
   /** Smaller, for the corner of a page in the Library reader. */
   export let compact = false;
+  /** In a row that folds to fit (lib/fold-to-fit.js): the ↺ ↻ arrows may fold away, the choice stays. */
+  export let foldArrows = null;
 
   // Portrait, the two landscapes, then upside down — the order you reach for them.
   const CHOICES = [0, 90, 270, 180].filter((r) => ROTATIONS.includes(r));
@@ -46,6 +48,7 @@
   <button
     type="button"
     class="oc-btn"
+    data-fold={foldArrows}
     on:click={() => turn(-1)}
     disabled={!enabled}
     title={enabled ? `Rotate ${where} a quarter turn left (display only)` : disabledReason}
@@ -65,6 +68,7 @@
   <button
     type="button"
     class="oc-btn"
+    data-fold={foldArrows}
     on:click={() => turn(1)}
     disabled={!enabled}
     title={enabled ? `Rotate ${where} a quarter turn right (display only)` : disabledReason}

@@ -53,9 +53,14 @@ The component tree below predates some of these; where they disagree, this secti
   `panelUsesHeading()`); the Editor keeps its tabs, the first labelled **On canvas** (id `strokes`: `StrokeList` /
   `StrokePageCard`, one row per page with a show/hide tick, unsaved badges, tags, Load missing strokes, ✕; strokes on
   expand). Show/hide is `stores/canvas-pages.js` `shownPages`, shared with the bottom bar's Pages ▾.
-- **Editor**: `canvas/EditorToolbar` (selection actions in a fixed order, then 🏷, rotate, `ExportMenu`),
-  `canvas/SelectionMenu` (More ▾ and right-click, one list from `lib/selection-actions.js`), `canvas/EditorViewBar`
-  (zoom, Fit, Reset view, Order, Strokes | Text, Pages ▾ with Close all pages, Pressure ink style…, Layout ▾).
+- **Editor** (one title row since v4.11.0, docs/EDITOR-TOOLBAR-MOCKUPS.html option C): `canvas/EditorSelectMenu`
+  (Select ▾: all, none, Close all pages), `CanvasSearch collapsible` (🔍 until used, Ctrl F), the count,
+  `canvas/EditorToolbar` (selection actions in a fixed order), then ActionBar's Undo / Redo / Transcribe / Save;
+  `canvas/SelectionMenu` (More ▾ and right-click, one list from `lib/selection-actions.js`, Edit points included),
+  `canvas/EditorViewBar` (zoom, Fit, Reset view, Order, Strokes | Text, Pressure ink style…, Layout ▾ with Reset view
+  and page order too, then Pages ▾ and `canvas/EditorPageTools`: 🏷, rotate, `ExportMenu`). Neither bar wraps: both
+  fold to fit with `lib/fold-to-fit.js` (`data-fold="N"`, highest first; Delete, Decorative, More ▾, Transcribe and
+  Save carry none, so they never fold; whatever folds is in a menu or keeps its icon and tooltip).
   Keys from `lib/editor-keys.js`; the undo stack is `stores/edit-history.js`. `SaveConfirmDialog` is on the shell
   with `lib/save-summary.js`'s sentence. Canvas page labels get names through `canvas-renderer.js` `setPageNames()`.
 - **Library reader**: `PageHeader` has one Page ⋯ (Open in Editor, Print this page…, Add to print list, Relink

@@ -161,7 +161,7 @@
       <path d="M3 7v6h6"/>
       <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
     </svg>
-    <span class="lbl undo-lbl">{undoButtonLabel($undoEntry)}</span>
+    <span class="lbl undo-lbl" data-fold="6">{undoButtonLabel($undoEntry)}</span>
   </button>
 
   <button
@@ -175,7 +175,7 @@
       <path d="M21 7v6h-6"/>
       <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>
     </svg>
-    <span class="lbl">Redo</span>
+    <span class="lbl" data-fold="9">Redo</span>
   </button>
 
   <div class="divider"></div>
@@ -191,15 +191,16 @@
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
     </svg>
+    <!-- In the Editor's row the detail folds first; "Transcribe" itself never does. -->
     <span class="lbl">
       {#if $isTranscribing}
         Transcribing…
       {:else if nothingToSend}
         Transcribe
       {:else if $hasSelection}
-        Transcribe selection ({selectedUntranscribedCount})
+        Transcribe<span data-fold="3">{' '}selection ({selectedUntranscribedCount})</span>
       {:else}
-        Transcribe {selectedUntranscribedCount} {plural(selectedUntranscribedCount, 'stroke')}
+        Transcribe<span data-fold="3">{' '}{selectedUntranscribedCount} {plural(selectedUntranscribedCount, 'stroke')}</span>
       {/if}
     </span>
   </button>
@@ -335,14 +336,16 @@
 
 
   /* The header row is shared with navigation, search, Tasks and the pen chip:
-     on a narrower window the minor buttons go icon-only first, then all. */
+     on a narrower window the minor buttons go icon-only first, then all.
+     In the Editor's row (v4.11.0) the row folds to fit instead, by the pane's
+     width, not the window's (lib/fold-to-fit.js, `data-fold` above). */
   @media (max-width: 1560px) {
-    .action-btn.minor { padding: 0 8px; }
-    .action-btn.minor .lbl { display: none; }
+    .action-bar:not(.in-pane) .action-btn.minor { padding: 0 8px; }
+    .action-bar:not(.in-pane) .action-btn.minor .lbl { display: none; }
   }
 
   @media (max-width: 1280px) {
-    .action-btn { padding: 0 8px; }
-    .action-btn .lbl { display: none; }
+    .action-bar:not(.in-pane) .action-btn { padding: 0 8px; }
+    .action-bar:not(.in-pane) .action-btn .lbl { display: none; }
   }
 </style>

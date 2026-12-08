@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor toolbar on narrow windows: mockups</title>
+<style>
+  :root {
+    --bg-primary: #1a1a2e; --bg-secondary: #16213e; --bg-tertiary: #0f3460;
+    --accent: #e94560; --text-primary: #eaeaea; --text-secondary: #a0a0a0;
+    --success: #4ade80; --border: #2a2a4a; --destructive: #7d2f3b; --violet: #8b5cf6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0c0c18; color: var(--text-primary); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header.page { position: sticky; top: 0; z-index: 10; background: #0c0c18ee; border-bottom: 1px solid var(--border);
+    padding: 12px 24px; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  header.page h1 { font-size: 1.05rem; margin: 0; }
+  header.page label { display: flex; gap: 10px; align-items: center; color: var(--text-secondary); }
+  header.page output { font-variant-numeric: tabular-nums; color: var(--text-primary); min-width: 4.5em; }
+  .presets button { background: var(--bg-secondary); color: var(--text-secondary); border: 1px solid var(--border);
+    border-radius: 4px; padding: 3px 8px; cursor: pointer; font: inherit; font-size: 12px; }
+  main { padding: 8px 24px 60px; }
+  section { margin: 28px 0 44px; }
+  section h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  section h2 .tag { font-size: 0.72rem; font-weight: 600; padding: 2px 7px; border-radius: 999px; margin-left: 8px;
+    background: rgba(74, 222, 128, .15); color: var(--success); vertical-align: 2px; }
+  section p.lead { margin: 0 0 12px; color: var(--text-secondary); max-width: 900px; }
+  ul.notes { color: var(--text-secondary); max-width: 900px; margin: 12px 0 0; padding-left: 20px; }
+  ul.notes b { color: var(--text-primary); font-weight: 600; }
+
+  /* The Editor pane, sized by the slider */
+  .frame { width: var(--w, 1280px); max-width: 100%; container-type: inline-size; background: var(--bg-secondary);
+    border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px 10px; overflow: hidden; resize: horizontal; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+  .row + .row { margin-top: 8px; }
+  .row.tools { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .grp { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .grow { flex: 1 1 auto; min-width: 0; }
+  .sep { width: 1px; align-self: stretch; background: var(--border); flex-shrink: 0; margin: 2px; }
+  .title { font-weight: 600; font-size: 1.05rem; margin-right: 4px; flex-shrink: 0; }
+  .b { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; font: 500 12px/1.4 inherit; font-family: inherit;
+    background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border); border-radius: 4px;
+    white-space: nowrap; cursor: default; flex-shrink: 0; }
+  .b.ghost { background: transparent; }
+  .b.danger { border-color: rgba(233, 69, 96, .45); }
+  .b.vol { color: var(--violet); border-color: rgba(139, 92, 246, .4); }
+  .b.save { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  .b.trans { border-color: var(--accent); color: var(--accent); }
+  .b.icon { padding: 4px 7px; }
+  .b .k { opacity: .6; font-size: 10px; }
+  .count { color: var(--accent); font-size: 12.5px; white-space: nowrap; flex-shrink: 0; }
+  .search { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border: 1px solid var(--border);
+    border-radius: 4px; color: var(--text-secondary); font-size: 12px; white-space: nowrap; min-width: 0; flex: 0 1 220px; overflow: hidden; }
+  .undo { max-width: 260px; overflow: hidden; text-overflow: ellipsis; display: inline-block; }
+  .canvas { margin-top: 10px; background: #fff; border-radius: 6px; height: var(--ch, 150px); position: relative;
+    display: grid; place-items: center; color: #b9b9c6; font-size: 12px; }
+  .canvas .h { position: absolute; right: 10px; top: 8px; color: #9aa; font-variant-numeric: tabular-nums; }
+  .viewbar { margin-top: 8px; }
+  .overflowed { outline: 2px dashed var(--accent); outline-offset: 2px; }
+  .clipnote { display: none; color: var(--accent); font-size: 12px; margin-top: 6px; }
+  .frame.clipping .clipnote { display: block; }
+
+  /* Priority overflow menu (A, C) */
+  .more { position: relative; flex-shrink: 0; }
+  .more[hidden] { display: none; }
+  .menu { display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; min-width: 200px; background: var(--bg-primary);
+    border: 1px solid var(--border); border-radius: 6px; padding: 4px; box-shadow: 0 8px 24px #0008; }
+  .more.open .menu { display: block; }
+  .menu div { padding: 5px 10px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
+  .menu div:hover { background: var(--bg-tertiary); }
+  .menu .hd { color: var(--text-secondary); font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; padding-top: 6px; }
+  [data-p].folded { display: none !important; }
+
+  /* B: compact labels by container width */
+  .sh, .ic { display: none; }
+  @container (max-width: 1450px) {
+    .compact .lg { display: none; }
+    .compact .sh { display: inline; }
+  }
+  @container (max-width: 1150px) {
+    .compact .sh.opt { display: none; }
+    .compact .ic { display: inline; }
+    .compact .b.cb { padding: 4px 7px; }
+  }
+
+  /* D: tool rail */
+  .rail-wrap { display: flex; gap: 8px; margin-top: 10px; }
+  .rail { display: flex; flex-direction: column; gap: 4px; width: 44px; flex-shrink: 0; }
+  .rail .b { justify-content: center; padding: 6px 0; font-size: 14px; position: relative; }
+  .rail .b:hover::after { content: attr(data-l); position: absolute; left: 48px; top: 2px; background: var(--bg-primary);
+    border: 1px solid var(--border); padding: 3px 8px; border-radius: 4px; font-size: 12px; white-space: nowrap; z-index: 4; }
+  .rail .sep { width: auto; height: 1px; margin: 4px 2px; }
+  .rail-wrap .canvas { margin-top: 0; flex: 1; }
+
+  table.cmp { border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+  table.cmp th, table.cmp td { border: 1px solid var(--border); padding: 6px 12px; text-align: left; vertical-align: top; }
+  table.cmp th { background: var(--bg-secondary); }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Editor toolbar on narrow windows</h1>
+  <label>Editor pane width <input id="w" type="range" min="760" max="1800" step="10" value="1280"><output id="wo">1280 px</output></label>
+  <span class="presets">
+    <button data-w="1000">Laptop + left panel</button>
+    <button data-w="1280">Laptop, panel collapsed</button>
+    <button data-w="1600">Desktop</button>
+  </span>
+</header>
+<main>
+  <p class="lead" style="color:var(--text-secondary);max-width:900px">
+    Today (screenshot) the header row and the tools row both run out of width on the laptop: Transcribe / Save and Export are
+    cut off at the right edge, and only part of the tools row scrolls. Drag the slider (or a frame's bottom-right corner) to see
+    each option at your laptop width. The white strip stands in for the canvas; its height shows how much each option gives back.
+    None of them wraps to a second line.
+  </p>
+
+  <!-- ============ TODAY ============ -->
+  <section>
+    <h2>Today</h2>
+    <p class="lead">Two rows, every label at full length. Things past the edge are simply gone (dashed red).</p>
+    <div class="frame" data-kind="today">
+      <div class="row hdr">
+        <span class="title">Editor</span>
+        <span class="b ghost">Select all</span><span class="b ghost">Select none</span><span class="b ghost">Close all pages</span>
+        <span class="search">🔍 Find page on canvas…</span>
+        <span class="count">2091 of 2096 selected</span>
+        <span class="b"><span class="undo">↶ Undo deselect 5 decorative strokes</span></span>
+        <span class="b ghost">↷ Redo</span>
+        <span class="b trans">✍ Transcribe</span>
+        <span class="b save">Save</span>
+      </div>
+      <div class="row tools">
+        <span class="b danger">Delete</span><span class="b">Set time…</span><span class="b vol">Vol 1 ▾</span>
+        <span class="b">Make sketch… ⤓</span><span class="b">Edit points</span><span class="b">Decorative</span><span class="b">More ▾</span>
+        <span class="grow"></span><span class="sep"></span>
+        <span class="b">🏷 Tags 1</span><span class="b icon">↺</span><span class="b">Portrait ▾</span><span class="b icon">↻</span><span class="b">Export ▾</span>
+      </div>
+      <div class="canvas" style="--ch:150px"><span class="h"></span>canvas</div>
+      <div class="row viewbar">
+        <span class="b">− 200% +</span><span class="b ghost">Fit</span><span class="b ghost">Reset view</span><span class="b ghost">Order: Notebook · Date</span>
+        <span class="b ghost">Strokes · Text</span><span class="b ghost">◐ Ink roles</span><span class="b ghost">Pages (2) ▾</span><span class="b ghost">Pressure ink style…</span><span class="b ghost">Layout ▾</span>
+      </div>
+      <div class="clipnote">Something is past the right edge at this width.</div>
+    </div>
+  </section>
+
+  <!-- ============ A ============ -->
+  <section>
+    <h2>A · Fold the overflow into ⋯ (priority order)</h2>
+    <p class="lead">Same two rows, same labels. When a row runs out of room, its least-used controls fold one by one into a ⋯ menu
+      at the end of that row, and come back as the window widens. Save, Transcribe, Undo, Delete and the selection count never fold.</p>
+    <div class="frame" data-kind="A">
+      <div class="row hdr" data-fit>
+        <span class="title">Editor</span>
+        <span class="b ghost" data-p="4" data-m="Select all">Select all</span>
+        <span class="b ghost" data-p="5" data-m="Select none">Select none</span>
+        <span class="b ghost" data-p="6" data-m="Close all pages">Close all pages</span>
+        <span class="search" data-p="3" data-m="Find page on canvas… (Ctrl F)">🔍 Find page on canvas…</span>
+        <span class="count">2091 of 2096 selected</span>
+        <span class="grow"></span>
+        <span class="b"><span class="undo">↶ Undo deselect 5 decorative strokes</span></span>
+        <span class="b ghost" data-p="2" data-m="Redo">↷ Redo</span>
+        <span class="more"><span class="b icon">⋯</span><span class="menu"></span></span>
+        <span class="b trans">✍ Transcribe</span>
+        <span class="b save">Save</span>
+      </div>
+      <div class="row tools" data-fit>
+        <span class="b danger">Delete</span>
+        <span class="b" data-p="3" data-m="Set time…">Set time…</span>
+        <span class="b vol" data-p="6" data-m="Move to volume ▸">Vol 1 ▾</span>
+        <span class="b" data-p="4" data-m="Make sketch… ⤓">Make sketch… ⤓</span>
+        <span class="b" data-p="5" data-m="Edit points">Edit points</span>
+        <span class="b" data-p="2" data-m="Decorative">Decorative</span>
+        <span class="b">More ▾</span>
+        <span class="grow"></span><span class="sep"></span>
+        <span class="b">🏷 Tags 1</span>
+        <span class="b icon" data-p="7" data-g="rot" data-m="Rotate page ▸">↺</span><span class="b" data-p="7" data-g="rot">Portrait ▾</span><span class="b icon" data-p="7" data-g="rot">↻</span>
+        <span class="b" data-p="8" data-m="Export ▸">Export ▾</span>
+        <span class="more"><span class="b icon">⋯</span><span class="menu"></span></span>
+      </div>
+      <div class="canvas" style="--ch:150px"><span class="h"></span>canvas</div>
+      <div class="clipnote">Still clipping: even the pinned controls don't fit here.</div>
+    </div>
+    <ul class="notes">
+      <li><b>Good:</b> nothing moves at desktop width; on the laptop the full labels you know stay for whatever fits.</li>
+      <li><b>Cost:</b> the selection tools' More ▾ and this ⋯ sit side by side on the narrowest widths (two menus). A ResizeObserver
+        per row decides what folds; items fold in a fixed order so the row doesn't shuffle as you drag.</li>
+      <li><b>Canvas height:</b> unchanged (two rows).</li>
+    </ul>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section>
+    <h2>B · Shorter labels as the pane narrows</h2>
+    <p class="lead">Nothing hides; labels get shorter in two steps. Under ~1450 px: short words ("Time", "Sketch", "Points", "Close all"),
+      the selection count becomes "2091 / 2096", the Undo label caps and ellipsizes. Under ~1150 px: icons with the word on hover,
+      and Portrait + the two rotate buttons become one ⟳ menu.</p>
+    <div class="frame compact" data-kind="B">
+      <div class="row hdr">
+        <span class="title">Editor</span>
+        <span class="b ghost cb"><span class="lg">Select all</span><span class="sh">All</span></span>
+        <span class="b ghost cb"><span class="lg">Select none</span><span class="sh">None</span></span>
+        <span class="b ghost cb"><span class="lg">Close all pages</span><span class="sh opt">Close all</span><span class="ic">⨯ pages</span></span>
+        <span class="search" style="flex-basis:200px"><span>🔍</span><span class="lg">Find page on canvas…</span><span class="sh">Find page…</span></span>
+        <span class="count"><span class="lg">2091 of 2096 selected</span><span class="sh">2091 / 2096</span></span>
+        <span class="grow"></span>
+        <span class="b"><span class="undo" style="max-width:var(--uw,260px)">↶ <span class="lg">Undo deselect 5 decorative strokes</span><span class="sh">Undo</span></span></span>
+        <span class="b ghost cb">↷<span class="lg"> Redo</span></span>
+        <span class="b trans cb">✍<span class="lg"> Transcribe</span><span class="sh opt"> Transcribe</span></span>
+        <span class="b save">Save</span>
+      </div>
+      <div class="row tools">
+        <span class="b danger cb"><span class="lg">Delete</span><span class="sh opt">Delete</span><span class="ic">🗑</span></span>
+        <span class="b cb"><span class="lg">Set time…</span><span class="sh opt">Time…</span><span class="ic">🕓</span></span>
+        <span class="b vol cb">Vol 1 ▾</span>
+        <span class="b cb"><span class="lg">Make sketch… ⤓</span><span class="sh opt">Sketch… ⤓</span><span class="ic">✎⤓</span></span>
+        <span class="b cb"><span class="lg">Edit points</span><span class="sh opt">Points</span><span class="ic">⋰</span></span>
+        <span class="b cb"><span class="lg">Decorative</span><span class="sh opt">Decor.</span><span class="ic">◌</span></span>
+        <span class="b cb">More ▾</span>
+        <span class="grow"></span><span class="sep"></span>
+        <span class="b cb">🏷<span class="lg"> Tags</span> 1</span>
+        <span class="lg" style="display:contents"><span class="b icon">↺</span><span class="b">Portrait ▾</span><span class="b icon">↻</span></span>
+        <span class="sh" style="display:none"></span>
+        <span class="b cb rotc">⟳ ▾</span>
+        <span class="b cb">⤴<span class="lg"> Export</span> ▾</span>
+      </div>
+      <div class="canvas" style="--ch:150px"><span class="h"></span>canvas</div>
+      <div class="clipnote">Still clipping at this width.</div>
+    </div>
+    <ul class="notes">
+      <li><b>Good:</b> every control stays one click away, no menus added; pure CSS container queries, no measuring.</li>
+      <li><b>Cost:</b> icon-only buttons need learning (tooltips help); three label variants per button to keep in
+        <code>lib/selection-actions.js</code>. Below ~1000 px it still runs out.</li>
+      <li><b>Canvas height:</b> unchanged.</li>
+    </ul>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section>
+    <h2>C · One row on top, page tools on the bottom bar <span class="tag">chosen, built in v4.11.0</span></h2>
+    <p class="lead">Regroup by what the controls act on. Top row: the selection (Select ▾ with all / none / close all, the count,
+      the selection tools) and the page's do-buttons (Undo, Redo, Transcribe, Save). Find becomes a 🔍 that opens the box on click (Ctrl F).
+      Tags, rotate and Export move to the bottom bar beside Pages (2), which has room to spare. A's ⋯ fold stays as the safety net.
+      Decorative never folds (Josh, 2026-12-08: used as often as Transcribe). As built, the fold hides items that are
+      also in More ▾ or Layout ▾, or only their label text, so the app has no extra ⋯ menu.</p>
+    <div class="frame" data-kind="C">
+      <div class="row hdr" data-fit>
+        <span class="title">Editor</span>
+        <span class="b ghost">Select ▾</span>
+        <span class="b icon ghost" data-p="6" data-m="Find page on canvas… (Ctrl F)">🔍</span>
+        <span class="count">2091 / 2096</span>
+        <span class="sep"></span>
+        <span class="b danger">Delete</span>
+        <span class="b" data-p="3" data-m="Set time…">Set time…</span>
+        <span class="b vol" data-p="5" data-m="Move to volume ▸">Vol 1 ▾</span>
+        <span class="b" data-p="4" data-m="Make sketch… ⤓">Make sketch… ⤓</span>
+        <span class="b" data-p="4" data-m="Edit points">Edit points</span>
+        <span class="b">Decorative</span>
+        <span class="b">More ▾</span>
+        <span class="grow"></span>
+        <span class="more"><span class="b icon">⋯</span><span class="menu"></span></span>
+        <span class="b"><span class="undo" style="max-width:170px">↶ Undo deselect 5 decorative strokes</span></span>
+        <span class="b ghost icon" data-p="1" data-m="Redo">↷</span>
+        <span class="b trans">✍ Transcribe</span>
+        <span class="b save">Save</span>
+      </div>
+      <div class="canvas" style="--ch:194px"><span class="h"></span>canvas (+ one row ≈ 44 px taller)</div>
+      <div class="row viewbar" data-fit>
+        <span class="b">− 200% +</span><span class="b ghost">Fit</span><span class="b ghost" data-p="5" data-m="Reset view">Reset view</span>
+        <span class="b ghost" data-p="4" data-m="Order ▸">Order: Notebook ▾</span><span class="b ghost">Strokes · Text</span>
+        <span class="b ghost" data-p="3" data-m="Ink roles">◐ Ink roles</span>
+        <span class="b ghost" data-p="6" data-m="Pressure ink style…">Pressure ink style…</span><span class="b ghost" data-p="5" data-m="Layout ▸">Layout ▾</span>
+        <span class="grow"></span><span class="sep"></span>
+        <span class="b ghost">Pages (2) ▾</span><span class="b">🏷 Tags 1</span><span class="b">⟳ Portrait ▾</span><span class="b" data-p="2" data-m="Export ▸">Export ▾</span>
+        <span class="more"><span class="b icon">⋯</span><span class="menu"></span></span>
+      </div>
+      <div class="clipnote">Still clipping at this width.</div>
+    </div>
+    <ul class="notes">
+      <li><b>Good:</b> fixes the overflow and gives the canvas back a whole row. "Acts on the selection" is on top, "acts on the
+        page(s) shown" is beside Pages at the bottom, which is a cleaner split than today.</li>
+      <li><b>Cost:</b> Select all / none move into a menu (Ctrl A / Esc still work), and the toolbar's Tags / rotate move, so muscle
+        memory changes once. The Undo label shortens to fit (full text on hover).</li>
+      <li><b>Canvas height:</b> +~44 px.</li>
+    </ul>
+  </section>
+
+  <!-- ============ D ============ -->
+  <section>
+    <h2>D · Selection tools on a rail at the canvas's left edge</h2>
+    <p class="lead">The tools row becomes a 44 px icon rail down the canvas's left side (label on hover, like a drawing app); the header
+      keeps one row. Uses width instead of height, which a laptop has more of.</p>
+    <div class="frame" data-kind="D">
+      <div class="row hdr" data-fit>
+        <span class="title">Editor</span>
+        <span class="b ghost">Select ▾</span>
+        <span class="search" data-p="5" data-m="Find page on canvas… (Ctrl F)">🔍 Find page…</span>
+        <span class="count">2091 / 2096</span>
+        <span class="grow"></span>
+        <span class="b" data-p="3" data-m="Tags">🏷 Tags 1</span><span class="b" data-p="4" data-m="Rotate ▸">⟳ Portrait ▾</span><span class="b" data-p="4" data-m="Export ▸">Export ▾</span>
+        <span class="more"><span class="b icon">⋯</span><span class="menu"></span></span>
+        <span class="sep"></span>
+        <span class="b"><span class="undo" style="max-width:170px">↶ Undo deselect 5 decorative strokes</span></span>
+        <span class="b ghost icon">↷</span>
+        <span class="b trans">✍ Transcribe</span>
+        <span class="b save">Save</span>
+      </div>
+      <div class="rail-wrap">
+        <div class="rail">
+          <span class="b danger" data-l="Delete">🗑</span><span class="b" data-l="Set time…">🕓</span><span class="b vol" data-l="Move to volume">V1</span>
+          <span class="b" data-l="Make sketch… ⤓">✎</span><span class="b" data-l="Edit points">⋰</span><span class="b" data-l="Decorative">◌</span>
+          <span class="sep"></span><span class="b" data-l="More…">⋯</span>
+        </div>
+        <div class="canvas" style="--ch:194px"><span class="h"></span>canvas (one row taller, 52 px narrower)</div>
+      </div>
+      <div class="clipnote">Still clipping at this width.</div>
+    </div>
+    <ul class="notes">
+      <li><b>Good:</b> scales to any width; the rail has room for more tools later.</li>
+      <li><b>Cost:</b> icon-only for the most-used actions; the biggest change to how the Editor looks. Point-edit's panel and the
+        canvas's left-edge content need to clear the rail.</li>
+      <li><b>Canvas:</b> +~44 px height, −52 px width.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Side by side</h2>
+    <table class="cmp">
+      <tr><th></th><th>A · Fold to ⋯</th><th>B · Shorter labels</th><th>C · One row + bottom bar</th><th>D · Rail</th></tr>
+      <tr><td>Canvas area</td><td>same</td><td>same</td><td>+1 row</td><td>+1 row, −52 px wide</td></tr>
+      <tr><td>Labels kept</td><td>yes, until folded</td><td>shortened / icons</td><td>yes</td><td>icons + hover</td></tr>
+      <tr><td>Works at any width</td><td>yes</td><td>down to ~1000 px</td><td>yes (with A's fold)</td><td>yes</td></tr>
+      <tr><td>Change to learn</td><td>small</td><td>small</td><td>medium (page tools move)</td><td>large</td></tr>
+      <tr><td>Build</td><td>ResizeObserver per row</td><td>CSS only</td><td>move controls + A</td><td>new rail component</td></tr>
+    </table>
+  </section>
+</main>
+
+<script>
+  const slider = document.getElementById('w'), out = document.getElementById('wo');
+  const frames = [...document.querySelectorAll('.frame')];
+
+  function fitRow(row) {
+    const items = [...row.querySelectorAll('[data-p]')];
+    const more = row.querySelector(':scope > .more');
+    items.forEach((el) => el.classList.remove('folded'));
+    if (more) more.hidden = true;
+    const prios = [...new Set(items.map((el) => +el.dataset.p))].sort((a, b) => b - a);
+    const over = () => row.scrollWidth > row.clientWidth + 1;
+    const folded = [];
+    for (const p of prios) {
+      if (!over()) break;
+      if (more) more.hidden = false;
+      items.filter((el) => +el.dataset.p === p).forEach((el) => { el.classList.add('folded'); if (el.dataset.m) folded.push(el); });
+    }
+    if (more) {
+      const menu = more.querySelector('.menu');
+      menu.innerHTML = '';
+      folded.sort((a, b) => items.indexOf(a) - items.indexOf(b))
+        .forEach((el) => { const d = document.createElement('div'); d.textContent = el.dataset.m; menu.append(d); });
+      more.hidden = folded.length === 0;
+    }
+  }
+
+  function checkClip(frame) {
+    let clip = false;
+    frame.querySelectorAll('.row').forEach((row) => {
+      const r = row.getBoundingClientRect();
+      [...row.children].forEach((c) => {
+        const cr = c.getBoundingClientRect();
+        const off = cr.width > 0 && cr.right > r.right + 1;
+        c.classList.toggle('overflowed', off);
+        clip ||= off;
+      });
+    });
+    frame.classList.toggle('clipping', clip);
+  }
+
+  function refresh() {
+    frames.forEach((f) => {
+      f.querySelectorAll('[data-fit]').forEach(fitRow);
+      // B: rotate compacts with the icon step
+      if (f.dataset.kind === 'B') {
+        const small = f.clientWidth <= 1150;
+        f.querySelector('.rotc').style.display = small ? '' : 'none';
+        f.querySelector('.row.tools > .lg[style]').style.display = small ? 'none' : 'contents';
+      }
+      checkClip(f);
+      f.querySelectorAll('.canvas .h').forEach((h) => { h.textContent = Math.round(f.clientWidth) + ' px'; });
+    });
+  }
+
+  function setW(v) { slider.value = v; out.textContent = v + ' px'; frames.forEach((f) => f.style.setProperty('--w', v + 'px')); f0(); }
+  const f0 = () => requestAnimationFrame(refresh);
+  slider.addEventListener('input', () => setW(+slider.value));
+  document.querySelectorAll('.presets button').forEach((b) => b.addEventListener('click', () => setW(+b.dataset.w)));
+  new ResizeObserver(f0).observe(document.body);
+  frames.forEach((f) => new ResizeObserver(f0).observe(f));
+  document.addEventListener('click', (e) => {
+    const m = e.target.closest('.more');
+    document.querySelectorAll('.more.open').forEach((x) => x !== m && x.classList.remove('open'));
+    if (m) m.classList.toggle('open');
+  });
+  setW(1280);
+</script>
+</body>
+</html>
