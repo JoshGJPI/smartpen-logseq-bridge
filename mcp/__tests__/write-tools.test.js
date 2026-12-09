@@ -49,7 +49,8 @@ beforeAll(async () => {
     send: ({ reqId, payload }) => {
       seen.push(payload);
       let result;
-      if (payload.action === 'undo') result = { ok: true, text: 'Restored' };
+      if (payload.action === 'tag-details') result = { ok: true, text: payload.dry_run ? 'Dry run for 2327-018' : 'Saved 2327-018' };
+      else if (payload.action === 'undo') result = { ok: true, text: 'Restored' };
       else if (payload.dry_run) result = { ok: true, revision: app.revision, text: `Dry run; revision "${app.revision}"` };
       else if (payload.revision !== app.revision) result = { ok: false, error: 'The page changed since the dry run; run it again' };
       else {
@@ -92,7 +93,10 @@ describe('write tools', () => {
           readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false,
         });
       }
-      expect(tools).toHaveLength(13);
+      expect(byName.set_tag_details.annotations).toEqual({
+        readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false,
+      });
+      expect(tools).toHaveLength(14);
 
       const edits = [{ op: 'set_text', line: 1, expect: 'Brad Russell, AlA', text: 'Brad Russell, AIA' }];
       const dry = await client.callTool({ name: 'edit_transcript', arguments: { book: '3017', page: '180', edits } });
@@ -112,6 +116,19 @@ describe('write tools', () => {
       const undo = await client.callTool({ name: 'undo_transcript_edit', arguments: { book: '3017', page: '180' } });
       expect(textOf(undo)).toBe('Restored');
       expect(seen.at(-1)).toEqual({ action: 'undo', book: '3017', page: '180', data_root: root });
+
+      // v4.11.0: a project's details, dry run by default.
+      const details = { name: 'Storm shelters', active: true, note: null };
+      const tagDry = await client.callTool({ name: 'set_tag_details', arguments: { tag: ' 2327-018 ', details } });
+      expect(textOf(tagDry)).toBe('Dry run for 2327-018');
+      expect(seen.at(-1)).toEqual({ action: 'tag-details', tag: '2327-018', details, dry_run: true, data_root: root });
+      const tagApply = await client.callTool({ name: 'set_tag_details', arguments: { tag: '2327-018', details, dry_run: false } });
+      expect(textOf(tagApply)).toBe('Saved 2327-018');
+      // An unknown field is refused by the schema before anything is posted.
+      const n = seen.length;
+      const bad = await client.callTool({ name: 'set_tag_details', arguments: { tag: '2327-018', details: { type: 'person' } } });
+      expect(bad.isError).toBe(true);
+      expect(seen).toHaveLength(n);
     } finally {
       await client.close();
     }
@@ -137,6 +154,8 @@ describe('createWriteTools', () => {
     expect(r.isError).toBe(true);
     expect(textOf(r)).toMatch(/Invalid book key/);
     expect((await wt.undo_transcript_edit({ book: '3017', page: 'P1' })).isError).toBe(true);
+    expect((await wt.set_tag_details({ tag: '', details: { name: 'x' } })).isError).toBe(true);
+    expect((await wt.set_tag_details({ tag: '2327-018', details: [] })).isError).toBe(true);
     expect(posts).toEqual([]);
   });
 });

@@ -31,7 +31,7 @@
     logMessages, unreadLogErrors, settingsSection, setSettingsSection, closeSettings,
     showActivityLogDialog, openShortcuts
   } from '$stores/ui.js';
-  import { dataRoot, dataFolderReady, graphFolderReady, graphRoot, allowClaudeEdits } from '$stores/settings.js';
+  import { dataRoot, dataFolderReady, graphFolderReady, graphRoot, allowClaudeEdits, allowClaudeProjectDetails } from '$stores/settings.js';
   import { pagesWithDuplicateStrokes } from '$stores/duplicate-strokes.js';
   import { confirmDiscard } from '$stores/confirm.js';
   import { rescanLibrary } from '$lib/storage/rescan.js';
@@ -53,6 +53,7 @@
     keysSet: $hasMyScriptCredentials,
     graphReady: $graphFolderReady, graphRoot: $graphRoot,
     claudeEdits: $allowClaudeEdits,
+    claudeProjects: $allowClaudeProjectDetails,
     pressureInk: $sketchProfileSummary,
     duplicates: $pagesWithDuplicateStrokes.reduce((n, p) => n + p.duplicateStrokes, 0),
     problems: problemCount($logMessages),

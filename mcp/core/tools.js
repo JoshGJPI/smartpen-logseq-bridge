@@ -347,6 +347,9 @@ export function createTools(root) {
             // v4.6.0: PRELIMINARY, the placeholder project (notes waiting for a number; assigned in the app only).
             if (isPlaceholderProject(s.tag)) out.placeholder = true;
             if (rec.aliases) out.aliases = rec.aliases;
+            // v4.11.0: enough to see which projects still need details (set_tag_details).
+            if (rec.name) out.name = rec.name;
+            if (typeof rec.active === 'boolean') out.active = rec.active;
             if (n) out.openTasks = n;
             return out;
           });

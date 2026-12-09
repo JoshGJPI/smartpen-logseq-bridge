@@ -60,7 +60,7 @@ New pages show up without a restart: each call re-stats the folder and re-reads 
 |---|---|---|
 | `list_notebooks` | Book keys, names, page / stroke / transcribed / open-task counts, first and last day, active volume, paper known | text |
 | `list_pages` | One notebook's pages: strokes, days, tags, transcribed, open tasks, rotation. Tag / date filters, paged | text |
-| `list_tags` | Tags with `type` (project / person / topic), `label`, aliases, page, notebook and open-task counts, untagged count; `type` filters (v3.22.0). With `tag` (key, label or alias), that tag's details and pages. The placeholder project PRELIMINARY (v4.6.0) is a `project` with `placeholder: true`. Read-only: no tool sets a type or assigns a PRELIMINARY block | text |
+| `list_tags` | Tags with `type` (project / person / topic), `label`, aliases, page, notebook and open-task counts, untagged count; `type` filters (v3.22.0). A project also shows `name` and `active` when set (v4.11.0). With `tag` (key, label or alias), that tag's details and pages. The placeholder project PRELIMINARY (v4.6.0) is a `project` with `placeholder: true`. Read-only: no tool sets a type or assigns a PRELIMINARY block (a project's details: `set_tag_details`, below) | text |
 | `list_tasks` | Task lines (TODO / DONE / WAITING / CANCELLED): the app's Tasks view rows, filtered by state, project, `person` (v3.23.0: key, display name or alias; the Person tags whose blocks hold the task), tags, notebook, days, text; grouped (project, person, date, book); each row lists its `people`; paged | text, ~350 chars a row |
 | `check_transcript` | Without `reference`: the page's written rows from the ink (height, left margin, indent column, possible wraps), no transcript text. With `reference` (Claude's reading as markdown bullets): the stored transcript diffed against it (wording, indent, task state, missing lines, strokes per line). See "Checking a transcription" | text |
 | `get_transcript` | One page's lines, numbered `#n` (the stored line number `edit_transcript` takes), with indent and TODO / DONE / WAITING / CANCELLED; a sketch line (v3.24.0) as `#17 [sketch] Floor plan (412 strokes)`; flags pages whose stroke-to-line links are unreliable | text, few KB |
@@ -166,7 +166,7 @@ one: sketches are made and removed in the app (they stand for ink).
 ## Editing a transcript through the app (v3.18.0)
 
 `edit_transcript` and `undo_transcript_edit` exist only when the server is started with `SMARTPEN_MCP_WRITES=1`, and
-work only while the app is open with Settings → Data folder → "Allow Claude to edit transcripts" on (default off). Off
+work only while the app is open with Settings → Claude → "Allow Claude to edit transcripts" on (default off). Off
 in either place = the read-only server. The server still writes nothing: it posts the edit to the app
 (`core/app-client.js`), and the app checks it, saves it through its own write path (Library Edit's save) and refreshes
 its views, so an open reader page shows the change at once. To turn it on, add `-e SMARTPEN_MCP_WRITES=1` to the
@@ -197,6 +197,23 @@ its views, so an open reader page shows the change at once. To turn it on, add `
   `<userData>/mcp-edits/<book>-<page>.jsonl`, 20 per page, never in the data folder.
 - **Timeout:** the app answers within 30 s, or the call fails saying an edit may still have landed (check with
   `get_transcript`).
+
+## Filling in project details through the app (v4.11.0)
+
+`set_tag_details {tag, details, dry_run?}` is registered with the other writes (`SMARTPEN_MCP_WRITES=1`) and works
+only while the app is open with Settings → Claude → "Allow Claude to fill in project details" on (its own switch,
+default off; the endpoint runs while either switch is on and each request checks its own). It sets what Manage tags →
+Details sets for a project: `name`, `client`, `active`, `job` (a proposal's job number), `aliases`, `note`.
+
+- **Projects only:** a job (`2327-018`) or proposal (`P2026-141`) number that is already a tag in the app (on a page,
+  or with details of its own). Never a person or topic (no tool sets a type), never PRELIMINARY, never a page's tag
+  list, never a new number. Values come from a source (LogSeq `listActiveProjects`, BQE), never a guess.
+- **Partial:** a field given replaces the stored one, `null` clears it, a field left out is kept; `aliases` replaces
+  the whole list. Unknown fields are refused. Text is stored as Manage tags stores it (80 characters, 500 for a note,
+  20 aliases); the answer says what was shortened.
+- **Dry run first** (the default): the record before and after. Apply with `dry_run: false` after Josh says yes.
+- **One write:** the app's `setTagInfo()` (one `_tags.json` patch, rolled back if it fails), shown in the app's message
+  with Undo. Never a PageDoc write.
 
 ## Rendering
 

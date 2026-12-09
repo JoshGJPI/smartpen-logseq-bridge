@@ -76,7 +76,8 @@ mcp/               stdio MCP server over the data folder (11 read-only tools, PN
                    by pixels; list_tasks takes `person`, v3.23.0; list_sketches and render_page `line`, v3.24.0), imports src/lib unchanged; registered from this
                    checkout's mcp/server.js (mcp/README.md).
                    With SMARTPEN_MCP_WRITES=1 also edit_transcript / undo_transcript_edit, which ask the running app
-                   (core/app-client.js) and never write a file (v3.18.0)
+                   (core/app-client.js) and never write a file (v3.18.0); set_tag_details, a project's details, the same
+                   way (v4.11.0)
 electron/mcp-endpoint.cjs   main's localhost endpoint for those edits (token, body limit, request ids, 30 s timeout,
                    <userData>/mcp-endpoint.json); mcp-edit-log.cjs their undo log in <userData>/mcp-edits/ (tested from Vitest)
 src/lib/mcp-edits.js, stores/mcp-edits.js   the op engine (pure) and the renderer side: guards, Library Edit save, refresh
@@ -332,6 +333,10 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   only through `tagTypeOf()` / `tagLabel()` / `tagNames()`; chips (`TagChip`, which reads `tagInfo` itself) show the
   label in the type's colour.
 - Nothing is typed without a click: "Add as Person" in the tag input, or Manage tags → Details. No MCP tool sets a type.
+  **Claude's `set_tag_details`** (v4.11.0, docs/MCP-WRITE-SPEC.md "Project details") writes only a project number's
+  details (name, client, active, job, aliases, note), only for a number already tagged in the app, never PRELIMINARY,
+  through `setTagInfo()` with the toast's Undo (`stores/mcp-tag-details.js`, plan `lib/mcp-tag-details.js`), and only
+  while Settings → Claude → "Allow Claude to fill in project details" (`allowClaudeProjectDetails`) is on.
   **"Add as Person" is one write**: TagInput hands its host `onAdd(tag, typeAs)` and every host passes `{ typeAs }` to
   `setPageTagList()` / `addTagToPages()`, which put the page list and the person in one patch (never a separate
   `setTagType()` call).

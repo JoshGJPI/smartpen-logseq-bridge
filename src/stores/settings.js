@@ -72,6 +72,9 @@ export const dataFolderStatusText = writable('Folder: not set');
 // Claude's transcript edits (v3.18.0): the app starts its localhost endpoint for
 // the MCP's edit_transcript only while this is on. Off by default.
 export const allowClaudeEdits = createPersistedStore('allowClaudeEdits', false);
+// Claude filling in project details (v4.11.0, set_tag_details): the same endpoint
+// runs while either switch is on; each request checks its own. Off by default.
+export const allowClaudeProjectDetails = createPersistedStore('allowClaudeProjectDetails', false);
 
 // "Send to LogSeq" — the graph folder that curated stroke exports are
 // published into as assets (PageDoc + smartpen-index.json) for the JPI Tools

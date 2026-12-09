@@ -6,7 +6,8 @@
  *
  * Reads <root>/pages/B*\/P*.json directly; works with the Electron app closed.
  * Never writes a file. With SMARTPEN_MCP_WRITES=1 it also offers edit_transcript /
- * undo_transcript_edit, which ask the RUNNING app to make the edit (core/app-client.js).
+ * undo_transcript_edit and set_tag_details (v4.11.0), which ask the RUNNING app to make
+ * the change (core/app-client.js).
  * Logs go to stderr only (stdout is the protocol).
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -63,8 +64,9 @@ reg('list_pages',
 reg('list_tags',
   'Page tags with page counts, each with its type (project: job 2327-018 or proposal P2026-141, by pattern, or the built-in placeholder PRELIMINARY, '
   + 'marked `placeholder: true`, for notes written before they had a number; person; topic: every other keyword) '
-  + 'and label (display name), or with `tag` the pages under that tag and its details. Read-only: types and details are set, '
-  + 'and PRELIMINARY blocks given their number, in the app.',
+  + 'and label (display name); a project also shows its name and active when set. With `tag`: the pages under that tag '
+  + 'and its details. Types, and PRELIMINARY blocks given their number, are set in the app; a project’s details also '
+  + 'with set_tag_details when writes are on.',
   { tag: z.string().optional().describe('A tag (or its label or an alias): list its pages instead of all tags'),
     type: z.enum(['project', 'person', 'topic']).optional().describe('Only tags of this type') }, 'List tags');
 reg('get_transcript',
@@ -183,6 +185,31 @@ if (writes) {
     inputSchema: { book, page },
     annotations: WRITE,
   }, async (args) => wt.undo_transcript_edit(args));
+  // v4.11.0: a project's details, through the app's Manage tags write. Projects only; never a type, a page's tags or PRELIMINARY.
+  const clear = (d) => d.nullable().optional();
+  server.registerTool('set_tag_details', {
+    title: 'Set project details',
+    description: 'Fill in a PROJECT tag’s details through the running smartpen-bridge app (it must be open with '
+      + 'Settings → Claude → "Allow Claude to fill in project details" on): name, client, active, job (a proposal’s '
+      + 'job number), aliases, note. Only a job (2327-018) or proposal (P2026-141) number that is already a tag in the '
+      + 'app (see list_tags); never a person or topic, never PRELIMINARY, never a new number. Take the values from a '
+      + 'source (LogSeq listActiveProjects, BQE), never guess. A field given replaces the stored one, null clears it, a '
+      + 'field left out is kept; aliases replaces the whole list. dry_run (default true) shows the record before and '
+      + 'after; apply with dry_run: false only after Josh has seen it and said yes. Josh can undo it from the app.',
+    inputSchema: {
+      tag: z.string().describe('The project number, e.g. "2327-018" or "P2026-141"'),
+      details: z.object({
+        name: clear(z.string()).describe('Project name'),
+        client: clear(z.string()).describe('Client'),
+        active: clear(z.boolean()).describe('Whether the project is active (false = closed; hidden from the app’s Tags list by default)'),
+        job: clear(z.string()).describe('Proposals only: the job number the proposal became'),
+        aliases: clear(z.array(z.string())).describe('Other names Josh writes for the project (the whole list)'),
+        note: clear(z.string()).describe('A short note'),
+      }).strict(),
+      dry_run: z.boolean().optional().describe('Default true: show the result, save nothing'),
+    },
+    annotations: { ...WRITE, destructiveHint: false, idempotentHint: true },
+  }, async (args) => wt.set_tag_details(args));
 }
 
 await server.connect(new StdioServerTransport());
@@ -204,4 +231,4 @@ function newestPage() {
   return newest ? new Date(newest).toISOString() : 'none';
 }
 console.error(`smartpen-bridge MCP ${version} (commit ${gitCommit()}): reading ${root}; newest page written ${newestPage()}`
-  + (writes ? '; transcript edits through the app ON (SMARTPEN_MCP_WRITES=1)' : ''));
+  + (writes ? '; transcript edits and project details through the app ON (SMARTPEN_MCP_WRITES=1)' : ''));

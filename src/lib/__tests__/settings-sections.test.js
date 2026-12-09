@@ -53,6 +53,8 @@ describe('sectionStatuses', () => {
     expect(sectionStatuses({ dataReady: false, dataRoot: 'C:\\gone' }).data.text).toBe('not reachable');
     expect(s.handwriting).toEqual({ text: 'keys needed', warn: true });
     expect(s.claude.text).toBe('on · edits allowed');
+    expect(sectionStatuses({ claudeProjects: true }).claude.text).toBe('on · project details');
+    expect(sectionStatuses({ claudeEdits: true, claudeProjects: true }).claude.text).toBe('on · transcripts + projects');
     expect(s.maintenance).toEqual({ text: '1 duplicate stroke', warn: true });
     expect(s.log).toEqual({ text: '2 new errors', warn: true });
     expect(sectionStatuses({ problems: 1 }).log).toEqual({ text: '1 problem', warn: false });

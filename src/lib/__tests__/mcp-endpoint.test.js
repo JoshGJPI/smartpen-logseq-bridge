@@ -139,6 +139,17 @@ describe('mcp-endpoint', () => {
       .toEqual({ action: 'undo', book: '3017', page: '180', data_root: 'd' });
   });
 
+  it('tag-details (v4.11.0) carries a tag and details, no page', () => {
+    expect(checkBody({ action: 'tag-details', tag: '2327-018', details: { name: 'X' }, data_root: 'd', book: '../x' }, validate))
+      .toEqual({ action: 'tag-details', tag: '2327-018', details: { name: 'X' }, dry_run: true, data_root: 'd' });
+    expect(checkBody({ action: 'tag-details', tag: '2327-018', details: {}, dry_run: false, data_root: 'd' }, validate).dry_run).toBe(false);
+    expect(() => checkBody({ action: 'tag-details', tag: '', details: {}, data_root: 'd' }, validate)).toThrow(/project number/);
+    expect(() => checkBody({ action: 'tag-details', tag: 'x'.repeat(61), details: {}, data_root: 'd' }, validate)).toThrow(/project number/);
+    expect(() => checkBody({ action: 'tag-details', tag: '2327-018', details: [], data_root: 'd' }, validate)).toThrow(/details must be an object/);
+    expect(() => checkBody({ action: 'tag-details', tag: '2327-018', details: {} }, validate)).toThrow(/data_root/);
+    expect(() => checkBody({ action: 'tags', data_root: 'd' }, validate)).toThrow(/Unknown action/);
+  });
+
   it('tokenMatches is strict', () => {
     expect(tokenMatches('Bearer abc', 'abc')).toBe(true);
     expect(tokenMatches('bearer abc', 'abc')).toBe(false);

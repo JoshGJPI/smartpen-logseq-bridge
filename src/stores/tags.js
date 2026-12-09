@@ -302,12 +302,13 @@ export function deleteTag(tag) {
 /**
  * Replace a tag's details (v3.22.0, Manage tags → Details): one record,
  * normalized by lib/tags.js; null or an empty record removes it. Written at
- * once, rolled back if the write fails.
+ * once, rolled back if the write fails. `undoLabel` + `toast` (v4.11.0, Claude's
+ * set_tag_details) make it the change the shared toast's Undo puts back.
  */
-export function setTagInfo(tag, record) {
+export function setTagInfo(tag, record, { undoLabel = null, toast = false } = {}) {
   const t = normalizeTag(tag);
   if (!t || t !== tag) return Promise.resolve(false);
-  return commit({ info: withTagInfo(get(tagInfo), t, record) }, 'the tag’s details');
+  return commit({ info: withTagInfo(get(tagInfo), t, record) }, 'the tag’s details', undoLabel, { toast });
 }
 
 /**

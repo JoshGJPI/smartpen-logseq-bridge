@@ -6,7 +6,20 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## v4.11.0 — Editor toolbars fit a laptop (December 2026)
+## v4.11.0 — Editor toolbars fit a laptop; Claude fills in project details (December 2026)
+
+**Claude fills in project details** (docs/MCP-WRITE-SPEC.md "Project details"). Project tags had a Details form
+(name, client, active, job) that was empty for most numbers, while the same facts sit in LogSeq and BQE, which Claude
+can already read. A new MCP write, `set_tag_details`, sets them through the running app, like `edit_transcript`: the
+MCP posts, the app plans (`lib/mcp-tag-details.js`) and writes with `setTagInfo()`, one `_tags.json` patch with the
+toast's Undo. Josh chose projects only (2026-12-08): a person or topic type, PRELIMINARY and a page's tag list stay a
+click, so the rules "nothing is typed without a click" and "no tool assigns a PRELIMINARY block" stand. Only numbers
+already tagged in the app are accepted, so Claude can't add a project. It has its own switch in Settings → Claude
+(transcript edits and project details are different permissions); the one endpoint runs while either is on.
+Rejected: a logged `undo_tag_change` (the toast's Undo and the before-record in the answer are enough for a few
+fields) and a dry-run revision (fields merge at apply time). `list_tags` now shows a project's `name` and `active` in
+the full list, so Claude can see which numbers still lack details.
+
 
 **One title row, page tools below, fold to fit.** On a laptop with the left panel open the Editor's two top rows ran
 past the pane: Transcribe, Save and Export were cut off, and only part of the tools row scrolled. Compared in

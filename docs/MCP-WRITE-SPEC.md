@@ -160,6 +160,25 @@ Where the code differs from the text above; the text stands otherwise.
 - **Edit-log file names are lowercased** (`<bookkey>-<pageid>.jsonl`, so `388v2-12b` and `388V2-12B` are one file).
 - **Bad book or page** arguments return a tool error (`isError`), not a thrown exception.
 
+## Project details (v4.11.0)
+
+A second write over the same endpoint: `set_tag_details {tag, details, dry_run}` fills in a project tag's details
+(Josh, 2026-12-08: projects only). Scope decided then:
+
+- **Only a project number already in the app** (on a page or with details). People and topics stay typed by a click
+  (CLAUDE.md "Nothing is typed without a click"); PRELIMINARY's record and its blocks stay in the app; no page's tag
+  list changes; a number on no page is refused, so Claude can't add one.
+- **Fields:** `name`, `client`, `active`, `job` (proposal only, must be a job number), `aliases` (whole list), `note`.
+  Given replaces, `null` clears, left out is kept. Planned by `lib/mcp-tag-details.js` `planTagDetails()`.
+- **Its own switch:** Settings → Claude → "Allow Claude to fill in project details" (`allowClaudeProjectDetails`, off).
+  The endpoint runs while either switch is on; `stores/mcp-edits.js` sends `action: 'tag-details'` to
+  `stores/mcp-tag-details.js` `runTagDetails()`, which checks its switch and the data folder (`editRefusal`'s folder
+  checks). Main checks only the shape (`checkBody`: a tag string of at most 60 characters, a details object).
+- **Write and undo:** `stores/tags.js` `setTagInfo(tag, record, { undoLabel, toast: true })`, the Manage tags Details
+  write: one `_tags.json` patch, optimistic, rolled back on failure, and the shared toast's Undo (`tagUndo`). No undo
+  tool and no log: the record before is in the answer, and a second call can put it back.
+- **No revision:** unlike a transcript, the change is a few fields merged at apply time; the dry run is a preview.
+
 ## Open questions for Josh
 
 - Opt-in in both places (env + app setting), or the app setting only?

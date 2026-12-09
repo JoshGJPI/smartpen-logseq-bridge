@@ -11,8 +11,10 @@
  *   body ≤ 256 KB. `<userData>/mcp-endpoint.json` = { port, token, pid, version },
  *   written owner-only and deleted on stop.
  *
- * Started only while Settings → Data folder → "Allow Claude to edit
- * transcripts" is on (the renderer turns it on and off). Pure Node: the handler,
+ * Since v4.11.0 the same route also carries `action: 'tag-details'` (a
+ * project's details, no page). Started only while Settings → Claude → "Allow
+ * Claude to edit transcripts" or "Allow Claude to fill in project details" is
+ * on (the renderer turns it on and off; each request checks its own switch). Pure Node: the handler,
  * the forwarder and the file are tested from Vitest without Electron.
  */
 const http = require('http');
@@ -25,6 +27,9 @@ const ROUTE = '/transcript-edit';
 const MAX_BODY = 256 * 1024;
 const TIMEOUT_MS = 30000;
 const ENDPOINT_FILE = 'mcp-endpoint.json';
+/** edit / undo: a transcript (v3.18.0); tag-details: a project's details (v4.11.0). */
+const ACTIONS = ['edit', 'undo', 'tag-details'];
+const MAX_TAG = 60;
 
 /** An error carrying the HTTP status to answer with. */
 function httpError(status, message) {
@@ -106,7 +111,18 @@ function createForwarder({ send, timeoutMs = TIMEOUT_MS }) {
 function checkBody(body, { requireBookKey, requirePageId }) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw httpError(400, 'Body must be a JSON object');
   const action = body.action || 'edit';
-  if (action !== 'edit' && action !== 'undo') throw httpError(400, `Unknown action "${action}"`);
+  if (!ACTIONS.includes(action)) throw httpError(400, `Unknown action "${action}"`);
+  if (typeof body.data_root !== 'string' || !body.data_root) throw httpError(400, 'data_root is required');
+  if (action === 'tag-details') {
+    // v4.11.0: a project's details, no page. The renderer checks the tag and the fields.
+    if (typeof body.tag !== 'string' || !body.tag.trim() || body.tag.length > MAX_TAG) {
+      throw httpError(400, 'tag must be a project number');
+    }
+    if (!body.details || typeof body.details !== 'object' || Array.isArray(body.details)) {
+      throw httpError(400, 'details must be an object');
+    }
+    return { action, tag: body.tag, details: body.details, dry_run: body.dry_run !== false, data_root: body.data_root };
+  }
   let book; let page;
   try {
     book = requireBookKey(String(body.book ?? ''));
@@ -114,7 +130,6 @@ function checkBody(body, { requireBookKey, requirePageId }) {
   } catch (e) {
     throw httpError(400, e.message);
   }
-  if (typeof body.data_root !== 'string' || !body.data_root) throw httpError(400, 'data_root is required');
   const out = { action, book, page, data_root: body.data_root };
   if (action === 'edit') {
     if (!Array.isArray(body.edits)) throw httpError(400, 'edits must be an array');
@@ -249,7 +264,7 @@ function startEndpoint({ userDataDir, version, forwarder, validate, host = '127.
 }
 
 module.exports = {
-  ROUTE, MAX_BODY, TIMEOUT_MS, ENDPOINT_FILE,
+  ROUTE, MAX_BODY, TIMEOUT_MS, ENDPOINT_FILE, ACTIONS,
   createForwarder, createRequestHandler, checkBody, tokenMatches,
   endpointFilePath, writeEndpointFile, removeEndpointFile, startEndpoint,
 };

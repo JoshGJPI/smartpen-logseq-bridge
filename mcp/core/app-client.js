@@ -46,7 +46,8 @@ function pidAlive(pid) {
 }
 
 const NOT_RUNNING = 'The smartpen-bridge app isn\'t running with Claude edits turned on. '
-  + 'Ask Josh to open it and turn on Settings → Data folder → "Allow Claude to edit transcripts", then try again.';
+  + 'Ask Josh to open it and turn on Settings → Claude → "Allow Claude to edit transcripts" (for edit_transcript) '
+  + 'or "Allow Claude to fill in project details" (for set_tag_details), then try again.';
 
 /**
  * The running app's endpoint.
@@ -70,7 +71,8 @@ export function findEndpoint({ env = process.env, platform = process.platform, h
 
 /**
  * Post one request to the app.
- * @param {object} body  { action, book, page, data_root, edits?, dry_run?, revision? }
+ * @param {object} body  { action, book, page, data_root, edits?, dry_run?, revision? },
+ *   or { action: 'tag-details', tag, details, dry_run, data_root } (v4.11.0)
  * @param {{ endpoint?: object, fetchImpl?: typeof fetch, timeoutMs?: number }} [opts]
  * @returns {Promise<object>} the app's answer: { ok, text?, error?, revision? }
  * @throws {AppError}

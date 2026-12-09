@@ -1,5 +1,5 @@
 /**
- * write-tools — edit_transcript and undo_transcript_edit (v3.18.0). Registered
+ * write-tools — edit_transcript and undo_transcript_edit (v3.18.0), set_tag_details (v4.11.0). Registered
  * only when the server starts with SMARTPEN_MCP_WRITES=1. They never touch a
  * file: each call is forwarded to the running app (core/app-client.js), which
  * checks it, saves through its own write path and refreshes its views. The data
@@ -40,6 +40,12 @@ export function createWriteTools(root, { post = postToApp } = {}) {
     },
     undo_transcript_edit(args) {
       return call({ action: 'undo', book: requireBookKey(args.book), page: requirePageId(args.page) });
+    },
+    // v4.11.0: a project's details (name, client, active, job, aliases, note), through the app's Manage tags write.
+    set_tag_details(args) {
+      if (typeof args.tag !== 'string' || !args.tag.trim()) throw new Error('tag is required: a project number such as 2327-018');
+      if (!args.details || typeof args.details !== 'object' || Array.isArray(args.details)) throw new Error('details must be an object');
+      return call({ action: 'tag-details', tag: args.tag.trim(), details: args.details, dry_run: args.dry_run !== false });
     },
   };
   // As in tools.js: a bad book or page is a tool error, not a thrown one.

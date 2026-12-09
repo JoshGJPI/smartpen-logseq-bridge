@@ -15,8 +15,9 @@
  * restores the last entry only while the page is still at the revision that
  * edit wrote. Requests are handled one at a time.
  */
-import { writable, get } from 'svelte/store';
-import { dataRoot, dataFolderReady, allowClaudeEdits } from './settings.js';
+import { writable, derived, get } from 'svelte/store';
+import { dataRoot, dataFolderReady, allowClaudeEdits, allowClaudeProjectDetails } from './settings.js';
+import { runTagDetails } from './mcp-tag-details.js';
 import { pageGuardState } from './page-guards.js';
 import { log } from './ui.js';
 import { pageNameNow } from './book-aliases.js';
@@ -211,7 +212,9 @@ function handleRequest({ reqId, payload }) {
   queue = queue.then(async () => {
     let result;
     try {
-      if (!get(allowClaudeEdits)) result = refuse('Claude edits are turned off in the app (Settings → Data folder)');
+      // v4.11.0: project details have their own switch, checked in runTagDetails.
+      if (payload && payload.action === 'tag-details') result = await runTagDetails(payload);
+      else if (!get(allowClaudeEdits)) result = refuse('Claude’s transcript edits are turned off in the app (Settings → Claude)');
       else if (payload && payload.action === 'undo') result = await runUndo(payload);
       else result = await runEdit(payload || {});
     } catch (e) {
@@ -223,23 +226,26 @@ function handleRequest({ reqId, payload }) {
   return queue;
 }
 
+/** The endpoint runs while either switch is on (v4.11.0); each request checks its own. */
+const endpointWanted = derived([allowClaudeEdits, allowClaudeProjectDetails], ([e, p]) => !!(e || p));
+
 /**
- * Start listening (App onMount). The endpoint follows the setting: started when
- * it is turned on, stopped when it is turned off.
+ * Start listening (App onMount). The endpoint follows the settings: started when
+ * either is turned on, stopped when both are off.
  * @returns {() => void} stop
  */
 export function initMcpEdits() {
   if (typeof window === 'undefined' || !window.mcpAPI) return () => {};
   window.mcpAPI.onEdit(handleRequest);
   let first = true;
-  const unsub = allowClaudeEdits.subscribe(async (on) => {
+  const unsub = endpointWanted.subscribe(async (on) => {
     const quiet = first;
     first = false;
     if (quiet && !on) return; // off at boot: nothing to stop
     try {
       const r = await window.mcpAPI.setEnabled(!!on);
       if (r && r.ok === false) throw new Error(r.error);
-      if (!quiet || on) log(on ? 'Claude can edit transcripts (local endpoint on)' : 'Claude edits turned off', 'info');
+      if (!quiet || on) log(on ? 'Claude edits allowed (local endpoint on)' : 'Claude edits turned off', 'info');
     } catch (e) {
       log(`Could not ${on ? 'start' : 'stop'} the endpoint for Claude's edits: ${e.message}`, 'error');
     }
