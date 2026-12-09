@@ -125,9 +125,9 @@ reg('list_tasks',
     limit: limit(LIMITS.tasks.limit, LIMITS.tasks.maxLimit), offset },
   'List tasks');
 reg('list_sketches',
-  'Sketch lines: drawings Josh marked in the app and labelled ("Floor plan"), each with its page, line #n, label, stroke count, when written, '
+  'Sketch lines: drawings Josh marked in the app and labelled ("Floor plan"), each with its page, line #n, label, stroke count, when written (the days of the sketch\'s own ink, not the whole page\'s), '
   + 'and its tags: the page\'s Project and Person tags whose block holds the sketch (a tag named nowhere on the page covers all of it), and the page\'s topics. '
-  + 'Filter by project, tag, person, notebook and days written. See one with render_page { book, page, line }; export for a report as SVG with export_sketch. Read-only: sketches are made in the app.',
+  + 'Filter by project, tag, person, notebook and days written (the sketch\'s own days). See one with render_page { book, page, line }; export for a report as SVG with export_sketch. Read-only: sketches are made in the app.',
   { project: z.string().optional().describe('A project tag, e.g. 6226-001 or P2026-141: sketches in its blocks'),
     tag: z.string().optional().describe('Any tag: sketches carrying it'),
     person: z.string().optional().describe('A Person tag by key, display name or alias: sketches in that person\'s blocks'),

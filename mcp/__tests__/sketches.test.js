@@ -79,6 +79,34 @@ describe('sketch lines in the MCP', () => {
     expect(tools.list_sketches({ person: 'nobody' }).isError).toBe(true);
   });
 
+  it('list_sketches: written and the days filter use the sketch\'s own ink, not the page\'s span', () => {
+    const day = (d, n) => new Date(2026, 11, d, 8, 15).getTime() + n;
+    const at = (t, lineId) => ({ id: `s${t}`, startTime: t, endTime: t + 100, lineId, points: [[10, 10, t, 300], [12, 12, t + 100, 300]] });
+    const own = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-sketch-days-'));
+    try {
+      const dir = path.join(own, 'pages', 'B675');
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'P5.json'), JSON.stringify({
+        version: '2.0', pageInfo: { section: 3, owner: 1, book: 675, page: 5 },
+        metadata: { lastUpdated: '2026-12-04T12:00:00Z', totalStrokes: 5, bounds: {} },
+        transcript: { lastTranscribed: '2026-12-04T12:00:00Z', lines: [
+          line('A', 'Damaged column'), sk('P', 'Existing PEMB', 1), line('B', '8:15 5444-006 footing'), sk('F', 'Exterior Footing', 1),
+          sk('E', 'Empty', 1)
+        ] },
+        strokes: [at(day(2, 1), 'A'), at(day(2, 2), 'P'), at(day(3, 1), 'F'), at(day(3, 2), 'F'), at(day(4, 1), 'F'), at(day(4, 9), null)]
+      }));
+      const t = createTools(own);
+      const rows = (args = {}) => JSON.parse(textOf(t.list_sketches(args)).split('\n')[1]);
+      const by = Object.fromEntries(rows().map((r) => [r.label, r.written]));
+      expect(by).toEqual({ 'Existing PEMB': '2026-12-02', 'Exterior Footing': '2026-12-03 to 2026-12-04', Empty: '2026-12-02 to 2026-12-04' });
+      // The page has ink on the 2nd, but only the PEMB sketch (and the inkless one, by its page) was drawn then.
+      expect(rows({ from: '2026-12-02' }).map((r) => r.label).sort()).toEqual(['Empty', 'Existing PEMB']);
+      expect(rows({ from: '2026-12-03' }).map((r) => r.label).sort()).toEqual(['Empty', 'Exterior Footing']);
+    } finally {
+      fs.rmSync(own, { recursive: true, force: true });
+    }
+  });
+
   it('render_page { line } crops to one sketch\'s ink', () => {
     const r = tools.render_page({ book: '3017', page: '124', line: '#2' });
     expect(r.isError).toBeFalsy();

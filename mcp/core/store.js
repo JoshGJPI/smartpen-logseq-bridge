@@ -35,13 +35,23 @@ function transcriptText(lines) {
   return buildTranscriptionText(lines);
 }
 
-/** buildSketchSummary() (main's `sketches`), each with `strokes`: how many strokes are linked to it. */
+/**
+ * buildSketchSummary() (main's `sketches`), each with `strokes`: how many strokes are linked to it, and `days`:
+ * the sorted local days its own linked strokes were written on (by startTime, as the page's `days`), so a sketch
+ * on a page written over several days reports its own day, not the page's span.
+ */
 function sketchSummaryWithCounts(lines, strokes) {
   const list = buildSketchSummary(lines);
   if (!list.length) return list;
-  const n = new Map(list.map((s) => [s.id, 0]));
-  for (const s of strokes) if (s && n.has(s.lineId)) n.set(s.lineId, n.get(s.lineId) + 1);
-  return list.map((s) => ({ ...s, strokes: n.get(s.id) }));
+  const n = new Map(list.map((s) => [s.id, { count: 0, days: new Set() }]));
+  for (const s of strokes) {
+    const e = s && n.get(s.lineId);
+    if (!e) continue;
+    e.count++;
+    const t = Number(s.startTime);
+    if (Number.isFinite(t) && t > 0) e.days.add(dayKey(t));
+  }
+  return list.map((s) => ({ ...s, strokes: n.get(s.id).count, days: [...n.get(s.id).days].sort() }));
 }
 
 function summarize(doc, f, st) {

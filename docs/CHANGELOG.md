@@ -22,6 +22,13 @@ ever written. Without it the markup comes back inline (capped at 40,000 characte
 reports. Rejected: returning SVG inline only (a dense sketch is too big for one reply), and a PNG-only export (doesn't
 scale in a report; `png_dpi` writes one beside the SVG for tools that need it).
 
+**`list_sketches` reports the sketch's own days.** `written` used to be the whole page's span, so a sketch drawn on
+3 December on a page written 2–4 December read "2026-12-02 to 2026-12-04" (found testing it on 5444-006). The MCP's
+scan now keeps each sketch's days from its own linked strokes' `startTime` (`store.js`, beside its stroke count;
+MCP-only, a few day keys per sketch, never in the app's scan), and `from` / `to` match those days too. A sketch with
+no linked ink falls back to its page's days. Rejected: `_timeline.json` `lineDays`, which gives only the earliest
+day and only on a `linked` page, while a sketch's links are set by hand and always hold.
+
 ## v4.11.0 — Editor toolbars fit a laptop; Claude fills in project details (December 2026)
 
 **Claude fills in project details** (docs/MCP-WRITE-SPEC.md "Project details"). Project tags had a Details form

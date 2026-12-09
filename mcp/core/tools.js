@@ -439,15 +439,21 @@ ${JSON.stringify(body)}`)] };
       const tag = args.tag ? norm(args.tag) : null;
       const pages = scan.pages.filter((p) => (!book || p.book === book)
         && (!range || Object.keys(p.days).some((d) => inRange(d, range.from, range.to))));
+      // A sketch's days are its own linked strokes' (store.js); one with no ink falls back to its page's.
+      const daysOf = (e) => {
+        const s = (e.record.sketches || []).find((x) => x.id === e.id);
+        return s && s.days && s.days.length ? s.days : Object.keys(e.record.days).sort();
+      };
       const all = sketchEntries(pages, { pageTags: scan.tags, info, blocks: scan.tagBlocks || {}, scopeLines: scan.scopeLines || null })
         .filter((e) => (!project || e.tags.includes(project)) && (!tag || e.tags.includes(tag))
-          && (!people || e.tags.some((t) => people.includes(t))));
+          && (!people || e.tags.some((t) => people.includes(t)))
+          && (!range || daysOf(e).some((d) => inRange(d, range.from, range.to))));
       const limit = clampInt(args.limit, LIMITS.sketches.limit, 1, LIMITS.sketches.maxLimit);
       const offset = clampInt(args.offset, 0, 0, 1e9);
       const rows = all.slice(offset, offset + limit).map((e) => {
         const p = e.record;
         const s = (p.sketches || []).find((x) => x.id === e.id) || {};
-        const days = Object.keys(p.days).sort();
+        const days = daysOf(e);
         return {
           page: `${p.book}/${p.pageId}`, notebook: bookName(scan.aliases, p.book), line: `#${e.lineIndex + 1}`,
           label: e.label, strokes: s.strokes, tags: e.tags, written: days.length ? (days[0] === days.at(-1) ? days[0] : `${days[0]} to ${days.at(-1)}`) : null
