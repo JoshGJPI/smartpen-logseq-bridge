@@ -34,6 +34,12 @@ field it is "word left", it sits beside Alt ← (Back), and ← / → already tu
 down while typing, mid-IME, under a modal and when another handler took the key (`lib/left-panel.js`
 `isPanelToggleKey`); listed in the `?` sheet and the chevrons' tooltips.
 
+**The Timeline's Filter menu stays in the pane.** It lined up with the button's right edge and was kept only inside
+the window, so with the head's buttons wrapped to the left it opened 520 px leftwards, under the left panel. It now
+fits the area its pane shows (`lib/menu-placement.js` `popoverBounds`: every overflow-clipping ancestor and the
+right pane, `.canvas-section[data-popover-bounds]`), nudged sideways by `horizontalShift` and narrowed to
+`roomWidth` when the pane is smaller than the menu; refitted on window resize.
+
 ## v4.10.0 — Empty days with a header; "Pointed here" opens the Timeline (December 2026)
 
 **Line weight matches page size, with a slider.** Stroke widths are fixed in page units, but the Timeline and

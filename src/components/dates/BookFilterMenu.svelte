@@ -36,6 +36,7 @@
   import { tagLabel } from '$lib/tags.js';
   import { timelineFilterChips } from '$stores/timeline.js';
   import { filterButtonLabel } from '$lib/timeline-filters.js';
+  import { popoverBounds, horizontalShift, roomWidth } from '$lib/menu-placement.js';
 
   export let theme = 'light'; // 'light' | 'dark'
   /** Which edge the menu lines up with — 'right' where the button sits at a panel's right edge. */
@@ -44,23 +45,29 @@
   let open = false;
   let root;
   let menu;
-  /** Sideways nudge (px) that keeps the open menu inside the window. */
+  /** Sideways nudge (px) that keeps the open menu inside its pane (and the window). */
   let shift = 0;
+  /** Width cap (px) when the pane is narrower than the menu; null = the stylesheet's. */
+  let maxWidth = null;
 
   async function toggle() {
     open = !open;
     shift = 0;
+    maxWidth = null;
     if (!open) return;
     await tick();
-    shift = fitShift(menu?.getBoundingClientRect(), window.innerWidth);
+    place();
   }
 
-  /** How far to move a menu box so it sits at least 8 px inside the window. */
-  function fitShift(rect, width, margin = 8) {
-    if (!rect) return 0;
-    if (rect.right > width - margin) return Math.max(margin - rect.left, width - margin - rect.right);
-    if (rect.left < margin) return margin - rect.left;
-    return 0;
+  /** Fit the open menu inside the area its pane shows (lib/menu-placement.js): cap, then nudge. */
+  async function place() {
+    if (!open || !menu) return;
+    const bounds = popoverBounds(root);
+    const room = roomWidth(bounds);
+    maxWidth = room > 0 && menu.offsetWidth > room ? room : null;
+    shift = 0;
+    await tick();
+    shift = horizontalShift(menu?.getBoundingClientRect(), bounds);
   }
 
   $: books = $timelineBooks;
@@ -85,7 +92,7 @@
   }
 </script>
 
-<svelte:window on:click={onWindowClick} on:keydown={onWindowKey} />
+<svelte:window on:click={onWindowClick} on:keydown={onWindowKey} on:resize={place} />
 
 <div class="bf {theme}" class:align-right={align === 'right'} bind:this={root}>
   <button type="button" class="bf-btn" class:filtering={filtering || !!$bookTypeFilter || tagCount > 0} aria-haspopup="true" aria-expanded={open}
@@ -99,7 +106,7 @@
 
   {#if open}
     <div class="bf-menu" role="group" aria-label="Notebooks and tags to include" bind:this={menu}
-      style={shift ? `transform: translateX(${shift}px)` : ''}>
+      style={`${shift ? `transform: translateX(${shift}px);` : ''}${maxWidth ? `max-width: ${maxWidth}px;` : ''}`}>
       {#if typed}
         <div class="bf-type"><BookTypeFilterSelect {theme} label="Notebook type" /></div>
       {/if}

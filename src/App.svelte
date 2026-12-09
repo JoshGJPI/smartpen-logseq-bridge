@@ -249,7 +249,7 @@
     <LeftPanel />
     
     <!-- Right: Canvas or Book View -->
-    <div class="canvas-section">
+    <div class="canvas-section" data-popover-bounds>
       <!-- Library and Timeline only: no View option applies to the Editor, which
            has its own canvas toolbar. -->
       {#if $destination !== 'editor'}
