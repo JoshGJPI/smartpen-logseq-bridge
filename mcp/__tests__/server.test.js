@@ -23,7 +23,7 @@ beforeAll(async () => {
   await client.connect(new StdioClientTransport({
     command: process.execPath,
     args: [path.resolve(__dirname, '../server.js')],
-    env: { ...process.env, SMARTPEN_DATA_ROOT: root, SMARTPEN_MCP_WRITES: '' },
+    env: { ...process.env, SMARTPEN_DATA_ROOT: root, SMARTPEN_MCP_WRITES: '', SMARTPEN_EXPORT_DIR: '' },
     stderr: 'ignore'
   }));
 }, 30_000);
@@ -33,10 +33,10 @@ afterAll(async () => {
 });
 
 describe('stdio server', () => {
-  it('registers every tool read-only', async () => {
+  it('registers every tool read-only (export_sketch too, with no export folder)', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
-      'check_transcript', 'days_summary', 'get_transcript', 'list_notebooks', 'list_pages', 'list_sketches', 'list_tags', 'list_tasks', 'render_days', 'render_page', 'search'
+      'check_transcript', 'days_summary', 'export_sketch', 'get_transcript', 'list_notebooks', 'list_pages', 'list_sketches', 'list_tags', 'list_tasks', 'render_days', 'render_page', 'search'
     ]);
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(true);
   });

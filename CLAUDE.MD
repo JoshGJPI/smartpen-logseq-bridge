@@ -77,7 +77,8 @@ mcp/               stdio MCP server over the data folder (11 read-only tools, PN
                    checkout's mcp/server.js (mcp/README.md).
                    With SMARTPEN_MCP_WRITES=1 also edit_transcript / undo_transcript_edit, which ask the running app
                    (core/app-client.js) and never write a file (v3.18.0); set_tag_details, a project's details, the same
-                   way (v4.11.0)
+                   way (v4.11.0). export_sketch (v4.12.0, core/export-svg.js / export-tools.js): sketches as report SVG
+                   in mm, resized, written ONLY into SMARTPEN_EXPORT_DIR (never inside the data folder) or returned inline
 electron/mcp-endpoint.cjs   main's localhost endpoint for those edits (token, body limit, request ids, 30 s timeout,
                    <userData>/mcp-endpoint.json); mcp-edit-log.cjs their undo log in <userData>/mcp-edits/ (tested from Vitest)
 src/lib/mcp-edits.js, stores/mcp-edits.js   the op engine (pure) and the renderer side: guards, Library Edit save, refresh

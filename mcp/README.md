@@ -1,8 +1,9 @@
 # smartpen-bridge MCP server
 
 Stdio MCP server over the data folder (`<root>/pages/B*/P*.json`). Works with the app closed (PageDocs are
-written atomically, so reading while the app runs is safe too). It never writes a file, opens no port and never calls
-MyScript. Design: [docs/MCP-SERVER-SPEC.md](../docs/MCP-SERVER-SPEC.md). Opt-in, it can also ask the **running app**
+written atomically, so reading while the app runs is safe too). It never writes a page or sidecar, opens no port and
+never calls MyScript; the one file it can write is a sketch export, and only into `SMARTPEN_EXPORT_DIR` (see "Exporting
+sketches for reports"). Design: [docs/MCP-SERVER-SPEC.md](../docs/MCP-SERVER-SPEC.md). Opt-in, it can also ask the **running app**
 to correct a transcript (see "Editing a transcript through the app"; [docs/MCP-WRITE-SPEC.md](../docs/MCP-WRITE-SPEC.md)).
 
 ## Run
@@ -46,11 +47,17 @@ claude mcp add smartpen-bridge --scope user -e SMARTPEN_DATA_ROOT="C:\Users\josh
     "smartpen-bridge": {
       "command": "node",
       "args": ["C:\\Users\\joshg\\Documents\\Claude Access\\smartpen-logseq-bridge\\mcp\\server.js"],
-      "env": { "SMARTPEN_DATA_ROOT": "C:\\Users\\joshg\\Documents\\stroke-data" }
+      "env": {
+        "SMARTPEN_DATA_ROOT": "C:\\Users\\joshg\\Documents\\stroke-data",
+        "SMARTPEN_EXPORT_DIR": "C:\\Users\\joshg\\Documents\\smartpen-exports"
+      }
     }
   }
 }
 ```
+
+`SMARTPEN_EXPORT_DIR` is optional: where `export_sketch` writes SVG / PNG files (outside the data folder). Without it,
+`export_sketch` returns the SVG markup in the reply. In Claude Code, add `-e SMARTPEN_EXPORT_DIR="…"` to the command above.
 
 New pages show up without a restart: each call re-stats the folder and re-reads only changed files.
 
@@ -68,6 +75,7 @@ New pages show up without a restart: each call re-stats the folder and re-reads 
 | `search` | The app's header search: words, dates, notebook names / keys, tags, tag facets `person:` `topic:` `project:` `type:` `is:job` / `is:proposal`, and `has:sketch` (v3.24.0: sketches first, by label or their tags) (same code, same limits) | text |
 | `days_summary` | Per local day: strokes and pages touched | text |
 | `render_page` | One page as a PNG, stored rotation, on the printed page (`fit: "ink"` crops to the ink). `color_by_line` / `show_decorative` for checking a transcription (see "Checking a transcription"). `line` (v3.24.0, `17` or `"#17"`): only that line's ink, cropped to it, the rest grey: a sketch | ~1,700 visual tokens at 1000 px |
+| `export_sketch` | (v4.12.0) Sketches (a sketch line, any line's ink, or a whole page) as report SVGs: ink only, stored rotation, mm units, resized by `width_mm` / `height_mm` / `scale`, printable line weight. Files into `SMARTPEN_EXPORT_DIR` (`folder`, `png_dpi`, `overwrite`), or the markup inline. See "Exporting sketches for reports" | text; inline SVG ~5–20 KB a sketch |
 | `render_days` | One PNG per page written on in the range: that range's ink dark, the rest of the page grey; `transcript: true` adds each page's text | 4 images, ~3,500 visual tokens at 700 px |
 
 Text tools are cheap; the tool descriptions point Claude at them first (`get_transcript` before `render_page`,
@@ -251,6 +259,35 @@ real endpoint, "app not running"), `dst.test.js` (fall-back /
 spring-forward days, local midnight). `__fixtures__/app-side.js` builds the synthetic folders and reads them back the
 app's way.
 
+## Exporting sketches for reports
+
+`export_sketch` (v4.12.0, `core/export-svg.js` + `core/export-tools.js`) turns ink into SVG for a report, where
+`render_page` is a picture for Claude to look at. Find sketches first (`list_sketches`, `search has:sketch`), then pass
+up to 20 `{ book, page, line }` (leave `line` out for the whole page's ink, Not text left out).
+
+- **The file:** ink only (no grey context, clip path or transforms; the stored rotation is applied to the points),
+  one `<g>` of paths, a `<title>` with the label, transparent unless `background: "white"`. User units are **mm on the
+  paper** (an Ncode unit is 2.371 mm) and the root's `width` / `height` are in mm, so Word, Inkscape and browsers place
+  it at the intended size and it scales cleanly from there. In HTML, an inline `<svg>` sizes with CSS
+  (`width: 100%; height: auto`).
+- **Size:** as drawn by default; `width_mm` and / or `height_mm` (fit within both), or `scale`; at most 1189 mm a side.
+  `padding_mm` (default 2) is the margin round the ink.
+- **Line weight:** strokes scale with the drawing, so the default keeps a plain stroke between 0.25 and 0.5 mm printed
+  (no hairlines when shrunk, no marker lines when enlarged); `line_mm` sets it exactly. Pressure ink keeps its
+  pressure widths, scaled the same way. `color` takes `#rgb`, `#rrggbb` or a CSS name.
+- **Small markup:** plain strokes are simplified (Ramer-Douglas-Peucker at 0.08 mm, under a sixth of the pen line) and
+  written as relative moves at 0.1 mm; pressure strokes keep every point. Real sketches of 64–317 strokes came to
+  4–18 KB (from 14–80 KB unsimplified).
+- **Where it goes:** with `SMARTPEN_EXPORT_DIR` set in the registration, each SVG is written there (atomically), in an
+  optional sub-`folder` (plain names, no `..`), named `<notebook>-p<page>-<label>.svg` or `name`; an existing name
+  gets `-2`, `-3`, … unless `overwrite`. `png_dpi` (72–600, at most 8000 px) adds a white-background PNG beside it for
+  tools that don't take SVG. The export folder may not be the data folder or inside it (the server then starts with
+  inline only and says so on stderr), and every file path is checked again. Without the variable, or with
+  `inline: true`, the SVG markup comes back in the reply (at most 40,000 characters per call; the rest are named
+  with the reason), which is what Claude Desktop needs to put sketches in an HTML report or artifact.
+- With an export folder the tool is annotated as a (non-destructive) write; without one it is read-only like the rest.
+  It never changes a page.
+
 ## Not done
 
 - Neo page backgrounds in renders (off by design; only the frame geometry is used).
@@ -258,4 +295,5 @@ app's way.
 - No stroke-count downscale: pages here top out near 1,600 strokes and render in well under a second.
 - Removed in v3.6.2, on purpose (see [CHANGELOG](../docs/CHANGELOG.md)): a separate server checkout kept on `main` by
   git hooks, byte budgets (`maxBytes`) and the custom grayscale PNG encoder, contact-sheet modes (`composite`,
-  `by_day`), `format: "svg"`, `get_strokes`, and the `rotation` / `context: false` options.
+  `by_day`), `format: "svg"`, `get_strokes`, and the `rotation` / `context: false` options. (SVG came back in v4.12.0
+  only as `export_sketch`, a file or capped markup for reports, never a way for Claude to see ink.)

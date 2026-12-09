@@ -6,6 +6,22 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Sketches exported as SVG for reports (December 2026)
+
+**`export_sketch`** (mcp/README.md "Exporting sketches for reports"). Josh wanted sketches in reports, resizable, which
+the MCP could not give: `render_page { line }` returns a PNG for Claude to look at, and `format: "svg"` was removed in
+v3.6.2 because SVG cost far more tokens than the PNG and Claude read it as text. The need here is different (a file
+for a document, not a view for Claude), so SVG came back as its own tool that mostly writes files instead of
+returning markup. Choices: units are mm on the paper with the root's width / height in mm, so a report places it at a
+real size; the stored rotation is applied to the points, leaving no transforms or clip paths in the file; line weight
+is held between 0.25 and 0.5 mm printed unless `line_mm` says otherwise, because a resize scales strokes too; plain
+strokes are simplified (RDP at 0.08 mm) and written as relative moves, which cut real sketches to about a quarter
+(80 KB to 18 KB for 317 strokes) and let them fit inline. Writing a file is new for this server, so it goes only to
+`SMARTPEN_EXPORT_DIR`, set in the registration, which may not be in the data folder; nothing in the data folder is
+ever written. Without it the markup comes back inline (capped at 40,000 characters a call), for Claude Desktop's HTML
+reports. Rejected: returning SVG inline only (a dense sketch is too big for one reply), and a PNG-only export (doesn't
+scale in a report; `png_dpi` writes one beside the SVG for tools that need it).
+
 ## v4.11.0 — Editor toolbars fit a laptop; Claude fills in project details (December 2026)
 
 **Claude fills in project details** (docs/MCP-WRITE-SPEC.md "Project details"). Project tags had a Details form

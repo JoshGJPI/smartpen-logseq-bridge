@@ -96,7 +96,7 @@ describe('write tools', () => {
       expect(byName.set_tag_details.annotations).toEqual({
         readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false,
       });
-      expect(tools).toHaveLength(14);
+      expect(tools).toHaveLength(15);
 
       const edits = [{ op: 'set_text', line: 1, expect: 'Brad Russell, AlA', text: 'Brad Russell, AIA' }];
       const dry = await client.callTool({ name: 'edit_transcript', arguments: { book: '3017', page: '180', edits } });

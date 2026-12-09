@@ -5,7 +5,8 @@
  *   SMARTPEN_DATA_ROOT=<dir> node mcp/server.js     (or --data-root <dir>, or npm run mcp)
  *
  * Reads <root>/pages/B*\/P*.json directly; works with the Electron app closed.
- * Never writes a file. With SMARTPEN_MCP_WRITES=1 it also offers edit_transcript /
+ * Never writes a page or sidecar. export_sketch (v4.12.0) writes SVG / PNG files only into
+ * SMARTPEN_EXPORT_DIR (outside the data folder) when that is set. With SMARTPEN_MCP_WRITES=1 it also offers edit_transcript /
  * undo_transcript_edit and set_tag_details (v4.11.0), which ask the RUNNING app to make
  * the change (core/app-client.js).
  * Logs go to stderr only (stdout is the protocol).
@@ -21,6 +22,7 @@ import { resolveDataRoot } from './core/paths.js';
 import { Store } from './core/store.js';
 import { createTools, LIMITS } from './core/tools.js';
 import { createWriteTools } from './core/write-tools.js';
+import { createExportTools, resolveExportDir, EXPORT_LIMITS } from './core/export-tools.js';
 import { TASK_STATE_ARGS, TASK_GROUP_ARGS } from './core/tasks.js';
 import { OPS, MAX_OPS, MAX_LEVEL } from '../src/lib/mcp-edits.js';
 
@@ -125,7 +127,7 @@ reg('list_tasks',
 reg('list_sketches',
   'Sketch lines: drawings Josh marked in the app and labelled ("Floor plan"), each with its page, line #n, label, stroke count, when written, '
   + 'and its tags: the page\'s Project and Person tags whose block holds the sketch (a tag named nowhere on the page covers all of it), and the page\'s topics. '
-  + 'Filter by project, tag, person, notebook and days written. See one with render_page { book, page, line }. Read-only: sketches are made in the app.',
+  + 'Filter by project, tag, person, notebook and days written. See one with render_page { book, page, line }; export for a report as SVG with export_sketch. Read-only: sketches are made in the app.',
   { project: z.string().optional().describe('A project tag, e.g. 6226-001 or P2026-141: sketches in its blocks'),
     tag: z.string().optional().describe('Any tag: sketches carrying it'),
     person: z.string().optional().describe('A Person tag by key, display name or alias: sketches in that person\'s blocks'),
@@ -137,6 +139,50 @@ reg('search',
   + 'and has:sketch (pages with a sketch line; with other words, the sketches whose label or tags answer to them). '
   + 'Returns sketches, pages with snippets, and matching notebooks, days and tags. Transcribed text only.',
   { query: z.string().describe('Words, a date, a notebook name or key, or a tag') }, 'Search');
+
+// ===== Report export (v4.12.0): SVG for reports; files only into SMARTPEN_EXPORT_DIR, never the data folder =====
+let exportDir = null;
+try {
+  exportDir = resolveExportDir(root);
+} catch (e) {
+  console.error(`smartpen-bridge MCP: ${e.message}; export_sketch will return SVG inline only`);
+}
+const ex = createExportTools(root, { exportDir });
+const sketchRef = z.object({
+  book, page,
+  line: z.union([z.number().int(), z.string()]).optional()
+    .describe('Stored line number (17 or "#17"), usually a sketch line from list_sketches / get_transcript. Leave out for the whole page\'s ink'),
+  name: z.string().optional().describe('File name without extension (default: notebook-p<page>-<label>)'),
+});
+server.registerTool('export_sketch', {
+  title: 'Export sketch as SVG',
+  description: 'Export sketches (a sketch line\'s ink; any line\'s, or a whole page\'s) as clean, resizable SVG for reports: ink only, stored '
+    + 'rotation applied, no grey context, units in mm on the paper. Real size by default; resize with width_mm and/or height_mm (fits within both) '
+    + 'or scale. Lines keep a printable weight when shrunk (at least 0.25 mm; set line_mm to choose). '
+    + (exportDir
+      ? `Files go to ${exportDir} (optional sub-folder; png_dpi adds a PNG beside each SVG); inline: true also returns the markup. `
+      : 'No export folder is set (SMARTPEN_EXPORT_DIR), so the SVG markup is returned in the reply. ')
+    + `Find sketches first with list_sketches or search (has:sketch); check one with render_page { line }. At most ${EXPORT_LIMITS.items} per call. Never changes a page.`,
+  inputSchema: {
+    sketches: z.array(sketchRef).min(1).max(EXPORT_LIMITS.items),
+    width_mm: z.number().optional().describe('Output width in mm (height follows)'),
+    height_mm: z.number().optional().describe('Output height in mm (with width_mm: fit within both)'),
+    scale: z.number().optional().describe('Multiply the drawn size (1 = as drawn); instead of width_mm / height_mm'),
+    line_mm: z.number().optional().describe('Printed width of a plain stroke at the output size, mm (default: as drawn, at least 0.25)'),
+    padding_mm: z.number().optional().describe('Margin round the ink, mm on the paper (default 2)'),
+    color: z.string().optional().describe('Ink colour, #rrggbb or a CSS name (default #1a1a2e)'),
+    background: z.enum(['none', 'white']).optional().describe('none (default, transparent) or white'),
+    ...(exportDir ? {
+      folder: z.string().optional().describe('Sub-folder of the export folder, e.g. "P2026-141 site report"'),
+      png_dpi: z.number().optional().describe(`Also write a PNG at this resolution (${EXPORT_LIMITS.minDpi}–${EXPORT_LIMITS.maxDpi}; 300 for print)`),
+      overwrite: z.boolean().optional().describe('Replace files of the same name (default false: add -2, -3, …)'),
+    } : {}),
+    inline: z.boolean().optional().describe(`Return the SVG markup in the reply (default ${exportDir ? 'false' : 'true'}; at most ${EXPORT_LIMITS.inlineChars} chars per call)`),
+  },
+  annotations: exportDir
+    ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }
+    : RO,
+}, async (args) => ex.export_sketch(args));
 
 // ===== Writes (v3.18.0): only with SMARTPEN_MCP_WRITES=1, and only through the running app =====
 const writes = process.env.SMARTPEN_MCP_WRITES === '1';
@@ -231,4 +277,5 @@ function newestPage() {
   return newest ? new Date(newest).toISOString() : 'none';
 }
 console.error(`smartpen-bridge MCP ${version} (commit ${gitCommit()}): reading ${root}; newest page written ${newestPage()}`
+  + (exportDir ? `; sketch exports to ${exportDir}` : '')
   + (writes ? '; transcript edits and project details through the app ON (SMARTPEN_MCP_WRITES=1)' : ''));
