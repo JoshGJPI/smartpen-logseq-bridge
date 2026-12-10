@@ -37,6 +37,15 @@ function preFixPage(lastTranscribed = '2026-10-10T09:00:00Z') {
   return { version: '2.0', transcript: { lastTranscribed, lines }, strokes };
 }
 
+/** One tall paragraph line whose ink matches its height (as 390v2/P25), and the same with ink 2.4x too tall. */
+function paragraphPage(inkScale = 1) {
+  const yb = { minY: 9, maxY: 108 };
+  const n0 = 6, n1 = n0 + ((yb.maxY - yb.minY) / 2.371) * inkScale;
+  const strokes = [];
+  for (let y = n0; y < n1; y += 2) strokes.push(s(`p${y}`, y, Math.min(y + 2, n1), 'P'));
+  return { version: '2.0', transcript: { lastTranscribed: '2026-12-10T13:55:31Z', lines: [{ id: 'P', text: 'para', yBounds: yb }] }, strokes };
+}
+
 /** The hybrid layout: shell pretty-printed, "strokes" last, one stroke per line. */
 function hybrid(doc) {
   const { strokes, ...shell } = doc;
@@ -50,6 +59,8 @@ const docs = {
   old: fixedPage('2026-07-01T00:00:00Z'),
   unlinked: { ...fixedPage(), strokes: fixedPage().strokes.map((x) => ({ ...x, lineId: null })) },
   noLines: { ...fixedPage(), transcript: { lastTranscribed: '2026-09-15', lines: [] } },
+  paragraph: paragraphPage(),
+  paragraphPreFix: paragraphPage(2.4),
   noDate: { ...fixedPage(), transcript: { ...fixedPage().transcript, lastTranscribed: null } }
 };
 
@@ -63,6 +74,14 @@ describe('ink-trust.cjs mirrors isTrustworthyTranscript', () => {
   it('fixtures cover both answers', () => {
     expect(isTrustworthyTranscript(docs.fixed)).toBe(true);
     expect(isTrustworthyTranscript(docs.preFix)).toBe(false);
+    expect(isTrustworthyTranscript(docs.paragraph)).toBe(true);
+    expect(isTrustworthyTranscript(docs.paragraphPreFix)).toBe(false);
+  });
+
+  it('same tall-line constants', async () => {
+    const lib = await import('$lib/viewer/ink-text.js');
+    expect([main.TALL_LINE_MM, main.TALL_SLACK_MM, main.TALL_SLACK_SHARE])
+      .toEqual([lib.TALL_LINE_MM, lib.TALL_SLACK_MM, lib.TALL_SLACK_SHARE]);
   });
 
   it('same threshold date', async () => {

@@ -6,6 +6,22 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Paragraph pages read as linked; "last night" (December 2026)
+
+**Tall lines are judged by height** (`isTrustworthyTranscript()`, mirrored in `electron/ink-trust.cjs`). The pre-fix
+test asks whether a link's Ncode Y overlaps its line's raw millimetre `yBounds` ±5. A line merged into a paragraph
+spans most of the page in mm (Study Notes 3 P25: 9–108 mm), so every correct link "overlapped" and the page read as
+pre-fix: no ink marks, no per-line days ("day written unknown"). A line taller than 15 mm is now judged as a whole:
+its linked ink, in mm, must be about as tall as its `yBounds` (within 6 mm or 20 %). Pre-fix links to such a line are
+about 2.4 times too tall, so they still fail. Over the data folder (194 transcribed pages) two pages changed, both to
+trusted and both correctly linked (390v2/P25, 3017/P159); none lost trust. `TIMELINE_VERSION` 4 → 5 so the cached
+`linked` / `lineDays` are re-read once. Paragraphs suit long-form writing (a tag's block is the paragraph, exports
+read as prose); Merge (tick lines, Ctrl+J) already joins them in both transcript editors. Rejected: judging every
+line by height (would change verdicts on short-line pages that are settled today).
+
+**"last night"** is a date ref for the day before the line was written, like "yesterday" (`date-refs.js` `day`
+rule). A note written after midnight points a day early.
+
 ## Unreleased — Sketches exported as SVG for reports (December 2026)
 
 **`export_sketch`** (mcp/README.md "Exporting sketches for reports"). Josh wanted sketches in reports, resizable, which

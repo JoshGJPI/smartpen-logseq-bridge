@@ -9,7 +9,7 @@
  *
  * The grammar is narrow on purpose: a missed date costs nothing, a wrong mark costs trust.
  * Everything not listed here is plain text:
- *   today, tonight, tomorrow, tmrw, yesterday
+ *   today, tonight, tomorrow, tmrw, yesterday, last night (= yesterday)
  *   Monday … Sunday (any case); Mon / Tue / Tues / Wed / Thu / Thur / Thurs / Fri / Sat / Sun only
  *     with a capital, so "sat" and "sun" stay words. On its own: the next such day on or after the
  *     day written (D1); after a past-tense verb in the line, the previous one, a guess (D3)
@@ -98,10 +98,10 @@ const RULES = [
       if (day < 0) return null;
       return { day, mod: null, past: PAST_RE.test(text.slice(0, m.index)) };
     } },
-  { rule: 'day', re: /\b(today|tonight|tomorrow|tmrw|yesterday)\b/gi,
+  { rule: 'day', re: /\b(today|tonight|tomorrow|tmrw|yesterday|last\s+night)\b/gi,
     make: (m) => {
       const w = m[1].toLowerCase();
-      return { offset: w === 'yesterday' ? -1 : (w === 'tomorrow' || w === 'tmrw') ? 1 : 0 };
+      return { offset: (w === 'yesterday' || w.startsWith('last')) ? -1 : (w === 'tomorrow' || w === 'tmrw') ? 1 : 0 };
     } }
 ];
 

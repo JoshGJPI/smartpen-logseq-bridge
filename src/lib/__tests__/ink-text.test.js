@@ -7,7 +7,7 @@
  * point at the wrong strokes; a page matched by the fixed code is.
  */
 import { describe, it, expect } from 'vitest';
-import { isTrustworthyTranscript, strokesByLine, TRUST_SINCE } from '$lib/viewer/ink-text.js';
+import { isTrustworthyTranscript, strokesByLine, TRUST_SINCE, TALL_LINE_MM } from '$lib/viewer/ink-text.js';
 import { yBoundsToNcode, MYSCRIPT_INK_ORIGIN_MM, NCODE_TO_MM } from '$lib/myscript-api.js';
 
 /** A stroke spanning Ncode y0..y1, linked to a line. */
@@ -39,6 +39,22 @@ function preFixPage(lastTranscribed = '2026-06-03T10:00:00Z') {
     strokes.push(s(`a${i}`, yb.minY + 1, yb.maxY - 1, `L${i}`), s(`b${i}`, yb.minY - 4, yb.minY - 2, `L${i}`));
   }
   return { transcript: { lastTranscribed, lines }, strokes };
+}
+
+/**
+ * A page whose lines were merged into paragraphs (as 390v2/P25): two short heading lines and
+ * one tall paragraph, its ink (Ncode 8..48, batch origin 6) sitting inside the paragraph's
+ * millimetre range, so every link "overlaps" in the pre-fix sense.
+ */
+function paragraphPage() {
+  const origin = 6;
+  const lines = [
+    { id: 'H', text: '12/10/26', yBounds: mm(6, 8, origin) },
+    { id: 'P', text: 'Father, I have been trying…', yBounds: mm(8, 48, origin) }
+  ];
+  const strokes = [s('h1', 6, 8, 'H')];
+  for (let y = 8; y < 48; y += 2) strokes.push(s(`p${y}`, y, y + 2, 'P'));
+  return { transcript: { lastTranscribed: '2026-12-10T13:55:31Z', lines }, strokes };
 }
 
 describe('isTrustworthyTranscript', () => {
@@ -86,6 +102,21 @@ describe('isTrustworthyTranscript', () => {
     const d = fixedPage();
     d.strokes.push({ id: 'x', lineId: 'L0', points: [] }, { id: 'y', lineId: 'gone', points: [[1, 1]] });
     expect(isTrustworthyTranscript(d)).toBe(true);
+  });
+  it('a paragraph (a tall merged line) whose ink is as tall as its yBounds is trusted', () => {
+    const d = paragraphPage();
+    const p = d.transcript.lines[1].yBounds;
+    expect(p.maxY - p.minY).toBeGreaterThan(TALL_LINE_MM);
+    expect(isTrustworthyTranscript(d)).toBe(true);
+  });
+
+  it('a paragraph whose ink is far taller than its yBounds (pre-fix links) is not', () => {
+    // Pre-fix: every stroke within ±5 of the paragraph's mm range read as Ncode got linked.
+    const d = paragraphPage();
+    const p = d.transcript.lines[1].yBounds;
+    d.strokes = [];
+    for (let y = p.minY - 4; y < p.maxY + 4; y += 3) d.strokes.push(s(`q${y}`, y, y + 2, 'P'));
+    expect(isTrustworthyTranscript(d)).toBe(false);
   });
 });
 

@@ -469,7 +469,9 @@ async function listNamedPages(root, list) {
 // 3 (v3.27.0): entries carry `linked` (ink-trust.cjs: true / false, null = no transcript).
 // 4 (v4.1.0): entries carry `lineDays` (line-days.cjs: per transcript line, the index into the
 //   sorted day keys of its earliest linked stroke, else null; null = no transcript lines).
-const TIMELINE_VERSION = 4;
+// 5 (Dec 2026): ink-trust judges tall (paragraph) lines by height, so cached `linked` and
+//   `lineDays` of paragraph pages are re-read once.
+const TIMELINE_VERSION = 5;
 
 function timelinePath(root) {
   return pageStore.sidecarPath(root, '_timeline.json');

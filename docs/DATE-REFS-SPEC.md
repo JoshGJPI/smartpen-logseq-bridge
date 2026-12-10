@@ -66,7 +66,7 @@ The grammar, everything else is plain text:
 
 | Written | Means | Unit |
 |---|---|---|
-| today, tonight, tomorrow, tmrw, yesterday | ±0 / +1 / −1 day | day |
+| today, tonight, tomorrow, tmrw, yesterday, last night | ±0 / +1 / −1 day | day |
 | Monday … Sunday, Mon / Tue / Tues / Wed / Thu / Thur / Thurs / Fri / Sat / Sun (whole word, any case; three-letter forms only with a capital, so "sat" and "sun" stay words) | the next such day on or after the anchor (D1) | day |
 | this / next / last + weekday | D2 | day |
 | this / next / last week; end of week, EOW, early / end of next week | the Monday-to-Sunday week (Timeline columns use Monday weeks) | week |

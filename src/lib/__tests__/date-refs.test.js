@@ -66,6 +66,12 @@ describe('grammar', () => {
       .toEqual([['2026-12-01', 'same'], ['2026-12-01', 'same'], ['2026-12-02', 'ahead'], ['2026-12-02', 'ahead'], ['2026-11-30', 'back']]);
   });
 
+  it('last night is yesterday', () => {
+    expect(lineDateRefs('called Tom last night', '2026-12-01').map((r) => [r.phrase, r.from, r.dir]))
+      .toEqual([['last night', '2026-11-30', 'back']]);
+    expect(lineDateRefs('Last  Night', '2026-12-01').map((r) => r.from)).toEqual(['2026-11-30']);
+  });
+
   it('abbreviations need a capital; full names any case', () => {
     expect(phrases('call Fri, meet Tues. sat in sun')).toEqual(['Fri', 'Tues.']);
     expect(phrases('due friday')).toEqual(['friday']);

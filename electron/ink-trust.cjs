@@ -18,6 +18,18 @@ const TRUST_SINCE = '2026-08-01';
 const PRE_FIX_TOLERANCE = 5;
 const PRE_FIX_SIGNATURE = 0.9;
 
+/**
+ * A line taller than this (mm, about two lines of writing) is judged as a whole: its linked
+ * ink, in mm, must be about as tall as its yBounds (within the larger of the slack and the
+ * share). Pre-fix links to such a line take every stroke within ±5 of its mm range read as
+ * Ncode, so their ink is about 2.4 times too tall.
+ */
+const TALL_LINE_MM = 15;
+const TALL_SLACK_MM = 6;
+const TALL_SLACK_SHARE = 0.2;
+/** 1 Ncode unit = 2.371 mm (myscript-api.js NCODE_TO_MM). */
+const NCODE_TO_MM = 2.371;
+
 function usableYBounds(yb) {
   return yb && Number.isFinite(yb.minY) && Number.isFinite(yb.maxY) && !(yb.minY === 0 && yb.maxY === 0);
 }
@@ -44,14 +56,28 @@ function isTrustworthyTranscript(doc) {
   const yb = new Map();
   for (const l of lines) if (l && l.id && usableYBounds(l.yBounds)) yb.set(l.id, l.yBounds);
 
+  // Short lines: each link is judged on its own. Tall lines (a paragraph merged from several
+  // handwritten lines) span most of the page in millimetres, so almost any stroke "overlaps"
+  // them; they are judged instead by whether their linked ink is as tall as their yBounds.
   let linked = 0, oldStyle = 0;
+  const tall = new Map();
   for (const s of (doc && doc.strokes) || []) {
     const b = s && s.lineId ? yb.get(s.lineId) : null;
     if (!b) continue;
     const r = yRange(s.points);
     if (!r) continue;
     linked++;
-    if (Math.min(r.max, b.maxY) - Math.max(r.min, b.minY) >= -PRE_FIX_TOLERANCE) oldStyle++;
+    if (b.maxY - b.minY > TALL_LINE_MM) {
+      const t = tall.get(s.lineId);
+      if (t) { t.min = Math.min(t.min, r.min); t.max = Math.max(t.max, r.max); t.n++; }
+      else tall.set(s.lineId, { min: r.min, max: r.max, n: 1 });
+    } else if (Math.min(r.max, b.maxY) - Math.max(r.min, b.minY) >= -PRE_FIX_TOLERANCE) oldStyle++;
+  }
+  for (const [id, t] of tall) {
+    const b = yb.get(id);
+    const lineMm = b.maxY - b.minY;
+    const inkMm = (t.max - t.min) * NCODE_TO_MM;
+    if (Math.abs(inkMm - lineMm) > Math.max(TALL_SLACK_MM, lineMm * TALL_SLACK_SHARE)) oldStyle += t.n;
   }
   return linked > 0 && oldStyle / linked < PRE_FIX_SIGNATURE;
 }
@@ -80,4 +106,4 @@ function pageLinked(raw) {
   return isTrustworthyTranscript(doc);
 }
 
-module.exports = { isTrustworthyTranscript, pageLinked, TRUST_SINCE };
+module.exports = { isTrustworthyTranscript, pageLinked, TRUST_SINCE, TALL_LINE_MM, TALL_SLACK_MM, TALL_SLACK_SHARE };
