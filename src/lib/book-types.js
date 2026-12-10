@@ -154,6 +154,18 @@ export function pageTagsInTypeFilter(map, filter, types) {
   return out;
 }
 
+/**
+ * The filter a view applies when it can be shown "all" for a while (Tasks' Show all tasks, v4.13.0):
+ * none while the override names the filter in force, else the filter. An override left from an
+ * earlier filter lapses by itself when the filter changes.
+ * @param {string|null} filter  the notebook type filter
+ * @param {string|null} shownAllFor  the filter "Show all" was clicked under, or null
+ */
+export function effectiveTypeFilter(filter, shownAllFor) {
+  if (!filter) return null;
+  return shownAllFor && shownAllFor === filter ? null : filter;
+}
+
 /** "Work", "No type" or "All types": the filter as a label. */
 export function typeFilterLabel(filter) {
   if (!filter) return 'All types';

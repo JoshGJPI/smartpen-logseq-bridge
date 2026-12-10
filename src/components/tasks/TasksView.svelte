@@ -10,6 +10,10 @@
   The head (chips, search, Group by) stays at the top while the list scrolls. Opened from the Library home's Tasks card or the header's Tasks
   button (`libraryView: { kind: 'tasks' }`); the breadcrumb's Library goes back.
 
+  The notebook type filter (Work only, …) applies here as everywhere (v4.13.0): a notice under the
+  head says how many tasks of the shown states it hides, with Show all tasks (session-only, lapses
+  when the filter changes; stores/tasks.js visibleTaskRows).
+
   Rows come from the scan (stores/tasks.js), never from reading a page. A tick
   writes that one line of its PageDoc (lib/viewer/task-state.js); the toast
   (the shared toast, AppToast) offers Undo.
@@ -18,7 +22,12 @@
   import { onMount } from 'svelte';
   import { savedPages, isScanning, bookAliases, ensureTimelineLoaded, openLibraryView } from '$stores';
   import { dataFolderReady } from '$stores/settings.js';
-  import { taskRows, taskCountsStore, taskStatesShown, taskGroupBy, setTaskGroupBy, taskQuery, shownTaskGroups, taskSort, setTaskSort } from '$stores/tasks.js';
+  import {
+    taskRows, visibleTaskRows, taskCountsStore, taskStatesShown, taskGroupBy, setTaskGroupBy, taskQuery, shownTaskGroups,
+    taskSort, setTaskSort, tasksShownAllFor, showAllTaskNotebooks, filterTaskNotebooks
+  } from '$stores/tasks.js';
+  import { bookTypeFilter } from '$stores/book-types.js';
+  import { typeFilterLabel } from '$lib/book-types.js';
   import { scanLocalPages } from '$lib/storage/scan.js';
   import { rowsInStates, stateLabel, taskGroupDomId, TASK_GROUPS, TASK_SORTS, NO_PROJECT, NO_PERSON } from '$lib/tasks.js';
   import { dayStart } from '$lib/timeline.js';
@@ -31,7 +40,11 @@
   let stuck = false;
   // The groups come from the store (v3.14.0) so the left panel lists the same ones.
   $: query = $taskQuery;
-  $: byState = rowsInStates($taskRows, $taskStatesShown);
+  $: byState = rowsInStates($visibleTaskRows, $taskStatesShown);
+  // Tasks of the shown states that the notebook type filter leaves out (Show all tasks brings them in).
+  $: hidden = $taskRows === $visibleTaskRows ? 0 : rowsInStates($taskRows, $taskStatesShown).length - byState.length;
+  $: shownAll = !!$bookTypeFilter && $tasksShownAllFor === $bookTypeFilter;
+  $: filterName = typeFilterLabel($bookTypeFilter);
   $: groups = $shownTaskGroups;
   $: shown = groups.flatMap((g) => g.rows);
   $: counts = $taskCountsStore;
@@ -47,6 +60,8 @@
   $: shownWords = $taskStatesShown.map(stateLabel).join(' / ');
   $: emptyText = !$taskRows.length
     ? 'No tasks yet. Boxes you draw (▢) become tasks when a page is transcribed.'
+    : !$visibleTaskRows.length
+      ? `No tasks in ${filterName} notebooks.`
     : !$taskStatesShown.length
       ? 'Every status is turned off. Pick one above to see its tasks.'
       : `No ${shownWords} tasks.`;
@@ -75,6 +90,18 @@
       </select>
     </label>
   </div>
+
+  {#if $dataFolderReady && hidden > 0}
+    <div class="tv-filter" role="status">
+      {hidden} {plural(hidden, 'task')} in other notebooks {hidden === 1 ? 'is' : 'are'} hidden by the {filterName} filter.
+      <button type="button" on:click={showAllTaskNotebooks} title="Show tasks from every notebook; the {filterName} filter stays on elsewhere">Show all tasks</button>
+    </div>
+  {:else if $dataFolderReady && shownAll}
+    <div class="tv-filter">
+      Showing tasks from every notebook.
+      <button type="button" on:click={filterTaskNotebooks} title="Show only {filterName} notebooks' tasks again">{filterName} only</button>
+    </div>
+  {/if}
 
   {#if !$dataFolderReady}
     <div class="empty">Choose the folder your pages are saved in (Settings → Data Folder) to see their tasks.</div>
@@ -151,6 +178,15 @@
   }
   .grp h3 .c { text-transform: none; letter-spacing: 0; }
   .rows { background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; overflow: hidden; }
+  .tv-filter {
+    display: flex; align-items: center; gap: 10px; max-width: 980px; margin: 0 0 14px; padding: 6px 12px;
+    border: 1px solid #f0d9a8; border-radius: 6px; background: #fdf6e7; color: #7a5b16; font-size: 12px;
+  }
+  .tv-filter button {
+    padding: 2px 10px; border: 1px solid #d9b866; border-radius: 12px; background: #fff; color: #7a5b16;
+    font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .tv-filter button:hover { border-color: #b8902f; }
   .empty { padding: 40px 12px; text-align: center; color: #999; font-size: 13px; }
   .note { max-width: 980px; font-size: 12px; color: #999; margin: 4px 0 0; }
 </style>

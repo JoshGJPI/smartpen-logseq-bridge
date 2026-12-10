@@ -23,6 +23,8 @@ import { refsByPage } from './date-refs.js';
 import { bookAliases, pageNameNow } from './book-aliases.js';
 import { formatBookName } from '$utils/formatting.js';
 import { libraryPageDates } from './library.js';
+import { bookTypes, bookTypeFilter } from './book-types.js';
+import { inTypeFilter, effectiveTypeFilter } from '$lib/book-types.js';
 import { isViewerPageDirty, openPageInLibrary, focusReaderLineId } from './viewer.js';
 import { log } from './ui.js';
 import { showToast, dismissToast, toast as toastStore } from './toast.js';
@@ -49,8 +51,34 @@ export const taskRows = derived(
     buildTaskRows($pages, { tags: $tags, dates: $dates, overrides: $over, info: $info, blocks: $blocks, scopeLines: $lines, dateRefs: $refs })
 );
 
-/** `{ open, waiting, done, cancelled, all }` */
-export const taskCountsStore = derived(taskRows, ($rows) => taskCounts($rows));
+/**
+ * "Show all tasks" (v4.13.0): the notebook type filter this was clicked under, or null. Session-only;
+ * it lapses when the filter changes (lib/book-types.js effectiveTypeFilter).
+ */
+export const tasksShownAllFor = writable(null);
+
+/** Show every notebook's tasks while the current type filter stands (the Tasks view's notice). */
+export function showAllTaskNotebooks() {
+  tasksShownAllFor.set(get(bookTypeFilter));
+}
+
+/** Back to the type filter's notebooks only. */
+export function filterTaskNotebooks() {
+  tasksShownAllFor.set(null);
+}
+
+/** The type filter the task lists apply: the notebook filter, unless Show all tasks is on. */
+export const taskTypeFilter = derived([bookTypeFilter, tasksShownAllFor], ([$f, $all]) => effectiveTypeFilter($f, $all));
+
+/**
+ * The rows the Tasks view, its chips, the header badge and the Library card show (v4.13.0): only the
+ * notebooks the type filter keeps, like every other list (lib/book-types.js inTypeFilter). `taskRows`
+ * stays whole for lookups (currentTaskState) and the tag pages, which filter it themselves.
+ */
+export const visibleTaskRows = derived([taskRows, taskTypeFilter, bookTypes], ([$rows, $f, $types]) => inTypeFilter($rows, $f, $types));
+
+/** `{ open, waiting, done, cancelled, all }`, of the visible rows. */
+export const taskCountsStore = derived(visibleTaskRows, ($rows) => taskCounts($rows));
 
 /** The header badge: open tasks, TODO + WAITING (v3.31.0, V4-12: "open" means both everywhere). */
 export const openTaskCount = derived(taskCountsStore, ($c) => openTasks($c));
@@ -302,7 +330,7 @@ export function clearTasks() {
  * (v3.14.0, shared so the left panel lists exactly the groups on screen).
  */
 export const shownTaskGroups = derived(
-  [taskRows, taskStatesShown, taskQuery, taskGroupBy, bookAliases, tagInfo, taskSort],
+  [visibleTaskRows, taskStatesShown, taskQuery, taskGroupBy, bookAliases, tagInfo, taskSort],
   ([$rows, $shown, $q, $by, $aliases, $info, $sort]) =>
     groupTaskRows(searchTaskRows(rowsInStates($rows, $shown), $q, (b) => formatBookName(b, $aliases, 'full'), $info), $by, $sort)
 );

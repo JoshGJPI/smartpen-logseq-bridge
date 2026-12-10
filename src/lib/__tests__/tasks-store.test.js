@@ -21,9 +21,11 @@ import { pageTags } from '$stores/tags.js';
 import { timelineIndex } from '$stores/timeline.js';
 import { logMessages } from '$stores/ui.js';
 import { toast, undoToast } from '$stores/toast.js';
+import { bookTypes, bookTypeFilter } from '$stores/book-types.js';
 import {
   taskRows, taskCountsStore, openTaskCount, taskOverrides, taskUndo, changeTask, toggleTask,
-  undoTaskChange, undoTaskBatch, taskUndoBatch, clearTasks, setTaskGroupBy, taskGroupBy, toggleTaskState, resetTaskStates, taskStatesShown
+  undoTaskChange, undoTaskBatch, taskUndoBatch, clearTasks, setTaskGroupBy, taskGroupBy, toggleTaskState, resetTaskStates, taskStatesShown,
+  visibleTaskRows, shownTaskGroups, showAllTaskNotebooks, filterTaskNotebooks, taskTypeFilter
 } from '$stores/tasks.js';
 
 const lastLog = () => get(logMessages)[0] || {};
@@ -58,6 +60,9 @@ beforeEach(() => {
   vi.mocked(savePage).mockImplementation(async (book, pageId, d) => { disk[`${book}/${pageId}`] = d; return { success: true }; });
   clearAllViewerDirty();
   clearTasks();
+  bookTypes.set({});
+  bookTypeFilter.set(null);
+  filterTaskNotebooks();
   pageTags.set({ '3017/142': ['P2026-141'] });
   timelineIndex.set({ pages: { '3017/142': { book: '3017', page: 142, pageId: '142', days: { '2026-10-14': 20 } } } });
   savedPages.set([
@@ -68,6 +73,37 @@ beforeEach(() => {
 });
 
 const stateOf = (lineId) => get(taskRows).find((r) => r.lineId === lineId)?.state;
+
+describe('notebook type filter (v4.13.0)', () => {
+  function twoNotebooks() {
+    savedPages.update((list) => [...list, { book: '388', page: 5, pageId: '5', tasks: [{ id: 'p', text: 'task p', checked: false, marker: null, parentText: '' }] }]);
+    bookTypes.set({ '3017': 'Work', '388': 'Personal' });
+  }
+  it('Work only leaves Personal tasks out of the list, the counts and the badge', () => {
+    twoNotebooks();
+    expect(get(openTaskCount)).toBe(3);
+    bookTypeFilter.set('Work');
+    expect(get(visibleTaskRows).map((r) => r.lineId)).toEqual(['a', 'b', 'c']);
+    expect(get(taskCountsStore)).toEqual({ open: 1, waiting: 1, done: 1, cancelled: 0, all: 3 });
+    expect(get(openTaskCount)).toBe(2);
+    expect(get(shownTaskGroups).flatMap((g) => g.rows).some((r) => r.lineId === 'p')).toBe(false);
+    expect(get(taskRows)).toHaveLength(4);   // lookups still see every task
+  });
+  it('Show all tasks lifts the filter for tasks only, and lapses when the filter changes', () => {
+    twoNotebooks();
+    bookTypeFilter.set('Work');
+    showAllTaskNotebooks();
+    expect(get(taskTypeFilter)).toBe(null);
+    expect(get(visibleTaskRows)).toHaveLength(4);
+    expect(get(bookTypeFilter)).toBe('Work');
+    bookTypeFilter.set('Personal');
+    expect(get(visibleTaskRows).map((r) => r.lineId)).toEqual(['p']);
+    bookTypeFilter.set('Work');
+    showAllTaskNotebooks();
+    filterTaskNotebooks();
+    expect(get(visibleTaskRows)).toHaveLength(3);
+  });
+});
 
 describe('derived rows', () => {
   it('one row per task with project tag and date written', () => {

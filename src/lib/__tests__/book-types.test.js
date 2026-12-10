@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
 import {
   normalizeBookType, normalizeBookTypes, bookTypeOf, isInheritedType, typeNames, canonicalType,
-  parseTypeFilter, matchesTypeFilter, booksOutsideType, typeFilterLabel, inTypeFilter, pageTagsInTypeFilter, NO_TYPE, MAX_TYPE_LENGTH
+  parseTypeFilter, matchesTypeFilter, booksOutsideType, typeFilterLabel, inTypeFilter, pageTagsInTypeFilter, effectiveTypeFilter, NO_TYPE, MAX_TYPE_LENGTH
 } from '../book-types.js';
 
 const require = createRequire(import.meta.url);
@@ -103,6 +103,14 @@ describe('type filter', () => {
     expect(pageTagsInTypeFilter(map, 'Work', types)).toEqual({ '1/P2': ['a'], '1v2/P3b': ['b'] });
     expect(pageTagsInTypeFilter(map, NO_TYPE, types)).toEqual({ '3/P9': ['c'] });
     expect(pageTagsInTypeFilter(null, 'Work', types)).toEqual({});
+  });
+  it('effectiveTypeFilter: Show all tasks lifts only the filter it was clicked under (v4.13.0)', () => {
+    expect(effectiveTypeFilter(null, null)).toBe(null);
+    expect(effectiveTypeFilter(null, 'Work')).toBe(null);
+    expect(effectiveTypeFilter('Work', null)).toBe('Work');
+    expect(effectiveTypeFilter('Work', 'Work')).toBe(null);
+    expect(effectiveTypeFilter('Personal', 'Work')).toBe('Personal');   // the filter changed: the override lapsed
+    expect(effectiveTypeFilter(NO_TYPE, NO_TYPE)).toBe(null);
   });
   it('a type nobody has matches nothing', () => {
     expect(books.filter((b) => matchesTypeFilter(b, 'Gone', types))).toEqual([]);

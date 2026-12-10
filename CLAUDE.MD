@@ -211,7 +211,9 @@ each launch opens the Library on its home. Left panel tabs, Library views, the r
   store read by the Library home, Contents and `timelineIndexFiltered`; `lib/book-types.js` has the rules.
   Since v4.7.1 every list on a tag page (Tasks, Blocks, Sketches, Mentioned, not tagged, Pages, the count, Print…) and
   the Untagged view read only the notebooks it keeps, through `inTypeFilter()` (anything with a `book` key); the heading
-  says "N pages hidden" with Show all. The Tags sidebar counts the same way (`pageTagsInTypeFilter()`). Not filtered on
+  says "N pages hidden" with Show all. The Tags sidebar counts the same way (`pageTagsInTypeFilter()`). Tasks too
+  (v4.13.0): the Tasks view, its chips, the header badge and the Library card read `stores/tasks.js` `visibleTaskRows`
+  (`taskRows` stays whole for lookups); its notice's Show all tasks lifts the filter for tasks only, until the filter changes. Not filtered on
   purpose: PRELIMINARY's To assign list, the tag manager and the type-ahead.
 
 ## Invariants

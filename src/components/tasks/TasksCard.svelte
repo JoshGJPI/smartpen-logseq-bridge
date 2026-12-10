@@ -1,17 +1,18 @@
 <!--
   TasksCard.svelte — the Library home's way into Tasks (v3.4.0): counts by
   state and the three most recently written open tasks. Shown once the
-  library has any task. Opens Library › Tasks.
+  library has any task. Opens Library › Tasks. Counts only the notebooks
+  the type filter keeps (v4.13.0, stores/tasks.js visibleTaskRows).
 -->
 <script>
   import { openLibraryView } from '$stores';
-  import { taskRows, taskCountsStore } from '$stores/tasks.js';
+  import { visibleTaskRows, taskCountsStore } from '$stores/tasks.js';
   import { latestTaskRows } from '$lib/tasks.js';
   import { plural } from '$lib/plural.js';
   import TaskGlyph from './TaskGlyph.svelte';
 
   $: c = $taskCountsStore;
-  $: latest = latestTaskRows($taskRows, 'open', 3);
+  $: latest = latestTaskRows($visibleTaskRows, 'open', 3);
 
   const open = () => openLibraryView({ kind: 'tasks' });
 </script>

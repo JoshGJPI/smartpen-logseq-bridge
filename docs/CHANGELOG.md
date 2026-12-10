@@ -6,6 +6,19 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Tasks follow the notebook type filter (December 2026)
+
+Josh asked that a Work only filter keep Personal tasks out of Tasks, as it already did on tag pages
+(v4.7.1). `stores/tasks.js` `visibleTaskRows` applies `inTypeFilter()` to `taskRows`; the Tasks view,
+its chips, the left panel's groups (`shownTaskGroups`), the header badge (`openTaskCount`) and the
+Library home's card all read it. `taskRows` stays whole for `currentTaskState()` and the tag pages,
+which filter it themselves. Under the head a notice says "N tasks in other notebooks are hidden by the
+Work filter" (counted over the state chips that are on) with **Show all tasks**. Unlike the tag page's
+Show all, it doesn't clear the global filter: `tasksShownAllFor` remembers the filter it was clicked
+under (session-only), and `lib/book-types.js` `effectiveTypeFilter()` lifts only that filter, so
+changing the filter brings the task filter back by itself. While it is on the notice reads "Showing
+tasks from every notebook" with a Work only button.
+
 ## Unreleased — Paragraph pages read as linked; "last night" (December 2026)
 
 **Tall lines are judged by height** (`isTrustworthyTranscript()`, mirrored in `electron/ink-trust.cjs`). The pre-fix
