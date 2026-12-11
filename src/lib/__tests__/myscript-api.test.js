@@ -17,6 +17,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   parseMyScriptResponse,
+  implausibleLines,
   yBoundsToNcode,
   batchOriginY,
   NCODE_TO_MM,
@@ -400,5 +401,90 @@ describe('yBoundsToNcode — MyScript millimetres back to Ncode', () => {
     expect(yBoundsToNcode({ minY: NaN, maxY: 5 }, ORIGIN)).toBeNull();
     expect(yBoundsToNcode({ minY: 1, maxY: Infinity }, ORIGIN)).toBeNull();
     expect(yBoundsToNcode({ minY: 1, maxY: 5 }, NaN)).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A misread token that matches a word rows away (P116, 2026-12-11)
+// ---------------------------------------------------------------------------
+
+describe('parseMyScriptResponse — a token matching a word rows away', () => {
+  /*
+   * Rows 10 apart, words 8 tall. Line 2's "for" has no JIIX word of its own (MyScript
+   * boxed it as "fo" + "r"), but "for" is written again on the last row. The old
+   * forward search took that one: line 2 spanned rows 2-5 and lines 3-5 lost their words.
+   */
+  const label = 'Alpha one\nPlan to buy for more\nBeta two\nGamma three\nLooking for site';
+  const rowWords = [
+    [word('Alpha', 5, 10), word('one', 30, 10)],
+    [word('Plan', 5, 20), word('to', 30, 20), word('buy', 55, 20), word('fo', 80, 20), word('r', 95, 20), word('more', 110, 20)],
+    [word('Beta', 5, 30), word('two', 30, 30)],
+    [word('Gamma', 5, 40), word('three', 30, 40)],
+    [word('Looking', 5, 50), word('for', 30, 50), word('site', 55, 50)],
+  ];
+  const space = { label: ' ' };
+  const lineBreak = { label: '\n' };
+  const withBreaks = (rows) => rows.flatMap((ws, i) => [...ws.flatMap((w, j) => (j ? [space, w] : [w])), ...(i < rows.length - 1 ? [lineBreak] : [])]);
+
+  const expectRows = (lines) => {
+    expect(lines.map(l => l.text)).toEqual(label.split('\n'));
+    lines.forEach((l, i) => {
+      expect(l.yBounds.minY).toBeCloseTo(10 + 10 * i);
+      expect(l.yBounds.maxY).toBeCloseTo(18 + 10 * i);
+    });
+  };
+
+  it('the old match is caught as implausible', () => {
+    // Without the repair the second line would run from 20 to 58.
+    const greedyLike = [{ yBounds: { minY: 10, maxY: 18 } }, { yBounds: { minY: 20, maxY: 58 } }, { yBounds: { minY: 50, maxY: 58 } }];
+    expect(implausibleLines(greedyLike, 8)).toEqual([1]);
+  });
+
+  it('places every line on its own row from MyScript\'s line breaks', () => {
+    expectRows(parseMyScriptResponse(response(label, withBreaks(rowWords))).lines);
+  });
+
+  it('places every line on its own row by the bounded match when there are no line breaks', () => {
+    expectRows(parseMyScriptResponse(response(label, rowWords.flat())).lines);
+  });
+
+  it('ignores line breaks that do not spell the label lines and uses the bounded match', () => {
+    const odd = withBreaks(rowWords).filter((w, i) => !(w.label === '\n' && i < 10)); // first break missing
+    expectRows(parseMyScriptResponse(response(label, odd)).lines);
+  });
+
+  it('leaves a plausible result exactly as the old match made it', () => {
+    // A repeated word with its own JIIX entry: never re-parsed.
+    const r = response('Line A for\nLine B for', [word('Line', 5, 10), word('A', 30, 10), word('for', 50, 10), word('Line', 5, 25), word('B', 30, 25), word('for', 50, 25)]);
+    const lines = parseMyScriptResponse(r).lines;
+    expect(lines[0].yBounds).toEqual({ minY: 10, maxY: 18 });
+    expect(lines[1].yBounds).toEqual({ minY: 25, maxY: 33 });
+  });
+
+  it('gives no position to an estimate that would fall past the ink, once re-parsing', () => {
+    // Two trailing lines MyScript boxed nothing for, after a broken match.
+    const l = label + '\nxx yy\nzz ww';
+    const lines = parseMyScriptResponse(response(l, rowWords.flat())).lines;
+    expectRows(lines.slice(0, 5));
+    expect(lines[6].yBounds).toEqual({ minY: 0, maxY: 0 });
+    expect(yBoundsToNcode(lines[6].yBounds, 10)).toBeNull();
+  });
+});
+
+describe('implausibleLines', () => {
+  it('does not count one big drawn word as several rows', () => {
+    const big = { yBounds: { minY: 10, maxY: 40 }, words: [{ 'bounding-box': { x: 0, y: 10, width: 30, height: 30 } }] };
+    expect(implausibleLines([big], 8)).toEqual([]);
+  });
+
+  it('counts lines wholly past the ink', () => {
+    const lines = [{ yBounds: { minY: 10, maxY: 18 } }, { yBounds: { minY: 80, maxY: 88 } }];
+    expect(implausibleLines(lines, 8, { minY: 10, maxY: 60 })).toEqual([1]);
+  });
+
+  it('uses the median line height when no unit is given, and ignores 0-0 lines', () => {
+    const lines = [{ yBounds: { minY: 0, maxY: 0 } }, { yBounds: { minY: 10, maxY: 16 } }, { yBounds: { minY: 20, maxY: 26 } }, { yBounds: { minY: 30, maxY: 90 } }];
+    expect(implausibleLines(lines)).toEqual([3]);
+    expect(implausibleLines([])).toEqual([]);
   });
 });

@@ -239,6 +239,240 @@ function normalizeTranscript(text) {
     .trim();
 }
 
+const hasBounds = (b) => !!b && (b.minY !== 0 || b.maxY !== 0);
+const isBlankLabel = (label) => typeof label !== 'string' || !label.trim();
+
+/** Median height of the words MyScript boxed, or null with none. */
+function medianWordHeight(wordsWithBounds) {
+  const hs = wordsWithBounds.map(w => w['bounding-box'].height).filter(h => typeof h === 'number' && h > 0).sort((a, b) => a - b);
+  return hs.length ? hs[Math.floor(hs.length / 2)] : null;
+}
+
+/** Top and bottom of every boxed word: the batch's ink, in MyScript millimetres. */
+function inkExtent(wordsWithBounds) {
+  if (!wordsWithBounds.length) return null;
+  let minY = Infinity, maxY = -Infinity;
+  for (const w of wordsWithBounds) {
+    const b = w['bounding-box'];
+    minY = Math.min(minY, b.y);
+    maxY = Math.max(maxY, b.y + (b.height || 0));
+  }
+  return { minY, maxY };
+}
+
+/** A line taller than this many word heights spans several written rows. */
+export const IMPLAUSIBLE_LINE_HEIGHTS = 3;
+
+/**
+ * Indices of lines whose yBounds can't be one written row: taller than
+ * IMPLAUSIBLE_LINE_HEIGHTS word heights (and half again its own tallest word, so a
+ * big drawn word doesn't count), or wholly more than a word height past the ink.
+ * `unit` defaults to the median height of the lines that have bounds (how a cached
+ * run without words is checked); `extent` is optional.
+ */
+export function implausibleLines(lines, unit, extent) {
+  const placed = (lines || []).filter(l => l && hasBounds(l.yBounds));
+  let u = unit;
+  if (!(u > 0)) {
+    const hs = placed.map(l => l.yBounds.maxY - l.yBounds.minY).filter(h => h > 0).sort((a, b) => a - b);
+    u = hs.length ? hs[Math.floor(hs.length / 2)] : null;
+  }
+  if (!(u > 0)) return [];
+  const out = [];
+  (lines || []).forEach((l, i) => {
+    if (!l || !hasBounds(l.yBounds)) return;
+    const { minY, maxY } = l.yBounds;
+    const h = maxY - minY;
+    const tallest = Math.max(0, ...(l.words || []).map(w => (w && w['bounding-box'] && w['bounding-box'].height) || 0));
+    if (h > IMPLAUSIBLE_LINE_HEIGHTS * u && h > 1.5 * tallest) out.push(i);
+    else if (extent && (minY > extent.maxY + u || maxY < extent.minY - u)) out.push(i);
+  });
+  return out;
+}
+
+/**
+ * The original word match: each token of each line takes the next JIIX word
+ * with the same label, searching forward without limit. searchStart persists
+ * across lines so that repeated words (e.g. two lines both starting with "Line")
+ * consume distinct JIIX entries rather than always matching the first occurrence.
+ * A token that doesn't match nearby can match a word many rows down, which is
+ * why its result is checked (implausibleLines).
+ */
+function greedyLineWords(labelLines, wordsWithBounds) {
+  let searchStart = 0;
+  return labelLines.map((lineText) => {
+    const lineWords = [];
+    for (const textWord of lineText.split(/\s+/).filter(w => w.length > 0)) {
+      for (let i = searchStart; i < wordsWithBounds.length; i++) {
+        const word = wordsWithBounds[i];
+        if (word && word.label && word.label.toLowerCase() === textWord.toLowerCase()) {
+          lineWords.push(word);
+          searchStart = i + 1;
+          break;
+        }
+      }
+    }
+    return lineWords;
+  });
+}
+
+/**
+ * Each line's words from MyScript's own line breaks: the JIIX words array holds
+ * line-break entries ("\n") between lines. Used only when the segments spell
+ * exactly the label lines, one for one (spaces ignored); else null.
+ */
+function segmentLineWords(labelLines, words) {
+  const segments = [[]];
+  for (const w of words || []) {
+    if (w && typeof w.label === 'string' && w.label.includes('\n')) segments.push([]);
+    else if (w) segments[segments.length - 1].push(w);
+  }
+  const spelled = segments.filter(seg => seg.some(w => !isBlankLabel(w.label)));
+  if (spelled.length !== labelLines.length) return null;
+  const squash = (t) => String(t).replace(/\s+/g, '').toLowerCase();
+  for (let i = 0; i < spelled.length; i++) {
+    if (squash(spelled[i].map(w => w.label || '').join('')) !== squash(labelLines[i])) return null;
+  }
+  return spelled.map(seg => seg.filter(w => !isBlankLabel(w.label) && w['bounding-box']
+    && typeof w['bounding-box'].x === 'number' && typeof w['bounding-box'].y === 'number'));
+}
+
+/** How many JIIX words past a line's remaining tokens the bounded match looks. */
+const BOUNDED_SLACK = 4;
+
+/**
+ * The greedy match with two limits: a token looks only a few words ahead, and
+ * once a line has a word, the next must sit within 1.5 word heights of it. A
+ * misread token then matches nothing instead of a word rows away, and its line
+ * is placed by the words that did match (or between its neighbours).
+ */
+function boundedLineWords(labelLines, wordsWithBounds, unit) {
+  const reach = 1.5 * (unit > 0 ? unit : 20);
+  let searchStart = 0;
+  return labelLines.map((lineText) => {
+    const tokens = lineText.split(/\s+/).filter(w => w.length > 0);
+    const lineWords = [];
+    let anchorY = null;
+    tokens.forEach((textWord, ti) => {
+      const limit = Math.min(wordsWithBounds.length, searchStart + (tokens.length - ti) + BOUNDED_SLACK);
+      for (let i = searchStart; i < limit; i++) {
+        const word = wordsWithBounds[i];
+        if (!word || !word.label || word.label.toLowerCase() !== textWord.toLowerCase()) continue;
+        const b = word['bounding-box'];
+        const mid = b.y + (b.height || 0) / 2;
+        if (anchorY !== null && Math.abs(mid - anchorY) > reach) continue;
+        lineWords.push(word);
+        searchStart = i + 1;
+        if (anchorY === null) anchorY = mid;
+        break;
+      }
+    });
+    return lineWords;
+  });
+}
+
+/**
+ * Lines from their words: x and yBounds from the matched words' boxes; a line with
+ * none gets {0,0}, then is interpolated from its nearest placed neighbours. With
+ * `clampTo` (the batch's ink, used only when re-parsing), an estimate that lands
+ * more than half a word height past the ink is left at {0,0} (no position) rather
+ * than placed where there is no ink.
+ */
+function placeLines(labelLines, lineWordsList, wordsWithBounds, { clampTo = null, unit = null } = {}) {
+  const lines = labelLines.map((lineText, lineIdx) => {
+    const lineWords = lineWordsList[lineIdx] || [];
+    let lineX = 0;
+    let lineY = 0;
+    let minY = 0;
+    let maxY = 0;
+
+    if (lineWords.length > 0) {
+      const leftmostWord = lineWords.reduce((left, word) => {
+        if (!left) return word;
+        return word['bounding-box'].x < left['bounding-box'].x ? word : left;
+      }, null);
+
+      if (leftmostWord && leftmostWord['bounding-box']) {
+        lineX = leftmostWord['bounding-box'].x;
+        lineY = leftmostWord['bounding-box'].y;
+      }
+
+      minY = lineY;
+      maxY = lineY;
+      lineWords.forEach(word => {
+        if (word && word['bounding-box']) {
+          const bbox = word['bounding-box'];
+          const wordMinY = bbox.y;
+          const wordMaxY = bbox.y + (bbox.height || 0);
+          if (wordMinY < minY) minY = wordMinY;
+          if (wordMaxY > maxY) maxY = wordMaxY;
+        }
+      });
+    } else if (wordsWithBounds.length > 0) {
+      // No word matches for this line: zero bounds for the interpolation below
+      lineX = Math.min(...wordsWithBounds.map(w => w['bounding-box'].x));
+    }
+
+    return {
+      text: lineText,
+      canonical: normalizeTranscript(lineText),
+      words: lineWords,
+      x: lineX,
+      baseline: lineY,
+      yBounds: { minY, maxY },
+      mergedLineCount: 1,
+      blockUuid: null,
+      syncStatus: 'unsaved'
+    };
+  });
+
+  // Interpolate Y-bounds for lines that failed word matching (yBounds = 0-0),
+  // from the nearest neighbouring lines that did get word-match bounds.
+  const matched = lines.map(l => hasBounds(l.yBounds));
+  for (let i = 0; i < lines.length; i++) {
+    if (matched[i]) continue;
+
+    let prev = null;
+    for (let j = i - 1; j >= 0; j--) {
+      if (hasBounds(lines[j].yBounds)) { prev = { idx: j, bounds: lines[j].yBounds }; break; }
+    }
+    let next = null;
+    for (let j = i + 1; j < lines.length; j++) {
+      if (hasBounds(lines[j].yBounds)) { next = { idx: j, bounds: lines[j].yBounds }; break; }
+    }
+
+    if (prev && next) {
+      const span = next.idx - prev.idx;
+      const t = (i - prev.idx) / span;
+      const avgHeight = ((prev.bounds.maxY - prev.bounds.minY) + (next.bounds.maxY - next.bounds.minY)) / 2;
+      const estMinY = prev.bounds.maxY + t * (next.bounds.minY - prev.bounds.maxY);
+      lines[i].yBounds = { minY: estMinY, maxY: estMinY + avgHeight };
+    } else if (prev) {
+      const lineHeight = prev.bounds.maxY - prev.bounds.minY;
+      const estMinY = prev.bounds.maxY + (i - prev.idx) * lineHeight;
+      lines[i].yBounds = { minY: estMinY, maxY: estMinY + lineHeight };
+    } else if (next) {
+      const lineHeight = next.bounds.maxY - next.bounds.minY;
+      const estMaxY = next.bounds.minY - (next.idx - i) * lineHeight;
+      lines[i].yBounds = { minY: estMaxY - lineHeight, maxY: estMaxY };
+    }
+    // If no valid neighbours at all, bounds stay 0-0 (no position)
+    const b = lines[i].yBounds;
+    if (clampTo && hasBounds(b)) {
+      const slack = (unit > 0 ? unit : 0) / 2;
+      if (b.minY > clampTo.maxY + slack || b.maxY < clampTo.minY - slack) {
+        lines[i].yBounds = { minY: 0, maxY: 0 };
+        debug(`No position for line ${i} ("${lines[i].text.substring(0, 30)}..."): its estimate fell past the ink`);
+        continue;
+      }
+    }
+    if (hasBounds(lines[i].yBounds)) {
+      debug(`Interpolated Y-bounds for line ${i} ("${lines[i].text.substring(0, 30)}..."): ${lines[i].yBounds.minY.toFixed(1)}-${lines[i].yBounds.maxY.toFixed(1)}`);
+    }
+  }
+  return lines;
+}
+
 /**
  * Parse MyScript response and extract structured data.
  * Exported for unit testing.
@@ -264,121 +498,20 @@ export function parseMyScriptResponse(response) {
   const labelLines = text.split('\n').filter(l => l.trim());
   debug('Label lines:', labelLines);
 
-  // Build lines with word data
-  const lines = [];
-
-  // Try to match words to lines based on Y position (baseline).
-  // searchStart persists across lines so that repeated words (e.g. two lines
-  // both starting with "Line") consume distinct JIIX entries rather than
-  // always matching the first occurrence.
-  let searchStart = 0;
-  labelLines.forEach((lineText, lineIdx) => {
-    // Find words that match this line's text
-    const lineWords = [];
-    const lineTextWords = lineText.split(/\s+/).filter(w => w.length > 0);
-
-    // Try to find matching words in the words array (only those with bounding boxes)
-    for (const textWord of lineTextWords) {
-      for (let i = searchStart; i < wordsWithBounds.length; i++) {
-        const word = wordsWithBounds[i];
-        if (word && word.label && word.label.toLowerCase() === textWord.toLowerCase()) {
-          lineWords.push(word);
-          searchStart = i + 1;
-          break;
-        }
-      }
-    }
-
-    // Calculate line position
-    let lineX = 0;
-    let lineY = 0;
-    let minY = 0;
-    let maxY = 0;
-
-    if (lineWords.length > 0) {
-      // Use actual word positions - all words in lineWords have valid bounding boxes
-      const leftmostWord = lineWords.reduce((left, word) => {
-        if (!left) return word;
-        return word['bounding-box'].x < left['bounding-box'].x ? word : left;
-      }, null);
-
-      if (leftmostWord && leftmostWord['bounding-box']) {
-        lineX = leftmostWord['bounding-box'].x;
-        lineY = leftmostWord['bounding-box'].y;
-      }
-
-      // Calculate Y-bounds from word bounding boxes
-      minY = lineY;
-      maxY = lineY;
-      lineWords.forEach(word => {
-        if (word && word['bounding-box']) {
-          const bbox = word['bounding-box'];
-          const wordMinY = bbox.y;
-          const wordMaxY = bbox.y + (bbox.height || 0);
-          if (wordMinY < minY) minY = wordMinY;
-          if (wordMaxY > maxY) maxY = wordMaxY;
-        }
-      });
-    } else if (wordsWithBounds.length > 0) {
-      // No word matches for this line — mark with zero bounds for later interpolation
-      lineX = Math.min(...wordsWithBounds.map(w => w['bounding-box'].x));
-      // minY = maxY = 0 (interpolation pass below will fix these)
-    }
-
-    lines.push({
-      text: lineText,
-      canonical: normalizeTranscript(lineText),
-      words: lineWords,
-      x: lineX,
-      baseline: lineY,
-      yBounds: { minY, maxY },
-      mergedLineCount: 1,
-      blockUuid: null,
-      syncStatus: 'unsaved'
-    });
-  });
-
-  // Interpolate Y-bounds for lines that failed word matching (yBounds = 0-0).
-  // Uses nearest neighboring lines that did get valid word-match bounds.
-  for (let i = 0; i < lines.length; i++) {
-    const b = lines[i].yBounds;
-    if (b.minY !== 0 || b.maxY !== 0) continue; // already has valid bounds
-
-    // Find nearest predecessor and successor with valid bounds
-    let prev = null;
-    for (let j = i - 1; j >= 0; j--) {
-      if (lines[j].yBounds.minY !== 0 || lines[j].yBounds.maxY !== 0) {
-        prev = { idx: j, bounds: lines[j].yBounds };
-        break;
-      }
-    }
-    let next = null;
-    for (let j = i + 1; j < lines.length; j++) {
-      if (lines[j].yBounds.minY !== 0 || lines[j].yBounds.maxY !== 0) {
-        next = { idx: j, bounds: lines[j].yBounds };
-        break;
-      }
-    }
-
-    if (prev && next) {
-      const span = next.idx - prev.idx;
-      const t = (i - prev.idx) / span;
-      const avgHeight = ((prev.bounds.maxY - prev.bounds.minY) + (next.bounds.maxY - next.bounds.minY)) / 2;
-      const estMinY = prev.bounds.maxY + t * (next.bounds.minY - prev.bounds.maxY);
-      lines[i].yBounds = { minY: estMinY, maxY: estMinY + avgHeight };
-    } else if (prev) {
-      const lineHeight = prev.bounds.maxY - prev.bounds.minY;
-      const estMinY = prev.bounds.maxY + (i - prev.idx) * lineHeight;
-      lines[i].yBounds = { minY: estMinY, maxY: estMinY + lineHeight };
-    } else if (next) {
-      const lineHeight = next.bounds.maxY - next.bounds.minY;
-      const estMaxY = next.bounds.minY - (next.idx - i) * lineHeight;
-      lines[i].yBounds = { minY: estMaxY - lineHeight, maxY: estMaxY };
-    }
-    // If no valid neighbors at all, bounds stay 0-0 (line will be excluded by filter)
-    if (lines[i].yBounds.minY !== 0 || lines[i].yBounds.maxY !== 0) {
-      debug(`Interpolated Y-bounds for line ${i} ("${lines[i].text.substring(0, 30)}..."): ${lines[i].yBounds.minY.toFixed(1)}-${lines[i].yBounds.maxY.toFixed(1)}`);
-    }
+  // Place each line by the words that belong to it. The greedy match below is the
+  // original rule and stays the answer whenever its result is plausible, so pages
+  // that read well keep exactly the lines they always had. Only a result with a
+  // line spanning many rows, or lines placed past the ink, is parsed again
+  // (P116, 2026-12-11: one misread token matched a word 40 rows down).
+  let lines = placeLines(labelLines, greedyLineWords(labelLines, wordsWithBounds), wordsWithBounds);
+  const unit = medianWordHeight(wordsWithBounds);
+  const broken = implausibleLines(lines, unit, inkExtent(wordsWithBounds));
+  if (broken.length > 0) {
+    const repairedWords = segmentLineWords(labelLines, words) || boundedLineWords(labelLines, wordsWithBounds, unit);
+    const repaired = placeLines(labelLines, repairedWords, wordsWithBounds, { clampTo: inkExtent(wordsWithBounds), unit });
+    const stillBroken = implausibleLines(repaired, unit, inkExtent(wordsWithBounds));
+    debug(`Implausible line bounds on lines ${broken.join(', ')}; re-parsed, ${stillBroken.length} left`);
+    if (stillBroken.length < broken.length) lines = repaired;
   }
 
   debug('Parsed lines:', lines);

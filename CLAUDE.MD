@@ -665,6 +665,10 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   transcribed earlier are converted once from Settings → Maintenance → Convert task boxes… (preview first;
   `lib/storage/convert-task-boxes.js`), which bumps `metadata.lastUpdated` but never `lastTranscribed`, and never
   overrides a `checked` already set (a glyph that disagrees is left in the text as a conflict).
+- **A line's yBounds come from its own words** (`parseMyScriptResponse()`): the old forward word match stays the answer
+  unless `implausibleLines()` flags it (a line taller than 3 word heights, or past the ink); then it is re-parsed by
+  MyScript's line breaks or a bounded match, and an estimate past the ink gets 0-0. A cached relink run with such a line is
+  invalid (`cachedRunValid`).
 - MyScript only sees strokes that are loaded, so transcribing a partially loaded page covers those strokes only.
 - Free tier is 2,000 requests/month, HMAC-authenticated; process page by page. **A batch stops** (v3.31.0,
   `lib/myscript-errors.js`) on 401 / 403 (keys), 429 (limit) and no connection, says how many pages were not sent and

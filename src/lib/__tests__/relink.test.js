@@ -468,6 +468,15 @@ describe('the cache check', () => {
     expect(cachedRunValid({ ...run, originNcodeY: Infinity }, 'r1')).toBe(false);
     expect(cachedRunValid({ revision: 'r1' }, 'r1')).toBe(false);
   });
+
+  it('is invalid when a cached line spans several written rows (P116, parsed before the check)', () => {
+    const rows = [[1.6, 8.5], [6.5, 14.3], [12, 18.7], [24.9, 126.5], [179.9, 185.5], [183.5, 188.2]];
+    const lines = rows.map(([minY, maxY], i) => ({ text: `l${i}`, yBounds: { minY, maxY }, indentLevel: 0 }));
+    const entry = { ...run, lines };
+    expect(cachedRunValid(entry, 'r1')).toBe(false);
+    lines[3].yBounds = { minY: 24.9, maxY: 30.6 };
+    expect(cachedRunValid(entry, 'r1')).toBe(true);
+  });
 });
 
 describe('relinkCandidates / groupCandidates', () => {

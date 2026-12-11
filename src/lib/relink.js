@@ -25,6 +25,7 @@ import { stripTaskMarker } from './task-markers.js';
 import { taskStateOf, stateLabel } from './tasks.js';
 import { isTrustworthyTranscript } from './viewer/ink-text.js';
 import { detectDecorativeIndices } from './stroke-filter.js';
+import { implausibleLines } from './myscript-api.js';
 
 /** Similarity at or above which a pair links without asking. */
 export const MATCH_AT = 0.85;
@@ -872,12 +873,14 @@ export function relinkRefusal(s, doc, { again = false, ids = null } = {}) {
 /**
  * Does a cached MyScript run still belong to the page as it is on disk? An entry
  * without `heldBack` predates the decorative filter (it sent the underlines too),
- * so it is invalid and the page is sent again.
+ * so it is invalid and the page is sent again. So is one with a line that spans
+ * several written rows (`implausibleLines`): it was parsed before the word match
+ * was checked (P116, 2026-12-11), and sending again parses it the new way.
  */
 export function cachedRunValid(entry, revision) {
   return !!entry && typeof entry === 'object' && !!revision && entry.revision === revision
     && Array.isArray(entry.lines) && Array.isArray(entry.sent) && Number.isFinite(entry.originNcodeY)
-    && Array.isArray(entry.heldBack);
+    && Array.isArray(entry.heldBack) && implausibleLines(entry.lines).length === 0;
 }
 
 /** The run as cached: only what Relink needs back (no raw response). */

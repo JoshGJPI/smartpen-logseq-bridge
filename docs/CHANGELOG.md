@@ -6,6 +6,29 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — One misread word no longer stretches a line down the page (December 2026)
+
+Josh couldn't get JPI Dotted P116 to link: in the Edit transcript dialog "Plan to buy (3)…" lit most of the page,
+and re-transcribing did the same. `parseMyScriptResponse()` places a line by matching each of its words to the next
+JIIX word with the same label, searching forward without limit. A token with no JIIX word of its own nearby (a
+misread like "13J" / "12)", or a word MyScript boxed in pieces) took a word of the same spelling many rows down: that
+line ran from 25 to 127 mm, the search skipped past the words in between, and every later line was estimated past
+the bottom of the ink (180–227 mm on a ~182 mm page). The relink cache showed the same damage on 3017/P52 and 1211/P37.
+
+**Only a clearly broken result is parsed again** (Josh asked that pages that read well not change): the old match is
+kept unless `implausibleLines()` finds a line taller than 3 median word heights (and half again its own tallest word,
+so a big drawn word doesn't count) or a line wholly more than a word height past the ink. Then each line takes the
+words between MyScript's own line-break entries in the JIIX words array, used only when those segments spell the
+label lines exactly, one for one; otherwise a bounded match (a token looks at most a few words ahead, and must sit
+within 1.5 word heights of the line's first word). In the re-parse an estimated line that would land past the ink
+gets no position (0-0) instead of claiming strokes that belong to another line. The re-parse is taken only when it
+leaves fewer implausible lines. Rejected: always re-parsing (would move links on pages that are fine today) and
+clamping estimates to the page edge (stacks lines on one band). Whether real JIIX carries `"\n"` word entries is not
+yet confirmed against a live response; the bounded match covers it either way.
+
+`cachedRunValid()` also refuses a relink-cache run with an implausible line, so the three damaged entries are sent to
+MyScript again on the next Send.
+
 ## Unreleased — Tasks follow the notebook type filter (December 2026)
 
 Josh asked that a Work only filter keep Personal tasks out of Tasks, as it already did on tag pages
