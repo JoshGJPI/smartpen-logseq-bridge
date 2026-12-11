@@ -22,6 +22,8 @@ import {
   setPenController,
   penController,
   penInfo,
+  penNotebookCount,
+  EMPTY_PEN_FLOOR,
   transferProgress,
   updateTransferProgress,
   resetTransferProgress
@@ -378,8 +380,11 @@ export async function fetchOfflineData() {
   try {
     log('Asking the pen which notebooks it holds…', 'info');
     // An import's own list must reach the import dialog, not a closed Manage pen memory's swallow.
+    // A quiet empty-pen check already waiting for a list hands its reply to the import instead, so
+    // the pen isn't asked twice (two replies would open the import dialog twice).
+    const quiet = !!window.__pendingNoteListResolver?.quiet;
     window.__pendingNoteListResolver = null;
-    controller.RequestOfflineNoteList();
+    if (!quiet) controller.RequestOfflineNoteList();
     // The actual data will come via messageCallback
     return [];
   } catch (error) {
@@ -394,7 +399,7 @@ export async function fetchOfflineData() {
  * @param {{ timeoutMs?: number }} [opts]
  * @returns {Promise<Array<{ Section: number, Owner: number, Note: number }>>}
  */
-export function requestPenNoteList({ timeoutMs = 15000 } = {}) {
+export function requestPenNoteList({ timeoutMs = 15000, quiet = false } = {}) {
   const controller = get(penController);
   if (!controller) return Promise.reject(new Error('No pen connected'));
   return new Promise((resolve, reject) => {
@@ -402,6 +407,7 @@ export function requestPenNoteList({ timeoutMs = 15000 } = {}) {
       clearTimeout(timeout);
       resolve(noteList || []);
     };
+    mine.quiet = quiet;
     const timeout = setTimeout(() => {
       if (window.__pendingNoteListResolver === mine) window.__pendingNoteListResolver = null;
       reject(new Error('The pen didn’t answer'));
@@ -415,6 +421,19 @@ export function requestPenNoteList({ timeoutMs = 15000 } = {}) {
       reject(error);
     }
   });
+}
+
+/**
+ * The pen menu opened on a pen reading its 1% floor: ask for the note list once, so an empty pen can
+ * read 0% (stores/pen.js memoryUsedPercent). Quiet, and skipped while anything else talks to the pen
+ * or waits for a note list; the reply only sets penNotebookCount (handleOfflineNoteList).
+ */
+export function checkPenEmpty() {
+  if (get(penNotebookCount) !== null) return;
+  const used = get(penInfo)?.UsedMem;
+  if (typeof used !== 'number' || used > EMPTY_PEN_FLOOR) return;
+  if (penBusyForPageList() || pendingPageList || window.__pendingNoteListResolver) return;
+  requestPenNoteList({ timeoutMs: 5000, quiet: true }).catch((error) => debug('Empty-pen check got no note list:', error));
 }
 
 /**
@@ -850,6 +869,13 @@ export function cancelPenPageLists() {
 let pendingDeletionResolver = null;
 
 /**
+ * How long a delete waits for the pen's OFFLINE_DATA_DELETE_RESPONSE. The pen answers only after it
+ * has erased, and erasing takes longer the more it holds: a full pen ran past the old 30 s, so the
+ * app reported "failed" while the pen went on and cleared its memory anyway (v4.13.1).
+ */
+export const DELETE_TIMEOUT_MS = 10 * 60 * 1000;
+
+/**
  * Delete books from pen memory
  * Uses RequestOfflineDelete SDK method for direct deletion (no re-download needed)
  * @param {Array} books - Array of book objects to delete (from note list)
@@ -905,8 +931,8 @@ export async function deleteBooksFromPen(books) {
           const timeout = setTimeout(() => {
             console.warn(`⏰ Deletion timeout for S${group.section}/O${group.owner}`);
             pendingDeletionResolver = null;
-            reject(new Error(`Timeout deleting books from Section ${group.section}`));
-          }, 30000);  // 30 second timeout (deletion is fast, no data transfer)
+            reject(new Error('The pen didn’t confirm the delete in time; it may still finish (reopen Manage pen memory to check)'));
+          }, DELETE_TIMEOUT_MS);
 
           pendingDeletionResolver = (args) => {
             clearTimeout(timeout);
@@ -922,6 +948,11 @@ export async function deleteBooksFromPen(books) {
         const deleteResponse = await deletionComplete;
 
         debug(`[Deletion] Response received:`, deleteResponse);
+
+        // The SDK reports { Result: packet.Result === 0 }: false means the pen refused the delete.
+        if (deleteResponse?.Result === false) {
+          throw new Error('The pen refused the delete');
+        }
 
         // Mark all books in this group as deleted
         group.books.forEach(book => {
@@ -967,7 +998,11 @@ export async function deleteBooksFromPen(books) {
   }
 
   // Memory used has changed; ask for the new figure for the pen menu.
-  if (results.deletedBooks.length) refreshPenStatus();
+  if (results.deletedBooks.length) {
+    const count = get(penNotebookCount);
+    if (count !== null) penNotebookCount.set(Math.max(0, count - results.deletedBooks.length));
+    refreshPenStatus();
+  }
 
   return results;
 }
@@ -1033,11 +1068,18 @@ function handleOfflineDeleteResponse(args) {
     debug('[Deletion] Resolving pending deletion promise');
     pendingDeletionResolver(args);
   } else {
+    // A reply after the wait ran out: the pen finished after all. Say so and refresh memory used.
     console.warn('[Deletion] Received delete response but no pending resolver');
+    if (args?.Result !== false) {
+      log('The pen finished deleting after the app stopped waiting', 'info');
+      refreshPenStatus();
+    }
   }
 }
 
 async function handleOfflineNoteList(noteList) {
+  // Every note list (import, Manage pen memory, the empty-pen check) says how many notebooks it holds.
+  penNotebookCount.set(Array.isArray(noteList) ? noteList.length : 0);
   debug('%c===== OFFLINE NOTE LIST RECEIVED =====', 'background: #222; color: #bada55; font-size: 14px; padding: 4px;');
   debug('📚 Note list:', noteList);
   

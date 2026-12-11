@@ -13,7 +13,7 @@
 -->
 <script>
   import { penConnected, penAuthorized, penBattery, penInfo, penMemoryUsed, transferProgress, log } from '$stores';
-  import { disconnectPen, fetchOfflineData, refreshPenStatus } from '$lib/pen-sdk.js';
+  import { disconnectPen, fetchOfflineData, refreshPenStatus, checkPenEmpty } from '$lib/pen-sdk.js';
   import PenMemoryDialog from '../dialog/PenMemoryDialog.svelte';
   import PenConnect from './PenConnect.svelte';
 
@@ -50,10 +50,11 @@
   }
 
   // Opening the menu asks the pen for a fresh memory-used figure (the one from
-  // connect goes stale as you write); the reply updates penInfo in place.
+  // connect goes stale as you write); the reply updates penInfo in place. At the pen's 1% floor it
+  // also asks once whether the pen holds any notebooks, so an empty pen reads 0%.
   function toggleMenu() {
     menuOpen = !menuOpen;
-    if (menuOpen && !fetching) refreshPenStatus();
+    if (menuOpen && !fetching) { refreshPenStatus(); checkPenEmpty(); }
   }
 
   function openPenMemory() {

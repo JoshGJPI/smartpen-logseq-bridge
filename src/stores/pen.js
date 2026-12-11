@@ -10,6 +10,9 @@ export const penAuthorized = writable(false);
 // Pen info (battery, model, etc.)
 export const penInfo = writable(null);
 
+// How many notebooks the pen holds, from its last note list (null = not asked this connection).
+export const penNotebookCount = writable(null);
+
 // Pen controller reference (for SDK calls)
 export const penController = writable(null);
 
@@ -33,13 +36,22 @@ export const penBattery = derived(penInfo, $info => {
   return `${$info.Battery}%`;
 });
 
-// Derived: Pen memory used, 0–100 (the pen reports UsedMem as a percentage
-// in its setting info). Null when unknown or out of range.
-export const penMemoryUsed = derived(penInfo, $info => {
-  const v = $info?.UsedMem;
+// An empty pen still reports this much used (its own overhead), so 1% alone can't tell empty from
+// a little ink; only the note list can.
+export const EMPTY_PEN_FLOOR = 1;
+
+/**
+ * Pen memory used, 0–100 (the pen reports UsedMem as a percentage in its setting info), or null
+ * when unknown or out of range. A pen whose note list is empty reads 0, not its 1% floor (v4.13.1).
+ */
+export function memoryUsedPercent(info, notebookCount) {
+  const v = info?.UsedMem;
   if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100) return null;
+  if (notebookCount === 0 && v <= EMPTY_PEN_FLOOR) return 0;
   return Math.round(v);
-});
+}
+
+export const penMemoryUsed = derived([penInfo, penNotebookCount], ([$info, $count]) => memoryUsedPercent($info, $count));
 
 // Derived: Per-book transfer percentage (0 until expected count is known)
 export const transferPercent = derived(transferProgress, $progress => {
@@ -58,6 +70,7 @@ export function setPenConnected(connected) {
   if (!connected) {
     penAuthorized.set(false);
     penInfo.set(null);
+    penNotebookCount.set(null);
     penController.set(null);
   }
 }

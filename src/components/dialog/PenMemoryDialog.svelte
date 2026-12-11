@@ -152,7 +152,7 @@
     {#if state === 'loading' || state === 'idle'}
       <p class="note">Loading notebooks from the pen…</p>
     {:else if state === 'deleting'}
-      <p class="note">Deleting from the pen…</p>
+      <p class="note">Deleting from the pen… A full pen can take a few minutes to erase.</p>
     {:else if state === 'error'}
       <p class="err" role="alert">{errorMessage}</p>
     {:else if books.length === 0}
