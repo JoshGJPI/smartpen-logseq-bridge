@@ -217,7 +217,13 @@ show fewer pages.
 
 ## Version history
 
-- **4.8.0** (Current) - "Pointed here" column beside each Timeline day: the notes from other days that name it, with their blocks
+- **4.14.0** (Current) - Live pen window on the Timeline, with Transcribe; lines with a saved line's words are no longer dropped
+- **4.13.0** - Tasks follow the notebook type filter
+- **4.12.0** - Sketches exported as SVG for reports, through Claude
+- **4.11.0** - Editor toolbars fit a laptop; Claude fills in project details
+- **4.10.0** - Empty Timeline days with a header; a tag's blocks as ink
+- **4.9.0** - Send a sketch to LogSeq from a tag page
+- **4.8.0** - "Pointed here" column beside each Timeline day: the notes from other days that name it, with their blocks
 - **4.7.1** - Tag pages follow the notebook type filter; closed projects hidden in the Tags sidebar
 - **4.7.0** - A tag's details and Merge into… on its own page
 - **4.6.0** - PRELIMINARY placeholder project; assign its blocks from the tag page

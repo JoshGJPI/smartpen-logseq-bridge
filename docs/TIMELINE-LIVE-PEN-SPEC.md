@@ -1,6 +1,6 @@
 # Live pen window on the Timeline: spec
 
-Status: **built** (2026-12-15), and tried with the pen by Josh ("works great"), before D8 and D9. Where this spec and
+Status: **built, v4.14.0** (2026-12-15), and tried with the pen by Josh ("works great"), before D8 and D9. Where this spec and
 the code differ, see "As built" at the end.
 Mockup: [TIMELINE-LIVE-PEN-MOCKUP.html](TIMELINE-LIVE-PEN-MOCKUP.html), which runs the first version of the module on
 made-up ink (it predates the Transcribe button, and shows the window at the top of today).

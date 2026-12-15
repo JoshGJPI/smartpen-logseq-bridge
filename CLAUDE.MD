@@ -616,7 +616,7 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - Unloading a page from the canvas is not an edit and must not call `markUnsavedChanges()`.
 - Anything that adds unsaved state must call `markUnsavedChanges()` (amber dot, `beforeunload` prompt).
 
-### Live pen window (docs/TIMELINE-LIVE-PEN-SPEC.md)
+### Live pen window (v4.14.0, docs/TIMELINE-LIVE-PEN-SPEC.md)
 
 - **Shown only while a pen is connected and writing strokes dated today**, on the Timeline, last in today's section
   (`viewer/LiveInkWindow` in FeedDay / FeedEmptyDay; the rules are `lib/live-ink.js`, the state `stores/live-ink.js`).

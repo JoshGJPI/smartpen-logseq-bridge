@@ -6,7 +6,7 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Unreleased — Live pen window on the Timeline (December 2026)
+## v4.14.0 — Live pen window on the Timeline (December 2026)
 
 Josh asked to see what he is writing on the Timeline while the pen is linked. Design, measurements and decisions:
 [TIMELINE-LIVE-PEN-SPEC.md](TIMELINE-LIVE-PEN-SPEC.md). A read-only card in today, shown only while a pen is connected
@@ -32,7 +32,7 @@ skipped the second, and so did the Edit transcript dialog. Both now compare the 
 line's place on the page. A saved line with no linked ink is still compared by its box. Lines dropped before this are
 not recovered, but their ink was kept, unlinked, so Transcribe sends it again.
 
-## Unreleased — One misread word no longer stretches a line down the page (December 2026)
+## v4.14.0 — One misread word no longer stretches a line down the page (December 2026)
 
 Josh couldn't get JPI Dotted P116 to link: in the Edit transcript dialog "Plan to buy (3)…" lit most of the page,
 and re-transcribing did the same. `parseMyScriptResponse()` places a line by matching each of its words to the next
@@ -55,7 +55,7 @@ yet confirmed against a live response; the bounded match covers it either way.
 `cachedRunValid()` also refuses a relink-cache run with an implausible line, so the three damaged entries are sent to
 MyScript again on the next Send.
 
-## Unreleased — Tasks follow the notebook type filter (December 2026)
+## v4.13.0 — Tasks follow the notebook type filter (December 2026)
 
 Josh asked that a Work only filter keep Personal tasks out of Tasks, as it already did on tag pages
 (v4.7.1). `stores/tasks.js` `visibleTaskRows` applies `inTypeFilter()` to `taskRows`; the Tasks view,
@@ -68,7 +68,7 @@ under (session-only), and `lib/book-types.js` `effectiveTypeFilter()` lifts only
 changing the filter brings the task filter back by itself. While it is on the notice reads "Showing
 tasks from every notebook" with a Work only button.
 
-## Unreleased — Paragraph pages read as linked; "last night" (December 2026)
+## v4.12.0 — Paragraph pages read as linked; "last night" (December 2026)
 
 **Tall lines are judged by height** (`isTrustworthyTranscript()`, mirrored in `electron/ink-trust.cjs`). The pre-fix
 test asks whether a link's Ncode Y overlaps its line's raw millimetre `yBounds` ±5. A line merged into a paragraph
@@ -84,7 +84,7 @@ line by height (would change verdicts on short-line pages that are settled today
 **"last night"** is a date ref for the day before the line was written, like "yesterday" (`date-refs.js` `day`
 rule). A note written after midnight points a day early.
 
-## Unreleased — Sketches exported as SVG for reports (December 2026)
+## v4.12.0 — Sketches exported as SVG for reports (December 2026)
 
 **`export_sketch`** (mcp/README.md "Exporting sketches for reports"). Josh wanted sketches in reports, resizable, which
 the MCP could not give: `render_page { line }` returns a PNG for Claude to look at, and `format: "svg"` was removed in
