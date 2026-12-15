@@ -41,9 +41,10 @@ export function livePageKey(pageInfo) {
  * SDK's filter sends one, and a lost pen-up looks like one) starts again.
  *
  * `dot(dot, pageInfo)` → null, or
- *   { kind: 'start', pageKey, pageInfo, to }       first real dot
+ *   { kind: 'start', pageKey, pageInfo, to }       first real dot; `startTime` too, as on 'end'
  *   { kind: 'move',  pageKey, from, to }           one segment
- *   { kind: 'end',   pageKey, points, dropped }    pen up; `dropped` when nothing was kept
+ *   { kind: 'end',   pageKey, points, dropped }    pen up; `dropped` when nothing was kept; `startTime` is
+ *                                                  the stored stroke's
  *   { kind: 'reset', pageKey }                     the stroke in progress was abandoned
  * A 'start' right after an abandoned stroke carries `afterReset: true` (there was no step between).
  */
@@ -51,6 +52,7 @@ export function createLiveTracker() {
   let open = false;
   let pageInfo = null;
   let points = [];
+  let startTime = null; // the pen-down dot's, as the stored stroke's
 
   const clear = () => { open = false; pageInfo = null; points = []; };
 
@@ -59,7 +61,7 @@ export function createLiveTracker() {
     if (!pageInfo) {
       pageInfo = { ...info };
       points = [to];
-      return { kind: 'start', pageKey: livePageKey(pageInfo), pageInfo, to };
+      return { kind: 'start', pageKey: livePageKey(pageInfo), pageInfo, startTime, to };
     }
     const from = points[points.length - 1];
     points.push(to);
@@ -73,13 +75,14 @@ export function createLiveTracker() {
         const lost = open && points.length ? { kind: 'reset', pageKey: livePageKey(pageInfo) } : null;
         clear();
         open = true;
+        startTime = Number(dot.timeStamp);
         if (isPlaceholderDot(dot)) return lost;
         return { ...add(dot, info), afterReset: !!lost };
       }
       if (!open) return null;
       if (dot.dotType === MOVE) return isPlaceholderDot(dot) ? null : add(dot, info);
       if (dot.dotType === UP) {
-        const step = { kind: 'end', pageKey: livePageKey(pageInfo), points, dropped: points.length === 0 };
+        const step = { kind: 'end', pageKey: livePageKey(pageInfo), startTime, points, dropped: points.length === 0 };
         clear();
         return step;
       }
@@ -87,7 +90,7 @@ export function createLiveTracker() {
     },
     /** The stroke being written, for a window opened mid-stroke. Null between strokes. */
     current() {
-      return open && points.length ? { pageKey: livePageKey(pageInfo), pageInfo, points } : null;
+      return open && points.length ? { pageKey: livePageKey(pageInfo), pageInfo, startTime, points } : null;
     },
     /** Pen disconnected: forget the stroke in progress (it was never stored). */
     abandon() {
@@ -144,6 +147,11 @@ export function createLivePainter({
     stroke(points) {
       setUp(base, ink);
       path(base, points);
+    },
+    /** The stroke in progress so far, after both canvases were wiped. */
+    replay(points) {
+      setUp(live, ink);
+      path(live, points);
     },
     /** One step from createLiveTracker(). */
     step(s) {

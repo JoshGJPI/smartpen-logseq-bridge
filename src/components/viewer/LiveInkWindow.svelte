@@ -7,22 +7,44 @@
   the other, so everything it must remember is in that store.
 -->
 <script>
+  import { onMount } from 'svelte';
   import LiveInkSheet from './LiveInkSheet.svelte';
-  import { liveWindow, liveWhole, liveUnsaved } from '$stores/live-ink.js';
+  import { liveWindow, liveWhole, liveUnsaved, livePicked, liveView } from '$stores/live-ink.js';
   import { bookAliases, navigateTo } from '$stores';
   import { pageLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
   import { SITTING_TITLE } from '$lib/timeline-feed.js';
 
+  /** Less of the window than this in view and it reads as out of sight (px). */
+  const IN_VIEW_PX = 60;
+
   let at = null; // where the window looks on the page
+  let el;
 
   $: page = $liveWindow.page;
   $: count = $liveWindow.sitting ? $liveWindow.sitting.count : 0;
   $: unsaved = $liveUnsaved;
   $: writing = $liveWindow.phase === 'writing';
+  $: pages = $liveWindow.sitting ? $liveWindow.sitting.pages : [];
+  // "P42" is enough unless the sitting is in two notebooks.
+  $: oneBook = pages.every((p) => p.pageInfo.book === pages[0].pageInfo.book);
   const n = (x) => x.toLocaleString();
+
+  // Says whether the window can be seen, for LiveInkPill.
+  onMount(() => {
+    liveView.set('out');
+    const observer = new IntersectionObserver((entries) => {
+      liveView.set(entries[entries.length - 1].intersectionRect.height >= IN_VIEW_PX ? 'in' : 'out');
+    }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      liveView.set('away');
+    };
+  });
 </script>
 
+<div bind:this={el}>
 {#if page}
   <div class="lw-row">
     <div class="lw-rail" aria-hidden="true"><i class="line"></i><i class="dot"></i><span>Now</span></div>
@@ -37,19 +59,36 @@
         <div class="lw-id">
           <div class="lw-title">{pageLabel(page.pageInfo.book, page.pageInfo.page, $bookAliases)}</div>
           <div class="lw-meta" title={SITTING_TITLE}>
-            {n(count)} {plural(count, 'stroke')} · {#if unsaved}<b>{unsaved === count ? 'not saved' : `${n(unsaved)} not saved`}</b>{:else}saved{/if}
+            {#if count}
+              {n(count)} {plural(count, 'stroke')} · {#if unsaved}<b>{unsaved === count ? 'not saved' : `${n(unsaved)} not saved`}</b>{:else}saved{/if}
+            {:else}
+              First stroke
+            {/if}
           </div>
         </div>
       </header>
       <LiveInkSheet {page} whole={$liveWhole} onPlace={(next) => { at = next; }} />
       <footer class="lw-foot">
-        <span class="grow"></span>
-        <button type="button" class="lw-btn" on:click={() => ($liveWhole = !$liveWhole)}>{$liveWhole ? 'Follow the pen' : 'Whole page'}</button>
-        <button type="button" class="lw-btn" on:click={() => navigateTo('editor')} title="To select, delete or flag ink">Open in Editor</button>
+        {#if pages.length > 1}
+          <div class="lw-pages" role="group" aria-label="Pages of this sitting">
+            {#each pages as p (p.key)}
+              <button type="button" class="lw-chip" class:on={p.key === page.key} aria-pressed={p.key === page.key}
+                title="{pageLabel(p.pageInfo.book, p.pageInfo.page, $bookAliases)}: shown until the pen writes again"
+                on:click={() => livePicked.set(p.key)}>
+                {oneBook ? `P${p.pageInfo.page}` : pageLabel(p.pageInfo.book, p.pageInfo.page, $bookAliases)}
+              </button>
+            {/each}
+          </div>
+        {/if}
+        <div class="lw-acts">
+          <button type="button" class="lw-btn" on:click={() => ($liveWhole = !$liveWhole)}>{$liveWhole ? 'Follow the pen' : 'Whole page'}</button>
+          <button type="button" class="lw-btn" on:click={() => navigateTo('editor')} title="To select, delete or flag ink">Open in Editor</button>
+        </div>
       </footer>
     </section>
   </div>
 {/if}
+</div>
 
 <style>
   .lw-row { display: flex; align-items: stretch; margin-bottom: 18px; }
@@ -105,7 +144,22 @@
   .lw-meta b { color: #8a4b00; font-weight: 600; }
 
   .lw-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; border-top: 1px solid #eeeef2; }
-  .grow { flex: 1; }
+  .lw-acts { display: flex; gap: 6px; margin-left: auto; }
+  .lw-pages { display: flex; flex-wrap: wrap; gap: 4px; }
+  .lw-chip {
+    height: 26px;
+    padding: 0 9px;
+    font: inherit;
+    font-size: 12px;
+    color: #3a3a46;
+    background: #f2f2f4;
+    border: 1px solid transparent;
+    border-radius: 99px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .lw-chip:hover { background: #e6e6ea; }
+  .lw-chip.on { color: #2f5fd8; font-weight: 600; background: #e9effc; border-color: #9fb6ec; }
   .lw-btn {
     height: 28px;
     padding: 0 10px;

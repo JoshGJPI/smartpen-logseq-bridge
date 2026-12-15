@@ -4,7 +4,7 @@
  * over them with a CSS transform. Imperative on purpose: nothing here runs through Svelte, so a dot
  * costs one line segment. The drawing and the follow rule are lib/live-ink.js.
  */
-import { createLivePainter, followView, liveFrame, liveProjection, livePaintDiff } from '../live-ink.js';
+import { createLivePainter, followView, liveExtent, liveFrame, liveProjection, livePaintDiff } from '../live-ink.js';
 
 const dotsOf = (stroke) => stroke.dotArray || [];
 const startOf = (stroke) => Number(stroke.startTime);
@@ -41,10 +41,17 @@ export function createLiveSheet({ view, sheet, base, live, onPlace = () => {}, o
     place(far);
   }
 
+  /** The stroke in progress, when it is on this page. */
+  function writing() {
+    const now = page.current ? page.current() : null;
+    return now && now.pageKey === page.key ? now : null;
+  }
+
   /** Where a page is opened: the pen a little above the middle. */
   function settle() {
     const last = page.own[page.own.length - 1];
-    const dots = last ? dotsOf(last) : [];
+    const now = writing();
+    const dots = now ? now.points : last ? dotsOf(last) : [];
     if (dots.length) top = proj.project(dots[dots.length - 1]).y - height() * 0.45;
   }
 
@@ -67,6 +74,8 @@ export function createLiveSheet({ view, sheet, base, live, onPlace = () => {}, o
     onSize({ width: w, height: h, frame, px });
     painter.page(page.context(), page.own.map(dotsOf));
     drawn = new Set(page.own.map(startOf));
+    const now = writing(); // both canvases were wiped: the stroke in progress is drawn again
+    if (now) painter.replay(now.points);
   }
 
   return {
@@ -74,8 +83,9 @@ export function createLiveSheet({ view, sheet, base, live, onPlace = () => {}, o
      * Show a page, or the same page again after a resize, a turn or a fresh read of its saved ink.
      * @param {{ key: string, width: number, dpr?: number, rotation?: number, paper?: object|null,
      *   savedWidth?: number, savedHeight?: number, own: Array, context: () => Array,
-     *   lineWidth: (frameWidth: number, px: number) => number, top?: number|null }} next
-     *   own: the sitting's canvas strokes there; context: its grey ink; top: where to look, else at the pen
+     *   lineWidth: (frameWidth: number, px: number) => number, current?: () => object|null, top?: number|null }} next
+     *   own: the sitting's canvas strokes there; context: its grey ink; current: the tracker's stroke in
+     *   progress; top: where to look, else at the pen
      */
     show(next) {
       const opening = !page || page.key !== next.key;
@@ -88,6 +98,20 @@ export function createLiveSheet({ view, sheet, base, live, onPlace = () => {}, o
         else settle();
       }
       place(true);
+    },
+    /**
+     * One step from the tracker, drawn at once. A finished stroke counts as drawn, so update() has
+     * nothing left to do for it, unless it runs past the frame: then update() widens the page.
+     */
+    step(s) {
+      if (!page || !painter || s.pageKey !== page.key) return;
+      painter.step(s);
+      if (s.kind === 'start' || s.kind === 'move') follow(s.to, true);
+      else if (s.kind === 'end' && !s.dropped) {
+        const far = liveExtent(s.points);
+        if (page.paper || (far.x <= frame.x1 && far.y <= frame.y1)) drawn.add(s.startTime);
+        follow(s.points[s.points.length - 1], false);
+      }
     },
     /** The sitting's strokes changed: draws the new ones, or everything when one went. */
     update(own) {

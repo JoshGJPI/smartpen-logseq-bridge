@@ -31,7 +31,7 @@ import {
 import { log, openBookSelectionDialog, setBluetoothStatus } from '$stores/ui.js';
 import { applyActiveVolume } from '$stores/volumes.js';
 import { showEditorForLiveInk } from '$stores/viewer.js';
-import { noteLiveStroke } from '$stores/live-ink.js';
+import { liveInkDot, noteLiveStroke } from '$stores/live-ink.js';
 import { dayKey } from './timeline.js';
 import { autoPickPen, rememberedPen } from '$stores/settings.js';
 import { get } from 'svelte/store';
@@ -48,7 +48,6 @@ import { requestCanvasSave } from '$stores/save-request.js';
 
 // Local state for tracking current stroke
 let currentStrokeData = null;
-let canvasRenderer = null;
 // Logged once per run of strokes that couldn't bring up the Editor.
 let liveInkBlockedLogged = false;
 
@@ -316,6 +315,7 @@ export async function disconnectPen() {
   if (controller) {
     try {
       PenHelper.disconnect(controller);
+      currentStrokeData = null;
       setPenConnected(false);
       log('Disconnected from pen', 'info');
     } catch (error) {
@@ -503,18 +503,14 @@ function processDot(dot) {
       break;
   }
 
-  // Update the current page info store and render to canvas only for valid dots
-  if (!isInvalidDot) {
-    // Resolve the active volume here too. The renderer builds its own page-group
-    // key from the dot's pageInfo, so without this the live ink would land in
-    // page group B388/P12 while the finalized stroke (stamped in addStroke)
-    // lands in B388v2/P12 — two page borders, and ink that jumps on pen-up.
-    const resolved = applyActiveVolume(dot.pageInfo);
-    currentPageInfo.set(resolved);
-    if (canvasRenderer) {
-      canvasRenderer.addDot(resolved === dot.pageInfo ? dot : { ...dot, pageInfo: resolved });
-    }
-  }
+  // The active volume is resolved here too: the Timeline's live window keys its pages by it, as
+  // addStroke() does for the finished stroke, so the ink can't be on B388/P12 while it is written
+  // and on B388v2/P12 after.
+  const resolved = isInvalidDot ? dot.pageInfo : applyActiveVolume(dot.pageInfo);
+  if (!isInvalidDot) currentPageInfo.set(resolved);
+  // Placeholder dots as well (the window follows pen-down and pen-up by this function's own rules), and
+  // after addStroke(), by plain callback: a dot never goes through a store the window reads.
+  liveInkDot(dot, resolved);
 }
 
 /**
@@ -725,6 +721,7 @@ function handleDisconnected() {
   if (connectionReject) {
     connectionReject(new Error('Pen disconnected during connection attempt'));
   }
+  currentStrokeData = null; // no pen-up is coming: it was never stored
   setPenConnected(false);
   log('Pen disconnected', 'warning');
 }
@@ -1503,16 +1500,6 @@ function handleOfflineDataReceived(data) {
       
       convertedStrokes.push(convertedStroke);
       
-      // Skip canvas rendering during batch mode - will update once at the end
-      // Only render in real-time mode
-      if (canvasRenderer && !pendingOfflineTransfer) {
-        // Volume-resolved, for the same reason as the live path in processDot:
-        // the renderer groups pages by the dot's own pageInfo.
-        const resolvedPageInfo = applyActiveVolume(pageInfo);
-        stroke.Dots.forEach(dot => canvasRenderer.addDot(
-          resolvedPageInfo === dot.pageInfo ? dot : { ...dot, pageInfo: resolvedPageInfo }
-        ));
-      }
     } else {
       skippedCount++;
       if (skippedCount <= 5) {

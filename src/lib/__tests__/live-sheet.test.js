@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { createLiveSheet } from '$lib/viewer/live-sheet.js';
-import { liveFrame, liveProjection, liveContextInk, livePaintDiff, FRAME_STEP } from '$lib/live-ink.js';
+import { createLiveTracker, liveFrame, liveProjection, liveContextInk, livePaintDiff, FRAME_STEP } from '$lib/live-ink.js';
 import { rotatePoint, rotateFrame } from '$lib/page-orientation.js';
 
 const SHEET = { x0: 0, y0: 0, x1: 66, y1: 92 };
@@ -153,5 +153,73 @@ describe('createLiveSheet', () => {
     sheet.update(opts.own);
     sheet.resized();
     expect(base.ctx.paths).toHaveLength(0);
+  });
+});
+
+describe('dots on the sheet', () => {
+  /** The steps of one stroke on `pageKey`, from createLiveTracker() itself. */
+  function steps(points, { pageKey = '388/42', startTime = (t += 100) } = {}) {
+    const [book, page] = pageKey.split('/');
+    const info = { book, page: Number(page) };
+    const tracker = createLiveTracker();
+    const out = [tracker.dot({ dotType: 0, x: -1, y: -1, timeStamp: startTime }, info)];
+    for (const [x, y] of points) out.push(tracker.dot({ dotType: 1, x, y, timeStamp: startTime + 1 }, info));
+    const current = tracker.current();
+    out.push(tracker.dot({ dotType: 2, x: 0, y: 0, timeStamp: startTime + 2 }, info));
+    return { list: out.filter(Boolean), current, stored: { startTime, dotArray: points.map(([x, y]) => ({ x, y })) } };
+  }
+
+  it('draw one segment each and repaint nothing; the store\'s stroke is then already there', () => {
+    const a = stroke([10, 10], [12, 10]);
+    const { sheet, base, live } = setup([a]);
+    const s = steps([[10, 12], [11, 12], [12, 12]]);
+    s.list.forEach((x) => sheet.step(x));
+    expect(live.ctx.paths).toHaveLength(3);
+    expect(base.ctx.paths).toHaveLength(2);
+    sheet.update([a, s.stored]);
+    expect(base.ctx.paths).toHaveLength(2);
+    expect(base.ctx.clears).toBe(1);
+  });
+
+  it('move the window only between strokes, unless the pen has left it', () => {
+    const { sheet, at } = setup([stroke([10, 10])]); // 30 units tall, at the top
+    const s = steps([[10, 20], [10, 26]]);
+    sheet.step(s.list[0]);
+    sheet.step(s.list[1]); // 26 of 30: near the edge, still writing
+    expect(at).toHaveLength(1);
+    sheet.step(s.list[2]);
+    expect(at).toHaveLength(2);
+    expect(at[1].top).toBeCloseTo(26 - 30 * 0.38);
+    sheet.step(steps([[10, 70]]).list[0]);
+    expect(at).toHaveLength(3);
+  });
+
+  it('on another page are not drawn here', () => {
+    const { sheet, base, live } = setup([stroke([10, 10])]);
+    steps([[10, 12], [11, 12]], { pageKey: '388/43' }).list.forEach((x) => sheet.step(x));
+    expect(live.ctx.paths).toHaveLength(0);
+    expect(base.ctx.paths).toHaveLength(1);
+  });
+
+  it('so far are drawn again when the page opens or repaints in the middle of a stroke', () => {
+    const s = steps([[10, 50], [11, 50], [12, 50]]);
+    const { sheet, live, at, opts } = setup([], { current: () => s.current });
+    expect(live.ctx.paths.at(-1).at).toHaveLength(3);
+    expect(at.at(-1).top).toBeCloseTo(50 - 30 * 0.45); // opened at the pen, with no stored stroke yet
+    sheet.show({ ...opts, width: 330 });
+    expect(live.ctx.paths).toHaveLength(2);
+    expect(live.ctx.paths.at(-1).at[2][0]).toBeCloseTo(60);
+  });
+
+  it('past the page\'s edge widen it once the stroke is stored', () => {
+    const a = stroke([10, 10]);
+    const { sheet, base, sizes } = setup([a]);
+    const s = steps([[60, 10], [75, 10]]);
+    s.list.forEach((x) => sheet.step(x));
+    expect(sizes).toHaveLength(1);
+    sheet.update([a, s.stored]);
+    expect(sizes).toHaveLength(2);
+    expect(sizes[1].frame.x1).toBe(78);
+    for (const p of base.ctx.paths.at(-1).at) expect(p[0]).toBeLessThanOrEqual(660);
   });
 });

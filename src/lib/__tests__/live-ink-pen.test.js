@@ -20,7 +20,7 @@ import { markStrokesDeleted, clearDeletedIndices, noteOnDiskStrokeIds } from '$s
 import { destination, navigateTo } from '$stores/viewer.js';
 import { livePenWindow } from '$stores/settings.js';
 import { volumeRegistry } from '$stores/volumes.js';
-import { liveWindow, liveUnsaved } from '$stores/live-ink.js';
+import { liveWindow, liveUnsaved, livePicked, liveStroke, onLiveStep } from '$stores/live-ink.js';
 import { createLiveTracker } from '$lib/live-ink.js';
 
 const P42 = { section: 3, owner: 1012, book: 388, page: 42 };
@@ -157,6 +157,84 @@ describe('when the window shows', () => {
     expect(get(liveUnsaved)).toBe(2);
     noteOnDiskStrokeIds('388v2', 42, get(strokes).slice(0, 1));
     expect(get(liveUnsaved)).toBe(1);
+  });
+});
+
+describe('dots as they arrive', () => {
+  it('opens the window at the first real dot, before any stroke is stored', () => {
+    pen(dot(0, -1, -1, P42));
+    expect(get(liveWindow).shown).toBe(false); // the placeholder's page is the last one used
+    pen(dot(1, 10, 20, P43));
+    const w = get(liveWindow);
+    expect(w).toMatchObject({ shown: true, phase: 'writing', page: { key: '388/43', strokes: [] }, sitting: { count: 0 } });
+    expect(get(strokes)).toHaveLength(0);
+    pen(dot(2, 10, 20, P43));
+    expect(get(liveWindow).page.strokes).toHaveLength(1);
+  });
+
+  it('reach the window\'s canvas by callback and change no store between pen-down and pen-up', () => {
+    const steps = [];
+    const stop = onLiveStep((s) => steps.push(s.kind));
+    pen(dot(0, -1, -1));
+    pen(dot(1, 10, 20));
+    let changes = -2; // each subscribe answers once
+    const subs = [liveWindow, strokes].map((s) => s.subscribe(() => { changes++; }));
+    for (let i = 0; i < 40; i++) pen(dot(1, 11 + i, 20));
+    expect(steps).toEqual(['start', ...Array(40).fill('move')]);
+    expect(changes).toBe(0);
+    pen(dot(2, 51, 20));
+    expect(steps.at(-1)).toBe('end');
+    subs.forEach((u) => u());
+    stop();
+    write();
+    expect(steps).toHaveLength(42);
+  });
+
+  it('carry the active volume and the stored stroke\'s start time', () => {
+    volumeRegistry.set({ version: 1, active: { 388: 2 } });
+    const steps = [];
+    const stop = onLiveStep((s) => steps.push(s));
+    write();
+    stop();
+    expect(steps.map((s) => s.pageKey)).toEqual(['388v2/42', '388v2/42', '388v2/42']);
+    expect(steps.at(-1).startTime).toBe(get(strokes)[0].startTime);
+  });
+
+  it('forget the stroke in progress when the pen drops, and take up a whole one after', () => {
+    write();
+    pen(dot(0, -1, -1));
+    pen(dot(1, 10, 20));
+    const steps = [];
+    const stop = onLiveStep((s) => steps.push(s.kind));
+    message(4);
+    expect(steps).toEqual(['reset']);
+    expect(liveStroke()).toBe(null);
+    message(1);
+    pen(dot(1, 11, 20)); // the rest of the lost stroke: neither stored nor drawn
+    pen(dot(2, 11, 20));
+    expect(get(strokes)).toHaveLength(1);
+    expect(steps).toEqual(['reset']);
+    expect(get(liveWindow).shown).toBe(false);
+    stop();
+  });
+
+  it('a page picked from the chips holds until the pen writes again', () => {
+    write();
+    write(P43);
+    livePicked.set('388/42');
+    expect(get(liveWindow).page.key).toBe('388/42');
+    pen(dot(0, -1, -1, P43));
+    expect(get(liveWindow).page.key).toBe('388/42');
+    pen(dot(1, 10, 20, P43));
+    expect(get(liveWindow).page.key).toBe('388/43');
+  });
+
+  it('a first stroke after a long pause opens on its own, not under the old sitting', () => {
+    write();
+    vi.advanceTimersByTime(25 * MIN);
+    pen(dot(0, -1, -1, P43));
+    pen(dot(1, 10, 20, P43));
+    expect(get(liveWindow).sitting.pages.map((p) => p.key)).toEqual(['388/43']);
   });
 });
 

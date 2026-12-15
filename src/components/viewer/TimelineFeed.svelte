@@ -52,6 +52,7 @@
   import FeedGap from './FeedGap.svelte';
   import FeedEmptyDay from './FeedEmptyDay.svelte';
   import LiveInkWindow from './LiveInkWindow.svelte';
+  import LiveInkPill from './LiveInkPill.svelte';
   import { liveWindow } from '$stores/live-ink.js';
   import { spanLabel } from '$lib/timeline-span-label.js';
   import { createDayWatcher } from '$lib/viewer/feed-watch.js';
@@ -347,10 +348,12 @@
       {/if}
     </div>
   </div>
+  <LiveInkPill />
 </div>
 
 <style>
   .tf {
+    position: relative;
     flex: 1;
     min-height: 0;
     display: flex;

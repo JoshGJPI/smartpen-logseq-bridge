@@ -1,7 +1,8 @@
 <!--
   LiveInkSheet.svelte — the page under the live pen window (docs/TIMELINE-LIVE-PEN-SPEC.md): reads the
   page's saved ink (grey) and its paper, and hands the drawing to lib/viewer/live-sheet.js. The canvases
-  are never drawn from here directly, and no dot passes through this component's state.
+  are never drawn from here directly; each dot goes from the store's callback straight to it, past this
+  component's state.
 -->
 <script>
   import { onMount } from 'svelte';
@@ -22,7 +23,7 @@
   import {
     getActiveStrokesForPage, getDeletedStrokeIdsForPage, getMovedAwayStrokeIdsForPage, getRetimedAwayStrokeIdsForPage
   } from '$stores/pending-changes.js';
-  import { livePlace } from '$stores/live-ink.js';
+  import { livePlace, liveStroke, onLiveStep } from '$stores/live-ink.js';
 
   /** A liveSitting() page: { key, pageInfo, strokes }. */
   export let page;
@@ -89,7 +90,7 @@
     s.show({
       key: k, width: w, dpr: window.devicePixelRatio || 1, rotation, paper: paper ? paper.frame : null,
       savedWidth: saved ? saved.width : PAGE_MIN_WIDTH, savedHeight: saved ? saved.height : PAGE_MIN_HEIGHT,
-      own: page.strokes, context,
+      own: page.strokes, context, current: liveStroke,
       lineWidth: (fw, px) => (DEFAULT_STROKE_WIDTH * inkWeight(fw, get(inkWeightPrefs)) * px) / NCODE_SCALE,
       top: livePlace.key === k ? livePlace.top : null
     });
@@ -104,7 +105,8 @@
       onSize: (s) => { size = s; },
       onPlace: (at) => { livePlace.key = key; livePlace.top = at.top; onPlace(at); }
     });
-    return () => { sheet = null; };
+    const stop = onLiveStep((step) => sheet && sheet.step(step));
+    return () => { stop(); sheet = null; };
   });
 
   $: shown = size ? rotateFrame(size.frame, rotation) : null;
