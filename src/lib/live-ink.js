@@ -1,0 +1,281 @@
+/**
+ * live-ink — the Timeline's live pen window (PROTOTYPE, not wired to the app yet).
+ *
+ * docs/TIMELINE-LIVE-PEN-SPEC.md says what it is for; docs/TIMELINE-LIVE-PEN-MOCKUP.html runs this
+ * same code against made-up ink. Nothing in the app imports it until the spec is accepted.
+ *
+ * Everything here is display only. It never touches a stored stroke, never writes, and never decides
+ * what is saved: pen-sdk.js `processDot()` still builds and stores every stroke exactly as it does now.
+ *
+ *   createLiveTracker()  pen dots → drawing steps, by processDot()'s own rules, so the window can't
+ *                        show a stroke that isn't kept, or miss one that is
+ *   createLivePainter()  draws those steps: one segment per dot, whatever is already on the page
+ *   followView()         where the window looks on the page; never moves under a stroke being written
+ *   liveInkRoute()       window, Editor, or neither, when ink arrives
+ *   liveSitting(), isCoveredByLive(), livePhase(), livePill()   what the window and the feed say
+ */
+import { SESSION_GAP_MS, continuesSitting, strokeSpan } from './timeline-feed.js';
+import { dayKey } from './timeline.js';
+
+const DOWN = 0, MOVE = 1, UP = 2;
+
+/** web_pen_sdk's pen-down placeholder: no position yet, and the page is the last one used. */
+export function isPlaceholderDot(dot) {
+  return !!dot && dot.x === -1 && dot.y === -1;
+}
+
+/** "388v2/12": the book key and NCode page a dot or stroke belongs to, or null. */
+export function livePageKey(pageInfo) {
+  if (!pageInfo || pageInfo.book == null || pageInfo.page == null) return null;
+  return `${pageInfo.book}/${pageInfo.page}`;
+}
+
+/**
+ * Turns the pen's dots into drawing steps. Same rules as processDot(): a placeholder dot is never
+ * ink, the page comes from the first real dot and holds for the stroke, hover / info / error dots
+ * are ignored, the pen-up dot's own position isn't part of the stroke, and a second pen-down (the
+ * SDK's filter sends one, and a lost pen-up looks like one) starts again.
+ *
+ * `dot(dot, pageInfo)` → null, or
+ *   { kind: 'start', pageKey, pageInfo, to }       first real dot
+ *   { kind: 'move',  pageKey, from, to }           one segment
+ *   { kind: 'end',   pageKey, points, dropped }    pen up; `dropped` when nothing was kept
+ *   { kind: 'reset', pageKey }                     the stroke in progress was abandoned
+ * A 'start' right after an abandoned stroke carries `afterReset: true` (there was no step between).
+ */
+export function createLiveTracker() {
+  let open = false;
+  let pageInfo = null;
+  let points = [];
+
+  const clear = () => { open = false; pageInfo = null; points = []; };
+
+  function add(dot, info) {
+    const to = { x: dot.x, y: dot.y };
+    if (!pageInfo) {
+      pageInfo = { ...info };
+      points = [to];
+      return { kind: 'start', pageKey: livePageKey(pageInfo), pageInfo, to };
+    }
+    const from = points[points.length - 1];
+    points.push(to);
+    return { kind: 'move', pageKey: livePageKey(pageInfo), from, to };
+  }
+
+  return {
+    dot(dot, info = dot && dot.pageInfo) {
+      if (!dot) return null;
+      if (dot.dotType === DOWN) {
+        const lost = open && points.length ? { kind: 'reset', pageKey: livePageKey(pageInfo) } : null;
+        clear();
+        open = true;
+        if (isPlaceholderDot(dot)) return lost;
+        return { ...add(dot, info), afterReset: !!lost };
+      }
+      if (!open) return null;
+      if (dot.dotType === MOVE) return isPlaceholderDot(dot) ? null : add(dot, info);
+      if (dot.dotType === UP) {
+        const step = { kind: 'end', pageKey: livePageKey(pageInfo), points, dropped: points.length === 0 };
+        clear();
+        return step;
+      }
+      return null;
+    },
+    /** The stroke being written, for a window opened mid-stroke. Null between strokes. */
+    current() {
+      return open && points.length ? { pageKey: livePageKey(pageInfo), pageInfo, points } : null;
+    },
+    /** Pen disconnected: forget the stroke in progress (it was never stored). */
+    abandon() {
+      const had = open && points.length > 0;
+      const key = livePageKey(pageInfo);
+      clear();
+      return had ? { kind: 'reset', pageKey: key } : null;
+    }
+  };
+}
+
+/**
+ * Draws a page on two stacked 2D contexts the size of the whole page: `base` holds the saved ink
+ * (grey) and the finished strokes, `live` only the stroke being written. A dot costs one segment on
+ * `live`; pen-up puts the stroke on `base` as one path, so its weight matches a repaint, and wipes
+ * `live`. Following the pen moves the canvases with a CSS transform and repaints nothing.
+ *
+ * @param {{ base: CanvasRenderingContext2D, live: CanvasRenderingContext2D, px: number,
+ *   width: number, height: number, lineWidth?: number, ink?: string, context?: string,
+ *   project?: (p: {x: number, y: number}) => {x: number, y: number} }} o
+ *   px: screen px per Ncode unit; width / height: the canvas in px; project: the page's turn
+ */
+export function createLivePainter({
+  base, live, px, width, height, lineWidth = 1.2, ink = '#1a1a2e', context = '#c3c7d4', project = (p) => p
+}) {
+  const setUp = (ctx, color) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+  };
+  const at = (p) => { const q = project(p); return [q.x * px, q.y * px]; };
+
+  function path(ctx, points) {
+    if (!points || points.length === 0) return;
+    ctx.beginPath();
+    ctx.moveTo(...at(points[0]));
+    // A lone dot (a full stop) still shows: a zero-length line with round caps.
+    if (points.length === 1) ctx.lineTo(...at(points[0]));
+    for (let i = 1; i < points.length; i++) ctx.lineTo(...at(points[i]));
+    ctx.stroke();
+  }
+
+  return {
+    /** The whole page: on opening, a page change, or a resize. Never while writing. */
+    page(contextStrokes = [], ownStrokes = []) {
+      base.clearRect(0, 0, width, height);
+      setUp(base, context);
+      for (const pts of contextStrokes) path(base, pts);
+      setUp(base, ink);
+      for (const pts of ownStrokes) path(base, pts);
+    },
+    /** One step from createLiveTracker(). */
+    step(s) {
+      if (!s) return;
+      if (s.afterReset || s.kind === 'reset' || s.kind === 'end') live.clearRect(0, 0, width, height);
+      if (s.kind === 'start') { setUp(live, ink); path(live, [s.to]); }
+      else if (s.kind === 'move') { setUp(live, ink); path(live, [s.from, s.to]); }
+      else if (s.kind === 'end' && !s.dropped) { setUp(base, ink); path(base, s.points); }
+    }
+  };
+}
+
+/** The window's comfort zone: the pen may go this far down it before it moves, and lands here after. */
+export const FOLLOW_LOW = 0.78;
+export const FOLLOW_HIGH = 0.08;
+export const FOLLOW_REST = 0.38;
+
+/**
+ * The top of the window on the page (Ncode units, the turned frame), after the pen has been at
+ * `penY`. Moving one line at a time would shift the ink under your eye on every line, so the window
+ * holds still until the pen nears its edge, then moves about half its height at once.
+ *
+ * `writing` (a stroke is in progress): it moves only if the pen has left the window altogether.
+ *
+ * @param {{ top: number, height: number, penY: number, pageHeight: number, writing?: boolean }} o
+ * @returns {number} the new top; the same number when it stays
+ */
+export function followView({ top, height, penY, pageHeight, writing = false }) {
+  const last = Math.max(0, pageHeight - height);
+  const clamp = (t) => Math.min(last, Math.max(0, t));
+  const now = clamp(Number.isFinite(top) ? top : 0);
+  if (!Number.isFinite(penY)) return now;
+  const at = (penY - now) / height;
+  const outside = at < 0 || at > 1;
+  const nearEdge = at < FOLLOW_HIGH || at > FOLLOW_LOW;
+  if (writing ? !outside : !nearEdge) return now;
+  return clamp(penY - height * FOLLOW_REST);
+}
+
+/**
+ * Where ink goes when it arrives.
+ *   'window'   the Timeline is showing, its live window is on and the stroke is dated today: stay put
+ *   'editor'   bring the Editor up (today's rule everywhere else)
+ *   'stay'     the Editor is already showing
+ *   'blocked'  an unsaved Library transcript would be unmounted: stay, and say so
+ * An import from the pen always wants the Editor: it can be thousands of strokes over many pages.
+ * @param {{ source?: 'live'|'import', destination: string, windowOn?: boolean, viewerDirty?: boolean, isToday?: boolean }} o
+ */
+export function liveInkRoute({ source = 'live', destination, windowOn = true, viewerDirty = false, isToday = true }) {
+  if (destination === 'editor') return 'stay';
+  if (source === 'live' && destination === 'timeline' && windowOn && isToday) return 'window';
+  return viewerDirty ? 'blocked' : 'editor';
+}
+
+/**
+ * The sitting being written: the last chain of live strokes by the Timeline's own rule (no pause
+ * over 20 minutes), with its pages in the order first written on. Only strokes dated `today`: the feed
+ * cuts sittings at midnight too, so the two agree on one that runs past it.
+ *
+ * Reads the canvas's strokes rather than keeping copies, so a stroke deleted, undone or moved to
+ * another volume in the Editor is right here too.
+ *
+ * @param {Array<Object>} strokes  the strokes store
+ * @param {Set<number>} liveStarts  start times of the strokes the pen wrote in this run of the app
+ * @param {string} today  local day key
+ */
+export function liveSitting(strokes, liveStarts, today, { gapMs = SESSION_GAP_MS } = {}) {
+  const timed = [];
+  for (const stroke of strokes || []) {
+    const span = strokeSpan(stroke);
+    if (span && liveStarts.has(span.st) && dayKey(span.st) === today) timed.push({ stroke, ...span });
+  }
+  if (!timed.length) return null;
+  timed.sort((a, b) => a.st - b.st);
+  let from = 0;
+  let end = timed[0].et;
+  for (let i = 1; i < timed.length; i++) {
+    if (!continuesSitting(timed[i].st, end, gapMs)) { from = i; end = timed[i].et; }
+    else end = Math.max(end, timed[i].et);
+  }
+  const own = timed.slice(from);
+  const pages = new Map();
+  for (const t of own) {
+    const key = livePageKey(t.stroke.pageInfo);
+    if (!key) continue;
+    if (!pages.has(key)) pages.set(key, { key, pageInfo: t.stroke.pageInfo, strokes: [] });
+    pages.get(key).strokes.push(t.stroke);
+  }
+  return {
+    startTime: own[0].st,
+    endTime: end,
+    count: own.length,
+    starts: new Set(own.map((t) => t.st)),
+    pages: [...pages.values()]
+  };
+}
+
+/**
+ * After a save the sitting is on disk too, and the feed would draw it a second time under the
+ * window. Its card is left out only when the window shows every stroke of it; a sitting begun
+ * before the app started keeps its card. Ask only while the window shows: once it hides, the card is back.
+ * @param {{ strokes: Iterable<Object> }} session  a daySessions() sitting
+ * @param {Set<number>} starts  liveSitting().starts
+ */
+export function isCoveredByLive(session, starts) {
+  if (!session || !starts || !starts.size) return false;
+  let any = false;
+  for (const s of session.strokes) {
+    if (!starts.has(Number(s.startTime))) return false;
+    any = true;
+  }
+  return any;
+}
+
+/** A pause shorter than this still reads as writing (95 % of gaps on Josh's pages are under 1.8 s). */
+export const WRITING_LINGER_MS = 3000;
+
+/**
+ * Whether the window shows, and what it says. It shows only while a pen is connected and writing
+ * strokes dated today (Josh, 2026-12-15): nothing before the first stroke, nothing once the pen is gone.
+ *   'hidden'   no pen, no ink yet, ink dated another day, or the sitting is over (20 minutes idle)
+ *   'writing'  pen down, or lifted a moment ago
+ *   'paused'   the sitting is still open
+ * Hiding never loses anything: unsaved ink stays on the canvas, behind the header's "Unsaved".
+ * @param {{ connected: boolean, lastInkAt?: number|null, penDown?: boolean, now: number }} o
+ *   lastInkAt: the last dot's own time (ms), so a pen whose clock is on another day shows nothing
+ */
+export function livePhase({ connected, lastInkAt = null, penDown = false, now }) {
+  if (!connected || lastInkAt == null || dayKey(lastInkAt) !== dayKey(now)) return 'hidden';
+  const idle = now - lastInkAt;
+  if (penDown || idle < WRITING_LINGER_MS) return 'writing';
+  return idle <= SESSION_GAP_MS ? 'paused' : 'hidden';
+}
+
+/**
+ * The pill at the foot of the feed, only while ink is arriving somewhere you can't see. The feed
+ * never scrolls itself to the window: you may be reading last week while you write.
+ * @param {{ phase: string, windowInView: boolean, todayInRange: boolean }} o
+ * @returns {null | { action: 'scroll' | 'today' }}
+ */
+export function livePill({ phase, windowInView, todayInRange }) {
+  if (phase !== 'writing' || (windowInView && todayInRange)) return null;
+  return { action: todayInRange ? 'scroll' : 'today' };
+}

@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline: live pen window mockup</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 22px 24px 40px; font-family: "Segoe UI", system-ui, sans-serif; background: #e9e9ee; color: #1f1f28; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .intro { font-size: 13.5px; color: #4a4a55; max-width: 920px; margin: 0 0 14px; line-height: 1.5; }
+  button { font-family: inherit; }
+  :focus-visible { outline: 2px solid #2f5fd8; outline-offset: 2px; }
+
+  .opts { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .opts button { border: 1px solid #c8c8d0; background: #fff; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; color: #3a3a46; cursor: pointer; }
+  .opts button[aria-pressed="true"] { background: #1f2a44; border-color: #1f2a44; color: #fff; }
+  .why { font-size: 13px; line-height: 1.5; color: #3a3a46; margin: 0 0 12px; max-width: 920px; min-height: 3em; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; background: #fff; border: 1px solid #d6d6de; border-radius: 10px; padding: 8px 10px; margin-bottom: 12px; font-size: 12.5px; }
+  .bar button { border: 1px solid #dcdce2; background: #fff; border-radius: 6px; height: 28px; padding: 0 10px; font-size: 12.5px; cursor: pointer; color: #3a3a46; }
+  .bar button:hover { background: #f2f2f4; }
+  .bar button.main { background: #2f5fd8; border-color: #2f5fd8; color: #fff; font-weight: 600; min-width: 64px; }
+  .bar .sep { width: 1px; height: 20px; background: #dedee4; margin: 0 4px; }
+  .bar label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  .bar .cap { color: #62626e; }
+
+  .app { background: #14141f; border-radius: 12px; padding: 0 12px 12px; box-shadow: 0 6px 24px rgba(20,20,40,.18); }
+  .hd { height: 46px; display: flex; align-items: center; gap: 12px; color: #d8d8e2; font-size: 12.5px; white-space: nowrap; }
+  .sw { display: flex; background: #20202f; border-radius: 8px; padding: 3px; }
+  .sw span { padding: 4px 11px; border-radius: 6px; color: #a9a9b8; }
+  .sw span.on { background: #3a3a52; color: #fff; font-weight: 600; }
+  .grow { flex: 1; }
+  .find { background: #20202f; border-radius: 8px; padding: 5px 12px; color: #8c8c9c; width: 200px; }
+  .unsaved { color: #fde047; border: 1px solid rgba(253,224,71,.35); border-radius: 99px; padding: 3px 10px; visibility: hidden; }
+  .unsaved.show { visibility: visible; }
+  .save { border: none; border-radius: 6px; background: #2f5fd8; color: #fff; font-size: 12.5px; font-weight: 600; padding: 6px 12px; cursor: pointer; }
+  .save:disabled { background: #2a2a3c; color: #8c8c9c; cursor: default; }
+  .pen { display: inline-flex; gap: 7px; align-items: center; border: 1px solid rgba(74,222,128,.35); border-radius: 99px; padding: 4px 11px; }
+  .pen i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+  .pen.off { border-color: #3a3a52; color: #a9a9b8; } .pen.off i { background: #6b6b7c; }
+
+  .pane { position: relative; height: 700px; display: flex; gap: 10px; }
+  .tf { position: relative; flex: 1; min-width: 0; background: #f5f5f5; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .th { background: #fff; border-bottom: 1px solid #e0e0e0; padding: 8px 18px; display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: #45454f; white-space: nowrap; overflow: hidden; }
+  .th b { border: 1px solid #dcdce2; border-radius: 6px; padding: 5px 10px; font-weight: 500; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  .col { max-width: 780px; margin: 0 auto; padding: 0 20px 12px; }
+  .fd { padding-bottom: 22px; }
+  .fd-head { position: sticky; top: 0; z-index: 3; display: flex; align-items: baseline; gap: 12px; padding: 14px 0 9px; margin-bottom: 12px; background: #f5f5f5; border-bottom: 1px solid #e2e2e7; }
+  .fd-head h2 { margin: 0; font-size: 17px; font-weight: 650; }
+  .fd-head .today { font-size: 10.5px; font-weight: 700; color: #fff; background: #2f5fd8; border-radius: 4px; padding: 1px 6px; text-transform: uppercase; letter-spacing: .03em; }
+  .fd-head span { font-size: 12.5px; color: #62626e; font-variant-numeric: tabular-nums; }
+  .row { display: flex; margin-bottom: 14px; }
+  .row[hidden] { display: none; }
+  .rail { position: relative; width: 84px; flex-shrink: 0; }
+  .rail::before { content: ""; position: absolute; top: 0; bottom: -14px; right: 15px; width: 2px; background: #dcdce2; }
+  .rail i { position: absolute; top: 14px; right: 10px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #1a1a2e; }
+  .rail span { position: absolute; top: 10px; right: 30px; font-size: 12px; font-weight: 600; color: #2b2b33; white-space: nowrap; }
+  .rail.now i { border-color: #2f5fd8; background: #2f5fd8; } .rail.now span { color: #2f5fd8; }
+  .fc { flex: 1; min-width: 0; background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden; }
+  .fc-head { padding: 6px 12px; background: #fafafb; border-bottom: 1px solid #e6e6ea; font-size: 12px; color: #62626e; line-height: 1.5; }
+  .fc-head b { color: #3a3a46; font-weight: 600; }
+  .fc canvas { display: block; width: 100%; background: #fdfdfb; }
+
+  /* the live window */
+  .lw { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #fff; border: 1px solid #9fb6ec; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 3px rgba(47,95,216,.10); }
+  .lw.quiet { border-color: #d6d6de; box-shadow: none; }
+  .lw-head { display: flex; align-items: center; gap: 9px; padding: 6px 8px 6px 12px; border-bottom: 1px solid #e6e6ea; background: #fafafb; min-height: 46px; }
+  .lw-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; color: #2f5fd8; white-space: nowrap; min-width: 64px; }
+  .lw-state i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .lw[data-phase="writing"] .lw-state i { animation: pulse 1.4s ease-in-out infinite; }
+  .lw[data-phase="paused"] .lw-state { color: #62626e; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .lw-id { flex: 1; min-width: 0; line-height: 1.3; }
+  .lw-id div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lw-title { font-size: 13.5px; font-weight: 650; }
+  .lw-meta { font-size: 12px; color: #62626e; font-variant-numeric: tabular-nums; }
+  .lw-meta .un { color: #8a4b00; font-weight: 600; }
+  .lw-btn { border: 1px solid #dcdce2; background: #fff; border-radius: 6px; height: 28px; padding: 0 10px; font-size: 12px; color: #3a3a46; cursor: pointer; white-space: nowrap; }
+  .lw-btn:hover { background: #f2f2f4; }
+  .lw-loc { width: 20px; height: 27px; flex-shrink: 0; border: 1.5px solid #c9c9d2; border-radius: 2px; position: relative; background: #fff; }
+  .lw-loc i { position: absolute; left: 1px; right: 1px; background: rgba(47,95,216,.22); border: 1px solid #2f5fd8; }
+  .lw-view { position: relative; height: 300px; overflow: hidden; background: #fdfdfb; touch-action: none; cursor: crosshair; }
+  .lw-page { position: absolute; left: 0; top: 0; transition: transform .24s cubic-bezier(.2,.7,.3,1); will-change: transform; }
+  .lw-page.snap { transition: none; }
+  .lw-page canvas { position: absolute; left: 0; top: 0; }
+  .lw-foot { display: flex; gap: 6px; align-items: center; padding: 6px 12px; border-top: 1px solid #eeeef2; font-size: 12px; color: #62626e; }
+  .lw-foot button { border: 1px solid #dcdce2; background: #fff; border-radius: 99px; padding: 2px 10px; font-size: 12px; cursor: pointer; color: #3a3a46; }
+  .lw-foot button[aria-pressed="true"] { background: #e6edfb; border-color: #b9caf2; color: #2f5fd8; font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .lw-page { transition: none; } .lw .lw-state i { animation: none !important; } }
+
+  .pill { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 6; border: none; border-radius: 99px; background: #2f5fd8; color: #fff; padding: 9px 16px; font-size: 13px; font-weight: 600; box-shadow: 0 4px 14px rgba(20,20,60,.28); cursor: pointer; display: none; white-space: nowrap; }
+  .pill.show { display: inline-flex; gap: 8px; align-items: center; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+
+  .float { position: absolute; right: 18px; bottom: 18px; width: 400px; z-index: 7; display: flex; box-shadow: 0 10px 30px rgba(20,20,60,.28); border-radius: 10px; }
+  .float .lw-view { height: 230px; }
+  .float .lw-title { font-size: 12.5px; }
+  .side { width: 46%; display: flex; background: #fff; border-radius: 10px; overflow: hidden; }
+  .side .lw, .ed .lw { border: none; box-shadow: none; border-radius: 0; }
+  .side .lw-view, .ed .lw-view { flex: 1; height: auto; background: #fff; }
+  .lw-tools { display: none; gap: 5px; padding: 6px 10px; border-bottom: 1px solid #e6e6ea; font-size: 11.5px; color: #62626e; flex-wrap: wrap; }
+  .side .lw-tools, .ed .lw-tools { display: flex; }
+  .lw-tools span { border: 1px solid #e0e0e6; border-radius: 5px; padding: 3px 8px; }
+  .ed { flex: 1; min-width: 0; display: none; background: #fff; border-radius: 10px; overflow: hidden; }
+  .ed .lw-btn, .side .lw-btn { display: none; }
+
+  h2.sec { font-size: 16px; margin: 26px 0 6px; }
+  table { border-collapse: collapse; font-size: 13px; background: #fff; }
+  th, td { border: 1px solid #dcdce2; padding: 6px 10px; text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  th { background: #f5f5f8; font-weight: 600; }
+  .go { border: 1px solid #c8c8d0; background: #fff; border-radius: 6px; height: 30px; padding: 0 12px; font-size: 13px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Timeline: a live window on what the pen is writing</h1>
+<p class="intro">Press <b>Write</b>. The window appears with the first stroke and goes when the pen disconnects. Once it is there you can also
+  draw in it with your mouse. The pen is simulated at your real pace, measured on your 442 saved pages: a dot every 23 ms, about 0.1 s between
+  strokes. The handwriting, projects and names are made up.</p>
+
+<div class="opts" id="opts"></div>
+<p class="why" id="why"></p>
+
+<div class="bar">
+  <button class="main" id="bWrite">Write</button>
+  <button id="bRestart">Start over</button>
+  <label><input type="checkbox" id="bFast"> 5× speed</label>
+  <span class="sep"></span>
+  <button id="bTurn">Turn to P43</button>
+  <button id="bAway">Scroll to last week</button>
+  <button id="bPen">Disconnect pen</button>
+  <span class="sep"></span>
+  <span class="cap">Ink appears</span>
+  <label><input type="radio" name="when" value="dot" checked> with every dot</label>
+  <label><input type="radio" name="when" value="up"> at pen-up</label>
+</div>
+
+<div class="app">
+  <div class="hd">
+    <div class="sw"><span>Library</span><span id="dT" class="on">Timeline</span><span id="dE">Editor</span><span>Tasks 14</span></div>
+    <span class="grow"></span><span class="find">Search notes, dates, tags</span><span class="grow"></span>
+    <span class="unsaved" id="unsaved">● Unsaved: canvas ›</span>
+    <button class="save" id="bSave" disabled>Save canvas</button>
+    <span class="pen" id="penChip"><i></i><span>Lamy Safari · 82%</span></span>
+  </div>
+  <div class="pane" id="pane">
+    <div class="tf" id="tf">
+      <div class="th"><b>‹</b><b>December 2026 ▾</b><b>›</b><b>Today</b><b>↓ Newest first</b></div>
+      <div class="scroll" id="scroll"><div class="col" id="col"></div></div>
+      <button class="pill" id="pill"><i></i><span></span></button>
+    </div>
+    <div class="ed" id="ed"></div>
+  </div>
+</div>
+
+<h2 class="sec">Drawing cost on this computer</h2>
+<p class="intro">Time to draw one dot with the window's painter, against repainting the page for each dot, at your median page,
+  your 90th-percentile page and your fullest page. A dot arrives every 23 ms, so anything far below that is free.</p>
+<button class="go" id="bBench">Measure</button>
+<div id="bench" style="margin-top:10px"></div>
+</div>
+
+<script>
+// src/lib/live-ink.js as of 2026-12-15, made with: npx esbuild src/lib/live-ink.js --bundle --format=iife --global-name=LiveInk
+var LiveInk = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // src/lib/live-ink.js
+  var live_ink_exports = {};
+  __export(live_ink_exports, {
+    FOLLOW_HIGH: () => FOLLOW_HIGH,
+    FOLLOW_LOW: () => FOLLOW_LOW,
+    FOLLOW_REST: () => FOLLOW_REST,
+    WRITING_LINGER_MS: () => WRITING_LINGER_MS,
+    createLivePainter: () => createLivePainter,
+    createLiveTracker: () => createLiveTracker,
+    followView: () => followView,
+    isCoveredByLive: () => isCoveredByLive,
+    isPlaceholderDot: () => isPlaceholderDot,
+    liveInkRoute: () => liveInkRoute,
+    livePageKey: () => livePageKey,
+    livePhase: () => livePhase,
+    livePill: () => livePill,
+    liveSitting: () => liveSitting
+  });
+
+  // src/lib/timeline.js
+  function dayKey(ms) {
+    const d = ms instanceof Date ? ms : new Date(ms);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  // src/lib/timeline-feed.js
+  var SESSION_GAP_MS = 20 * 60 * 1e3;
+  function strokeSpan(stroke) {
+    const st = Number(stroke && stroke.startTime);
+    if (!Number.isFinite(st)) return null;
+    const end = Number(stroke.endTime);
+    return { st, et: Number.isFinite(end) ? Math.max(st, end) : st };
+  }
+  function continuesSitting(st, endTime, gapMs = SESSION_GAP_MS) {
+    return st - endTime <= gapMs;
+  }
+
+  // src/lib/live-ink.js
+  var DOWN = 0;
+  var MOVE = 1;
+  var UP = 2;
+  function isPlaceholderDot(dot) {
+    return !!dot && dot.x === -1 && dot.y === -1;
+  }
+  function livePageKey(pageInfo) {
+    if (!pageInfo || pageInfo.book == null || pageInfo.page == null) return null;
+    return `${pageInfo.book}/${pageInfo.page}`;
+  }
+  function createLiveTracker() {
+    let open = false;
+    let pageInfo = null;
+    let points = [];
+    const clear = () => {
+      open = false;
+      pageInfo = null;
+      points = [];
+    };
+    function add(dot, info) {
+      const to = { x: dot.x, y: dot.y };
+      if (!pageInfo) {
+        pageInfo = { ...info };
+        points = [to];
+        return { kind: "start", pageKey: livePageKey(pageInfo), pageInfo, to };
+      }
+      const from = points[points.length - 1];
+      points.push(to);
+      return { kind: "move", pageKey: livePageKey(pageInfo), from, to };
+    }
+    return {
+      dot(dot, info = dot && dot.pageInfo) {
+        if (!dot) return null;
+        if (dot.dotType === DOWN) {
+          const lost = open && points.length ? { kind: "reset", pageKey: livePageKey(pageInfo) } : null;
+          clear();
+          open = true;
+          if (isPlaceholderDot(dot)) return lost;
+          return { ...add(dot, info), afterReset: !!lost };
+        }
+        if (!open) return null;
+        if (dot.dotType === MOVE) return isPlaceholderDot(dot) ? null : add(dot, info);
+        if (dot.dotType === UP) {
+          const step = { kind: "end", pageKey: livePageKey(pageInfo), points, dropped: points.length === 0 };
+          clear();
+          return step;
+        }
+        return null;
+      },
+      /** The stroke being written, for a window opened mid-stroke. Null between strokes. */
+      current() {
+        return open && points.length ? { pageKey: livePageKey(pageInfo), pageInfo, points } : null;
+      },
+      /** Pen disconnected: forget the stroke in progress (it was never stored). */
+      abandon() {
+        const had = open && points.length > 0;
+        const key = livePageKey(pageInfo);
+        clear();
+        return had ? { kind: "reset", pageKey: key } : null;
+      }
+    };
+  }
+  function createLivePainter({
+    base,
+    live,
+    px,
+    width,
+    height,
+    lineWidth = 1.2,
+    ink = "#1a1a2e",
+    context = "#c3c7d4",
+    project = (p) => p
+  }) {
+    const setUp = (ctx, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+    };
+    const at = (p) => {
+      const q = project(p);
+      return [q.x * px, q.y * px];
+    };
+    function path(ctx, points) {
+      if (!points || points.length === 0) return;
+      ctx.beginPath();
+      ctx.moveTo(...at(points[0]));
+      if (points.length === 1) ctx.lineTo(...at(points[0]));
+      for (let i = 1; i < points.length; i++) ctx.lineTo(...at(points[i]));
+      ctx.stroke();
+    }
+    return {
+      /** The whole page: on opening, a page change, or a resize. Never while writing. */
+      page(contextStrokes = [], ownStrokes = []) {
+        base.clearRect(0, 0, width, height);
+        setUp(base, context);
+        for (const pts of contextStrokes) path(base, pts);
+        setUp(base, ink);
+        for (const pts of ownStrokes) path(base, pts);
+      },
+      /** One step from createLiveTracker(). */
+      step(s) {
+        if (!s) return;
+        if (s.afterReset || s.kind === "reset" || s.kind === "end") live.clearRect(0, 0, width, height);
+        if (s.kind === "start") {
+          setUp(live, ink);
+          path(live, [s.to]);
+        } else if (s.kind === "move") {
+          setUp(live, ink);
+          path(live, [s.from, s.to]);
+        } else if (s.kind === "end" && !s.dropped) {
+          setUp(base, ink);
+          path(base, s.points);
+        }
+      }
+    };
+  }
+  var FOLLOW_LOW = 0.78;
+  var FOLLOW_HIGH = 0.08;
+  var FOLLOW_REST = 0.38;
+  function followView({ top, height, penY, pageHeight, writing = false }) {
+    const last = Math.max(0, pageHeight - height);
+    const clamp = (t) => Math.min(last, Math.max(0, t));
+    const now = clamp(Number.isFinite(top) ? top : 0);
+    if (!Number.isFinite(penY)) return now;
+    const at = (penY - now) / height;
+    const outside = at < 0 || at > 1;
+    const nearEdge = at < FOLLOW_HIGH || at > FOLLOW_LOW;
+    if (writing ? !outside : !nearEdge) return now;
+    return clamp(penY - height * FOLLOW_REST);
+  }
+  function liveInkRoute({ source = "live", destination, windowOn = true, viewerDirty = false, isToday = true }) {
+    if (destination === "editor") return "stay";
+    if (source === "live" && destination === "timeline" && windowOn && isToday) return "window";
+    return viewerDirty ? "blocked" : "editor";
+  }
+  function liveSitting(strokes, liveStarts, today, { gapMs = SESSION_GAP_MS } = {}) {
+    const timed = [];
+    for (const stroke of strokes || []) {
+      const span = strokeSpan(stroke);
+      if (span && liveStarts.has(span.st) && dayKey(span.st) === today) timed.push({ stroke, ...span });
+    }
+    if (!timed.length) return null;
+    timed.sort((a, b) => a.st - b.st);
+    let from = 0;
+    let end = timed[0].et;
+    for (let i = 1; i < timed.length; i++) {
+      if (!continuesSitting(timed[i].st, end, gapMs)) {
+        from = i;
+        end = timed[i].et;
+      } else end = Math.max(end, timed[i].et);
+    }
+    const own = timed.slice(from);
+    const pages = /* @__PURE__ */ new Map();
+    for (const t of own) {
+      const key = livePageKey(t.stroke.pageInfo);
+      if (!key) continue;
+      if (!pages.has(key)) pages.set(key, { key, pageInfo: t.stroke.pageInfo, strokes: [] });
+      pages.get(key).strokes.push(t.stroke);
+    }
+    return {
+      startTime: own[0].st,
+      endTime: end,
+      count: own.length,
+      starts: new Set(own.map((t) => t.st)),
+      pages: [...pages.values()]
+    };
+  }
+  function isCoveredByLive(session, starts) {
+    if (!session || !starts || !starts.size) return false;
+    let any = false;
+    for (const s of session.strokes) {
+      if (!starts.has(Number(s.startTime))) return false;
+      any = true;
+    }
+    return any;
+  }
+  var WRITING_LINGER_MS = 3e3;
+  function livePhase({ connected, lastInkAt = null, penDown = false, now }) {
+    if (!connected || lastInkAt == null || dayKey(lastInkAt) !== dayKey(now)) return "hidden";
+    const idle = now - lastInkAt;
+    if (penDown || idle < WRITING_LINGER_MS) return "writing";
+    return idle <= SESSION_GAP_MS ? "paused" : "hidden";
+  }
+  function livePill({ phase, windowInView, todayInRange }) {
+    if (phase !== "writing" || windowInView && todayInRange) return null;
+    return { action: todayInRange ? "scroll" : "today" };
+  }
+  return __toCommonJS(live_ink_exports);
+})();
+</script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const L = LiveInk;
+
+// ---------- made-up handwriting: a small single-stroke alphabet on a 5 × 10 grid ----------
+const G = {
+  a:'44 33 23 14 16 27 37 45|44 46 57', b:'10 17|14 23 33 44 46 37 27 16', c:'43 33 23 14 16 27 37 46', d:'44 33 23 14 16 27 37 45|40 47',
+  e:'15 45 44 33 23 14 16 27 37 46', f:'40 30 21 27|13 33', g:'44 33 23 14 15 26 36 45|43 49 3A 2A 19', h:'10 17|15 23 33 44 47', i:'13 17|11 12',
+  j:'23 29 1A 0A|21 22', k:'10 17|43 15|25 47', l:'10 17', m:'13 17|14 23 34 37|34 43 54 57', n:'13 17|14 23 33 44 47', o:'23 14 16 27 37 46 44 33 23',
+  p:'13 1A|14 23 33 44 46 37 27 16', q:'43 4A|44 33 23 14 16 27 37 46', r:'13 17|15 24 33 43', s:'43 33 23 14 25 35 46 37 27 16', t:'20 26 37 47|13 33',
+  u:'13 16 27 37 46|43 47', v:'!13 27 43', w:'!13 27 34 47 53', x:'!13 47|43 17', y:'!13 27|43 1A', z:'!13 43 17 47',
+  0:'21 13 15 27 37 45 43 31 21', 1:'!22 31 37', 2:'12 21 31 42 43 17|17 47', 3:'12 21 31 42 33 24|24 34 45 46 37 27 16', 4:'!31 15 45|31 37', 5:'!41 11 14|14 33 44 46 37 17',
+  6:'41 21 14 16 27 37 46 45 34 24 15', 7:'!11 41 27', 8:'31 21 12 23 34 45 46 37 27 16 15 24 33 42 31', 9:'42 31 21 12 13 24 34 42|42 47',
+  A:'!17 30 47|15 45', B:'!10 17|10 30 41 42 33 13|33 44 46 37 17', C:'41 30 20 12 15 27 37 46', D:'!10 17|10 30 42 45 37 17', E:'!40 10 17 47|14 34', F:'!40 10 17|14 34',
+  G:'41 30 20 12 15 27 37 46 44|44 34', H:'!10 17|40 47|14 44', I:'10 17', J:'40 46 37 27 16', K:'!10 17|40 14 47', L:'!10 17 47', M:'!17 10 34 50 57', N:'!17 10 47 40',
+  O:'20 12 15 27 37 45 42 30 20', P:'!10 17|10 30 41 43 34 14', R:'!10 17|10 30 41 43 34 14|24 47', S:'41 30 20 11 23 34 45 46 37 27 16', T:'!10 50|30 37', U:'10 15 27 37 45 40',
+  V:'!10 27 40', W:'!10 27 33 47 50', X:'!10 47|40 17', Y:'!10 24 40|24 27',
+  '-':'15 35', '.':'17 18', ',':'17 08', '/':'!40 17', ':':'13 14|16 17', '=':'14 44|16 46', '(':'30 22 25 37', ')':'10 22 25 17',
+  '+':'!32 36|14 54', '[':'!11 17 57 51 11', '>':'!14 54|42 54 46'
+};
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - .5; };
+const hex = (c) => parseInt(c, 36);
+function smooth(p) { // Catmull-Rom
+  if (p.length < 3) return p;
+  const out = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], d = p[i + 2] || c;
+    for (let k = 0; k < 4; k++) {
+      const t = k / 4, q = (j) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t);
+      out.push([q(0), q(1)]);
+    }
+  }
+  out.push(p[p.length - 1]);
+  return out;
+}
+function resample(p, step) {
+  const out = [p[0]]; let left = step;
+  for (let i = 1; i < p.length; i++) {
+    let [x, y] = p[i - 1]; const [X, Y] = p[i]; let d = Math.hypot(X - x, Y - y);
+    while (d >= left && d > 0) { x += (X - x) * left / d; y += (Y - y) * left / d; out.push([x, y]); d -= left; left = step; }
+    left -= d;
+  }
+  out.push(p[p.length - 1]);
+  return out;
+}
+const K = .285; // grid → Ncode units
+function text(str, x, y) { // y: baseline
+  const strokes = [], drift = rnd() * .5;
+  for (const ch of str) {
+    if (ch === ' ') { x += 3.4 * K; if (strokes.length) strokes[strokes.length - 1].gap = 230; continue; }
+    const g = G[ch]; if (!g) continue;
+    const hard = g[0] === '!', dy = rnd() * .22, sx = .95 + rnd() * .12; let w = 0;
+    for (const part of (hard ? g.slice(1) : g).split('|')) {
+      let p = part.split(' ').map((s) => [hex(s[0]) * sx + rnd() * .16, hex(s[1]) - 7 + rnd() * .16]);
+      p.forEach((q) => { w = Math.max(w, q[0]); });
+      if (!hard) p = smooth(p);
+      strokes.push({ points: resample(p.map(([a, b]) => [x + (a - b * .13) * K, y + b * K + dy + drift * (x / 66)]), .19), gap: 104 });
+    }
+    x += (w + .55) * K;
+  }
+  if (strokes.length) strokes[strokes.length - 1].gap = 900;
+  return strokes;
+}
+const seg = (...p) => ({ points: resample(p.map(([x, y]) => [x + rnd() * .15, y + rnd() * .15]), .5), gap: 260 });
+const ROW = 2.95;
+const lines = (list, top) => list.flatMap(([indent, s], i) => text(s, 4 + indent * 3.2, top + i * ROW));
+
+const INK = {
+  'P42:old': lines([[0, '2327-018 Mill St. warehouse'], [1, 'W12x26 roof girder, grid C'], [1, '- dead 18 psf, snow 25 psf'], [1, '- unbraced length 5 ft'], [2, 'deflection OK, L/412'], [1, '[ send calcs to Halvorsen']], 6),
+  P42: [
+    ...lines([[0, 'Call with Halvorsen 2:15'], [1, '- deck is 22 ga, not 20'], [1, '- RTU moves to grid C-4, 1450 lb'], [1, '[ recheck girder for RTU']], 6 + 7 * ROW),
+    seg([12, 45], [52, 45]), seg([12, 46.6], [52, 46.6]), seg([14, 46.6], [14, 53]), seg([50, 46.6], [50, 53]),
+    seg([34, 39], [34, 44.6]), seg([33.2, 43.4], [34, 44.7], [34.8, 43.4]), ...text('1.45 k', 35.4, 41.8),
+    seg([14, 56.4], [34, 56.4]), seg([34, 56.4], [50, 56.4]), seg([34, 55.6], [34, 57.2]), ...text('20 ft', 21, 55.4), ...text('16 ft', 39, 55.4),
+    ...lines([[1, 'M = 1.45(20)(16)/36 = 12.9 k-ft'], [1, 'W12x26 still OK'], [1, '[ send revised sketch Thursday'], [0, 'P2026-141 parking deck'], [1, '- spall at C-4, cores Friday'], [1, '- rebar loss about 20 pct']], 62)
+  ],
+  P43: lines([[0, 'Halvorsen, cont.'], [1, '- wants curb detail by Monday'], [1, '- no new joists if we can help it'], [1, '[ ask fabricator for lead time'], [1, '[ curb detail > sheet S-3'], [0, 'Site visit Wed 9:00'], [1, '- bring level, crack gauge']], 6),
+  am: lines([[0, 'Staff meeting'], [1, '- Elm Ave. residence out for bid'], [1, '[ review shop drawings']], 4),
+  y1: lines([[0, '2331-004 Elm Ave. residence'], [1, 'flush beam (3) 1.75x11.875 LVL'], [1, '- post to footing below'], [1, '[ check hanger at ridge']], 4),
+  w1: lines([[0, 'Inspection, grid B'], [1, '- anchor bolts OK'], [1, '- two welds to repair'], [1, '[ letter to contractor']], 4),
+  w2: lines([[0, 'Retaining wall'], [1, 'H = 9 ft, soil 120 pcf'], [1, '- key 12 x 12 at toe']], 4)
+};
+const W = 66, H = 92, DOT = 23;
+const toPts = (s) => s.points.map(([x, y]) => ({ x, y }));
+
+// ---------- state ----------
+const OPT = {
+  now: ['What the app does today', 'The first dot takes you off the Timeline to the Editor. Each stroke appears only when the pen lifts, and the page\'s saved ink isn\'t there unless you loaded it.'],
+  a: ['A. Card in today (recommended)', 'The sitting being written is a card at the top of today: the page\'s saved ink grey, what you write now black. It holds still while you write a few lines, then moves about half a window. You stay on the Timeline.'],
+  b: ['B. Floating window', 'The same window, smaller, over the corner of whatever you are reading. Always in sight, but it covers the feed, and the ink is about 60% of the size.'],
+  c: ['C. Editor beside the Timeline', 'The real Editor canvas in part of the pane. Full tools, but the Timeline loses nearly half its width, and the Editor\'s keys and selection would be live in two places.']
+};
+let opt = 'a', connected = true, playing = false, penDown = false, lastInk = null, whenDot = true, visible = false;
+let script = [], pos = 0, dotAt = 0, timer = null, pageNow = 'P42', viewPage = null, whole = false;
+let done = {}, saved = {}; // page → strokes (points)
+let began = null, inEditor = false;
+const tracker = L.createLiveTracker();
+const info = (p) => ({ book: '388', page: Number(p.slice(1)) });
+const total = (o) => Object.values(o).reduce((n, l) => n + l.length, 0);
+const unsaved = () => total(done) - total(saved);
+const phaseNow = () => L.livePhase({ connected, lastInkAt: lastInk, penDown, now: Date.now() });
+
+// ---------- the window ----------
+const win = document.createElement('div');
+win.className = 'lw';
+win.innerHTML = `
+  <div class="lw-head">
+    <span class="lw-state"><i></i><span></span></span>
+    <span class="lw-loc" title="Where this is on the page"><i></i></span>
+    <div class="lw-id"><div class="lw-title"></div><div class="lw-meta"></div></div>
+    <button class="lw-btn" data-do="whole"></button>
+    <button class="lw-btn" data-do="edit" title="Take this page to the Editor, to select, transcribe or delete">Open in Editor</button>
+  </div>
+  <div class="lw-tools"><span>Select</span><span>Pressure ink</span><span>Not text</span><span>Transcribe</span><span>Delete</span></div>
+  <div class="lw-view"><div class="lw-page"><canvas></canvas><canvas></canvas></div></div>
+  <div class="lw-foot"></div>`;
+const q = (s) => win.querySelector(s);
+const view = q('.lw-view'), sheet = q('.lw-page'), [cBase, cLive] = sheet.querySelectorAll('canvas');
+let painter = null, px = 10, top_ = 0;
+const viewUnits = () => view.clientHeight / px;
+
+function layout() {
+  if (!win.isConnected || !view.clientWidth) return;
+  px = view.clientWidth / W;
+  view.style.height = opt === 'a' ? (whole ? `${Math.round(H * px)}px` : '300px') : '';
+  const dpr = window.devicePixelRatio || 1, w = W * px, h = H * px;
+  for (const c of [cBase, cLive]) {
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = `${w}px`; c.style.height = `${h}px`;
+    c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  painter = L.createLivePainter({ base: cBase.getContext('2d'), live: cLive.getContext('2d'), px, width: w, height: h, lineWidth: Math.max(.9, .155 * px) });
+  repaint(); place(true);
+}
+function repaint() {
+  if (!painter) return;
+  const p = viewPage || pageNow;
+  // The Editor holds only canvas ink, so saved ink is missing there unless it was loaded.
+  painter.page(opt === 'now' || opt === 'c' ? [] : (INK[`${p}:old`] || []).map(toPts), done[p] || []);
+  painter.step({ kind: 'reset' });
+  const cur = tracker.current();
+  if (cur && whenDot && `P${cur.pageInfo.page}` === p) cur.points.forEach((to, i) => painter.step(i ? { kind: 'move', from: cur.points[i - 1], to } : { kind: 'start', to }));
+}
+function place(snap) {
+  top_ = Math.min(Math.max(0, H - viewUnits()), Math.max(0, top_));
+  sheet.classList.toggle('snap', !!snap);
+  sheet.style.transform = `translateY(${-top_ * px}px)`;
+  const loc = q('.lw-loc i');
+  loc.style.top = `${top_ / H * 100}%`; loc.style.height = `${Math.min(100, viewUnits() / H * 100)}%`;
+}
+function follow(penY, writing) {
+  const h = viewUnits(), next = L.followView({ top: top_, height: h, penY, pageHeight: H, writing });
+  if (next === top_) return;
+  const far = Math.abs(next - top_) > h;
+  top_ = next; place(far);
+}
+
+// ---------- pen ----------
+function pen(dot) {
+  const step = tracker.dot(dot, dot.pageInfo);
+  if (!step) return;
+  lastInk = Date.now();
+  if (!began) began = new Date();
+  const p = step.pageKey ? `P${step.pageKey.split('/')[1]}` : pageNow;
+  penDown = step.kind === 'start' || step.kind === 'move';
+  if (step.kind === 'start') {
+    const turned = p !== pageNow || viewPage, first = !visible;
+    pageNow = p; viewPage = null;
+    if (opt === 'now') { if (!inEditor) { inEditor = true; mount(); } } else sync();
+    if (turned || first) { top_ = step.to.y - viewUnits() * .45; repaint(); place(true); }
+    if (painter) follow(step.to.y, true);
+  }
+  if (step.kind === 'end' && !step.dropped) (done[p] = done[p] || []).push(step.points);
+  if (painter && win.isConnected) {
+    if (whenDot || step.kind === 'end') painter.step(step);
+    if (step.kind === 'move') follow(step.to.y, true);
+    if (step.kind === 'end' && !step.dropped) follow(step.points[step.points.length - 1].y, false);
+  }
+  if (step.kind !== 'move') say();
+}
+function load() { script = ['P42', 'P43'].flatMap((page) => INK[page].map((s) => ({ ...s, page }))); pos = 0; dotAt = 0; }
+// Catches up by the clock, as a late Bluetooth packet would; setTimeout is coarser than 23 ms.
+let due = 0, speed = 1;
+function tickPen() {
+  const t = performance.now();
+  if (t - due > 400) due = t; // the tab was asleep
+  while (playing && due <= t) {
+    const s = script[pos];
+    if (!s) { play(false); return; }
+    const pageInfo = info(s.page), pt = s.points[dotAt - 1];
+    if (dotAt === 0) { pen({ dotType: 0, x: -1, y: -1, pageInfo }); dotAt = 1; due += DOT / speed; }
+    else if (pt) { pen({ dotType: 1, x: pt[0], y: pt[1], pageInfo }); dotAt++; due += DOT / speed; }
+    else { const l = s.points[s.points.length - 1]; pen({ dotType: 2, x: l[0], y: l[1], pageInfo }); pos++; dotAt = 0; due += s.gap / speed; }
+  }
+  if (playing) timer = setTimeout(tickPen, Math.max(1, due - performance.now()));
+}
+function dropStroke() { tracker.abandon(); penDown = false; dotAt = 0; if (win.isConnected) repaint(); }
+function play(on) {
+  playing = on && connected; clearTimeout(timer);
+  $('bWrite').textContent = playing ? 'Pause' : 'Write';
+  if (playing) { if (pos >= script.length) reset(); due = performance.now(); tickPen(); } else dropStroke();
+  say();
+}
+function reset() {
+  clearTimeout(timer); tracker.abandon();
+  done = {}; saved = {}; began = null; lastInk = null; penDown = false; pageNow = 'P42'; viewPage = null; top_ = 0; inEditor = false; whole = false; visible = false;
+  load(); mount(); savedCard();
+}
+
+// the mouse as the pen
+const at = (e) => { const r = sheet.getBoundingClientRect(); return { x: (e.clientX - r.left) / px, y: (e.clientY - r.top) / px }; };
+view.addEventListener('pointerdown', (e) => { if (!connected || e.button) return; play(false); view.setPointerCapture(e.pointerId); pen({ dotType: 0, ...at(e), pageInfo: info(viewPage || pageNow) }); });
+view.addEventListener('pointermove', (e) => { if (view.hasPointerCapture(e.pointerId)) for (const m of e.getCoalescedEvents?.() || [e]) pen({ dotType: 1, ...at(m), pageInfo: info(pageNow) }); });
+for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, (e) => { if (tracker.current()) pen({ dotType: 2, ...at(e), pageInfo: info(pageNow) }); });
+
+// ---------- what the window and the feed say ----------
+const clock = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const num = (k, w) => `${k.toLocaleString()} ${w}${k === 1 ? '' : 's'}`;
+function inView() {
+  if (opt !== 'a' || !win.isConnected) return true;
+  const a = $('scroll').getBoundingClientRect(), b = view.getBoundingClientRect();
+  return b.bottom > a.top + 60 && b.top < a.bottom - 60;
+}
+// Show or hide the window when livePhase() says so.
+function sync() {
+  const on = opt !== 'now' && phaseNow() !== 'hidden';
+  if (on === visible) return;
+  visible = on; mount(); savedCard();
+}
+function say() {
+  sync();
+  const phase = phaseNow(), p = viewPage || pageNow, u = unsaved(), all = total(done);
+  win.dataset.phase = phase; win.classList.toggle('quiet', phase !== 'writing');
+  q('.lw-state span').textContent = phase === 'writing' ? 'Writing' : 'Paused';
+  q('.lw-title').textContent = `JPI Dotted · ${p}`;
+  q('.lw-meta').innerHTML = began ? `Sitting · from ${clock(began)} · ${num(all, 'stroke')} · ${u ? `<span class="un">${u === all ? 'not saved' : `${u} not saved`}</span>` : 'saved'}` : '';
+  q('[data-do=whole]').textContent = whole ? 'Follow the pen' : 'Whole page';
+  q('[data-do=whole]').style.display = opt === 'a' ? '' : 'none';
+  const pages = Object.keys(done), foot = q('.lw-foot');
+  foot.style.display = pages.length > 1 ? '' : 'none';
+  const html = `<span>This sitting</span>${pages.map((k) => `<button data-page="${k}" aria-pressed="${k === p}">${k} · ${done[k].length}</button>`).join('')}`;
+  if (foot.dataset.html !== html) { foot.dataset.html = html; foot.innerHTML = html; }
+  $('bSave').disabled = !u; $('unsaved').classList.toggle('show', u > 0 && !inEditor);
+  const pill = L.livePill({ phase, windowInView: inView(), todayInRange: true });
+  $('pill').classList.toggle('show', !!pill && visible);
+  $('pill').lastElementChild.textContent = `Writing on ${pageNow} · Show`;
+  const n = visible ? all : total(saved), k = Object.keys(visible ? done : saved).length;
+  $('todaySum').textContent = `${num(AM + n, 'stroke')} · ${num(1 + k, 'page')}`;
+}
+setInterval(say, 400);
+
+// ---------- the feed ----------
+const AM = INK.am.length;
+function card(time, meta, parts) {
+  return `<div class="rail"><i></i><span>${time}</span></div><article class="fc">${parts.map(([title, ink], i) => `<div class="fc-head">${i ? '' : `<b>Sitting</b> · ${meta}<br>`}<b>${title}</b></div><canvas data-ink="${ink}"></canvas>`).join('')}</article>`;
+}
+const sat = (time, meta, title, ink) => `<div class="row">${card(time, `${meta} · ${num(INK[ink].length, 'stroke')}`, [[title, ink]])}</div>`;
+$('col').innerHTML = `
+  <section class="fd"><div class="fd-head"><h2>Tuesday, December 15</h2><span class="today">Today</span><span id="todaySum"></span></div>
+    <div class="row" id="liveRow" hidden><div class="rail now"><i></i><span>Now</span></div></div>
+    ${sat('6:42 AM', '6:42 – 6:58 AM · 16 min', 'JPI Dotted · P41', 'am')}
+    <div class="row" id="savedRow" hidden></div></section>
+  <section class="fd"><div class="fd-head"><h2>Monday, December 14</h2><span>${num(INK.y1.length, 'stroke')} · 1 page</span></div>${sat('10:15 AM', '10:15 – 11:02 AM · 47 min', 'JPI Dotted · P40', 'y1')}</section>
+  <section class="fd" id="lastWeek"><div class="fd-head"><h2>Wednesday, December 9</h2><span>${num(INK.w1.length + INK.w2.length, 'stroke')} · 2 pages</span></div>${sat('9:10 AM', '9:10 – 9:41 AM · 31 min', 'JPI Dotted · P38', 'w1')}${sat('3:20 PM', '3:20 – 3:52 PM · 32 min', 'JPI Dotted · P39', 'w2')}</section>`;
+// With the window gone, a saved sitting is an ordinary card in its place by time.
+function savedCard() {
+  const pages = Object.keys(saved), row = $('savedRow');
+  row.hidden = visible || !pages.length || opt === 'now';
+  if (row.hidden) return;
+  row.innerHTML = card(clock(began), `${clock(began)} – ${clock(new Date(lastInk))} · ${num(total(saved), 'stroke')}`, pages.map((p) => [`JPI Dotted · ${p}`, `saved:${p}`]));
+  drawCards();
+}
+function drawCards() {
+  document.querySelectorAll('#col canvas[data-ink]').forEach((c) => {
+    const key = c.dataset.ink, own = key.startsWith('saved:') ? saved[key.slice(6)] || [] : INK[key].map(toPts);
+    const w = c.parentElement.clientWidth; if (!w || !own.length) return;
+    const ys = own.flatMap((s) => s.map((p) => p.y)), y0 = Math.max(0, Math.min(...ys) - 2.5), y1 = Math.max(...ys) + 2.5;
+    const s = w / W, h = (y1 - y0) * s, d = window.devicePixelRatio || 1;
+    c.width = w * d; c.height = h * d; c.style.height = `${h}px`;
+    const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0);
+    L.createLivePainter({ base: x, live: x, px: s, width: w, height: h, lineWidth: Math.max(.9, .155 * s), project: (p) => ({ x: p.x, y: p.y - y0 }) })
+      .page(key.startsWith('saved:') ? (INK[`${key.slice(6)}:old`] || []).map(toPts) : [], own);
+  });
+}
+
+// ---------- where the window sits ----------
+function mount() {
+  document.querySelector('.float')?.remove(); document.querySelector('.side')?.remove(); win.remove();
+  $('tf').style.display = inEditor ? 'none' : ''; $('ed').style.display = inEditor ? 'flex' : 'none';
+  $('dT').classList.toggle('on', !inEditor); $('dE').classList.toggle('on', inEditor);
+  $('liveRow').hidden = !(visible && opt === 'a');
+  if (inEditor) $('ed').append(win);
+  else if (visible && opt === 'a') $('liveRow').append(win);
+  else if (visible && opt !== 'now') {
+    const d = document.createElement('div'); d.className = opt === 'b' ? 'float' : 'side'; d.append(win); (opt === 'b' ? $('tf') : $('pane')).append(d);
+  }
+  layout();
+}
+function choose(k) {
+  const was = playing; play(false);
+  opt = k; whenDot = k !== 'now';
+  document.querySelector(`[name=when][value=${whenDot ? 'dot' : 'up'}]`).checked = true;
+  [...$('opts').children].forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k));
+  $('why').textContent = OPT[k][1];
+  reset(); say(); if (was) play(true);
+}
+for (const [k, [name]] of Object.entries(OPT)) { const b = document.createElement('button'); b.textContent = name; b.dataset.k = k; b.onclick = () => choose(k); $('opts').append(b); }
+
+$('bWrite').onclick = () => play(!playing);
+$('bRestart').onclick = () => { const was = playing; play(false); reset(); say(); if (was) play(true); };
+$('bTurn').onclick = () => { dropStroke(); const to = script.findIndex((s, i) => i >= pos && s.page === 'P43'); if (to >= 0) pos = to; play(true); };
+$('bAway').onclick = () => $('scroll').scrollTo({ top: $('lastWeek').offsetTop, behavior: 'smooth' });
+$('bPen').onclick = () => {
+  connected = !connected; if (!connected) play(false);
+  $('bPen').textContent = connected ? 'Disconnect pen' : 'Connect pen'; $('bWrite').disabled = !connected;
+  $('penChip').classList.toggle('off', !connected); $('penChip').lastElementChild.textContent = connected ? 'Lamy Safari · 82%' : 'Connect pen';
+  if (connected) lastInk = null; // a new connection shows nothing until it writes
+  say();
+};
+$('bFast').onchange = (e) => { speed = e.target.checked ? 5 : 1; };
+$('bSave').onclick = () => { saved = Object.fromEntries(Object.entries(done).map(([k, l]) => [k, l.slice()])); savedCard(); say(); };
+$('pill').onclick = () => $('scroll').scrollTo({ top: 0, behavior: 'smooth' });
+$('scroll').addEventListener('scroll', say);
+document.querySelectorAll('[name=when]').forEach((r) => { r.onchange = () => { whenDot = r.value === 'dot'; }; });
+win.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const last = (p) => (done[p] || []).at(-1)?.at(-1)?.y ?? 0;
+  if (b.dataset.page) { viewPage = b.dataset.page === pageNow ? null : b.dataset.page; top_ = last(b.dataset.page) - viewUnits() * .6; repaint(); place(true); }
+  if (b.dataset.do === 'whole') { whole = !whole; layout(); if (!whole) { top_ = last(viewPage || pageNow) - viewUnits() * .6; place(true); } }
+  if (b.dataset.do === 'edit') { b.textContent = 'Opens the Editor here'; setTimeout(() => { b.textContent = 'Open in Editor'; }, 1600); }
+  say();
+});
+new ResizeObserver(() => { drawCards(); layout(); }).observe($('pane'));
+
+// ---------- cost ----------
+function bench() {
+  const w = 656, h = Math.round(H * w / W), d = window.devicePixelRatio || 1;
+  const mk = () => { const c = document.createElement('canvas'); c.width = w * d; c.height = h * d; const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return x; };
+  const flush = (x) => x.getImageData(0, 0, 1, 1); // waits for the drawing to finish
+  return [['Median page', 1053], ['90th percentile', 1485], ['Fullest page', 4666]].map(([name, size]) => {
+    const strokes = Array.from({ length: size }, (_, i) => { const x = 3 + (i * 1.1) % 60, y = 4 + Math.floor(i / 54) * .95; return Array.from({ length: 14 }, (_, k) => ({ x: x + k * .08, y: y + Math.sin(k) * .6 })); });
+    const base = mk(), live = mk(), p = L.createLivePainter({ base, live, px: w / W, width: w, height: h });
+    p.page(strokes, []); flush(base);
+    let t = performance.now(); for (let i = 0; i < 10; i++) { p.page(strokes, []); flush(base); }
+    const page = (performance.now() - t) / 10, N = 2000;
+    p.step({ kind: 'start', to: { x: 5, y: 5 } }); flush(live);
+    t = performance.now(); for (let i = 0; i < N; i++) { const a = i * .01; p.step({ kind: 'move', from: { x: 5 + a, y: 5 + a }, to: { x: 5.2 + a, y: 5.3 + a } }); } flush(live);
+    return { name, size, dot: (performance.now() - t) / N, page };
+  });
+}
+$('bBench').onclick = () => {
+  const r = window.__bench = bench();
+  $('bench').innerHTML = `<table><tr><th>Page</th><th>Strokes</th><th>One dot, this window</th><th>One dot, repainting the page</th></tr>${r.map((x) => `<tr><td>${x.name}</td><td>${x.size.toLocaleString()}</td><td>${x.dot.toFixed(3)} ms</td><td>${x.page.toFixed(1)} ms</td></tr>`).join('')}</table>`;
+};
+choose('a');
+</script>
+</body>
+</html>
