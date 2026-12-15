@@ -39,6 +39,9 @@
   at it, when it is today, or when it is the range's only day (a jump's landing); other empty runs
   stay FeedGap lines. At the present (the range reaches the newest ink) today and referenced days up
   to 90 days ahead show above it (stores/feed-empty-days.js). They change no range or tally.
+
+  The live pen window (docs/TIMELINE-LIVE-PEN-SPEC.md) sits in today's section, whatever the filters;
+  with no days at all yet (no ink saved, or no folder) it shows above the status instead.
 -->
 <script>
   import { onMount, onDestroy, tick } from 'svelte';
@@ -48,6 +51,8 @@
   import FeedStatus from './FeedStatus.svelte';
   import FeedGap from './FeedGap.svelte';
   import FeedEmptyDay from './FeedEmptyDay.svelte';
+  import LiveInkWindow from './LiveInkWindow.svelte';
+  import { liveWindow } from '$stores/live-ink.js';
   import { spanLabel } from '$lib/timeline-span-label.js';
   import { createDayWatcher } from '$lib/viewer/feed-watch.js';
   import { createStartPin, firstRangeDay } from '$lib/viewer/feed-start-pin.js';
@@ -307,6 +312,7 @@
     on:scroll={onScroll} on:wheel|passive={onWheel} on:pointerdown={release} on:keydown={release}>
     <div class="tf-col" class:wide={panel} bind:clientWidth={colWidth} style:--tf-view-h={viewHeight ? `${viewHeight}px` : null}>
       {#if status}
+        {#if $liveWindow.shown}<div class="tf-live"><LiveInkWindow /></div>{/if}
         <FeedStatus kind={status} />
       {:else}
         {#each skeleton as entry (entry.kind === 'day' ? entry.day : `gap:${entry.from}`)}
@@ -372,6 +378,7 @@
     box-sizing: border-box;
   }
   .tf-col.wide { max-width: 1120px; }
+  .tf-live { padding-top: 16px; }
 
   .tf-end {
     margin: 14px 0 28px 84px;

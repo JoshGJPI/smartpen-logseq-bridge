@@ -1,40 +1,66 @@
 /**
  * The live pen window against the real pen-sdk.js dot path (docs/TIMELINE-LIVE-PEN-SPEC.md).
  *
- * Two jobs. It records what the app does today, which the window has to change on purpose: ink is
- * not in any store until pen-up, and the first dot takes you off the Timeline. And it feeds the same
- * dots to pen-sdk.js and to createLiveTracker(), so the window can never draw something other than
- * what is kept. Only the pen hardware (web_pen_sdk) is faked; the stores are the app's own.
+ * Where a pen stroke takes you, what stores/live-ink.js makes of it, and that the window can never draw
+ * something other than what is kept: the same dots go to pen-sdk.js and to createLiveTracker(). Only
+ * the pen hardware (web_pen_sdk) and the clock are faked; the stores are the app's own.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { get } from 'svelte/store';
 
 vi.mock('web_pen_sdk', () => ({
   PenHelper: { pens: [], connectDevice: vi.fn(), scanPen: vi.fn(), disconnect: vi.fn() },
-  PenMessageType: {}
+  PenMessageType: { PEN_CONNECTION_SUCCESS: 1, PEN_DISCONNECTED: 4 }
 }));
 
 import { PenHelper } from 'web_pen_sdk';
 import { initializePenSDK } from '$lib/pen-sdk.js';
 import { strokes, clearStrokes, currentPageInfo } from '$stores/strokes.js';
+import { markStrokesDeleted, clearDeletedIndices, noteOnDiskStrokeIds } from '$stores/pending-changes.js';
 import { destination, navigateTo } from '$stores/viewer.js';
+import { livePenWindow } from '$stores/settings.js';
+import { volumeRegistry } from '$stores/volumes.js';
+import { liveWindow, liveUnsaved } from '$stores/live-ink.js';
 import { createLiveTracker } from '$lib/live-ink.js';
 
 const P42 = { section: 3, owner: 1012, book: 388, page: 42 };
 const P43 = { ...P42, page: 43 };
-let clock;
-const dot = (dotType, x, y, pageInfo = P42) => ({ dotType, x, y, f: 400, pageInfo, timeStamp: (clock += 23) });
-const pen = (d) => PenHelper.dotCallback('mac', d);
+const T = new Date(2026, 11, 15, 14, 0).getTime();
+const MIN = 60_000;
+
+// Each dot arrives 23 ms after the one before; `skew` is how far the pen's own clock is off.
+let skew;
+const dot = (dotType, x, y, pageInfo = P42) => ({ dotType, x, y, f: 400, pageInfo });
+function pen(d) {
+  vi.advanceTimersByTime(23);
+  PenHelper.dotCallback('mac', { ...d, timeStamp: Date.now() + skew });
+}
+const message = (type) => PenHelper.messageCallback('mac', type, {});
+function write(pageInfo = P42, x = 10, y = 20) {
+  pen(dot(0, -1, -1, pageInfo));
+  pen(dot(1, x, y, pageInfo));
+  pen(dot(1, x + 1, y, pageInfo));
+  pen(dot(2, x + 1, y, pageInfo));
+}
 
 beforeEach(() => {
-  clock = new Date(2026, 11, 15, 14, 0).getTime();
+  vi.useFakeTimers({ now: T });
+  skew = 0;
   initializePenSDK();
+  clearDeletedIndices();
   clearStrokes();
+  volumeRegistry.set({ version: 1, active: {} });
+  livePenWindow.set(true);
   navigateTo('timeline');
+  message(1);
+});
+afterEach(() => {
+  message(4);
+  vi.useRealTimers();
 });
 
-describe('today, before the window', () => {
-  it('holds a stroke back from every store until pen-up', () => {
+describe('where a pen stroke takes you', () => {
+  it('holds a stroke back from the strokes store until pen-up', () => {
     pen(dot(0, -1, -1));
     for (let i = 0; i < 20; i++) pen(dot(1, 10 + i, 20));
     expect(get(strokes)).toHaveLength(0);
@@ -42,17 +68,95 @@ describe('today, before the window', () => {
     expect(get(strokes)).toHaveLength(1);
   });
 
-  it('leaves the Timeline at the first real dot', () => {
-    pen(dot(0, -1, -1));
+  it('keeps the Timeline, whose window shows it', () => {
+    write();
     expect(get(destination)).toBe('timeline');
-    pen(dot(1, 10, 20));
+    expect(get(liveWindow)).toMatchObject({ shown: true, phase: 'writing', page: { key: '388/42' } });
+  });
+
+  it('goes to the Editor from the Library, with the window switched off, and for ink dated another day', () => {
+    navigateTo('library');
+    write();
     expect(get(destination)).toBe('editor');
+
+    navigateTo('timeline');
+    livePenWindow.set(false);
+    write();
+    expect(get(destination)).toBe('editor');
+    expect(get(liveWindow).shown).toBe(false);
+
+    livePenWindow.set(true);
+    navigateTo('timeline');
+    skew = -400 * 24 * 60 * MIN; // the pen's clock was reset
+    write();
+    expect(get(destination)).toBe('editor');
+    expect(get(liveWindow).shown).toBe(false);
   });
 
   it('already says which page the pen is on, dot by dot', () => {
     pen(dot(0, -1, -1));
     pen(dot(1, 10, 20, P43));
     expect(get(currentPageInfo).page).toBe(43);
+  });
+});
+
+describe('when the window shows', () => {
+  it('waits for ink, and goes with the pen', () => {
+    expect(get(liveWindow).shown).toBe(false);
+    write();
+    message(4);
+    expect(get(liveWindow).shown).toBe(false);
+    expect(get(strokes)).toHaveLength(1); // the ink stays on the canvas
+    message(1);
+    expect(get(liveWindow).shown).toBe(false);
+    write();
+    expect(get(liveWindow).sitting.count).toBe(2); // the same sitting, picked up again
+  });
+
+  it('pauses, then goes after 20 idle minutes by this computer\'s clock', () => {
+    const unsub = liveWindow.subscribe(() => {});
+    skew = -25 * MIN; // a pen clock running slow is still writing now
+    write();
+    expect(get(liveWindow).phase).toBe('writing');
+    vi.advanceTimersByTime(5000);
+    expect(get(liveWindow).phase).toBe('paused');
+    vi.advanceTimersByTime(19 * MIN);
+    expect(get(liveWindow).phase).toBe('paused');
+    vi.advanceTimersByTime(2 * MIN);
+    expect(get(liveWindow).shown).toBe(false);
+    unsub();
+  });
+
+  it('goes at midnight, and the next stroke starts under the new day', () => {
+    vi.setSystemTime(new Date(2026, 11, 15, 23, 59, 50));
+    write();
+    vi.advanceTimersByTime(15_000);
+    expect(get(liveWindow).shown).toBe(false);
+    write();
+    expect(get(liveWindow)).toMatchObject({ shown: true, today: '2026-12-16' });
+    expect(get(liveWindow).sitting.count).toBe(1);
+  });
+
+  it('goes when its ink is taken off the canvas, and never counts a stroke marked for deletion', () => {
+    write();
+    write();
+    markStrokesDeleted([0]);
+    expect(get(liveWindow).sitting.count).toBe(1);
+    clearDeletedIndices();
+    clearStrokes();
+    expect(get(liveWindow).shown).toBe(false);
+  });
+
+  it('follows the page, in the active volume, and counts what is not saved', () => {
+    volumeRegistry.set({ version: 1, active: { 388: 2 } });
+    write();
+    write(P43);
+    const w = get(liveWindow);
+    expect(w.page.key).toBe('388v2/43');
+    expect(w.sitting.pages.map((p) => p.key)).toEqual(['388v2/42', '388v2/43']);
+    expect(get(liveUnsaved)).toBe(2);
+    noteOnDiskStrokeIds('388v2', 42, get(strokes).slice(0, 1));
+    expect(get(liveUnsaved)).toBe(1);
   });
 });
 

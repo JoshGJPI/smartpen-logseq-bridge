@@ -14,7 +14,9 @@ import { writable, derived, get } from 'svelte/store';
 import {
   destinationOf, modesFor, planNavigation, isDestination, DISCARD_PROMPT, afterConfirm
 } from '../lib/navigation.js';
+import { liveInkRoute } from '../lib/live-ink.js';
 import { confirmDiscard } from './confirm.js';
+import { livePenWindow } from './settings.js';
 
 /* ============================================================
  *  Pane mode
@@ -116,14 +118,19 @@ export function clearAllViewerDirty() {
 }
 
 /**
- * Live pen ink belongs on the Editor canvas, so Book View steps aside when the
- * pen starts writing or an offline import starts. Unsaved transcript edits win: switching would unmount
- * them, so the pane stays put (the strokes are still captured either way).
- * @returns {'switched' | 'blocked' | 'already'}
+ * Bring ink into view when the pen starts writing or an offline import starts (lib/live-ink.js
+ * `liveInkRoute`). Written on the Timeline, today's live ink shows there in its window and the pane
+ * stays; anywhere else, and for every import, the Editor comes up. Unsaved transcript edits win:
+ * switching would unmount them, so the pane stays put (the strokes are still captured either way).
+ * @param {{ source?: 'live'|'import', isToday?: boolean }} [ink]  isToday: the stroke's own date
+ * @returns {'switched' | 'blocked' | 'already' | 'window'}
  */
-export function showEditorForLiveInk() {
-  if (get(viewerMode) !== 'book') return 'already';
-  if (get(viewerDirty)) return 'blocked';
+export function showEditorForLiveInk({ source = 'live', isToday = true } = {}) {
+  const route = liveInkRoute({
+    source, isToday, destination: get(destination), windowOn: get(livePenWindow), viewerDirty: get(viewerDirty)
+  });
+  if (route === 'stay') return 'already';
+  if (route !== 'editor') return route;
   viewerMode.set('editor');
   return 'switched';
 }

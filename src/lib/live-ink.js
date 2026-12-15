@@ -1,8 +1,8 @@
 /**
- * live-ink — the Timeline's live pen window (PROTOTYPE, not wired to the app yet).
+ * live-ink — the Timeline's live pen window: the pure part.
  *
- * docs/TIMELINE-LIVE-PEN-SPEC.md says what it is for; docs/TIMELINE-LIVE-PEN-MOCKUP.html runs this
- * same code against made-up ink. Nothing in the app imports it until the spec is accepted.
+ * docs/TIMELINE-LIVE-PEN-SPEC.md says what it is for. The state is stores/live-ink.js, the canvases are
+ * lib/viewer/live-sheet.js, the components viewer/LiveInk*.svelte.
  *
  * Everything here is display only. It never touches a stored stroke, never writes, and never decides
  * what is saved: pen-sdk.js `processDot()` still builds and stores every stroke exactly as it does now.
@@ -12,10 +12,14 @@
  *   createLivePainter()  draws those steps: one segment per dot, whatever is already on the page
  *   followView()         where the window looks on the page; never moves under a stroke being written
  *   liveInkRoute()       window, Editor, or neither, when ink arrives
+ *   liveFrame(), liveProjection(), livePaintDiff(), liveContextInk()   the page under the window
  *   liveSitting(), isCoveredByLive(), livePhase(), livePill()   what the window and the feed say
  */
-import { SESSION_GAP_MS, continuesSitting, strokeSpan } from './timeline-feed.js';
+import {
+  SESSION_GAP_MS, PAGE_MIN_WIDTH, PAGE_MIN_HEIGHT, BAND_PAD, continuesSitting, strokeSpan, isBogusPoint
+} from './timeline-feed.js';
 import { dayKey } from './timeline.js';
+import { rotateFrame, rotationMatrix } from './page-orientation.js';
 
 const DOWN = 0, MOVE = 1, UP = 2;
 
@@ -136,6 +140,11 @@ export function createLivePainter({
       setUp(base, ink);
       for (const pts of ownStrokes) path(base, pts);
     },
+    /** One finished stroke of this sitting that no step drew. Leaves the live layer alone. */
+    stroke(points) {
+      setUp(base, ink);
+      path(base, points);
+    },
     /** One step from createLiveTracker(). */
     step(s) {
       if (!s) return;
@@ -172,6 +181,79 @@ export function followView({ top, height, penY, pageHeight, writing = false }) {
   const nearEdge = at < FOLLOW_HIGH || at > FOLLOW_LOW;
   if (writing ? !outside : !nearEdge) return now;
   return clamp(penY - height * FOLLOW_REST);
+}
+
+/** A frame with no printed page to size it grows this much at a time (Ncode units). */
+export const FRAME_STEP = 12;
+
+/**
+ * The page's frame, as the feed's cards size it: the printed page when there is one, else at least a
+ * common sheet, or as wide and tall as the saved ink. A page with no saved ink has an unknown width
+ * (notebooks run to x 91 and more), so ink past the edge widens it by whole steps: every step
+ * rescales the page, and growing with each stroke would shrink the ink under the pen all along a line.
+ * @param {{ paper?: object|null, width?: number, height?: number, ink?: Iterable<{x: number, y: number}> }} o
+ *   width / height: the saved ink's frame (indexPageStrokes)
+ */
+export function liveFrame({ paper = null, width = PAGE_MIN_WIDTH, height = PAGE_MIN_HEIGHT, ink = [] }) {
+  if (paper) return paper;
+  const far = liveExtent(ink);
+  const grow = (size, reach) => (reach <= size ? size : size + Math.ceil((reach - size) / FRAME_STEP) * FRAME_STEP);
+  return { x0: 0, y0: 0, x1: grow(width, far.x), y1: grow(height, far.y) };
+}
+
+/** How far right and down points reach, with the feed's margin; stray origin dots don't count. */
+export function liveExtent(points) {
+  let x = 0, y = 0;
+  for (const p of points || []) {
+    if (isBogusPoint([p.x, p.y])) continue;
+    if (p.x + BAND_PAD > x) x = p.x + BAND_PAD;
+    if (p.y + BAND_PAD > y) y = p.y + BAND_PAD;
+  }
+  return { x, y };
+}
+
+/**
+ * Page coordinates to the upright page with its corner at 0,0, for a page shown turned
+ * (page-orientation.js). Width and height are the turned page's, in Ncode units.
+ */
+export function liveProjection(rotation, frame) {
+  const shown = rotateFrame(frame, rotation);
+  const [a, b, c, d, e, f] = rotationMatrix(rotation, frame);
+  return {
+    width: shown.x1 - shown.x0,
+    height: shown.y1 - shown.y0,
+    project: (p) => ({ x: a * p.x + c * p.y + e - shown.x0, y: b * p.x + d * p.y + f - shown.y0 })
+  };
+}
+
+/**
+ * What to draw when the sitting's strokes change: only the new ones, or null for a full repaint (a
+ * stroke went: deleted, undone, moved away, or an older sitting's now).
+ * @param {Set<number>} drawn  start times on the canvas
+ * @param {Array<Object>} own  the sitting's strokes on the page
+ * @returns {Array<Object>|null}
+ */
+export function livePaintDiff(drawn, own) {
+  const add = own.filter((s) => !drawn.has(Number(s.startTime)));
+  return drawn.size + add.length === own.length ? add : null;
+}
+
+/**
+ * The page's other ink, drawn grey: what is saved, and canvas ink that isn't this sitting's. A canvas
+ * copy wins over the saved one; a stroke marked for deletion, or saved under an id it has left
+ * (retimed, moved to another volume), shows nowhere.
+ * @param {{ saved?: Array, canvas?: Array, own?: Set<number>, gone?: Set<string> }} o
+ *   saved: PageDoc strokes; canvas: that page's canvas strokes not marked for deletion; own: the
+ *   sitting's start times; gone: stored ids not to draw
+ * @returns {Array<Array<{x: number, y: number}>>}
+ */
+export function liveContextInk({ saved = [], canvas = [], own = new Set(), gone = new Set() }) {
+  const onCanvas = new Set(canvas.map((s) => `s${s.startTime}`));
+  return [
+    ...saved.filter((s) => !onCanvas.has(s.id) && !gone.has(s.id) && !own.has(Number(s.startTime)))
+      .map((s) => (s.points || []).map(([x, y]) => ({ x, y }))),
+    ...canvas.filter((s) => !own.has(Number(s.startTime))).map((s) => s.dotArray || [])
+  ];
 }
 
 /**
@@ -228,7 +310,8 @@ export function liveSitting(strokes, liveStarts, today, { gapMs = SESSION_GAP_MS
     endTime: end,
     count: own.length,
     starts: new Set(own.map((t) => t.st)),
-    pages: [...pages.values()]
+    pages: [...pages.values()],
+    last: livePageKey(own[own.length - 1].stroke.pageInfo)
   };
 }
 
@@ -259,12 +342,14 @@ export const WRITING_LINGER_MS = 3000;
  *   'writing'  pen down, or lifted a moment ago
  *   'paused'   the sitting is still open
  * Hiding never loses anything: unsaved ink stays on the canvas, behind the header's "Unsaved".
- * @param {{ connected: boolean, lastInkAt?: number|null, penDown?: boolean, now: number }} o
+ * @param {{ connected: boolean, lastInkAt?: number|null, lastSeenAt?: number|null, penDown?: boolean, now: number }} o
  *   lastInkAt: the last dot's own time (ms), so a pen whose clock is on another day shows nothing
+ *   lastSeenAt: when it arrived by this computer's clock, which is what idle time is measured from: a
+ *   pen clock some minutes off must not read as paused, or end the sitting, while it writes
  */
-export function livePhase({ connected, lastInkAt = null, penDown = false, now }) {
+export function livePhase({ connected, lastInkAt = null, lastSeenAt = lastInkAt, penDown = false, now }) {
   if (!connected || lastInkAt == null || dayKey(lastInkAt) !== dayKey(now)) return 'hidden';
-  const idle = now - lastInkAt;
+  const idle = now - (lastSeenAt ?? lastInkAt);
   if (penDown || idle < WRITING_LINGER_MS) return 'writing';
   return idle <= SESSION_GAP_MS ? 'paused' : 'hidden';
 }

@@ -6,12 +6,15 @@
 
   A compact sticky heading ("Nothing written"; TODAY on today), then the day's "Pointed here":
   the inline list, open, or the column beside it when the feed's `panel` is on. No pages, so
-  nothing to load; it registers with the feed only for the scroll-spy and jumps.
+  nothing to load; it registers with the feed only for the scroll-spy and jumps. Today hosts the live
+  pen window (docs/TIMELINE-LIVE-PEN-SPEC.md) until its first save makes it a FeedDay.
 -->
 <script>
   import { onMount, onDestroy } from 'svelte';
   import PointedHere from './PointedHere.svelte';
   import PointedHerePanel from './PointedHerePanel.svelte';
+  import LiveInkWindow from './LiveInkWindow.svelte';
+  import { liveWindow } from '$stores/live-ink.js';
   import { dayLabel } from '$lib/timeline.js';
 
   /** An `empty: true` day entry from feedSkeleton(). */
@@ -27,6 +30,7 @@
   onDestroy(() => unregister());
 
   $: isToday = item.day === today;
+  $: live = $liveWindow.shown && $liveWindow.today === item.day;
 </script>
 
 <section class="fe" class:with-panel={panel} bind:this={el} data-day={item.day}>
@@ -34,8 +38,9 @@
     <div class="fe-head">
       <h2>{dayLabel(item.day)}</h2>
       {#if isToday}<span class="fe-today">Today</span>{/if}
-      <span class="fe-none">{isToday ? 'Nothing written yet' : 'Nothing written'}</span>
+      <span class="fe-none">{live ? 'Nothing saved yet' : isToday ? 'Nothing written yet' : 'Nothing written'}</span>
     </div>
+    {#if live}<LiveInkWindow />{/if}
     {#if !panel}<PointedHere day={item.day} startOpen />{/if}
   </div>
   {#if panel}<PointedHerePanel day={item.day} />{/if}

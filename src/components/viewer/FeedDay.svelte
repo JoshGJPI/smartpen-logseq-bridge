@@ -22,6 +22,9 @@
   "Pointed here" (v4.8.0): with `panel` on, the section is two columns, the day's feed and
   PointedHerePanel beside it (sticky below the heading), and the inline pill hides. The loading,
   error and placeholder states are FeedDayStatus.
+
+  Today hosts the live pen window (docs/TIMELINE-LIVE-PEN-SPEC.md) while it shows, and leaves out a
+  saved sitting's card while the window shows every stroke of it.
 -->
 <script>
   import { onMount, onDestroy } from 'svelte';
@@ -30,6 +33,9 @@
   import PointedHere from './PointedHere.svelte';
   import PointedHerePanel from './PointedHerePanel.svelte';
   import FeedDayStatus from './FeedDayStatus.svelte';
+  import LiveInkWindow from './LiveInkWindow.svelte';
+  import { liveWindow } from '$stores/live-ink.js';
+  import { isCoveredByLive } from '$lib/live-ink.js';
   import { addToPrintList } from '$stores/print.js';
   import { daySessions, indexPageStrokes, estimateDayHeight, formatDuration, SITTING_TITLE } from '$lib/timeline-feed.js';
   import { dayLabel } from '$lib/timeline.js';
@@ -178,6 +184,9 @@
   // With the year when it isn't this year (TL-11).
   $: heading = dayLabel(item.day);
 
+  $: live = $liveWindow.shown && $liveWindow.today === item.day;
+  $: cards = live && $liveWindow.sitting ? sessions.filter((s) => !isCoveredByLive(s, $liveWindow.sitting.starts)) : sessions;
+
   $: span = status === 'ready' && sessions.length
     ? ` · ${clock(sessions[0].startTime)} – ${clock(sessions[sessions.length - 1].endTime)}`
     : '';
@@ -209,12 +218,13 @@
         onSelect: () => addToPrintList(item.entries)
       }]} />
     </div>
+    {#if live}<LiveInkWindow />{/if}
     {#if !panel}<PointedHere day={item.day} />{/if}
 
     {#if status === 'ready'}
-      {#each sessions as s, i (s.id)}
+      {#each cards as s, i (s.id)}
         {#if i > 0}
-          <div class="fd-gap"><div class="fd-rail"><i class="line"></i></div><span>{gapLabel(sessions[i - 1], s)}</span></div>
+          <div class="fd-gap"><div class="fd-rail"><i class="line"></i></div><span>{gapLabel(cards[i - 1], s)}</span></div>
         {/if}
         <div class="fd-row">
           <div class="fd-rail">
@@ -229,7 +239,7 @@
           />
         </div>
       {:else}
-        <p class="fd-note">This day's ink isn't on disk any more. <button type="button" class="fd-link" on:click={() => loadTimeline({ force: true })}>Refresh dates</button></p>
+        {#if !sessions.length}<p class="fd-note">This day's ink isn't on disk any more. <button type="button" class="fd-link" on:click={() => loadTimeline({ force: true })}>Refresh dates</button></p>{/if}
       {/each}
     {:else}
       <FeedDayStatus {status} entries={item.entries} {loadedCount} {error} onRetry={retry} />

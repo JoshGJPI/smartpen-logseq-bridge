@@ -1,6 +1,7 @@
 /**
  * viewer.js pane-mode behaviour: the app opens on Book View → Timeline, and
- * live pen ink brings up the Editor unless transcript edits are unsaved.
+ * live pen ink brings up the Editor unless transcript edits are unsaved, or it is
+ * written on the Timeline, which shows it in its own window.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { get } from 'svelte/store';
@@ -8,10 +9,12 @@ import {
   viewerMode,
   bookViewMode,
   setViewerMode,
+  setBookViewMode,
   markViewerDirtyPage,
   clearAllViewerDirty,
   showEditorForLiveInk,
 } from '../../stores/viewer.js';
+import { livePenWindow } from '../../stores/settings.js';
 
 describe('startup view', () => {
   it('opens on Book View, Timeline mode', () => {
@@ -20,9 +23,34 @@ describe('startup view', () => {
   });
 });
 
-describe('showEditorForLiveInk', () => {
+describe('showEditorForLiveInk on the Timeline', () => {
   beforeEach(() => {
     clearAllViewerDirty();
+    livePenWindow.set(true);
+    setBookViewMode('timeline');
+    setViewerMode('book');
+  });
+
+  it('stays for ink written today', () => {
+    expect(showEditorForLiveInk()).toBe('window');
+    expect(get(viewerMode)).toBe('book');
+  });
+
+  it('goes to the Editor for an import, for ink dated another day, and when the setting says so', () => {
+    expect(showEditorForLiveInk({ source: 'import' })).toBe('switched');
+    setViewerMode('book');
+    expect(showEditorForLiveInk({ isToday: false })).toBe('switched');
+    setViewerMode('book');
+    livePenWindow.set(false);
+    expect(showEditorForLiveInk()).toBe('switched');
+    livePenWindow.set(true);
+  });
+});
+
+describe('showEditorForLiveInk in the Library', () => {
+  beforeEach(() => {
+    clearAllViewerDirty();
+    setBookViewMode('books');
     setViewerMode('book');
   });
 

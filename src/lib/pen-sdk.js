@@ -31,6 +31,8 @@ import {
 import { log, openBookSelectionDialog, setBluetoothStatus } from '$stores/ui.js';
 import { applyActiveVolume } from '$stores/volumes.js';
 import { showEditorForLiveInk } from '$stores/viewer.js';
+import { noteLiveStroke } from '$stores/live-ink.js';
+import { dayKey } from './timeline.js';
 import { autoPickPen, rememberedPen } from '$stores/settings.js';
 import { get } from 'svelte/store';
 import { retimedPages } from '$stores/retimed.js';
@@ -51,11 +53,11 @@ let canvasRenderer = null;
 let liveInkBlockedLogged = false;
 
 /**
- * A live stroke has its first real dot: bring the Editor up so the ink is
- * visible. Called once per stroke, not per dot.
+ * A live stroke has its first real dot: bring its ink into view, in the Timeline's
+ * live window or the Editor. Called once per stroke, not per dot.
  */
-function revealLiveInk() {
-  const outcome = showEditorForLiveInk();
+function revealLiveInk(dot) {
+  const outcome = showEditorForLiveInk({ isToday: dayKey(dot.timeStamp) === dayKey(Date.now()) });
   if (outcome === 'blocked') {
     if (!liveInkBlockedLogged) {
       log('Pen ink is being captured — switch to the Editor to see it (unsaved transcript edits are open in the Library)', 'warning');
@@ -468,7 +470,7 @@ function processDot(dot) {
         startTime: dot.timeStamp,
         dotArray: isInvalidDot ? [] : [{ x: dot.x, y: dot.y, f: dot.f, timestamp: dot.timeStamp }]
       };
-      if (!isInvalidDot) revealLiveInk();
+      if (!isInvalidDot) revealLiveInk(dot);
       break;
 
     case 1: // Pen move - add to current stroke
@@ -477,7 +479,7 @@ function processDot(dot) {
         // dot was invalid and left it null.
         if (!currentStrokeData.pageInfo) {
           currentStrokeData.pageInfo = { ...dot.pageInfo };
-          revealLiveInk();
+          revealLiveInk(dot);
         }
         currentStrokeData.dotArray.push({
           x: dot.x,
@@ -493,6 +495,7 @@ function processDot(dot) {
         currentStrokeData.endTime = dot.timeStamp;
         // Only save strokes that have confirmed page info and at least one real dot
         if (currentStrokeData.pageInfo && currentStrokeData.dotArray.length > 0) {
+          noteLiveStroke(currentStrokeData);
           addStroke(currentStrokeData);
         }
         currentStrokeData = null;
@@ -1138,7 +1141,7 @@ async function handleOfflineNoteList(noteList) {
 
     // Imported strokes land on the Editor canvas, so bring it up before the
     // first batch (its fitContent() runs on that batch).
-    if (showEditorForLiveInk() === 'blocked') {
+    if (showEditorForLiveInk({ source: 'import' }) === 'blocked') {
       log('Importing from the pen — switch to the Editor to see the strokes (unsaved transcript edits are open in the Library)', 'warning');
     }
 

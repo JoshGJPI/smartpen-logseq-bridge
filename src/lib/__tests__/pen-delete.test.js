@@ -20,6 +20,7 @@ vi.mock('$stores/strokes.js', () => ({
   strokes: { subscribe: (f) => { f([]); return () => {}; } },
   pages: { subscribe: (f) => { f(new Map()); return () => {}; } }
 }));
+vi.mock('$stores/live-ink.js', () => ({ noteLiveStroke: vi.fn() }));
 vi.mock('$stores/canvas-pages.js', () => ({ showAllPages: vi.fn(), setPagesShown: vi.fn() }));
 vi.mock('$stores/ui.js', () => ({ log: vi.fn(), openBookSelectionDialog: vi.fn(), setBluetoothStatus: vi.fn() }));
 vi.mock('$stores/volumes.js', () => ({ applyActiveVolume: (s) => s }));
