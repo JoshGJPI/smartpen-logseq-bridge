@@ -11,7 +11,8 @@
  */
 
 import { getPage } from './local-store.js';
-import { planTranscript, round2, hasTranscriptToPlan } from './save-page.js';
+import { planTranscript, round2, hasTranscriptToPlan, transcriptionOriginY } from './save-page.js';
+import { strokesInTranscriptionFrame } from './line-match.js';
 
 function getStrokeId(s) {
   return s.id || (s.startTime ? `s${s.startTime}` : null);
@@ -142,7 +143,8 @@ export async function computePageChangesFolder(
       // boxes, skips lines already saved and keeps saved lines the batch didn't
       // cover, so comparing raw text called a saved page "changed" forever.
       const existingLines = existing?.transcript?.lines || [];
-      const { changed } = planTranscript(existingLines, transcription);
+      const stored = strokesInTranscriptionFrame((existing?.strokes || []).filter((s) => !s.textless), transcription.rotation);
+      const { changed } = planTranscript(existingLines, transcription, stored, transcriptionOriginY(transcription, stored));
       if (changed) {
         if (existingLines.length === 0) hasNewTranscription = true;
         else transcriptionChanged = true;

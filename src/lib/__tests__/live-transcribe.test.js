@@ -31,7 +31,8 @@ import { liveWindow, liveView, livePicked, noteLiveStroke, liveInkDot, firstSigh
 import { transcribeLivePage, liveRuns, liveRunning } from '$stores/live-transcribe.js';
 import { liveNotSent, liveTranscribePlan } from '$lib/live-ink.js';
 import { requestReview, reviewRequest } from '$stores/review-request.js';
-import { savedLinesForEditor, mergeExistingAndNewLines } from '$lib/editor-lines.js';
+import { editorLinesForRun } from '$lib/editor-lines.js';
+import { computePageChangesFolder } from '$lib/storage/page-changes.js';
 
 const INFO = { section: 3, owner: 1012, book: 388, page: 42 };
 const KEY = 'S3/O1012/B388/P42';
@@ -441,14 +442,67 @@ describe('the dialog opens by itself', () => {
   });
 });
 
-describe('Review…', () => {
-  // What ReviewEditorHost.svelte does with the dialog's result (tests here can't mount components).
-  async function reviewed(edit) {
-    const doc = disk.get('388/42');
-    const merged = mergeExistingAndNewLines(savedLinesForEditor(doc?.transcript.lines || []), waiting().lines);
-    updatePageTranscriptionLines(KEY, edit(merged), { editorBaseIds: merged.map((l) => l.blockUuid).filter(Boolean) });
+describe('a line with the same words as a saved one, as far down its own batch', () => {
+  // Each batch is measured from its own top, so both lines read as 1-3 mm down (2026-12-15).
+  async function two() {
+    row('Action items', 5);
+    await transcribeLivePage();
+    await save();
+    row('Action items', 30);
+    await transcribeLivePage();
   }
 
+  it('is saved, and its ink linked', async () => {
+    await two();
+    await save();
+    expect(savedText()).toEqual(['Action items', 'Action items']);
+    expect(new Set(saved().strokes.map((s) => s.lineId)).size).toBe(2);
+    expect(saved().strokes.every((s) => s.lineId)).toBe(true);
+  });
+
+  it('shows in the dialog, and is saved from it', async () => {
+    await two();
+    await reviewed((ls) => {
+      expect(ls.map((l) => l.syncStatus)).toEqual(['synced', 'new']);
+      return ls;
+    });
+    await save();
+    expect(savedText()).toEqual(['Action items', 'Action items']);
+  });
+
+  it('counts as a change in the save dialog', async () => {
+    await two();
+    const changes = await computePageChangesFolder('388', 42, get(strokes), waiting(), new Set());
+    expect(changes.transcriptionChanged).toBe(true);
+  });
+
+  it('on a turned page too', async () => {
+    pageOrientations.set({ '388/42': 180 });
+    await two();
+    await reviewed((ls) => { expect(ls).toHaveLength(2); return ls; });
+    await save();
+    expect(savedText()).toEqual(['Action items', 'Action items']);
+  });
+
+  it('but the same run saved twice adds nothing', async () => {
+    row('Action items', 5);
+    await transcribeLivePage();
+    const run = waiting();
+    await save();
+    pageTranscriptions.set(new Map([[KEY, run]]));
+    await save();
+    expect(savedText()).toEqual(['Action items']);
+  });
+});
+
+// What ReviewEditorHost.svelte does with the dialog's result (tests here can't mount components).
+async function reviewed(edit) {
+  const doc = disk.get('388/42');
+  const merged = editorLinesForRun(doc, waiting());
+  updatePageTranscriptionLines(KEY, edit(merged), { editorBaseIds: merged.map((l) => l.blockUuid).filter(Boolean) });
+}
+
+describe('Review…', () => {
   it('edits wait for Save, then are the page\'s lines, with the saved ones not doubled', async () => {
     row('saved line', 5);
     await transcribeLivePage();

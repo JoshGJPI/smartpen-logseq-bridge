@@ -96,7 +96,7 @@
 import { getPage, savePage, deletePage } from './local-store.js';
 import { emptyPageDoc, computeBounds, PAGE_DOC_VERSION } from './page-doc.js';
 import { pageInfoForDisk } from '$lib/volumes.js';
-import { strokesIntersectingLine, strokesInTranscriptionFrame } from './line-match.js';
+import { strokesIntersectingLine, strokesInTranscriptionFrame, samePlaceTest } from './line-match.js';
 import { noteOnDiskStrokeIds } from '$stores/pending-changes.js';
 import { parseTaskMarker, stripTaskMarker } from '$lib/task-markers.js';
 import { taskStateOf, withTaskState } from '$lib/tasks.js';
@@ -132,14 +132,6 @@ function randomUUID() {
   a[8] = (a[8] & 0x3f) | 0x80;
   const hex = [...a].map(b => b.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
-}
-
-/**
- * Do two Y-bound ranges overlap?
- */
-function yBoundsOverlap(a, b, tol = 0) {
-  if (!a || !b) return false;
-  return !(a.maxY + tol < b.minY || b.maxY + tol < a.minY);
 }
 
 /**
@@ -197,25 +189,17 @@ export function transcriptionOriginY(pageTranscription, storedStrokes) {
 }
 
 /**
- * Skip-duplicate test: does a new MyScript line match an existing line by
- * trimmed-text + Y-bounds overlap?
- *
- * Both operands are MyScript millimetres, so unlike the stroke match this one
- * compares like with like and the 3 is 3mm - under half the ~7mm height of a
- * recognised line, which is the right order for "the same line, recognised
- * again". What it cannot see is that two batches with different origins (a
- * partial re-transcription - see transcriptionOriginY) put the same physical
- * line at different millimetre values, so a re-run over a shifted batch can slip
- * a duplicate past the Y test. The text still has to match exactly, which is
- * what keeps that from being common.
+ * Skip-duplicate test: is a new MyScript line an existing line read again, the
+ * same text in the same place? `samePlace` is line-match.js samePlaceTest():
+ * by the saved line's ink, since two batches' millimetres don't compare.
  */
-function isDuplicate(newLine, existingLines) {
+function isDuplicate(newLine, existingLines, samePlace) {
   // Compared without a leading task box: a line saved before boxes were parsed
   // still holds `☐ Call Troy…` as text, and its re-reading is `Call Troy…`.
   const t = stripTaskMarker(newLine.text);
   if (!t) return false;
   for (const ex of existingLines) {
-    if (stripTaskMarker(ex.text) === t && yBoundsOverlap(ex.yBounds, newLine.yBounds, 3)) {
+    if (stripTaskMarker(ex.text) === t && samePlace(ex.id, ex.yBounds, newLine.yBounds)) {
       return true;
     }
   }
@@ -226,7 +210,7 @@ function isDuplicate(newLine, existingLines) {
  * Merge new MyScript lines into the existing transcript, preserving existing
  * lines untouched. Returns { lines, lineIdAssignments: Map<strokeId,lineId> }.
  */
-function mergeTranscript(existingLines, myscriptLines, storedStrokes, originNcodeY) {
+function mergeTranscript(existingLines, myscriptLines, storedStrokes, originNcodeY, samePlace) {
   // Existing lines keep their order untouched — the user (or an earlier
   // transcription) established it, and re-sorting the whole list scrambles it.
   const existing = [...existingLines];
@@ -266,7 +250,7 @@ function mergeTranscript(existingLines, myscriptLines, storedStrokes, originNcod
         : null
     };
 
-    if (isDuplicate(lineRecord, existing)) {
+    if (isDuplicate(lineRecord, existing, samePlace)) {
       continue;
     }
 
@@ -315,6 +299,7 @@ export function transcriptLinesEqual(a, b) {
  * @returns {{ lines: Array, lineIdAssignments: Map<string,string>, lineIdRemap: Map<string,string> }}
  */
 function applyEditorLines(existingLines, pageTranscription, storedStrokes, originNcodeY, matchStrokes = storedStrokes) {
+  const samePlace = samePlaceTest(storedStrokes, originNcodeY);
   const byId = new Map(existingLines.map((l) => [l.id, l]));
   const base = new Set(pageTranscription.editorBaseIds || []);
   const unseen = existingLines.filter((l) => !base.has(l.id));
@@ -374,7 +359,8 @@ function applyEditorLines(existingLines, pageTranscription, storedStrokes, origi
     };
     // Already saved since the dialog opened (a repeat save of the same result):
     // the saved copy is kept below, so don't add it twice.
-    if (isDuplicate(rec, unseen)) continue;
+    // A merge that mixed in a saved line's bounds isn't in the run's coordinates: boxes only.
+    if (isDuplicate(rec, unseen, el.fromBatch === false ? samePlaceTest([], null) : samePlace)) continue;
     reparent.add(rec.id);
     out.push(rec);
     // Only lines from this transcription run are in its batch's coordinate
@@ -477,7 +463,8 @@ function followRetimes(pageTranscription, activeStrokes) {
  * The transcript a save of `pageTranscription` would write over
  * `existingLines`: the append-merge for a MyScript result, applyEditorLines for
  * a result confirmed in the Edit Transcription dialog. Pure, so the save dialog
- * can ask the same question without writing (pass no strokes).
+ * can ask the same question without writing (it passes the strokes on disk: their
+ * links say where the saved lines are).
  *
  * `deletedInkIds` are the strokes of lines deleted in the dialog (none for a
  * MyScript result); `textlessIds` the ones the save flags `textless`: all of
@@ -522,7 +509,7 @@ export function planTranscript(existingLines, pageTranscription, storedStrokes =
     && !(s.lineId && kindIds.has(s.lineId)) && (!sent || !sent.size || sent.has(s.id)));
   let { lines, lineIdAssignments, lineIdRemap = new Map(), deletedInkIds = new Set(), unflaggable = new Set() } = fromEditor
     ? applyEditorLines(existing, pageTranscription, storedStrokes, originNcodeY, matchable)
-    : mergeTranscript(replace ? [] : existing, pageTranscription.lines, matchable, originNcodeY);
+    : mergeTranscript(replace ? [] : existing, pageTranscription.lines, matchable, originNcodeY, samePlaceTest(storedStrokes, originNcodeY));
   if (replace) {
     lines = carryTaskState(existing, lines);
     // The replacing transcript keeps the sketch lines (E.4), re-placed by y

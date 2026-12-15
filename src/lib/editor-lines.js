@@ -16,6 +16,7 @@ import { markerField, taskStateOf } from '$lib/tasks.js';
 import { deleteLines } from '$lib/delete-lines.js';
 import { lineHasInk } from '$lib/deleted-ink.js';
 import { isKindLine, kindFields, normalizeKindLine } from '$lib/line-kinds.js';
+import { samePlaceTest, strokesInTranscriptionFrame } from '$lib/storage/line-match.js';
 
 /**
  * `{ checked, marker? }` of the first task among `lines`, else `{}`.
@@ -344,7 +345,7 @@ export function savedLinesForEditor(savedLines) {
 
 /**
  * The dialog's opening lines for a run: the saved lines, then the run's lines
- * that aren't already among them (text + Y-overlap), marked new.
+ * that aren't already among them (same text in the same place), marked new.
  *
  * `fromBatch` marks the lines whose yBounds came from the transcription run
  * being confirmed, so the stroke preview knows which origin to undo. It is not
@@ -352,23 +353,32 @@ export function savedLinesForEditor(savedLines) {
  * also set on the second half of a split.
  * @param {Array<object>} existing  savedLinesForEditor()
  * @param {Array<object>} fresh  the run's lines
+ * @param {Function} [samePlace]  line-match.js samePlaceTest() over the page's ink
  * @returns {Array<object>}
  */
-export function mergeExistingAndNewLines(existing, fresh) {
+export function mergeExistingAndNewLines(existing, fresh, samePlace = samePlaceTest([], null)) {
   const asNew = (l) => ({ ...l, syncStatus: 'new', fromBatch: true });
   if (!existing || existing.length === 0) return (fresh || []).map(asNew);
   const out = [...existing];
   for (const newLine of fresh || []) {
     const newText = (newLine.text || '').trim().toLowerCase();
-    const dup = existing.some((e) => {
-      if ((e.canonical || '') !== newText) return false;
-      const eY = e.yBounds, nY = newLine.yBounds;
-      if (!eY || !nY) return false;
-      return !(eY.maxY + 3 < nY.minY || nY.maxY + 3 < eY.minY);
-    });
+    const dup = existing.some((e) => (e.canonical || '') === newText && samePlace(e.blockUuid, e.yBounds, newLine.yBounds));
     if (!dup) out.push(asNew(newLine));
   }
   return out;
+}
+
+/**
+ * The dialog's opening lines for a page's waiting run: mergeExistingAndNewLines over the page on disk.
+ * @param {object|null} doc  the PageDoc
+ * @param {object} run  its entry in pageTranscriptions
+ */
+export function editorLinesForRun(doc, run) {
+  const strokes = ((doc && doc.strokes) || []).filter((s) => !s.textless);
+  return mergeExistingAndNewLines(
+    savedLinesForEditor(doc && doc.transcript && doc.transcript.lines), run.lines || [],
+    samePlaceTest(strokesInTranscriptionFrame(strokes, run.rotation), run.originNcodeY ?? null)
+  );
 }
 
 /**

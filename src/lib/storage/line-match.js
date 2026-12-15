@@ -77,6 +77,48 @@ export function strokesInTranscriptionFrame(storedStrokes, rotation) {
   return storedStrokes.map(s => ({ id: s.id, lineId: s.lineId ?? null, points: rotateStoredPoints(s.points || [], rotation) }));
 }
 
+/** How far apart two lines' boxes may be and still be one line read twice, in millimetres. */
+const SAME_PLACE_MM = 3;
+/** Of the shorter one's height: how much a line and a saved line's ink share when they are one line. */
+const SAME_PLACE_SHARE = 0.5;
+
+/**
+ * "Is this the same place on the page?", for telling a line read twice from another line with the same
+ * words (the save's and the Edit transcript dialog's duplicate check).
+ *
+ * A line's yBounds are millimetres from the top of ITS batch, so two batches' numbers don't compare: the
+ * first line of every batch reads as 1-3 mm down, and "Action items" heading two of them was dropped as
+ * a duplicate (2026-12-15). The saved line's linked ink says where it really is, so that is compared, in
+ * Ncode. A saved line with no linked ink, or a run with no known origin, has only its box: compared
+ * within 3 mm, as before.
+ *
+ * @param {Array} strokes  the page's stored strokes, in the run's frame (strokesInTranscriptionFrame)
+ * @param {number|null} originNcodeY  the run's origin
+ * @returns {(savedId: string, savedBounds: object|null, bounds: object|null) => boolean}
+ */
+export function samePlaceTest(strokes, originNcodeY) {
+  const inkOf = new Map();
+  for (const s of strokes || []) {
+    if (!s || !s.lineId) continue;
+    let ink = inkOf.get(s.lineId);
+    for (const p of s.points || []) {
+      if (!ink) inkOf.set(s.lineId, (ink = { minY: p[1], maxY: p[1] }));
+      else if (p[1] < ink.minY) ink.minY = p[1];
+      else if (p[1] > ink.maxY) ink.maxY = p[1];
+    }
+  }
+  return (savedId, saved, bounds) => {
+    const ink = inkOf.get(savedId);
+    const at = originNcodeY == null ? null : yBoundsToNcode(bounds, originNcodeY);
+    if (ink && at) {
+      const shared = Math.min(ink.maxY, at.maxY) - Math.max(ink.minY, at.minY);
+      return shared > 0 && shared >= SAME_PLACE_SHARE * Math.min(ink.maxY - ink.minY, at.maxY - at.minY);
+    }
+    if (!saved || !bounds) return false;
+    return !(saved.maxY + SAME_PLACE_MM < bounds.minY || bounds.maxY + SAME_PLACE_MM < saved.minY);
+  };
+}
+
 /**
  * Which MyScript line each stroke goes to: the line it overlaps most, else the
  * nearest within the tolerance; a stroke no line touches is left out. The one

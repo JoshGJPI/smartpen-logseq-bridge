@@ -8,7 +8,7 @@
   import { updatePageTranscriptionLines, log } from '$stores';
   // v2.0: folder-backed transcript edits
   import { getPage } from '$lib/storage/local-store.js';
-  import { savedLinesForEditor, mergeExistingAndNewLines } from '$lib/editor-lines.js';
+  import { savedLinesForEditor, mergeExistingAndNewLines, editorLinesForRun } from '$lib/editor-lines.js';
   import { pageNameNow } from '$stores/book-aliases.js';
   import TranscriptionEditorModal from '$components/dialog/TranscriptionEditorModal.svelte';
 
@@ -31,10 +31,11 @@
     }
     isLoadingEditor = true;
     let existingLines = [];
+    let doc = null;
 
     // v2.0: pull existing transcript from the page's PageDoc on disk
     try {
-      const doc = await getPage(pageData.pageInfo.book, pageData.pageInfo.page);
+      doc = await getPage(pageData.pageInfo.book, pageData.pageInfo.page);
       if (doc?.transcript?.lines?.length) {
         existingLines = savedLinesForEditor(doc.transcript.lines);
         log(`Loaded ${existingLines.length} existing transcript line(s) from folder`, 'info');
@@ -53,8 +54,8 @@
       return;
     }
 
-    // Merge existing lines with new MyScript lines (text + Y-overlap dedupe)
-    const mergedLines = mergeExistingAndNewLines(existingLines, pageData.lines || []);
+    // The saved lines, then the run's that aren't among them (same text in the same place)
+    const mergedLines = editorLinesForRun(doc, pageData);
 
     editingPageData = { ...pageData, mergedLines };
     isLoadingEditor = false;
