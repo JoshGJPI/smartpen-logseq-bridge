@@ -137,8 +137,9 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
         // The old ids are gone from disk; a marker left behind would make a
         // later save delete an id that may belong to another stroke by then.
         clearRetimedMarkers(book, page);
-        // Ink of lines deleted in Edit Transcription: the canvas copies follow
-        // the disk (flagged textless, or unlinked so Transcribe sends it again).
+        // The canvas copies follow the disk: transcribed ink takes its links (so
+        // Transcribe doesn't send it again), ink of lines deleted in Edit
+        // Transcription is flagged textless, or unlinked to be sent again.
         applySavedDeletedInk(book, page, result);
         // Left-out strokes are textless on disk now: the links kept for a quick Include are spent.
         clearTextlessMarkers(book, page);

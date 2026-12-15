@@ -1,6 +1,7 @@
 <!--
   LiveInkWindow.svelte — the live pen window (docs/TIMELINE-LIVE-PEN-SPEC.md): what the pen is writing,
-  at the top of today's section, with the page's saved ink grey around it. Read-only for ink.
+  at the top of today's section, with the page's saved ink grey around it. Read-only for ink; Transcribe
+  (stores/live-transcribe.js) sends the page shown, and LiveInkResult says what came of it.
 
   It shows only while a pen is connected and writing strokes dated today (stores/live-ink.js decides;
   the host mounts it on that). FeedDay or FeedEmptyDay hosts it, and the day's first save swaps one for
@@ -9,8 +10,14 @@
 <script>
   import { onMount } from 'svelte';
   import LiveInkSheet from './LiveInkSheet.svelte';
+  import LiveInkResult from './LiveInkResult.svelte';
   import { liveWindow, liveWhole, liveUnsaved, livePicked, liveView } from '$stores/live-ink.js';
+  import { transcribeLivePage, liveRunning } from '$stores/live-transcribe.js';
+  import { pageTranscriptions, isTranscribing } from '$stores/transcription.js';
+  import { hasMyScriptCredentials } from '$stores/settings.js';
+  import { openSettings } from '$stores/ui.js';
   import { bookAliases, navigateTo } from '$stores';
+  import { transcriptionPageKey } from '$lib/canvas-save-plan.js';
   import { pageLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
   import { SITTING_TITLE } from '$lib/timeline-feed.js';
@@ -29,6 +36,15 @@
   // "P42" is enough unless the sitting is in two notebooks.
   $: oneBook = pages.every((p) => p.pageInfo.book === pages[0].pageInfo.book);
   const n = (x) => x.toLocaleString();
+
+  $: running = !!page && $liveRunning === page.key;
+  // Each chip says when its page has a result waiting for Save.
+  function chipLabel(p, transcriptions, aliases, one) {
+    const name = one ? `P${p.pageInfo.page}` : pageLabel(p.pageInfo.book, p.pageInfo.page, aliases);
+    const waiting = transcriptions.get(transcriptionPageKey(p.pageInfo));
+    const lines = waiting && waiting.lines ? waiting.lines.length : 0;
+    return waiting ? `${name} · ${lines} ${plural(lines, 'line')}` : name;
+  }
 
   // Says whether the window can be seen, for LiveInkPill.
   onMount(() => {
@@ -75,16 +91,26 @@
               <button type="button" class="lw-chip" class:on={p.key === page.key} aria-pressed={p.key === page.key}
                 title="{pageLabel(p.pageInfo.book, p.pageInfo.page, $bookAliases)}: shown until the pen writes again"
                 on:click={() => livePicked.set(p.key)}>
-                {oneBook ? `P${p.pageInfo.page}` : pageLabel(p.pageInfo.book, p.pageInfo.page, $bookAliases)}
+                {chipLabel(p, $pageTranscriptions, $bookAliases, oneBook)}
               </button>
             {/each}
           </div>
         {/if}
         <div class="lw-acts">
+          {#if $hasMyScriptCredentials}
+            <button type="button" class="lw-btn main" disabled={$isTranscribing || !count} on:click={transcribeLivePage}
+              title="Send this page's new ink to MyScript, without underlines, boxes and circles. Nothing is saved yet">
+              {running ? 'Transcribing…' : 'Transcribe'}
+            </button>
+          {:else}
+            <button type="button" class="lw-link" on:click={() => openSettings('handwriting')}>Add MyScript keys</button>
+            <button type="button" class="lw-btn main" disabled title="Transcribing needs MyScript keys (Settings)">Transcribe</button>
+          {/if}
           <button type="button" class="lw-btn" on:click={() => ($liveWhole = !$liveWhole)}>{$liveWhole ? 'Follow the pen' : 'Whole page'}</button>
           <button type="button" class="lw-btn" on:click={() => navigateTo('editor')} title="To select, delete or flag ink">Open in Editor</button>
         </div>
       </footer>
+      <LiveInkResult {page} />
     </section>
   </div>
 {/if}
@@ -173,5 +199,9 @@
     white-space: nowrap;
   }
   .lw-btn:hover { background: #f2f2f4; }
+  .lw-btn.main { color: #fff; background: #2f5fd8; border-color: #2f5fd8; }
+  .lw-btn.main:hover:not(:disabled) { background: #264fb8; }
+  .lw-btn:disabled { opacity: 0.5; cursor: default; }
+  .lw-link { padding: 0 4px; font: inherit; font-size: 12px; color: #2f5fd8; background: none; border: none; text-decoration: underline; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .lw-state i { animation: none; } }
 </style>

@@ -463,6 +463,16 @@ export function sentStrokeIds(pageTranscription) {
   return new Set(raw.map((id) => (String(id).startsWith('s') ? String(id) : `s${id}`)));
 }
 
+/** The run with the ids its strokes have now: one retimed since it was sent (Set time…) is still sent ink. */
+function followRetimes(pageTranscription, activeStrokes) {
+  const sent = sentStrokeIds(pageTranscription);
+  if (!sent) return pageTranscription;
+  const now = activeStrokes.filter((s) => s && s.retimedFrom && sent.has(s.retimedFrom.id)).map((s) => `s${s.startTime}`);
+  return now.length
+    ? { ...pageTranscription, transcribedStrokeIds: [...pageTranscription.transcribedStrokeIds, ...now] }
+    : pageTranscription;
+}
+
 /**
  * The transcript a save of `pageTranscription` would write over
  * `existingLines`: the append-merge for a MyScript result, applyEditorLines for
@@ -505,9 +515,11 @@ export function planTranscript(existingLines, pageTranscription, storedStrokes =
   // Ink linked to a sketch line (any kind, v3.24.0) is never matched to a new
   // line: it was never sent, and a match by Y alone would take a drawing.
   const kindIds = kindLineIds(existing);
-  const matchable = kindIds.size
-    ? (storedStrokes || []).filter((s) => !(s && s.lineId && kindIds.has(s.lineId)))
-    : storedStrokes;
+  // Nor is ink the run didn't send, when it says what it sent: the match is by Y alone, and an underline
+  // left out on purpose, or a word added to the row since, would read as transcribed and never be sent.
+  const sent = sentStrokeIds(pageTranscription);
+  const matchable = (storedStrokes || []).filter((s) => s
+    && !(s.lineId && kindIds.has(s.lineId)) && (!sent || !sent.size || sent.has(s.id)));
   let { lines, lineIdAssignments, lineIdRemap = new Map(), deletedInkIds = new Set(), unflaggable = new Set() } = fromEditor
     ? applyEditorLines(existing, pageTranscription, storedStrokes, originNcodeY, matchable)
     : mergeTranscript(replace ? [] : existing, pageTranscription.lines, matchable, originNcodeY);
@@ -614,6 +626,7 @@ export { strokesInTranscriptionFrame };
  * @property {number} total
  * @property {number} lineCount
  * @property {number} [linesAdded]
+ * @property {Object<string, string|null>} [links]  stroke id → line id, when a transcription was saved
  * @property {string} [path]
  * @property {string} [error]
  */
@@ -624,7 +637,8 @@ export { strokesInTranscriptionFrame };
  * @returns {Promise<SavePageOutput>}
  */
 export async function savePageToFolder(input) {
-  const { book, page, activeStrokes = [], deletedStrokeIds = new Set(), pageTranscription = null, relink = null } = input;
+  const { book, page, activeStrokes = [], deletedStrokeIds = new Set(), relink = null } = input;
+  const pageTranscription = followRetimes(input.pageTranscription || null, activeStrokes);
 
   try {
     // `book` is a BOOK KEY ("388" or "388v2"). On disk it splits back into a
@@ -895,6 +909,9 @@ export async function savePageToFolder(input) {
       textlessIds: [...textlessIds],
       unlinkedIds: [...unlinkedIds],
       ...(relink ? { relinked, strokes: merged, links: relinkLinks } : {}),
+      // A transcription linked ink: the canvas copies take the links too, or Transcribe would send
+      // the same ink again after the save.
+      ...(hasTranscriptToPlan(pageTranscription) ? { links: Object.fromEntries(merged.map(s => [s.id, s.lineId || null])) } : {}),
       path: result.path
     };
   } catch (err) {

@@ -20,6 +20,7 @@
   import DestinationSwitch from './components/layout/DestinationSwitch.svelte';
   import ConfirmHost from './components/dialog/ConfirmHost.svelte';
   import AppToast from './components/layout/AppToast.svelte';
+  import ReviewRequestHost from './components/transcription/ReviewRequestHost.svelte';
   import { initMcpEdits } from '$stores/mcp-edits.js';
 
   // Canvas components
@@ -302,6 +303,7 @@
   <RelinkDialog />
   <TagBlockDialog />
   <MakeSketchDialog />
+  <ReviewRequestHost />
   <AppToast />
   <ShortcutsSheet />
 </div>

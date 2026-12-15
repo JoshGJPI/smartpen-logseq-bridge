@@ -129,13 +129,17 @@ export function deleteSelectedCopies() {
  */
 export function describeDecorative(result) {
   const k = result?.indices?.length || 0;
-  const st = result?.stats || {};
-  const kinds = [
+  const kinds = decorativeKinds(result?.stats);
+  return `${k} decorative ${plural(k, 'stroke')}${kinds ? ` (${kinds})` : ''}`;
+}
+
+/** "9 boxes, 5 underlines": only the kinds found, '' for none. */
+export function decorativeKinds(st = {}) {
+  return [
     [st.boxes, 'box', 'boxes'],
     [st.underlines, 'underline', 'underlines'],
     [st.circles, 'circle', 'circles']
-  ].filter(([c]) => c > 0).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`);
-  return `${k} decorative ${plural(k, 'stroke')}${kinds.length ? ` (${kinds.join(', ')})` : ''}`;
+  ].filter(([c]) => c > 0).map(([c, one, many]) => `${c} ${c === 1 ? one : many}`).join(', ');
 }
 
 /**

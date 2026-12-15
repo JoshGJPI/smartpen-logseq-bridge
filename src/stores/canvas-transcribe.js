@@ -40,16 +40,20 @@ export const transcriptionProgress = writable({ ...IDLE });
  * skipped; a page that fails is logged and the rest carry on.
  *
  * @param {Array} strokesToSend  the selected strokes, else every canvas stroke
- * @param {{ selection?: boolean }} [opts]  whether they are a selection (log wording)
+ * @param {{ selection?: boolean, keepTab?: boolean }} [opts]  selection: they are one (log wording);
+ *   keepTab: leave the left panel on its tab (the Timeline's live window shows the result itself)
+ * @returns {Promise<{ done: number, failed: number, message: string|null }>}  pages; message: the last
+ *   failure, in plain words. Both 0 when nothing was sent
  */
-export async function transcribeCanvas(strokesToSend, { selection = false } = {}) {
+export async function transcribeCanvas(strokesToSend, { selection = false, keepTab = false } = {}) {
+  const outcome = { done: 0, failed: 0, message: null };
   if (!get(hasMyScriptCredentials)) {
     log('Add MyScript credentials in Settings to transcribe', 'warning');
-    return;
+    return outcome;
   }
   if (!strokesToSend || strokesToSend.length === 0) {
     log('No strokes available for transcription', 'warning');
-    return;
+    return outcome;
   }
 
   // A date-range load puts only part of a page on the canvas, and MyScript only
@@ -69,7 +73,7 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
   const totalPages = pages.length;
   if (totalPages === 0) {
     log(`All ${selection ? 'selected ' : ''}strokes have already been transcribed`, 'info');
-    return;
+    return outcome;
   }
 
   setIsTranscribing(true);
@@ -120,6 +124,7 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
         const lineCount = result.lines?.length || 0;
         log(`✓ ${pageNameNow(book, page)}: ${result.text?.length || 0} characters, ${lineCount} ${plural(lineCount, 'line')}`, 'success');
         successCount++;
+        outcome.done++;
         transcriptionProgress.update((p) => ({ ...p, successCount }));
       } catch (error) {
         // Plain words in the log, the raw body only in the debug trace (V4-10).
@@ -127,6 +132,8 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
         log(`✗ Failed to transcribe ${pageNameNow(book, page)}: ${message}`, 'error');
         if (error && error.body) debug('[transcribe] MyScript said', error.status, error.body);
         errorCount++;
+        outcome.failed++;
+        outcome.message = message;
         transcriptionProgress.update((p) => ({ ...p, errorCount }));
         // Bad keys, the limit or no connection fail every later page too: stop and say so.
         const kind = myscriptFailureKind(error);
@@ -137,7 +144,7 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
       }
     }
 
-    setActiveTab('transcription');
+    if (!keepTab) setActiveTab('transcription');
     if (successCount > 0) log(`Transcription complete: ${successCount}/${totalPages} ${plural(totalPages, 'page')} successful`, 'success');
     if (errorCount > 0) log(`${errorCount} ${plural(errorCount, 'page')} failed to transcribe`, 'error');
     if (stopped) {
@@ -148,11 +155,13 @@ export async function transcribeCanvas(strokesToSend, { selection = false } = {}
     }
   } catch (error) {
     log(`Transcription failed: ${error.message}`, 'error');
+    outcome.message = error.message;
   } finally {
     clearInterval(tick);
     transcriptionProgress.set({ ...IDLE });
     setIsTranscribing(false);
   }
+  return outcome;
 }
 
 /**

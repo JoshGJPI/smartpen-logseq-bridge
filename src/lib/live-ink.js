@@ -13,13 +13,15 @@
  *   followView()         where the window looks on the page; never moves under a stroke being written
  *   liveInkRoute()       window, Editor, or neither, when ink arrives
  *   liveFrame(), liveProjection(), livePaintDiff(), liveContextInk()   the page under the window
+ *   liveTranscribePlan()   what its Transcribe sends, and when it asks or refuses
  *   liveSitting(), isCoveredByLive(), livePhase(), livePill()   what the window and the feed say
  */
 import {
   SESSION_GAP_MS, PAGE_MIN_WIDTH, PAGE_MIN_HEIGHT, BAND_PAD, continuesSitting, strokeSpan, isBogusPoint
 } from './timeline-feed.js';
 import { dayKey } from './timeline.js';
-import { rotateFrame, rotationMatrix } from './page-orientation.js';
+import { rotateFrame, rotationMatrix, rotateCanvasStrokes } from './page-orientation.js';
+import { filterDecorativeStrokes } from './stroke-filter.js';
 
 const DOWN = 0, MOVE = 1, UP = 2;
 
@@ -321,6 +323,66 @@ export function liveSitting(strokes, liveStarts, today, { gapMs = SESSION_GAP_MS
     pages: [...pages.values()],
     last: livePageKey(own[own.length - 1].stroke.pageInfo)
   };
+}
+
+const sentIds = (waiting) => new Set(((waiting && waiting.transcribedStrokeIds) || []).map(String));
+
+const DECORATIVE_STAT = { box: 'boxes', underline: 'underlines', circle: 'circles' };
+
+const isUnlinked = (s) => !s.blockUuid && s.textless !== true;
+
+/**
+ * What the window's Transcribe sends for one page: the sitting's ink there, plus whatever the run still
+ * waiting for Save had sent (a page holds one waiting result, so a run without that ink would lose its
+ * lines), minus linked ink, Not text and strokes marked for deletion, minus decorative ink.
+ *
+ * Decorative ink is looked for among ALL the page's canvas ink, turned upright: a short underline only
+ * counts with writing on it, and that writing may be linked already. It is left out of the run and
+ * nothing else: not flagged, not deleted.
+ *
+ * @param {{ strokes: Array, deleted?: Set<number>, pageKey: string, starts?: Set<number>,
+ *   waiting?: object|null, reset?: boolean, rotation?: number }} o
+ *   strokes / deleted: the canvas and its deletion marks (positions); starts: liveSitting().starts;
+ *   waiting: the page's entry in pageTranscriptions; reset: it waits to be re-transcribed
+ * @returns {{ send: Array, leftOut: Array, stats: {boxes: number, underlines: number, circles: number},
+ *   refusal: null|'reset'|'nothing', confirm: boolean }}
+ *   send: the canvas's own strokes; stats: of leftOut; confirm: the waiting result was edited by hand
+ */
+export function liveTranscribePlan({ strokes, deleted = new Set(), pageKey, starts = new Set(), waiting = null, reset = false, rotation = 0 }) {
+  const plan = { send: [], leftOut: [], stats: { boxes: 0, underlines: 0, circles: 0 }, refusal: null, confirm: false };
+  // That save replaces the page's whole transcript, and the window holds only part of the page.
+  if (reset || (waiting && waiting.replace)) return { ...plan, refusal: 'reset' };
+
+  const onPage = (strokes || []).filter((s, i) => !deleted.has(i) && livePageKey(s.pageInfo) === pageKey);
+  const sent = sentIds(waiting);
+  const wanted = new Set(onPage.filter((s) =>
+    isUnlinked(s) && (starts.has(Number(s.startTime)) || sent.has(String(s.startTime)))));
+
+  const decorative = new Set();
+  for (const { index, type } of filterDecorativeStrokes(rotateCanvasStrokes(onPage, rotation)).decorativeStrokes) {
+    const stroke = onPage[index]; // the copies keep their order
+    if (!wanted.has(stroke)) continue;
+    decorative.add(stroke);
+    plan.leftOut.push(stroke);
+    plan.stats[DECORATIVE_STAT[type]] += 1;
+  }
+  plan.send = [...wanted].filter((s) => !decorative.has(s));
+
+  // Nothing but what the waiting run already sent: the same request would buy the same lines.
+  const same = plan.send.length === sent.size && plan.send.every((s) => sent.has(String(s.startTime)));
+  if (!plan.send.length || same) return { ...plan, refusal: 'nothing' };
+  return { ...plan, confirm: !!waiting && Array.isArray(waiting.editorBaseIds) };
+}
+
+/**
+ * How many of a page's strokes the waiting run didn't send and wasn't told to leave out.
+ * @param {Array} own  the sitting's strokes on the page
+ * @param {object} waiting  its entry in pageTranscriptions
+ * @param {Set<number>} leftOut  start times that run left out as decorative
+ */
+export function liveNotSent(own, waiting, leftOut = new Set()) {
+  const sent = sentIds(waiting);
+  return own.filter((s) => isUnlinked(s) && !sent.has(String(s.startTime)) && !leftOut.has(Number(s.startTime))).length;
 }
 
 /**
