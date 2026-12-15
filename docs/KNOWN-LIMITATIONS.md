@@ -144,6 +144,9 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - **Neo page backgrounds are a spike** (books 388 and 3017 fetched; see [docs/CHANGELOG.md](CHANGELOG.md), "Neo page backgrounds"):
   no thumbnails, opacity control or export support; fetched by script only; images are Neo's, so keep
   `pages/_backgrounds/` and any real-handwriting screenshots out of commits.
+- **Live pen window** (Dec 2026). The Editor still draws a stroke only at pen-up. The window goes with the pen, so with the
+  pen off, Transcribe is in the Editor. Decorative ink it leaves out isn't flagged: it counts as untranscribed, and a
+  Transcribe in the Editor with nothing selected sends it. Bluetooth delay was not measured.
 - **Planner (to look into later, Josh 2026-09-30).** Considering the 2027 Neo Smart Planner (the 2026 Pro is book
   `3_1012_3207`, not imported). Its `.nproj` encodes each hourly slot as `ws_YYYYMMDDHH`, so a stroke → date/hour is a
   rectangle lookup. Calendar sync to Microsoft 365 would still need recognition (MyScript, batched), a confirm-before-create

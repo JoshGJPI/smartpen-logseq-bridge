@@ -1,9 +1,9 @@
 # Live pen window on the Timeline: spec
 
-Status: **option A accepted by Josh, ready to build** (2026-12-15). The logic and its tests exist (`src/lib/live-ink.js`,
-`live-ink.test.js`, `live-ink-pen.test.js`), but nothing in the app imports them yet.
-Mockup: [TIMELINE-LIVE-PEN-MOCKUP.html](TIMELINE-LIVE-PEN-MOCKUP.html), which runs that same module on made-up ink
-(it predates the Transcribe button).
+Status: **built** (2026-12-15), and tried with the pen by Josh ("works great"), before D8 and D9. Where this spec and
+the code differ, see "As built" at the end.
+Mockup: [TIMELINE-LIVE-PEN-MOCKUP.html](TIMELINE-LIVE-PEN-MOCKUP.html), which runs the first version of the module on
+made-up ink (it predates the Transcribe button, and shows the window at the top of today).
 
 ## Verdict
 
@@ -28,7 +28,7 @@ The window shows **only while a pen is connected and writing strokes dated today
 Hiding loses nothing: unsaved ink stays on the canvas, and the header's "Unsaved: canvas ›" and Save canvas are already
 visible from the Timeline.
 
-## What the code does now
+## What the code did before
 
 1. **The first dot takes you off the Timeline.** `processDot()` → `revealLiveInk()` → `showEditorForLiveInk()`. The
    window has to change this rule for the Timeline, or it would never be seen.
@@ -195,13 +195,13 @@ Automated, 37 in two files: what the app does today (no ink in any store before 
 Timeline), tracker against `pen-sdk.js`, one segment per dot on a 4,666-stroke page, follow rule, routing, midnight,
 pen clock on another day, disconnect, the 20-minute end, and covered cards.
 
-To add with step 3: what is sent (deleted, linked, Not text, grey ink and other pages left out); a short underline under
+Step 3 added: what is sent (deleted, linked, Not text, grey ink and other pages left out); a short underline under
 already linked writing; only decorative ink left; a task box kept; a turned page; transcribe, write more, transcribe, save
 (every line once, every sent stroke linked, decorative ink unlinked); save, write more, transcribe, save (lines appended);
 each row of the asks-or-refuses table; Review, edit, Apply, Save (the edit is on disk, saved lines not doubled); the dialog
 and its edits survive a pen disconnect; the left tab and the Timeline unchanged after a run.
 
-With the pen, once built:
+With the pen:
 
 1. Timeline open, connect: no window. Write a word: it appears, and letters form as you write.
 2. Note the delay between nib and screen. Compare each dot's arrival time with its own timestamp over a page; look for bursts.
@@ -222,9 +222,16 @@ With the pen, once built:
 | D1 | Option A, the card in today (Josh, 2026-12-15) |
 | D2 | Read-only for ink (Josh, 2026-12-15) |
 | D3 | A Transcribe button that leaves decorative ink out before sending (Josh, 2026-12-15) |
-| D4 | On by default, with the Settings choice to switch to the Editor as now (recommended; Josh has not objected or confirmed) |
+| D4 | On by default, with the Settings choice to switch to the Editor as now (recommended; built so, not objected to) |
 | D5 | Build through live dots, not pen-up only (recommended; same) |
 | D6 | Transcribe covers the page shown, and waits for Save (proposed here) |
 | D7 | Review… opens the Editor's Edit transcript dialog over the Timeline, before Save (Josh, 2026-12-15) |
 | D8 | The dialog opens by itself when the window's transcription arrives (Josh, 2026-12-15, after trying the window with the pen) |
 | D9 | The window is last in today, after the cards, so the day stays in time order (Josh, 2026-12-15). It was at the top; the mockup still shows it there |
+
+## As built
+
+- The save links only ink the run sent, and canvas ink takes its links after a save. This spec assumed both were already so.
+- Pressing Transcribe again with no new ink sends nothing. Review… and Save… are disabled while the page is being transcribed.
+- A new line with a saved line's words is told apart by where its ink is (`samePlaceTest`), not by the batch's millimetres.
+- Not built: live dots in the Editor.

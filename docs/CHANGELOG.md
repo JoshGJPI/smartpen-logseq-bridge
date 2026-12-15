@@ -6,6 +6,32 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Live pen window on the Timeline (December 2026)
+
+Josh asked to see what he is writing on the Timeline while the pen is linked. Design, measurements and decisions:
+[TIMELINE-LIVE-PEN-SPEC.md](TIMELINE-LIVE-PEN-SPEC.md). A read-only card in today, shown only while a pen is connected
+and writing strokes dated today; on by default, with a Settings choice to switch to the Editor as before.
+
+- **Live dots.** The pen sends a dot every 23 ms and a repaint of a full page takes 24–120 ms, so a dot goes by plain
+  callback to a second canvas and draws one segment (about 0.01 ms). `processDot()` had a hook for this in the Editor,
+  `canvasRenderer.addDot()`, that never had a renderer; it is gone, and the Editor still draws at pen-up.
+- **Last in today.** It was first built at the top; Josh wanted the day in time order. Below the cards it starts out of
+  sight, so the feed goes to it once when a sitting begins with today in view. Otherwise the feed never moves by itself.
+- **Transcribe and the dialog.** Decorative ink is left out, and the Edit transcript dialog opens by itself on the result
+  (Josh, after trying it; the button alone was the first version).
+- **Rejected:** a floating window (covers the feed, ink at 60 %) and the Editor beside the Timeline (halves it, and
+  `StrokeCanvas`'s window-level keys would be live twice).
+
+**Two save changes came with it, for the Editor too.** Only ink a run sent is linked to its lines (a word added to the
+row later was linked by Y though MyScript never read it), and canvas ink takes its links after a save (a second
+Transcribe re-sent the page). The cost: an underline left out stays unlinked, so it counts as untranscribed.
+
+**A line with a saved line's words is no longer dropped.** The duplicate check compared `yBounds`, which are millimetres
+from the top of each batch, so "Action items" at the head of two batches looked like one line read twice: the save
+skipped the second, and so did the Edit transcript dialog. Both now compare the saved line's linked ink with the new
+line's place on the page. A saved line with no linked ink is still compared by its box. Lines dropped before this are
+not recovered, but their ink was kept, unlinked, so Transcribe sends it again.
+
 ## Unreleased — One misread word no longer stretches a line down the page (December 2026)
 
 Josh couldn't get JPI Dotted P116 to link: in the Edit transcript dialog "Plan to buy (3)…" lit most of the page,

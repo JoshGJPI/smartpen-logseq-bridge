@@ -100,7 +100,7 @@ prompt is asked: since v3.31.0 the in-app `confirmDiscard()` (`stores/confirm.js
 `window.confirm`. Under it a route returns a Promise (`lib/navigation.js` `afterConfirm`), so a caller that reads the
 result `await`s it; tests still inject a synchronous `confirm`. Escape, the backdrop and ✕ of an editing dialog ask
 the same way once something changed; Cancel closes at once. Back / Forward (v3.13.0, `stores/view-history.js`) records from those stores rather than from each
-route and restores them itself (same prompt); a reader page turn calls `replaceNextView()` first. The app opens on the Timeline, and live pen ink switches to the Editor. The Library reader opens on Ink + text (v3.15.0). Since v4.0.0 the header reads where (‹ › Library · Timeline · Editor ·
+route and restores them itself (same prompt); a reader page turn calls `replaceNextView()` first. The app opens on the Timeline, and live pen ink switches to the Editor, except ink dated today written on the Timeline, which shows there in the live pen window (Invariants, "Live pen window"). The Library reader opens on Ink + text (v3.15.0). Since v4.0.0 the header reads where (‹ › Library · Timeline · Editor ·
 Tasks, `layout/DestinationSwitch.svelte`, Ctrl 1/2/3) · find (search) · do (Unsaved, Save, Print, pen, ⚙); Back /
 Forward also restore the Timeline's place (`timelinePlace` rides on Timeline entries, `restoreTimelinePlace`), and the
 Library opens a sitting with `openTimelineAt({ day, startTime, book, pageId })`. Reader keys G / + − 0 / E
@@ -253,6 +253,13 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   updated in place by id, dropped ones removed (`applyEditorLines`). `save-page.js` `planTranscript()` decides both,
   and the save dialog (`page-changes.js`) asks it too, so never compare transcript text there. A saved page's
   transcription is cleared from `pageTranscriptions` (otherwise it stays "changed" and pending in Review).
+- **Only ink a run sent is linked to its lines** (`planTranscript` `matchable`, when the run has `transcribedStrokeIds`):
+  the match is by Y alone, so an underline left out or a word added since would read as transcribed. After a save the
+  canvas copies take the written links (`links` → `applySavedDeletedInk`), or the next Transcribe would re-send them.
+- **"Already saved" means same text in the same PLACE** (`line-match.js` `samePlaceTest`, used by the save, the save
+  dialog and the Edit transcript dialog, `editorLinesForRun`): the saved line's linked ink against the new line in
+  Ncode. Never compare two batches' `yBounds`: each is millimetres from its own batch's top, and "Action items"
+  heading two batches was dropped. Boxes are compared only for a saved line with no linked ink.
 - **Re-transcribing a saved page** (v3.17.0, `stores/transcript-reset.js`; the button is **Re-transcribe…** since v3.32.0, the code says reset): Reset unlinks a loaded page's strokes in
   memory and marks its next transcription `replace`; that save drops the old lines, relinks every stroke of the page
   from the new run (left-out ink, such as a drawing, ends up unlinked) and carries task state by text
@@ -585,8 +592,9 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   `getMovedAwayStrokeIdsForPage()` feeds the source page's deletions, and move-source pages are force-included in
   the save dialog. Without this the stroke ends up in both volumes.
 - `applyActiveVolume()` is the single pen→app boundary and is idempotent. The remap stays out of the transport
-  layer (`normalizeBookId`, transfer matching and pen-memory keys use the raw NCode id), but live canvas preview
-  (`canvasRenderer.addDot`) needs the same remap as capture.
+  layer (`normalizeBookId`, transfer matching and pen-memory keys use the raw NCode id), but the Timeline's
+  live pen window (`liveInkDot`) gets its dots with the same remap as capture. The Editor has no live dots: it draws a
+  stroke at pen-up (its `canvasRenderer.addDot` hook never had a renderer and was removed).
 
 ### Canvas stores
 
@@ -607,6 +615,24 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   against the file on disk. That is a second implementation of the same question, so change both together.
 - Unloading a page from the canvas is not an edit and must not call `markUnsavedChanges()`.
 - Anything that adds unsaved state must call `markUnsavedChanges()` (amber dot, `beforeunload` prompt).
+
+### Live pen window (docs/TIMELINE-LIVE-PEN-SPEC.md)
+
+- **Shown only while a pen is connected and writing strokes dated today**, on the Timeline, last in today's section
+  (`viewer/LiveInkWindow` in FeedDay / FeedEmptyDay; the rules are `lib/live-ink.js`, the state `stores/live-ink.js`).
+  Hidden on disconnect, after 20 idle minutes and at midnight. `liveInkRoute()` decides window or Editor: an import, ink
+  written from the Library, a stroke dated another day, or Settings → Pen's other choice (`livePenWindow` off) go to the Editor.
+- **A dot never goes through a Svelte store and never repaints**: `processDot()` → `liveInkDot()` → plain callback
+  (`onLiveStep`) → one segment on the live canvas (`lib/viewer/live-sheet.js`). Stores change at pen-down and pen-up only.
+- **Read-only for ink, no copies**: it reads the `strokes` store. What must outlast the component lives in the store (the
+  day's first save swaps FeedEmptyDay for FeedDay).
+- **The feed scrolls to it by itself once**, when a sitting begins with today in view (`firstSight`); otherwise only the pill.
+- **Transcribe** (`stores/live-transcribe.js`, plan `liveTranscribePlan()`) is `transcribeCanvas(…, { keepTab: true })`
+  over the sitting's ink on the page shown, decorative ink left out (not flagged). Before Save it re-sends the waiting
+  run's ink too, since `setPageTranscription()` replaces a page's result. Refused on a page waiting to be
+  re-transcribed; asks first when the result was edited. The Edit transcript dialog opens by itself on the result
+  (`requestReview()`), never over another dialog or while typing. Its host, `ReviewRequestHost`, is in App, never
+  inside the window, or a pen disconnect would close the dialog and lose its edits.
 
 ### Capture dates
 
@@ -801,6 +827,7 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 | [docs/MCP-WRITE-SPEC.md](docs/MCP-WRITE-SPEC.md) | **v3.18.0** transcript edits from Claude through the running app (built) |
 | [docs/TRANSCRIPT-STRUCTURE-SPEC.md](docs/TRANSCRIPT-STRUCTURE-SPEC.md) | Delete lines + Not text (A, v3.20.0), Relink (B, v3.21.0), tag types (C, v3.22.0), block scope and people (D, v3.23.0), sketch lines (E, v3.24.0) built |
 | [docs/DATE-REFS-SPEC.md](docs/DATE-REFS-SPEC.md) | Relative dates in the ink ("tomorrow", "Friday") resolved against when the line was written: **Phases 1–3 built (v4.2.0–v4.4.0)**, parser, `lineDays`, Tasks When, Timeline "Pointed here", reader ink marks; Phase 4 (word-exact ink) not started; with [mockup](docs/DATE-REFS-MOCKUP.html) |
+| [docs/TIMELINE-LIVE-PEN-SPEC.md](docs/TIMELINE-LIVE-PEN-SPEC.md) | The Timeline's live pen window and its Transcribe (built Dec 2026): rules, measurements, decisions, pen checklist; with [mockup](docs/TIMELINE-LIVE-PEN-MOCKUP.html) |
 | [docs/NEOSMARTPEN-SDK-USAGE.md](docs/NEOSMARTPEN-SDK-USAGE.md) | Pen SDK usage |
 | [docs/EDITOR-IMPORT-SPEC.md](docs/EDITOR-IMPORT-SPEC.md) | The handwriting editor's import formats, which the JSON / Markdown exports follow |
 | [docs/v4-review/](docs/v4-review/) | **v4.0** wave reports and deferred-items report: what changed, manual check lists, what is left after 4.0 (the review itself is archived in `docs/Archive/2026-12-v4-ui-review/`) |

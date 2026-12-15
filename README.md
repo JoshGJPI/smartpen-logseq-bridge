@@ -20,7 +20,8 @@ in a folder you choose: `<data folder>/pages/B###/P##.json`.
 2. Settings (gear) → **Data Folder** → Browse, and pick a folder, e.g.
    `Documents/stroke-data`. An existing folder from v2 works as it is.
 3. Click **Connect** in the header and pair your pen in the Bluetooth dialog.
-4. Write. Live ink switches to the **Editor**; click **Save** when done.
+4. Write. On the **Timeline** your ink shows as you write it, at the end of today; from the Library it
+   switches to the **Editor**. Click **Save** when done.
 5. Optional: add your MyScript keys (Settings → MyScript Configuration) to
    transcribe handwriting. The free tier allows 2,000 requests a month.
 
@@ -76,6 +77,10 @@ no pause longer than 20 minutes). **Range ▾** picks the span (Latest day, 1, 7
 days, or From / To); the activity strip under it shows the days with ink and lets
 you drag the range; the mouse wheel zooms it around the month under the pointer and the thin scroll bar under it pans. **All books ▾** filters notebooks. **Open page** opens a card's
 page in the Library; ⋯ loads a sitting, a day or the whole range into the Editor.
+
+**Writing with the pen connected** shows a live window below today's cards, with each line as you write it. **Transcribe**
+sends that ink to MyScript without underlines, boxes and circles, then opens the transcript for you to correct;
+**Apply**, then **Save…**, writes it. Settings → Pen can switch to the Editor instead.
 
 ### Editor: capture and edit
 The live canvas. Strokes from the pen, Fetch Notes (pen memory), pages loaded from
