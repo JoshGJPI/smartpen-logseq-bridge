@@ -6,7 +6,7 @@
 <script>
   import { tick } from 'svelte';
   import { livePill } from '$lib/live-ink.js';
-  import { liveWindow, livePen, liveView } from '$stores/live-ink.js';
+  import { liveWindow, livePen, liveView, revealLiveWindow } from '$stores/live-ink.js';
   import { bookAliases, requestFeedJump, showTimelineToday } from '$stores';
   import { pageLabel } from '$utils/formatting.js';
 
@@ -18,8 +18,10 @@
     if (pill.action === 'today') {
       showTimelineToday();
       await tick(); // today's section is in the feed only now
+      await tick(); // and the feed has been to its start
     }
-    requestFeedJump(today);
+    requestFeedJump(today); // lets go of the feed's start
+    revealLiveWindow(); // below the day's cards
   }
 </script>
 

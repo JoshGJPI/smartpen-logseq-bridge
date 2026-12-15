@@ -1,22 +1,25 @@
 <!--
   LiveInkWindow.svelte — the live pen window (docs/TIMELINE-LIVE-PEN-SPEC.md): what the pen is writing,
-  at the top of today's section, with the page's saved ink grey around it. Read-only for ink; Transcribe
+  at the end of today's section (the day reads oldest to newest), with the page's saved ink grey around it. Read-only for ink; Transcribe
   (stores/live-transcribe.js) sends the page shown, and LiveInkResult says what came of it.
 
   It shows only while a pen is connected and writing strokes dated today (stores/live-ink.js decides;
   the host mounts it on that). FeedDay or FeedEmptyDay hosts it, and the day's first save swaps one for
   the other, so everything it must remember is in that store.
+
+  When a sitting begins while today is the day in view, the feed scrolls here once, since today's cards are
+  above it. Otherwise only LiveInkPill's Show does (revealLiveWindow).
 -->
 <script>
   import { onMount } from 'svelte';
   import LiveInkSheet from './LiveInkSheet.svelte';
   import LiveInkResult from './LiveInkResult.svelte';
-  import { liveWindow, liveWhole, liveUnsaved, livePicked, liveView } from '$stores/live-ink.js';
+  import { liveWindow, liveWhole, liveUnsaved, livePicked, liveView, liveReveal, firstSight } from '$stores/live-ink.js';
   import { transcribeLivePage, liveRunning } from '$stores/live-transcribe.js';
   import { pageTranscriptions, isTranscribing } from '$stores/transcription.js';
   import { hasMyScriptCredentials } from '$stores/settings.js';
   import { openSettings } from '$stores/ui.js';
-  import { bookAliases, navigateTo } from '$stores';
+  import { bookAliases, navigateTo, feedDayInView } from '$stores';
   import { transcriptionPageKey } from '$lib/canvas-save-plan.js';
   import { pageLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
@@ -46,8 +49,36 @@
     return waiting ? `${name} · ${lines} ${plural(lines, 'line')}` : name;
   }
 
+  // Scroll the window into view, and again while the day's cards load in above it; the user's own
+  // scroll, click or key ends that.
+  const SETTLE_MS = 2500;
+  let settled = () => {};
+  function reveal() {
+    settled();
+    const go = () => el.scrollIntoView({ block: el.offsetHeight < window.innerHeight * 0.7 ? 'center' : 'start' });
+    const sizes = new ResizeObserver(go);
+    const timer = setTimeout(() => settled(), SETTLE_MS);
+    const events = ['wheel', 'pointerdown', 'keydown'];
+    settled = () => {
+      sizes.disconnect();
+      clearTimeout(timer);
+      for (const e of events) window.removeEventListener(e, settled);
+      settled = () => {};
+    };
+    for (const e of events) window.addEventListener(e, settled, { passive: true });
+    sizes.observe(el.parentElement);
+    go();
+  }
+
   // Says whether the window can be seen, for LiveInkPill.
   onMount(() => {
+    let asked = $liveReveal;
+    const unsubReveal = liveReveal.subscribe((k) => {
+      if (k === asked) return;
+      asked = k;
+      reveal();
+    });
+    if ($liveWindow.sitting && firstSight($liveWindow.sitting.startTime) && $feedDayInView === $liveWindow.today) reveal();
     liveView.set('out');
     const observer = new IntersectionObserver((entries) => {
       liveView.set(entries[entries.length - 1].intersectionRect.height >= IN_VIEW_PX ? 'in' : 'out');
@@ -55,12 +86,14 @@
     observer.observe(el);
     return () => {
       observer.disconnect();
+      unsubReveal();
+      settled();
       liveView.set('away');
     };
   });
 </script>
 
-<div bind:this={el}>
+<div class="lw-at" bind:this={el}>
 {#if page}
   <div class="lw-row">
     <div class="lw-rail" aria-hidden="true"><i class="line"></i><i class="dot"></i><span>Now</span></div>
@@ -117,10 +150,11 @@
 </div>
 
 <style>
-  .lw-row { display: flex; align-items: stretch; margin-bottom: 18px; }
+  .lw-at { scroll-margin: 64px 0 16px; } /* clear of the day's sticky heading */
+  .lw-row { display: flex; align-items: stretch; }
 
   .lw-rail { position: relative; width: 84px; flex-shrink: 0; }
-  .lw-rail .line { position: absolute; top: 0; bottom: -18px; right: 15px; width: 2px; background: #dcdce2; }
+  .lw-rail .line { position: absolute; top: 0; bottom: 0; right: 15px; width: 2px; background: #dcdce2; }
   .lw-rail .dot {
     position: absolute; top: 17px; right: 10px; width: 12px; height: 12px; border-radius: 50%; background: #2f5fd8;
   }

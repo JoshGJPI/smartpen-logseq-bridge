@@ -18,7 +18,7 @@ The window shows **only while a pen is connected and writing strokes dated today
 | Moment | Window |
 |---|---|
 | Pen connected, nothing written | Hidden |
-| First real dot of a stroke dated today | Appears at the top of today |
+| First real dot of a stroke dated today | Appears at the end of today, after its cards |
 | Pause between lines | Stays, reads "Paused" |
 | 20 minutes idle (the feed's own sitting gap) | Goes |
 | Pen disconnects | Goes at once |
@@ -74,7 +74,8 @@ one arrives, about 23 ms that can't be removed.
 - **Following the pen:** holds still until the pen is 78 % down the window, then moves about half a window. It never
   moves during a stroke unless the pen has left it. The mockup's full page took 6 moves.
 - **Page turn:** the window goes to the new page; chips under it list the sitting's pages.
-- **Reading another day:** the feed never scrolls by itself. A pill, "Writing on P42 · Show", appears while ink arrives.
+- **Reading another day:** the feed never scrolls by itself. The one exception: a sitting that
+  begins while today is the day in view scrolls to the window once, since it is below today's cards. A pill, "Writing on P42 · Show", appears while ink arrives.
 - **Read-only for ink:** no selecting, deleting or flagging. Its buttons are **Transcribe** (below), **Whole page** and
   **Open in Editor**.
 - **Filters:** it shows even when the notebook, type or tag filter would hide the page, so ink never seems lost.
@@ -129,7 +130,7 @@ press sends only the new ones and the save appends their lines.
 | Pen is down | Works on finished strokes; the stroke in progress waits for the next press |
 | You keep writing during the request | Fine: the strokes sent were fixed at the click; the new ones count as "not transcribed" |
 | You turn the page during the request | The result goes to the page it was sent from; its chip shows it |
-| Window goes during the request (pen disconnects) | The run finishes; the shared toast says so, with Review |
+| Window goes during the request (pen disconnects) | The run finishes and the dialog opens; if it can't (see Review… below), the shared toast says so, with Review |
 | MyScript fails | Plain message in the window, plus the existing banner; the ink and any earlier result stay |
 
 **After a run.** The window shows the line count, what was left out (`describeDecorative()` wording) and two buttons.
@@ -142,7 +143,8 @@ new ones in and shows `TranscriptionEditorModal` with the handwriting beside it.
 (`updatePageTranscriptionLines()`, which records `editorBaseIds`) and writes nothing; Save… then writes them. Don't copy
 the host or the dialog.
 
-- It opens from the button, not by itself when the run ends, since you may still be writing. The Editor works this way.
+- It opens by itself when the result arrives (D8), also when the window has gone meanwhile. Not with no lines, over
+  another dialog or while you are typing in a field: then Review…, or the toast once the window has gone, opens it.
 - **The host must not live inside the window.** The window goes when the pen disconnects, which would close the dialog
   and lose the edits. Mount it once where it outlasts the window, the feed's cards and a change of destination, and let
   the window's button and the toast both open it there.
@@ -182,7 +184,7 @@ the same hand-off.
 | Forgetting to save, with the Editor out of sight | The window says "not saved"; the header shows Unsaved and Save canvas |
 | Window draws something other than what is kept | `live-ink-pen.test.js` runs the SDK's odd sequences through `pen-sdk.js` and the tracker and compares |
 | A saved sitting drawn twice | `isCoveredByLive()`, tested against the feed's own `daySessions()` |
-| Window pushes today's cards down when it appears | Once per sitting, at the first stroke; its height is fixed after that (Whole page aside) |
+| Window is below today's cards, so out of sight at first | The feed goes to it once when a sitting begins with today in view; else the pill |
 | Turned pages, notebooks wider than 66 units | The painter takes the page's turn; a page with no saved ink has an unknown width, so the frame must grow in steps. **Not covered by tests or mockup** |
 | A second Transcribe loses the first run's lines | It re-sends the waiting run's ink too; tested through a save |
 | Bluetooth delay or bursts | Unknown until the pen test below |
@@ -211,7 +213,7 @@ With the pen, once built:
 8. Write from the Library, and import from the pen: both go to the Editor.
 9. Write three lines with an underline and a ☐, Transcribe: the underline is left out, the box becomes a TODO.
    Write two more lines, Transcribe again, Save: five lines, none twice.
-10. Transcribe, Review…, fix a word, turn the pen off with the dialog open, Apply, Save: the fix is in the page.
+10. Transcribe: the dialog opens by itself. Fix a word, turn the pen off with the dialog open, Apply, Save: the fix is in the page.
 
 ## Decisions
 
@@ -224,3 +226,5 @@ With the pen, once built:
 | D5 | Build through live dots, not pen-up only (recommended; same) |
 | D6 | Transcribe covers the page shown, and waits for Save (proposed here) |
 | D7 | Review… opens the Editor's Edit transcript dialog over the Timeline, before Save (Josh, 2026-12-15) |
+| D8 | The dialog opens by itself when the window's transcription arrives (Josh, 2026-12-15, after trying the window with the pen) |
+| D9 | The window is last in today, after the cards, so the day stays in time order (Josh, 2026-12-15). It was at the top; the mockup still shows it there |

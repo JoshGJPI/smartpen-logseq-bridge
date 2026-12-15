@@ -44,6 +44,18 @@ export const livePicked = writable(null);
 /** The window on the page: 'away' (today isn't in the feed's range), 'out' of view, or 'in'. */
 export const liveView = writable('away');
 
+/** Counts requests to scroll the window into view (LiveInkPill). */
+export const liveReveal = writable(0);
+export const revealLiveWindow = () => liveReveal.update((n) => n + 1);
+
+let seen = null;
+/** True the first time the window shows this sitting (by its start), not when it is mounted again. */
+export function firstSight(startTime) {
+  if (seen === startTime) return false;
+  seen = startTime;
+  return true;
+}
+
 const tracker = createLiveTracker();
 const listeners = new Set();
 

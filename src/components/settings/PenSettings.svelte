@@ -28,7 +28,7 @@
 
 <fieldset class="where">
   <legend>When the pen writes on the Timeline</legend>
-  <label class="check"><input type="radio" name="live-pen" value={true} bind:group={$livePenWindow} /> Show it here, in a window at the top of today</label>
+  <label class="check"><input type="radio" name="live-pen" value={true} bind:group={$livePenWindow} /> Show it here, in a window at the end of today</label>
   <label class="check"><input type="radio" name="live-pen" value={false} bind:group={$livePenWindow} /> Switch to the Editor</label>
 </fieldset>
 <p class="hint">The window shows only while a connected pen is writing. Written from the Library, and for an import from the pen, the Editor always comes up.</p>

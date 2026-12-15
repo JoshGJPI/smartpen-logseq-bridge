@@ -90,7 +90,7 @@ export const autoPickPen = createPersistedStore('autoPickPen', true);
 export const rememberedPen = createPersistedStore('rememberedPen', null);
 
 // Live pen ink on the Timeline (docs/TIMELINE-LIVE-PEN-SPEC.md): true shows it there in a window at
-// the top of today, false switches to the Editor at the first dot, as everywhere else.
+// the end of today, false switches to the Editor at the first dot, as everywhere else.
 export const livePenWindow = createPersistedStore('livePenWindow', true);
 
 // Derived store: Check if MyScript credentials are configured

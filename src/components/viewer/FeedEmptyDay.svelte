@@ -40,8 +40,8 @@
       {#if isToday}<span class="fe-today">Today</span>{/if}
       <span class="fe-none">{live ? 'Nothing saved yet' : isToday ? 'Nothing written yet' : 'Nothing written'}</span>
     </div>
-    {#if live}<LiveInkWindow />{/if}
     {#if !panel}<PointedHere day={item.day} startOpen />{/if}
+    {#if live}<LiveInkWindow />{/if}
   </div>
   {#if panel}<PointedHerePanel day={item.day} />{/if}
 </section>

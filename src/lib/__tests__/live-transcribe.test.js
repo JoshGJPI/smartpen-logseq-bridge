@@ -27,7 +27,7 @@ import { toast, dismissToast } from '$stores/toast.js';
 import { confirmRequest, registerConfirmHost } from '$stores/confirm.js';
 import { destination, navigateTo } from '$stores/viewer.js';
 import { saveCanvasPages } from '$stores/canvas-save.js';
-import { liveWindow, liveView, livePicked, noteLiveStroke, liveInkDot } from '$stores/live-ink.js';
+import { liveWindow, liveView, livePicked, noteLiveStroke, liveInkDot, firstSight } from '$stores/live-ink.js';
 import { transcribeLivePage, liveRuns, liveRunning } from '$stores/live-transcribe.js';
 import { liveNotSent, liveTranscribePlan } from '$lib/live-ink.js';
 import { requestReview, reviewRequest } from '$stores/review-request.js';
@@ -375,8 +375,9 @@ describe('during the request', () => {
     expect(liveNotSent(page.strokes, waiting(), get(liveRuns).get('388/42').leftOut)).toBe(8);
   });
 
-  it('the pen dropping lets it finish, and a toast offers Review', async () => {
+  it('the pen dropping lets it finish, and the dialog opens on the result', async () => {
     row('one', 5);
+    const { n } = get(reviewRequest);
     const release = held();
     const run = transcribeLivePage();
     penConnected.set(false);
@@ -384,8 +385,59 @@ describe('during the request', () => {
     release();
     await run;
     expect(lines()).toEqual(['one']);
+    expect(get(reviewRequest)).toEqual({ pageKey: KEY, n: n + 1 });
+    expect(get(toast)).toBe(null);
+  });
+
+  it('with the window gone and another dialog open, a toast offers Review', async () => {
+    row('one', 5);
+    const { n } = get(reviewRequest);
+    const release = held();
+    const run = transcribeLivePage();
+    penConnected.set(false);
+    liveView.set('away');
+    document.body.innerHTML = '<div aria-modal="true"></div>';
+    release();
+    await run;
+    document.body.innerHTML = '';
+    expect(get(reviewRequest).n).toBe(n);
     expect(get(toast).text).toMatch(/1 line transcribed, not saved/);
     expect(get(toast).actions.map((a) => a.label)).toEqual(['Review…', 'Save…']);
+  });
+});
+
+describe('the dialog opens by itself', () => {
+  const asked = async (run) => {
+    const { n } = get(reviewRequest);
+    await run();
+    return get(reviewRequest).n - n;
+  };
+
+  it('when the result arrives, on that page', async () => {
+    row('one', 5);
+    expect(await asked(transcribeLivePage)).toBe(1);
+    expect(get(reviewRequest).pageKey).toBe(KEY);
+  });
+
+  it('not when nothing was sent, or MyScript failed', async () => {
+    row('one', 5);
+    await transcribeLivePage();
+    expect(await asked(transcribeLivePage)).toBe(0);
+    row('two', 10);
+    reply = () => ({ status: 500, body: '' });
+    expect(await asked(transcribeLivePage)).toBe(0);
+  });
+
+  it('not over another dialog, nor while typing', async () => {
+    document.body.innerHTML = '<div aria-modal="true"></div>';
+    row('one', 5);
+    expect(await asked(transcribeLivePage)).toBe(0);
+    document.body.innerHTML = '<input>';
+    document.querySelector('input').focus();
+    row('two', 10);
+    expect(await asked(transcribeLivePage)).toBe(0);
+    document.body.innerHTML = '';
+    expect(lines()).toEqual(['one', 'two']);
   });
 });
 
@@ -434,4 +486,10 @@ describe('Review…', () => {
 
 it('liveTranscribePlan: nothing on the page is nothing to send', () => {
   expect(liveTranscribePlan({ strokes: [], pageKey: '388/42' })).toMatchObject({ send: [], refusal: 'nothing' });
+});
+
+it('firstSight: once per sitting, so the day\'s first save (the window mounts again) doesn\'t scroll the feed', () => {
+  expect(firstSight(T)).toBe(true);
+  expect(firstSight(T)).toBe(false);
+  expect(firstSight(T + 1)).toBe(true);
 });

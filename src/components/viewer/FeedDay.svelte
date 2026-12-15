@@ -23,7 +23,7 @@
   PointedHerePanel beside it (sticky below the heading), and the inline pill hides. The loading,
   error and placeholder states are FeedDayStatus.
 
-  Today hosts the live pen window (docs/TIMELINE-LIVE-PEN-SPEC.md) while it shows, and leaves out a
+  Today hosts the live pen window (docs/TIMELINE-LIVE-PEN-SPEC.md) while it shows, after the day's cards, and leaves out a
   saved sitting's card while the window shows every stroke of it.
 -->
 <script>
@@ -37,7 +37,7 @@
   import { liveWindow } from '$stores/live-ink.js';
   import { isCoveredByLive } from '$lib/live-ink.js';
   import { addToPrintList } from '$stores/print.js';
-  import { daySessions, indexPageStrokes, estimateDayHeight, formatDuration, SITTING_TITLE } from '$lib/timeline-feed.js';
+  import { daySessions, indexPageStrokes, estimateDayHeight, formatDuration, SITTING_TITLE, SESSION_GAP_MS } from '$lib/timeline-feed.js';
   import { dayLabel } from '$lib/timeline.js';
   import { debug } from '$lib/debug.js';
   import { timelineTagFilter, timelineIndex, loadTimeline } from '$stores/timeline.js';
@@ -191,6 +191,12 @@
     ? ` · ${clock(sessions[0].startTime)} – ${clock(sessions[sessions.length - 1].endTime)}`
     : '';
 
+  // The window is the day's last sitting. Cards it doesn't cover can be of this same sitting (begun before
+  // the app started): no gap to name then.
+  $: liveGap = cards.length && $liveWindow.sitting
+    && $liveWindow.sitting.startTime - cards[cards.length - 1].endTime > SESSION_GAP_MS
+    ? gapLabel(cards[cards.length - 1], $liveWindow.sitting) : '';
+
   // Within a day the cards always read oldest to newest (a meeting's notes stay
   // in the order they were written); only the days themselves follow `order`.
   // Sittings are more than the session gap apart by definition, so this is
@@ -218,7 +224,6 @@
         onSelect: () => addToPrintList(item.entries)
       }]} />
     </div>
-    {#if live}<LiveInkWindow />{/if}
     {#if !panel}<PointedHere day={item.day} />{/if}
 
     {#if status === 'ready'}
@@ -243,6 +248,12 @@
       {/each}
     {:else}
       <FeedDayStatus {status} entries={item.entries} {loadedCount} {error} onRetry={retry} />
+    {/if}
+    {#if live}
+      {#if status === 'ready' && cards.length}
+        <div class="fd-gap"><div class="fd-rail"><i class="line"></i></div><span>{liveGap}</span></div>
+      {/if}
+      <LiveInkWindow />
     {/if}
   </div>
   {#if panel}<PointedHerePanel day={item.day} />{/if}

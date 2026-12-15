@@ -4,12 +4,14 @@
  * What is sent is lib/live-ink.js liveTranscribePlan(); the run is the Editor's own, transcribeCanvas(),
  * and its result waits for Save in pageTranscriptions like any other. Kept here is what the window says
  * about it, per page, because the window can be gone before the run ends (the pen disconnects).
+ * The Edit transcript dialog opens on the result as it arrives (Josh, 2026-12-15).
  */
 import { writable, get } from 'svelte/store';
 import { liveTranscribePlan } from '$lib/live-ink.js';
 import { transcriptionPageKey } from '$lib/canvas-save-plan.js';
 import { rotationFor } from '$lib/page-orientation.js';
 import { plural } from '$lib/plural.js';
+import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
 import { strokes } from './strokes.js';
 import { deletedIndices } from './pending-changes.js';
 import { pageTranscriptions, isTranscribing } from './transcription.js';
@@ -88,13 +90,24 @@ export async function transcribeLivePage() {
       // The ink and any earlier result are as they were.
       note(key, { ...get(liveRuns).get(key), note: outcome.message || 'Nothing was transcribed', failed: true });
     }
-    if (get(liveView) === 'away') sayElsewhere(pageNameNow(book, number), storeKey, outcome, waiting);
+    const opened = canOpenReview(waiting, outcome);
+    if (opened) requestReview(storeKey);
+    else if (get(liveView) === 'away') sayElsewhere(pageNameNow(book, number), storeKey, outcome, waiting);
   } finally {
     liveRunning.set(null);
   }
 }
 
-/** The window went during the run. */
+/**
+ * Open the dialog on the result? Not with no lines to correct, and never over another dialog (its edits
+ * would be behind this one) or under someone's typing: then Review… in the window, or the toast, does it.
+ */
+function canOpenReview(waiting, outcome) {
+  if (!outcome.done || !waiting || !waiting.lines || !waiting.lines.length) return false;
+  return !modalOpen() && !isTypingTarget(document.activeElement);
+}
+
+/** The window went during the run, and the dialog couldn't open on the result. */
 function sayElsewhere(name, storeKey, outcome, waiting) {
   if (!outcome.done) {
     showToast({ text: `${name}: ${outcome.message || 'nothing was transcribed'}`, kind: 'error' });
