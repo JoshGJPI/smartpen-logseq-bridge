@@ -220,7 +220,7 @@ for (const [book, page, ago, hour, lines, opt] of P) {
   const key = `${book}/${page}`;
   const pen = makePen(when(ago, hour, 4 + (page % 50)));
   const plain = [[0, 'Notes not transcribed yet'], [1, 'Beam mark B12 has no size'], [1, 'Ask about the weld at the cap']];
-  const first = writeLines(pen, lines || plain, 8, `${book}-${page}`, { blank: !lines, wrongLinks: !!opt.relink });
+  const first = writeLines(pen, lines || plain, 16, `${book}-${page}`, { blank: !lines, wrongLinks: !!opt.relink });
   const out = first.out;
   if (opt.second) {
     const [h2, m2, more] = opt.second;
