@@ -309,45 +309,6 @@
 </div>
 
 <style>
-  :global(:root) {
-    --bg-primary: #1a1a2e;
-    --bg-secondary: #16213e;
-    --bg-tertiary: #0f3460;
-    --accent: #e94560;
-    --accent-hover: #ff6b6b;
-    --text-primary: #eaeaea;
-    --text-secondary: #a0a0a0;
-    --success: #4ade80;
-    --warning: #fbbf24;
-    --error: #ef4444;
-    --border: #2a2a4a;
-
-    /* Colour roles. The bright accent is the single primary action on a screen;
-       "on" / selected is neutral-raised with a blue underline; dark red is for
-       destruction only. */
-    --selected-bg: #262650;
-    --selected-border: #4a4a8a;
-    --selected-line: #5b8def;
-    --destructive: #7d2f3b;
-    --destructive-hover: #9b3a49;
-    --ok-solid: #2f7d4f;
-    --ok-solid-hover: #3a9560;
-  }
-
-  :global(*) {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-
-  :global(body) {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    min-height: 100vh;
-    line-height: 1.6;
-  }
-
   .app {
     display: flex;
     flex-direction: column;

@@ -1,0 +1,132 @@
+/*
+ * Field Book: the app's design tokens (docs/style-refresh/FIELD-BOOK-SPEC.md). The one place a color, a font or a
+ * shadow is written down; components use the variables. Names say what a color is for, not what it looks like, so a
+ * dark theme can redefine them. Light only for now. Imported once, by main-svelte.js.
+ * Contrast: every text token is at least 4.5:1 on --page, --paper, --select, --hover and its own -fill
+ * (src/lib/__tests__/theme.test.js checks it).
+ */
+@import './fonts.css';
+
+:root {
+  color-scheme: light;
+
+  /* Grounds */
+  --page: #F7FAF7;         /* the one flat background */
+  --paper: #FFFFFF;        /* sheets, canvas, inputs, menus, dialogs; text on a filled button */
+  --desk: #DCE5E1;         /* behind pages in focus mode, and behind print sheets */
+  --hover: #EAF1F0;        /* under the pointer; a quiet fill */
+  --select: #E4EDF3;       /* selected and "on" */
+
+  /* Lines */
+  --rule: #C3D5E0;         /* ruled lines, borders */
+  --rule-soft: #DEE8ED;    /* lines inside a list or panel */
+  --margin: #B8382F;       /* the red double line, nothing else */
+
+  /* Text and actions */
+  --text: #1E2A2E;
+  --text-soft: #4F5E59;
+  --link: #1F5C8C;         /* links, main buttons, focus, bars in range */
+  --link-hover: #17476D;
+  --bar: #8FA5B0;          /* strip bars out of range, scrollbars, idle dots: never text */
+  --cover: #DB5C17;        /* tab underline, today, current page, window edge: never text */
+
+  /* States */
+  --attention: #B3430B;    /* PRELIMINARY, to relink, not saved, suggestions */
+  --attention-fill: #FBEEE3;
+  --success: #2B6B45;
+  --success-hover: #215436;
+  --success-fill: #E3F0E7;
+  --error: #A3261D;
+  --error-fill: #F9E8E5;
+  --destructive: #9B2D24;  /* a button that deletes */
+  --destructive-hover: #7D221B;
+
+  /* Task states (always with their own glyph or word as well) */
+  --todo: #855000;
+  --todo-fill: #FAF0DC;
+  --waiting: #5D3FA3;
+  --waiting-fill: #EEE9F7;
+  --done: var(--success);
+  --done-fill: var(--success-fill);
+  --cancelled: #566268;
+  --cancelled-fill: var(--hover);
+
+  /* Things in the notes */
+  --ink: #1A1A2E;          /* strokes */
+  --date: #0E6571;         /* a date written in the text */
+  --date-fill: #DEEEF0;
+  --sketch: #6A3FA8;       /* sketches and their boxes */
+  --sketch-fill: #F0EAF8;
+  --highlight: #FFF0B3;    /* a search hit, the line being looked at */
+  --highlight-line: #D9A11E;
+
+  /* Depth: menus, dialogs and focus-mode pages only */
+  --scrim: rgba(30, 42, 46, 0.4);
+  --shadow-menu: 0 6px 20px rgba(30, 42, 46, 0.18);
+  --shadow-dialog: 0 12px 36px rgba(30, 42, 46, 0.28);
+  --shadow-page: 0 2px 12px rgba(30, 42, 46, 0.2);
+
+  /* Type. Headings, day numbers and tabs; everything else; project numbers, page numbers and times. */
+  --font-head: 'Zilla Slab', Georgia, serif;
+  --font-body: 'Public Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Overpass Mono', Consolas, monospace;
+
+  /* Shape */
+  --radius: 3px;           /* buttons, chips, inputs; panes are square */
+  --margin-col: 156px;     /* the column left of the red line (MarginPage) */
+
+  /* The names the components used before Field Book, kept as aliases. New code uses the tokens above. */
+  --bg-primary: var(--paper);
+  --bg-secondary: var(--page);
+  --bg-tertiary: var(--hover);
+  --accent: var(--link);
+  --accent-hover: var(--link-hover);
+  --text-primary: var(--text);
+  --text-secondary: var(--text-soft);
+  --text-tertiary: var(--text-soft);
+  --warning: var(--attention);
+  --border: var(--rule);
+  --selected-bg: var(--select);
+  --selected-border: var(--link);
+  --selected-line: var(--link);
+  --ok-solid: var(--link);
+  --ok-solid-hover: var(--link-hover);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--page);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+button, input, select, textarea { font-family: inherit; }
+h1, h2, h3 { font-family: var(--font-head); }
+code, pre, kbd, samp { font-family: var(--font-mono); }
+
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--link) 22%, transparent); }
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bar); border: 3px solid transparent; background-clip: padding-box; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--text-soft); }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* Short enough to look still, long enough that transitionend / animationend still fire. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
