@@ -13,6 +13,7 @@
   import { dataFolderReady } from '$stores/settings.js';
   import { settingsOpen, openSettings, unreadLogErrors } from '$stores/ui.js';
   import { plural } from '$lib/plural.js';
+  import Icon from '../ui/Icon.svelte';
 
   let gearBtn;
   let wasOpen = false;
@@ -38,10 +39,7 @@
   {title}
   aria-label={title}
 >
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-    <circle cx="12" cy="12" r="3"/>
-    <path d="M12 1v6m0 6v6m5.2-13.2l-4.2 4.2m0 6l4.2 4.2M23 12h-6m-6 0H1m13.2 5.2l-4.2-4.2m0-6l-4.2-4.2"/>
-  </svg>
+  <Icon name="settings" size={20} />
   {#if $unreadLogErrors}
     <span class="dot err" aria-hidden="true"></span>
   {:else if !$dataFolderReady}
@@ -56,12 +54,11 @@
 
 <style>
   .settings-btn {
-    position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 30px;
-    border-radius: 7px; cursor: pointer; transition: all 0.15s; background: transparent;
-    color: var(--text-secondary); border: 1px solid transparent;
+    position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+    border: none; border-radius: var(--radius); background: none; color: var(--text-soft); cursor: pointer;
   }
-  .settings-btn:hover { background: var(--bg-secondary); border-color: var(--border); color: var(--text-primary); }
-  .dot { position: absolute; top: 3px; right: 4px; width: 8px; height: 8px; border-radius: 50%; }
-  .dot.warn { background: var(--warning); box-shadow: 0 0 6px rgba(251, 191, 36, 0.8); }
-  .dot.err { background: var(--error); box-shadow: 0 0 6px rgba(239, 68, 68, 0.8); }
+  .settings-btn:hover { background: var(--hover); color: var(--text); }
+  .dot { position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border: 1.5px solid var(--page); border-radius: 50%; }
+  .dot.warn { background: var(--cover); }
+  .dot.err { background: var(--error); }
 </style>

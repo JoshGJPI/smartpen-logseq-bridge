@@ -309,22 +309,29 @@
 </div>
 
 <style>
+  /* The window: the orange cover edge at the left, then the header and two flat panes side by side. */
   .app {
     display: flex;
     flex-direction: column;
     height: 100vh;
-    margin: 0 auto;
-    padding: 0 20px;
+    padding-left: 6px;
+  }
+  .app::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 6px;
+    background: var(--cover);
   }
 
   .main-grid {
     display: grid;
     grid-template-columns: 450px 1fr;
     grid-template-rows: minmax(0, 1fr);
-    gap: 20px;
     flex: 1;
     min-height: 0;
-    padding-bottom: 20px;
   }
 
   /* Rail width (LeftPanel). Two classes outrank the ≤1400 px rule below, so the
@@ -361,13 +368,12 @@
 
   /* Global button styles */
   :global(.btn) {
-    padding: 12px 20px;
-    border: none;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    font-weight: 500;
+    padding: 8px 16px;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius);
+    font-size: 13.5px;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -375,23 +381,22 @@
   }
 
   :global(.btn-primary) {
-    background: var(--accent);
-    color: white;
+    background: var(--link);
+    color: var(--paper);
   }
 
   :global(.btn-primary:hover:not(:disabled)) {
-    background: var(--accent-hover);
-    transform: translateY(-1px);
+    background: var(--link-hover);
   }
 
   :global(.btn-secondary) {
-    background: var(--bg-tertiary);
-    color: var(--text-primary);
-    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--link);
+    border-color: var(--link);
   }
 
   :global(.btn-secondary:hover:not(:disabled)) {
-    background: var(--border);
+    background: var(--select);
   }
 
   :global(.btn:disabled) {
@@ -401,27 +406,25 @@
 
   :global(.btn-success) {
     background: var(--success);
-    color: var(--bg-primary);
+    color: var(--paper);
   }
 
   :global(.btn-success:hover:not(:disabled)) {
-    background: #22c55e;
+    background: var(--success-hover);
   }
 
-  /* Global panel styles */
+  /* Global panel styles: flat, one ground; a rule is all that separates panes. */
   :global(.panel) {
-    background: var(--bg-secondary);
-    border-radius: 12px;
-    padding: 20px;
-    border: 1px solid var(--border);
+    padding: 14px 16px;
   }
 
   :global(.panel-header) {
-    font-size: 1rem;
+    font-family: var(--font-head);
+    font-size: 17px;
     font-weight: 600;
-    margin-bottom: 15px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
   }
 
   /* Global input styles */
@@ -431,23 +434,23 @@
 
   :global(.input-group label) {
     display: block;
-    font-size: 0.85rem;
+    font-size: 13px;
     margin-bottom: 5px;
-    color: var(--text-secondary);
+    color: var(--text-soft);
   }
 
   :global(.input-group input) {
     width: 100%;
-    padding: 10px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--bg-tertiary);
-    color: var(--text-primary);
-    font-size: 0.875rem;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--text);
+    font-size: 14px;
   }
 
   :global(.input-group input:focus) {
     outline: none;
-    border-color: var(--accent);
+    border-color: var(--link);
   }
 </style>

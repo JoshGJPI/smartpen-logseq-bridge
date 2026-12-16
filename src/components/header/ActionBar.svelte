@@ -238,21 +238,18 @@
     gap: 5px;
     height: 28px;
     padding: 0 10px;
-    border: none;
-    border-radius: 6px;
-    font-size: 0.8125rem;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius);
+    font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
     white-space: nowrap;
   }
 
   .action-btn:hover:not(:disabled) {
-    background: var(--bg-tertiary);
-    border-color: var(--accent);
+    background: var(--hover);
   }
 
   .action-btn:disabled {
@@ -260,36 +257,37 @@
     cursor: not-allowed;
   }
 
+  /* The second action: an outline. Save is the filled one. */
   .transcribe-btn {
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
+    color: var(--link);
+    border-color: var(--link);
+    font-weight: 600;
   }
 
   .transcribe-btn:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
+    background: var(--select);
+    color: var(--link-hover);
   }
-  
+
   .transcribe-btn.all-transcribed {
-    background: var(--success);
+    color: var(--success);
     border-color: var(--success);
   }
-  
+
   .transcribe-btn.all-transcribed:hover:not(:disabled) {
-    background: #22c55e;
-    border-color: #22c55e;
+    background: var(--success-fill);
   }
-  
+
   .save-btn {
-    background: var(--ok-solid);
-    color: white;
-    border-color: var(--ok-solid);
+    background: var(--link);
+    color: var(--paper);
+    border-color: var(--link);
+    font-weight: 600;
   }
-  
+
   .save-btn:hover:not(:disabled) {
-    background: var(--ok-solid-hover);
-    border-color: var(--ok-solid-hover);
+    background: var(--link-hover);
+    border-color: var(--link-hover);
   }
 
   .save-btn.dirty {
@@ -300,27 +298,20 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #fde047;       /* amber */
-    box-shadow: 0 0 6px rgba(253, 224, 71, 0.75);
+    background: var(--cover);
+    border: 1px solid var(--paper);
     display: inline-block;
     margin-left: 4px;
     flex-shrink: 0;
   }
 
   @keyframes dirty-pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0); }
-    50%      { box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.25); }
+    0%, 100% { box-shadow: 0 0 0 0 transparent; }
+    50%      { box-shadow: 0 0 0 4px color-mix(in srgb, var(--cover) 25%, transparent); }
   }
   
   /* "Undo set time for 40 strokes" can be long: clipped, the tooltip has it all. */
   .undo-lbl { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-
-  .undo-btn:hover:not(:disabled),
-  .redo-btn:hover:not(:disabled) {
-    background: var(--accent);
-    color: white;
-    border-color: var(--accent);
-  }
 
   .divider {
     width: 1px;

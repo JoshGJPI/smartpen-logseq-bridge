@@ -37,6 +37,7 @@
   import DatesTab from '../dates/DatesTab.svelte';
   import PanelSearch from '../search/PanelSearch.svelte';
   import PanelCollapseButton from './PanelCollapseButton.svelte';
+  import TextTabs from '../ui/TextTabs.svelte';
   import { tabsFor, libraryNavKind, LIBRARY_NAV_LABELS, panelUsesHeading } from '$lib/left-panel.js';
 
   import {
@@ -87,7 +88,7 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={tab.icon}/></svg>
           <!-- Same badge as the tab row: a finished MyScript run stays visible. -->
           {#if tab.id === 'transcription' && $pageTranscriptionCount > 0}
-            <span class="tab-badge rail-badge">{$pageTranscriptionCount}</span>
+            <span class="rail-badge">{$pageTranscriptionCount}</span>
           {/if}
         </button>
       {/each}
@@ -96,26 +97,13 @@
     {#if heading}
       <div class="panel-heading">
         <h2>{heading.label}</h2>
-        <PanelCollapseButton inHeading />
+        <PanelCollapseButton />
       </div>
     {:else}
-    <div class="panel-tabs" role="tablist" aria-label="Panel tabs">
-      {#each tabs as tab (tab.id)}
-        <button
-          class="panel-tab"
-          class:active={$panelTab === tab.id}
-          role="tab"
-          aria-selected={$panelTab === tab.id}
-          on:click={() => setActiveTab(tab.id)}
-        >
-          {tab.label}
-          <!-- Pages waiting to be reviewed, so a finished MyScript run is visible
-               from any tab. -->
-          {#if tab.id === 'transcription' && $pageTranscriptionCount > 0}
-            <span class="tab-badge">{$pageTranscriptionCount}</span>
-          {/if}
-        </button>
-      {/each}
+    <div class="panel-tabs">
+      <!-- The badge: pages waiting to be reviewed, so a finished MyScript run is visible from any tab. -->
+      <TextTabs size="panel" label="Panel tabs" value={$panelTab} onSelect={setActiveTab}
+        items={tabs.map((t) => ({ ...t, ...(t.id === 'transcription' ? { badge: $pageTranscriptionCount, badgeLabel: `${$pageTranscriptionCount} to review` } : {}) }))} />
       <PanelCollapseButton />
     </div>
     {/if}
@@ -147,124 +135,82 @@
     max-height: 100%;
     overflow: hidden;
     gap: 0;
-    padding: 15px;
+    padding: 6px 16px 12px;
+    border-right: 1px solid var(--rule);
   }
 
   /* ~48 px rail: the grid column (App.svelte) sets the width, this trims the
      panel's padding to fit. */
   .left-panel.collapsed {
-    padding: 8px 5px;
-    align-items: center;
+    padding: 8px 0;
   }
 
   .rail {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 6px;
+    align-items: stretch;
+    gap: 4px;
   }
 
   .rail-btn {
     position: relative;
-    width: 34px;
-    height: 34px;
+    height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     background: transparent;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    color: var(--text-secondary);
+    border: none;
+    color: var(--text-soft);
     cursor: pointer;
   }
 
   .rail-btn:hover {
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    background: var(--hover);
   }
 
-  /* The selected tab, as in the expanded row: neutral raised + blue edge. */
+  /* The selected tab, as in the expanded row: the orange mark, at the side here. */
   .rail-btn.active {
-    color: var(--text-primary);
-    background: var(--selected-bg);
-    box-shadow: inset 2px 0 0 var(--selected-line);
+    color: var(--text);
+    background: var(--select);
+    box-shadow: inset 3px 0 0 var(--cover);
   }
+
+  .rail-btn:focus-visible { outline-offset: -2px; }
 
   .rail-chevron {
-    margin-bottom: 6px;
-    border-color: var(--border);
+    margin-bottom: 4px;
   }
 
   .rail-badge {
     position: absolute;
-    top: -4px;
-    right: -4px;
+    top: 0;
+    right: 4px;
+    min-width: 17px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--attention);
+    color: var(--paper);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 17px;
   }
 
-  .panel-tabs {
-    display: flex;
-    gap: 4px;
-    margin-bottom: 15px;
-    border-bottom: 2px solid var(--border);
-    flex-wrap: wrap;
-  }
-
+  .panel-tabs,
   .panel-heading {
+    flex: none;
     display: flex;
     align-items: center;
-    margin-bottom: 12px;
-    padding-bottom: 8px;
-    border-bottom: 2px solid var(--border);
+    min-height: 38px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
   }
 
   .panel-heading h2 {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: 18px;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-  }
-
-  .panel-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    /* 11 px, not 16: the Editor's four tabs plus the collapse chevron share one
-       row of the 380 px panel (≤1400 px windows). */
-    padding: 9px 11px;
-    background: transparent;
-    border: none;
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-size: 0.9rem;
-    font-weight: 500;
-    transition: all 0.2s;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -2px;
-  }
-
-  /* Selected = neutral text with a blue underline; the red accent is kept for
-     the one primary action on a screen. */
-  .panel-tab.active {
-    color: var(--text-primary);
-    border-bottom-color: var(--selected-line);
-  }
-
-  .panel-tab:hover:not(.active) {
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.03);
-  }
-
-  .tab-badge {
-    font-size: 0.75rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    background: var(--accent);
-    color: #fff;
-    border-radius: 9px;
-    padding: 1px 6px;
-    line-height: 1.4;
+    line-height: 1.3;
   }
 
   .tab-content {
