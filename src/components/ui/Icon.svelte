@@ -1,0 +1,41 @@
+<!--
+  Icon.svelte: the Field Book line icons (20 × 20, 1.6 stroke, currentColor), instead of emoji and text glyphs.
+  Decorative: the button around it carries the name (aria-label or text).
+
+  Props: name (a key of ICONS), size (px, default 18).
+-->
+<script context="module">
+  /** name → SVG markup. Fixed strings, so {@html} below never sees outside text. */
+  export const ICONS = {
+    back: '<path d="M12 4 6 10l6 6"/>',
+    forward: '<path d="m8 4 6 6-6 6"/>',
+    down: '<path d="m6 8 4 4 4-4"/>',
+    up: '<path d="m6 12 4-4 4 4"/>',
+    search: '<circle cx="9" cy="9" r="5.5"/><path d="M13.2 13.2 17 17"/>',
+    settings: '<path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/>',
+    more: '<path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.6"/>',
+    pages: '<path d="M4 4h8v10H4zM8 14v2.5h8V7h-4"/>',
+    lines: '<path d="M4 5h12M4 9h12M4 13h8"/>',
+    book: '<path d="M4 4h5c1 0 1 1 1 1v11s0-1-1-1H4zM16 4h-5c-1 0-1 1-1 1v11s0-1 1-1h5z"/>',
+    hide: '<path d="M11 5 6 10l5 5M15 5l-5 5 5 5"/>',
+    show: '<path d="m9 5 5 5-5 5M5 5l5 5-5 5"/>',
+    close: '<path d="m6 6 8 8M14 6l-8 8"/>',
+    check: '<path d="m5 10.5 3.2 3.2L15 7"/>',
+    print: '<path d="M6 8V3h8v5M6 14H3.5V8h13v6H14M6 12h8v5H6z"/>',
+    days: '<path d="M3.5 5h13v11.5h-13zM3.5 8.5h13M7 3v3M13 3v3"/>',
+    tag: '<path d="M3.5 4v5.5l7 7 6-6-7-7H4a.5.5 0 0 0-.5.5zM7 7h.01"/>',
+    edit: '<path d="m4 16 1-3.5L13.5 4 16 6.5 7.5 15z"/>'
+  };
+</script>
+
+<script>
+  export let name;
+  export let size = 18;
+</script>
+
+<svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"
+  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{@html ICONS[name] || ''}</svg>
+
+<style>
+  svg { flex: none; display: block; }
+</style>
