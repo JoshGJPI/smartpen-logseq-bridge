@@ -358,9 +358,7 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: #f5f5f5;
-    border: 1px solid #e0e0e0;
-    border-radius: 12px;
+    background: var(--page);
     overflow: hidden;
   }
 
@@ -386,7 +384,7 @@
   .tf-end {
     margin: 14px 0 28px 84px;
     padding: 22px 0;
-    border-top: 1px solid #e2e2e7;
+    border-top: 1px solid var(--rule);
     display: flex;
     flex-direction: column;
     align-items: center;

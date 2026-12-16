@@ -22,9 +22,9 @@
 
 <style>
   .transcription-preview {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 6px;
+    background: var(--hover);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
     padding: 12px;
     max-height: 300px;
     overflow-y: auto;
@@ -33,7 +33,7 @@
 
   pre {
     margin: 0;
-    font-family: 'Courier New', monospace;
+    font-family: var(--font-mono);
     font-size: 0.8rem;
     line-height: 1.5;
     color: var(--text-secondary);

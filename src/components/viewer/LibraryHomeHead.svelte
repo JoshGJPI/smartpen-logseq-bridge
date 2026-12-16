@@ -97,56 +97,53 @@
   .lh-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 16px; }
   .lh-head h2 {
     margin: 0;
-    font-size: 15px;
+    font-family: var(--font-head); font-size: 16px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: #888;
+    color: var(--text);
   }
-  .lh-sum { font-size: 13px; color: #888; }
+  .lh-sum { font-size: 13px; color: var(--text-soft); }
   .grow { flex: 1; }
 
-  .seg { display: inline-flex; border: 1px solid #ddd; border-radius: 7px; overflow: hidden; }
-  .seg button { padding: 4px 12px; border: none; background: #fff; color: #666; font-size: 12px; cursor: pointer; }
-  .seg button + button { border-left: 1px solid #ddd; }
-  .seg button.on { background: #262650; color: #fff; box-shadow: inset 0 -2px 0 #4a7cf7; }
+  .seg { display: inline-flex; }
+  .seg button { padding: 4px 12px; color: var(--text-soft); font-size: 12px; cursor: pointer; background: none; border: none; border-bottom: 2px solid var(--rule); }
+  .seg button.on { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
 
-  .lh-sort { display: flex; gap: 4px; }
+  .lh-sort { display: flex; }
   .chip {
     padding: 4px 11px;
-    border: 1px solid #ddd;
-    border-radius: 14px;
-    background: #fff;
-    color: #555;
+    border: none;
+    border-bottom: 2px solid var(--rule);
+    background: none;
+    color: var(--text-soft);
     font-size: 12px;
     cursor: pointer;
   }
-  .chip:hover { border-color: #bbb; color: #222; }
-  .chip.on { background: #eef3ff; border-color: #4a7cf7; color: #2c56c4; font-weight: 600; }
+  .chip:hover { color: var(--text); }
+  .chip.on { border-bottom-color: var(--text); color: var(--text); font-weight: 600; }
 
   .lh-rescan {
     padding: 5px 12px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
     cursor: pointer;
     font-size: 12px;
-    color: #555;
+    color: var(--text-soft);
   }
-  .lh-rescan:hover:not(:disabled) { background: #f0f0f0; }
+  .lh-rescan:hover:not(:disabled) { background: var(--hover); }
   .lh-sug {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
-    border: 1px solid #e0b84a;
-    border-radius: 6px;
-    background: #fff8e1;
-    color: #7a5200;
+    border: 1px solid var(--attention);
+    border-radius: var(--radius);
+    background: var(--attention-fill);
+    color: var(--attention);
     font-size: 12px;
     cursor: pointer;
   }
-  .lh-sug:hover { background: #fff1c4; }
-  .badge { padding: 0 6px; border-radius: 99px; background: #e0a200; color: #fff; font-size: 11px; font-weight: 600; }
+  .lh-sug:hover { background: var(--attention-fill); }
+  .badge { padding: 0 6px; border-radius: var(--radius); background: var(--attention); color: var(--paper); font-size: 12px; font-weight: 600; }
   .lh-rescan:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

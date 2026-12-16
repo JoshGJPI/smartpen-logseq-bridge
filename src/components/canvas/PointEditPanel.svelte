@@ -173,14 +173,14 @@
     top: 10px;
     left: 10px;
     z-index: 12;
-    width: 268px;
+    width: 300px;
     padding: 10px 12px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.97);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: var(--shadow-menu);
     font-size: 0.75rem;
-    color: #1f2937;
+    color: var(--text);
   }
 
   .pp-header {
@@ -196,39 +196,40 @@
   }
 
   .pp-done {
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--rule);
     background: transparent;
-    color: #374151;
+    color: var(--text);
     font-size: 0.75rem;
     line-height: 1;
     padding: 2px 4px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     cursor: pointer;
   }
 
   .pp-done:hover {
-    background: #f3f4f6;
-    color: #111827;
+    background: var(--page);
+    color: var(--text);
   }
 
   .pp-meta {
     margin-top: 2px;
-    color: #6b7280;
+    color: var(--text-soft);
   }
 
   .pp-section {
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--rule);
   }
 
   .pp-clean {
-    color: #6b7280;
+    color: var(--text-soft);
   }
 
 
   .pp-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     margin-top: 10px;
   }
@@ -236,12 +237,12 @@
 
   .pp-btn {
     padding: 4px 8px;
-    border: 1px solid #d1d5db;
-    border-radius: 5px;
-    background: #f9fafb;
-    color: #1f2937;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--page);
+    color: var(--text);
     font-family: inherit;
-    font-size: 0.7rem;
+    font-size: 12px;
     cursor: pointer;
     white-space: nowrap;
   }
@@ -251,26 +252,26 @@
   }
 
   .pp-btn:hover:not(:disabled) {
-    background: #f3f4f6;
-    border-color: #9ca3af;
+    background: var(--page);
+    border-color: var(--rule);
   }
 
   .pp-btn.primary {
-    background: #16a34a;
-    border-color: #16a34a;
-    color: white;
+    background: var(--link);
+    border-color: var(--link);
+    color: var(--paper);
     font-weight: 600;
   }
 
   .pp-btn.primary:hover:not(:disabled) {
-    background: #15803d;
-    border-color: #15803d;
+    background: var(--link-hover);
+    border-color: var(--link-hover);
   }
 
   .pp-btn.danger:hover:not(:disabled) {
-    background: #e94560;
-    border-color: #e94560;
-    color: white;
+    background: var(--destructive);
+    border-color: var(--destructive);
+    color: var(--paper);
   }
 
   .pp-btn:disabled {
@@ -281,9 +282,9 @@
   .pp-hint {
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px solid #e5e7eb;
-    color: #6b7280;
-    font-size: 0.68rem;
+    border-top: 1px solid var(--rule);
+    color: var(--text-soft);
+    font-size: 12px;
     line-height: 1.45;
   }
 </style>

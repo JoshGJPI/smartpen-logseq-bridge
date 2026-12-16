@@ -43,6 +43,6 @@
   .ss > div { height: 1px; }
   .ss::-webkit-scrollbar { height: 6px; }
   .ss::-webkit-scrollbar-track { background: transparent; }
-  .ss::-webkit-scrollbar-thumb { background: #cfd0d8; border-radius: 3px; }
-  .ss::-webkit-scrollbar-thumb:hover { background: #a9abb7; }
+  .ss::-webkit-scrollbar-thumb { background: var(--rule-soft); border-radius: 3px; }
+  .ss::-webkit-scrollbar-thumb:hover { background: var(--bar); }
 </style>

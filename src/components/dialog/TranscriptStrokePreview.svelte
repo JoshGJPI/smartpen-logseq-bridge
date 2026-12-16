@@ -208,10 +208,10 @@
     padding: 24px 16px;
   }
 
-  .preview-empty.error { color: #f87171; }
+  .preview-empty.error { color: var(--error); }
 
   .preview-empty .hint {
-    font-size: 0.72rem;
+    font-size: 12px;
     opacity: 0.8;
   }
 </style>

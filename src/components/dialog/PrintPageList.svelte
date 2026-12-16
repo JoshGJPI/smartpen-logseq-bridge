@@ -80,14 +80,14 @@
 </div>
 
 <style>
-  .ppl { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .ppl { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .ppl-head {
     display: flex; align-items: center; gap: 8px; padding: 6px 10px;
     background: var(--bg-secondary); color: var(--text-secondary); font-size: 0.78rem;
   }
   .ppl-head span { flex: 1; min-width: 0; }
   .ppl-head :global(button), .ppl-rows button {
-    padding: 2px 8px; border: 1px solid var(--border); border-radius: 5px;
+    padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius);
     background: var(--bg-primary); color: var(--text-primary); font-size: 0.75rem; cursor: pointer;
   }
   .ppl-head :global(button:disabled), .ppl-rows button:disabled { opacity: 0.4; cursor: default; }
@@ -99,7 +99,7 @@
   .ppl-rows li.dragging { opacity: 0.4; }
   .ppl-rows li.drop-before { box-shadow: inset 0 2px 0 var(--selected-line); }
   .ppl-rows li.drop-after { box-shadow: inset 0 -2px 0 var(--selected-line); }
-  .grip { color: var(--text-secondary); letter-spacing: -2px; font-size: 0.7rem; }
+  .grip { color: var(--text-secondary); letter-spacing: -2px; font-size: 12px; }
   .n { width: 22px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ppl-rows button { padding: 0 6px; line-height: 18px; }

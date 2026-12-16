@@ -36,10 +36,10 @@
     background: transparent;
     border: none;
     cursor: pointer;
-    color: rgba(0, 0, 0, 0.18);
-    transition: all 0.2s;
+    color: var(--text);
+    transition: background-color 0.2s;
   }
-  .pt:hover { background: rgba(0, 0, 0, 0.04); color: rgba(0, 0, 0, 0.55); }
+  .pt:hover { background: var(--hover); color: var(--text); }
   .pt.prev { left: 0; }
   .pt.next { right: 0; }
   .pt.below { top: 44px; }

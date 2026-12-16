@@ -66,7 +66,7 @@
     gap: 10px;
     list-style: none;
     cursor: pointer;
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
   summary::-webkit-details-marker { display: none; }
   summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

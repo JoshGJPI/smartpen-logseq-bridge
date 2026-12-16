@@ -25,9 +25,9 @@
 
 <style>
   .sab { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 0 0 8px; }
-  .lnk { border: none; background: none; padding: 0; color: var(--accent, #4a7cf7); font: inherit; cursor: pointer; }
-  .lnk:disabled { color: var(--text-tertiary, #999); cursor: default; }
+  .lnk { border: none; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
+  .lnk:disabled { color: var(--text-tertiary); cursor: default; }
   .lnk:hover:not(:disabled) { text-decoration: underline; }
-  .dot { color: var(--text-tertiary, #999); }
-  .count { margin-left: auto; color: var(--text-secondary, #666); }
+  .dot { color: var(--text-tertiary); }
+  .count { margin-left: auto; color: var(--text-secondary); }
 </style>

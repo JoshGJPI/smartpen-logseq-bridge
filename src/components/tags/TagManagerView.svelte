@@ -51,13 +51,14 @@
 <style>
   .tmv { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
   .tmv-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 16px; }
-  .tmv-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: #222; }
-  .tmv-sum { font-size: 13px; color: #888; }
+  .tmv-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
+  .tmv-sum { font-size: 13px; color: var(--text-soft); }
   .tmv-body { display: flex; align-items: flex-start; gap: 16px; }
   .tmv-body :global(.tm) { flex: 1; min-width: 0; max-width: 820px; }
   .tmv-body :global(.td) { flex: 0 0 320px; position: sticky; top: 0; }
-  @media (max-width: 1000px) {
-    .tmv-body.split { flex-direction: column; }
+  /* Side by side only where the whole table still fits beside the form. */
+  @media (max-width: 1640px) {
+    .tmv-body.split { flex-direction: column-reverse; align-items: stretch; }
     .tmv-body :global(.td) { flex: none; width: 100%; max-width: 820px; position: static; box-sizing: border-box; }
   }
 </style>

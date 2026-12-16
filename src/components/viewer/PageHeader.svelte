@@ -113,22 +113,22 @@
     align-items: center;
     gap: 4px 10px;
     padding: 6px 8px 6px 12px;
-    background: #fff;
-    border-bottom: 1px solid #e0e0e0;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
     flex-shrink: 0;
     min-width: 0;
   }
   .ph-title {
     font-weight: 600;
     font-size: 14px;
-    color: #333;
+    color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
     max-width: 100%;
   }
-  .ph-meta { font-size: 12px; color: #888; white-space: nowrap; }
+  .ph-meta { font-size: 12px; color: var(--text-soft); white-space: nowrap; }
 
   /* One row of chips that scrolls sideways rather than pushing the page wider. */
   .ph-written {
@@ -140,30 +140,30 @@
     overflow-x: auto;
     scrollbar-width: thin;
   }
-  .ph-range { font-size: 12px; color: #666; white-space: nowrap; margin-right: 2px; }
+  .ph-range { font-size: 12px; color: var(--text-soft); white-space: nowrap; margin-right: 2px; }
   .ph-chip {
     flex-shrink: 0;
     padding: 1px 8px;
-    border: 1px solid #d6d8e0;
-    border-radius: 10px;
-    background: #f6f7fa;
-    color: #3a3f55;
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    background: var(--page);
+    color: var(--text-soft);
     font-size: 12px;
     white-space: nowrap;
     cursor: pointer;
   }
   .ph-chip:hover,
   .ph-chip:focus-visible {
-    background: #e8ecf8;
-    border-color: #4a7cf7;
-    color: #1a1a2e;
+    background: var(--select);
+    border-color: var(--link);
+    color: var(--text);
   }
 
   .ph-relink {
     margin-left: auto; flex-shrink: 0; padding: 1px 8px; font-size: 12px; cursor: pointer;
-    border: 1px solid #c7d6fb; border-radius: 10px; background: #eef3ff; color: #3a5bd0;
+    border: 1px solid var(--rule); border-radius: 0; background: var(--select); color: var(--link);
   }
-  .ph-relink:hover { border-color: #4a7cf7; }
+  .ph-relink:hover { border-color: var(--link); }
   .ph-more { margin-left: auto; display: flex; }
   .ph-relink + .ph-more { margin-left: 0; }
 </style>

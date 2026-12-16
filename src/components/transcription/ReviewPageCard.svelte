@@ -155,11 +155,11 @@
     width: 100%;
     padding: 12px 20px;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius);
     font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -178,7 +178,7 @@
   .btn-edit {
     width: 100%;
     background: var(--accent);
-    color: white;
+    color: var(--paper);
     border: 1px solid var(--accent);
   }
 
@@ -189,10 +189,10 @@
 
   .page-card {
     background: var(--bg-tertiary);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 12px;
     border: 2px solid transparent;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
   }
 
   .page-header {
@@ -242,8 +242,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
-    transition: all 0.2s;
+    border-radius: var(--radius);
+    transition: background-color 0.2s;
   }
 
   .btn-icon:hover {
@@ -260,7 +260,7 @@
   }
 
   .reset-btn:hover {
-    color: var(--warning, #f59e0b);
+    color: var(--warning);
   }
 
   .delete-btn:hover {
@@ -288,9 +288,8 @@
   }
 
   .stat-label {
-    font-size: 0.7rem;
+    font-size: 12px;
     color: var(--text-secondary);
-    text-transform: uppercase;
   }
 
   /* Page Details (expanded) */
@@ -303,16 +302,14 @@
 
   .detail-section {
     background: var(--bg-primary);
-    border-radius: 6px;
+    border-radius: var(--radius);
     padding: 10px;
   }
 
   .detail-section h4 {
-    font-size: 0.85rem;
+    font-family: var(--font-head); font-size: 16px;
     margin-bottom: 8px;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    color: var(--text);
   }
 
   .page-tags {

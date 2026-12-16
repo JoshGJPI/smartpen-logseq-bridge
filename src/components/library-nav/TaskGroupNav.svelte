@@ -19,7 +19,7 @@
 
   function label(g) {
     if (g.kind === 'book') return notebookName(g.id, $bookAliases);
-    if (g.kind === 'person' && g.id) return tagLabel(g.id, $tagInfo);
+    if ((g.kind === 'person' || g.kind === 'project') && g.id) return tagLabel(g.id, $tagInfo);
     if (g.kind === 'date' && g.id) {
       return dayStart(g.id)?.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) || g.id;
     }
@@ -45,7 +45,7 @@
 
 <style>
   .tgn { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
-  .h { margin: 0 0 6px; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+  .h { margin: 0 0 6px; font-size: 12px; color: var(--text-secondary); }
   .row {
     display: flex;
     align-items: center;
@@ -60,11 +60,11 @@
     text-align: left;
     cursor: pointer;
   }
-  .row:hover { background: rgba(255, 255, 255, 0.05); }
+  .row:hover { background: var(--hover); }
   .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .row.none .name { color: var(--text-secondary); font-style: italic; }
   .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.8rem; }
+  .mono { font-family: var(--font-mono); font-size: 0.8rem; }
   .n { font-size: 0.75rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
   .note { margin: 0; font-size: 0.85rem; color: var(--text-secondary); }
 </style>

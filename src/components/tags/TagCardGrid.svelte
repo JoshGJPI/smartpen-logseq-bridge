@@ -74,21 +74,19 @@
     gap: 6px;
     padding: 2px 6px 2px 2px;
     border: none;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #999;
+    color: var(--text-soft);
     cursor: pointer;
   }
-  .tcg-h:hover, .tcg-h:focus-visible { color: #555; background: #f2f2f4; outline: none; }
-  .caret { display: inline-block; width: 10px; font-size: 10px; transition: transform 0.12s; }
+  .tcg-h:hover, .tcg-h:focus-visible { color: var(--text-soft); background: var(--hover); outline: none; }
+  .caret { display: inline-block; width: 10px; font-size: 12px; transition: transform 0.12s; }
   .caret.shut { transform: rotate(-90deg); }
-  .n { font-weight: 500; letter-spacing: 0; color: #bbb; }
+  .n { font-weight: 500; letter-spacing: 0; color: var(--text-soft); }
   h3.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .tcg-msg { color: #999; font-size: 14px; padding: 20px 0 24px; text-align: center; }
+  .tcg-msg { color: var(--text-soft); font-size: 14px; padding: 20px 0 24px; text-align: center; }
   .tcg-msg p { margin: 0; }
-  .tcg-msg .sub { font-size: 12px; color: #aaa; margin-top: 6px; }
+  .tcg-msg .sub { font-size: 12px; color: var(--text-soft); margin-top: 6px; }
 </style>

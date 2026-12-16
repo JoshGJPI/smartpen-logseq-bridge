@@ -99,7 +99,7 @@ function createWindow() {
       // Preload script for IPC bridge
       preload: path.join(__dirname, 'preload.cjs')
     },
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#F7FAF7',
     show: false
   });
 

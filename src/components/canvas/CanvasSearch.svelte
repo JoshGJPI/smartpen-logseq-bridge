@@ -17,6 +17,7 @@
 -->
 <script>
   import { createEventDispatcher, onDestroy, tick } from 'svelte';
+  import Icon from '../ui/Icon.svelte';
   import { pages, pageTranscriptionsArray, savedPages, bookAliases } from '$stores';
   import { buildIndex, search } from '$lib/canvas-search.js';
   import CanvasSearchResults from './CanvasSearchResults.svelte';
@@ -110,10 +111,10 @@
     disabled={index.length === 0}
     title={index.length === 0 ? 'No pages on the canvas yet' : 'Find a page on the canvas by name or transcript (Ctrl F)'}
     aria-label="Find page on canvas"
-  >🔍</button>
+  ><Icon name="search" size={15} /></button>
 {:else}
 <div class="canvas-search" class:slim={collapsible} bind:this={wrapper}>
-  <span class="cs-icon" aria-hidden="true">🔍</span>
+  <span class="cs-icon" aria-hidden="true"><Icon name="search" size={14} /></span>
   <input
     bind:this={inputEl}
     bind:value={query}
@@ -154,18 +155,20 @@
     padding: 3px 8px;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: 5px;
+    border-radius: var(--radius);
     min-width: 170px;
     max-width: 240px;
     flex: 0 1 auto;
   }
 
   .cs-open {
-    padding: 3px 8px;
-    font-size: 0.72rem;
+    display: inline-flex;
+    color: var(--text-soft);
+    padding: 5px 8px;
+    font-size: 12px;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: 5px;
+    border-radius: var(--radius);
     cursor: pointer;
     flex-shrink: 0;
   }
@@ -180,8 +183,8 @@
   }
 
   .cs-icon {
-    font-size: 0.7rem;
-    opacity: 0.7;
+    display: inline-flex;
+    color: var(--text-soft);
     flex-shrink: 0;
   }
 
@@ -209,7 +212,7 @@
     border: none;
     color: var(--text-secondary);
     cursor: pointer;
-    font-size: 0.72rem;
+    font-size: 12px;
     padding: 0 2px;
     flex-shrink: 0;
   }

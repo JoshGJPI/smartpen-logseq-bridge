@@ -122,7 +122,7 @@
     border: 1px solid var(--border);
     background: var(--bg-secondary);
     color: var(--text-primary);
-    border-radius: 4px;
+    border-radius: var(--radius);
     cursor: pointer;
     white-space: nowrap;
   }
@@ -139,14 +139,14 @@
     padding: 6px;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-dialog);
   }
-  .pg-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px 6px; font-size: 0.7rem; color: var(--text-secondary); }
+  .pg-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px 6px; font-size: 12px; color: var(--text-secondary); }
   .pg-head span { margin-right: auto; }
   .pg-mini {
     padding: 2px 8px;
-    font-size: 0.68rem;
+    font-size: 12px;
     font-family: inherit;
     border: 1px solid var(--border);
     border-radius: 3px;
@@ -158,9 +158,9 @@
   .pg-list { max-height: 260px; overflow-y: auto; }
   .pg-book { display: flex; align-items: center; gap: 5px; padding: 4px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
   .pg-pages { display: flex; flex-wrap: wrap; gap: 3px; padding: 0 4px 6px 22px; }
-  .pg-chip { display: inline-flex; align-items: center; background: var(--bg-tertiary); border-radius: 3px; font-size: 0.7rem; }
+  .pg-chip { display: inline-flex; align-items: center; background: var(--bg-tertiary); border-radius: 3px; font-size: 12px; }
   .pg-chip label { display: flex; align-items: center; gap: 3px; padding: 2px 4px; cursor: pointer; }
-  .pg-x { padding: 1px 5px 2px 2px; background: none; border: none; color: var(--text-secondary); font-size: 0.62rem; cursor: pointer; }
+  .pg-x { padding: 1px 5px 2px 2px; background: none; border: none; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
   .pg-x:hover { color: var(--destructive); }
   .pg-close {
     display: block;

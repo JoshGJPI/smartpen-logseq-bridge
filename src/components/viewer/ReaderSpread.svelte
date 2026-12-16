@@ -105,14 +105,14 @@
   .bv-spine {
     width: 3px;
     flex-shrink: 0;
-    background: linear-gradient(to bottom, #d8d8d8, #b8b8b8, #d8d8d8);
-    box-shadow: -1px 0 3px rgba(0, 0, 0, 0.08), 1px 0 3px rgba(0, 0, 0, 0.08);
+    background: linear-gradient(to bottom, var(--rule-soft), var(--bar), var(--rule-soft));
+    box-shadow: none;
   }
   .bv-endofbook {
     align-items: center;
     justify-content: center;
-    color: #bbb;
+    color: var(--text-soft);
     font-size: 14px;
-    background: #f0f0f0;
+    background: var(--hover);
   }
 </style>

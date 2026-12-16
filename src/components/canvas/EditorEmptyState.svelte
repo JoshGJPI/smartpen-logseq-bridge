@@ -35,7 +35,7 @@
       <button type="button" on:click={connect} disabled={connecting}>{connecting ? 'Connecting…' : 'Connect pen'}</button>
     {/if}
   </div>
-  <p class="hint">In the Library, a page's ✎ button (Open in Editor) opens it here too.</p>
+  <p class="hint">In the Library, a page's ··· menu (Open in Editor) opens it here too.</p>
 </div>
 
 <style>
@@ -48,24 +48,24 @@
     justify-content: center;
     gap: 6px;
     text-align: center;
-    color: #555;
+    color: var(--text-soft);
     pointer-events: none;
   }
-  h3 { margin: 0; font-size: 17px; font-weight: 600; color: #333; }
+  h3 { margin: 0; font-size: 17px; font-weight: 600; color: var(--text); }
   p { margin: 0; font-size: 13px; }
-  .hint { margin-top: 6px; font-size: 12px; color: #999; }
+  .hint { margin-top: 6px; font-size: 12px; color: var(--text-soft); }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 10px; pointer-events: auto; }
   button {
     padding: 6px 14px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    background: #fff;
-    color: #333;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text);
     font-size: 13px;
     cursor: pointer;
   }
-  button:hover:not(:disabled) { border-color: #4a7cf7; color: #2c56c4; }
+  button:hover:not(:disabled) { border-color: var(--link); color: var(--link); }
   button:disabled { opacity: 0.6; cursor: default; }
-  button.primary { background: #4a7cf7; border-color: #4a7cf7; color: #fff; }
-  button.primary:hover { background: #3d6be0; color: #fff; }
+  button.primary { background: var(--link); border-color: var(--link); color: var(--paper); }
+  button.primary:hover { background: var(--link-hover); color: var(--paper); }
 </style>

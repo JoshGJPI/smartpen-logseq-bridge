@@ -36,12 +36,12 @@
 
 <style>
   .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 22px; }
-  h3 { margin: 0 0 6px; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; margin: 0; align-items: baseline; }
+  h3 { margin: 0 0 6px; font-family: var(--font-head); font-size: 16px; color: var(--text); }
+  dl { display: grid; grid-template-columns: fit-content(45%) 1fr; gap: 5px 10px; margin: 0; align-items: baseline; }
   dt { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; white-space: nowrap; }
   dd { margin: 0; font-size: 0.82rem; }
   kbd {
-    min-width: 20px; padding: 1px 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px;
+    min-width: 20px; padding: 1px 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: var(--radius);
     background: var(--bg-secondary); font: inherit; font-size: 0.75rem; text-align: center;
   }
   .sep { color: var(--text-secondary); font-size: 0.75rem; }

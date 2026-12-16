@@ -113,17 +113,17 @@
 
 <style>
   .pa { margin-top: 22px; max-width: 980px; }
-  h3 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.06em; }
-  .n { color: #999; font-weight: 400; letter-spacing: 0; text-transform: none; }
-  .list { background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; }
+  h3 { margin: 0 0 8px; font-family: var(--font-head); font-size: 16px; font-weight: 600; color: var(--text); }
+  .n { color: var(--text-soft); font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .list { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); }
   .row { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 8px 16px; align-items: start; padding: 10px 12px; }
-  .row + .row { border-top: 1px solid #f0f0f0; }
+  .row + .row { border-top: 1px solid var(--rule-soft); }
   @media (max-width: 640px) { .row { grid-template-columns: minmax(0, 1fr); } }
   .body { min-width: 0; }
-  .src { font-size: 11.5px; }
-  .lnk { padding: 0; border: none; background: none; font: inherit; color: #2c56c4; cursor: pointer; }
+  .src { font-size: 12px; }
+  .lnk { padding: 0; border: none; background: none; font: inherit; color: var(--link); cursor: pointer; }
   .lnk:hover { text-decoration: underline; }
-  .when { margin-left: 6px; color: #999; }
+  .when { margin-left: 6px; color: var(--text-soft); }
   .blk {
     display: flex;
     flex-direction: column;
@@ -136,14 +136,14 @@
     font: inherit;
     cursor: pointer;
   }
-  .blk:hover .root { text-decoration: underline; text-decoration-color: #ccc; }
-  .blk:focus-visible { outline: 2px solid #4a7cf7; outline-offset: 2px; }
-  .root { font-size: 13.5px; color: #222; font-weight: 500; overflow-wrap: anywhere; }
-  .root mark { background: none; color: #8a5a00; font-weight: 700; }
-  .kid { font-size: 12.5px; color: #555; overflow-wrap: anywhere; }
-  .dim { color: #999; font-weight: 400; }
-  .also { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 3px; font-size: 11.5px; color: #999; }
-  .empty { margin: 0; padding: 14px 12px; font-size: 13px; color: #999; }
-  .more { margin: 2px 0 4px; padding: 0; border: none; background: none; color: #2c56c4; font-size: 12px; cursor: pointer; }
+  .blk:hover .root { text-decoration: underline; text-decoration-color: var(--rule); }
+  .blk:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+  .root { font-size: 13.5px; color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
+  .root mark { background: none; color: var(--attention); font-weight: 700; }
+  .kid { font-size: 12.5px; color: var(--text-soft); overflow-wrap: anywhere; }
+  .dim { color: var(--text-soft); font-weight: 400; }
+  .also { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 3px; font-size: 12px; color: var(--text-soft); }
+  .empty { margin: 0; padding: 14px 12px; font-size: 13px; color: var(--text-soft); }
+  .more { margin: 2px 0 4px; padding: 0; border: none; background: none; color: var(--link); font-size: 12px; cursor: pointer; }
   .more:hover { text-decoration: underline; }
 </style>

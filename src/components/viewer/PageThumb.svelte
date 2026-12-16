@@ -78,7 +78,7 @@
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background: #fff;
+    background: var(--paper);
     padding: 6px;
   }
   .thumb :global(svg) { max-width: 100%; max-height: 100%; }

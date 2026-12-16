@@ -47,7 +47,7 @@
 {#if $transferProgress.active}
   <div class="progress-popup transfer" role="status" aria-live="polite">
     <div class="popup-header">
-      <span>📥 Importing from pen…</span>
+      <span>Importing from pen…</span>
       {#if $transferProgress.canCancel}
         <button class="cancel-btn" on:click={cancelOfflineTransfer} title="Cancel transfer" aria-label="Cancel transfer">✕</button>
       {/if}
@@ -85,10 +85,10 @@
     margin-top: 8px;
     background: var(--bg-secondary);
     border: 1px solid var(--accent);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 12px 16px;
     min-width: 300px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-menu);
     z-index: 100;
   }
 
@@ -108,14 +108,14 @@
   .progress-bar {
     height: 8px;
     background: var(--bg-tertiary);
-    border-radius: 4px;
+    border-radius: var(--radius);
     overflow: hidden;
     margin-bottom: 8px;
   }
 
   .progress-fill {
     height: 100%;
-    border-radius: 4px;
+    border-radius: var(--radius);
     transition: width 0.3s ease;
   }
 
@@ -124,7 +124,7 @@
   }
 
   .progress-fill.transfer {
-    background: linear-gradient(90deg, var(--success), #22c55e);
+    background: linear-gradient(90deg, var(--success), var(--success));
   }
 
   .progress-fill.indeterminate {
@@ -168,9 +168,9 @@
 
   .cancel-btn {
     background: var(--error);
-    color: white;
+    color: var(--paper);
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius);
     padding: 2px 8px;
     cursor: pointer;
     font-size: 0.85rem;
@@ -178,6 +178,6 @@
   }
 
   .cancel-btn:hover {
-    background: #dc2626;
+    background: var(--destructive);
   }
 </style>

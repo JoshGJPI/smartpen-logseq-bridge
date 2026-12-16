@@ -40,12 +40,12 @@
 <style>
   .fpm { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }
   .fpm-more {
-    font: inherit; font-size: 11px; color: #62626e; background: none; border: 1px solid transparent;
-    border-radius: 9px; padding: 0 5px; line-height: 16px; cursor: pointer;
+    font: inherit; font-size: 12px; color: var(--text-soft); background: none; border: 1px solid transparent;
+    border-radius: 0; padding: 0 5px; line-height: 16px; cursor: pointer;
   }
-  .fpm-more:hover { background: #f0f0f4; border-color: #d8d8e0; }
+  .fpm-more:hover { background: var(--hover); border-color: var(--rule); }
   .fpm-open {
-    font-size: 11px; color: #8a5a00; background: #fff6e0; border: 1px solid #f0d9a8;
-    border-radius: 9px; padding: 0 6px; line-height: 16px; white-space: nowrap;
+    font-size: 12px; color: var(--attention); background: var(--attention-fill); border: 1px solid color-mix(in srgb, var(--attention) 35%, transparent);
+    border-radius: 0; padding: 0 6px; line-height: 16px; white-space: nowrap;
   }
 </style>

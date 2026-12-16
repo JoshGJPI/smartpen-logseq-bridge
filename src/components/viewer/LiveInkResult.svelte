@@ -46,22 +46,22 @@
 {/if}
 
 <style>
-  .lr { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-top: 1px solid #eeeef2; background: #fafafb; }
-  .lr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.4; color: #3a3a46; }
+  .lr { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-top: 1px solid var(--rule-soft); background: var(--page); }
+  .lr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.4; color: var(--text); }
   .lr-text b { font-weight: 650; }
-  .bad { color: #a3261d; }
+  .bad { color: var(--error); }
   .lr button {
     height: 28px;
     padding: 0 10px;
     font: inherit;
     font-size: 12px;
-    color: #3a3a46;
-    background: #fff;
-    border: 1px solid #dcdce2;
-    border-radius: 6px;
+    color: var(--text);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
     cursor: pointer;
     white-space: nowrap;
   }
-  .lr button:hover:not(:disabled) { background: #f2f2f4; }
+  .lr button:hover:not(:disabled) { background: var(--hover); }
   .lr button:disabled { opacity: 0.5; cursor: default; }
 </style>

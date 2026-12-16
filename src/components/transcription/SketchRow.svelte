@@ -124,21 +124,21 @@
     margin: 3px 0;
     padding-top: 4px;
     padding-bottom: 4px;
-    border-radius: 6px;
-    background: rgba(245, 185, 66, 0.07);
-    box-shadow: inset 0 1px 0 rgba(245, 185, 66, 0.25), inset 0 -1px 0 rgba(245, 185, 66, 0.25);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--attention) 7%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--attention) 25%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--attention) 25%, transparent);
   }
-  .sk-row.hot { background: rgba(245, 185, 66, 0.18); }
-  .sk-row.focus { box-shadow: inset 3px 0 0 #e0b400; background: #fff6d6; }
-  .sk-thumb { flex: 0 0 88px; border: 1px solid #eee; border-radius: 5px; overflow: hidden; background: #fff; }
+  .sk-row.hot { background: color-mix(in srgb, var(--attention) 18%, transparent); }
+  .sk-row.focus { box-shadow: inset 3px 0 0 var(--attention); background: var(--attention-fill); }
+  .sk-thumb { flex: 0 0 88px; border: 1px solid var(--rule-soft); border-radius: var(--radius); overflow: hidden; background: var(--paper); }
   .sk-thumb :global(.thumb) { padding: 3px; }
   .sk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .sk-title { display: flex; align-items: center; gap: 8px; }
-  .sk-badge { flex-shrink: 0; padding: 0 6px; border-radius: 4px; background: #f5b942; color: #1c1f2b; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; }
+  .sk-badge { flex-shrink: 0; padding: 0 6px; border-radius: var(--radius); background: var(--attention); color: var(--paper); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; }
   .sk-label { font-weight: 600; overflow-wrap: anywhere; }
-  .sk-input { flex: 1; min-width: 0; padding: 2px 6px; border: 1px solid #4a7cf7; border-radius: 4px; font: inherit; }
-  .sk-sub { font-size: 12px; color: #888; }
-  .sk-n { margin-left: 6px; color: #aaa; }
+  .sk-input { flex: 1; min-width: 0; padding: 2px 6px; border: 1px solid var(--link); border-radius: var(--radius); font: inherit; }
+  .sk-sub { font-size: 12px; color: var(--text-soft); }
+  .sk-n { margin-left: 6px; color: var(--text-soft); }
   .sk-menu { flex-shrink: 0; opacity: 0; }
   .sk-row:hover .sk-menu, .sk-menu:focus-within { opacity: 1; }
 </style>

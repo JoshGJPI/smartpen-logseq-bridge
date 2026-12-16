@@ -195,7 +195,7 @@
 
 <style>
   .note { margin: 0 0 10px; color: var(--text-secondary); }
-  .err { margin: 0; padding: 10px 12px; border-radius: 6px; color: var(--error); background: rgba(239, 68, 68, 0.1); }
+  .err { margin: 0; padding: 10px 12px; border-radius: var(--radius); color: var(--error); background: color-mix(in srgb, var(--error) 10%, transparent); }
   .list { display: flex; flex-direction: column; gap: 6px; }
   .anyway { display: flex; align-items: center; gap: 6px; margin: -2px 0 2px 30px; font-size: 12px; color: var(--warning); cursor: pointer; }
   .warn { margin: 12px 0 0; font-size: 12px; color: var(--warning); }

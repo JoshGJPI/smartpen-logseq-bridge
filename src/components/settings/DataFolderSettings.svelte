@@ -122,17 +122,17 @@
     align-items: center;
     gap: 8px;
     font-size: 0.85rem;
-    color: var(--text-secondary, #a0a0a0);
+    color: var(--text-secondary);
   }
   .status-dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #888;
+    background: var(--bar);
     flex-shrink: 0;
   }
-  .status-dot.ready { background: var(--success, #4ade80); }
-  .status-dot.warn  { background: var(--accent, #e94560); }
+  .status-dot.ready { background: var(--success); }
+  .status-dot.warn  { background: var(--accent); }
   .button-group {
     display: flex;
     flex-direction: column;
@@ -140,14 +140,14 @@
   }
   .hint {
     font-size: 0.75rem;
-    color: var(--text-secondary, #a0a0a0);
+    color: var(--text-secondary);
     margin: 0;
     line-height: 1.4;
   }
   .hint code {
-    background: rgba(255,255,255,0.06);
+    background: var(--hover);
     padding: 1px 4px;
     border-radius: 3px;
-    font-size: 0.9em;
+    font-size: 12px;
   }
 </style>

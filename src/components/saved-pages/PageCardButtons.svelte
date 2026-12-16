@@ -5,6 +5,7 @@
   back as the `open` and `send` events.
 -->
 <script>
+  import Icon from '../ui/Icon.svelte';
   import { createEventDispatcher } from 'svelte';
   import { graphFolderReady } from '$stores/settings.js';
 
@@ -25,7 +26,7 @@
     title={expanded ? 'Collapse transcript' : 'Expand transcript'}
     aria-expanded={expanded}
   >
-    {expanded ? '▼' : '▶'}
+    <Icon name={expanded ? 'down' : 'forward'} size={15} />
   </button>
 {/if}
 
@@ -72,7 +73,7 @@
     border: none;
     padding: 2px 5px;
     color: var(--text-tertiary);
-    font-size: 0.65rem;
+    font-size: 12px;
     cursor: pointer;
     border-radius: 3px;
     transition: color 0.15s, background 0.15s;
@@ -81,7 +82,7 @@
 
   .expand-btn:hover {
     color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--hover);
   }
 
   .import-btn {
@@ -89,11 +90,11 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 11px;
-    background: var(--accent-color, #2196f3);
-    border: none;
-    border-radius: 5px;
-    color: white;
+    padding: 4px 8px;
+    background: none;
+    border: 1px solid var(--link);
+    border-radius: var(--radius);
+    color: var(--link);
     cursor: pointer;
     font-size: 0.78rem;
     font-weight: 500;
@@ -102,8 +103,7 @@
   }
 
   .import-btn:hover:not(:disabled) {
-    opacity: 0.88;
-    transform: translateY(-1px);
+    background: var(--select);
   }
 
   .import-btn:disabled {
@@ -114,8 +114,9 @@
   /* Page already on the canvas: drop the accent fill so it reads as unavailable
      rather than as a dimmed call to action. */
   .import-btn.loaded {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-tertiary, #808080);
+    background: var(--hover);
+    border-color: var(--rule);
+    color: var(--text-tertiary);
     opacity: 1;
   }
 
@@ -125,11 +126,11 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 10px;
+    padding: 4px 8px;
     background: transparent;
-    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.18));
-    border-radius: 5px;
-    color: var(--text-secondary, #a0a0a0);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    color: var(--text-secondary);
     cursor: pointer;
     font-size: 0.78rem;
     font-weight: 500;
@@ -138,9 +139,8 @@
   }
 
   .graph-btn:hover:not(:disabled) {
-    color: var(--text-primary, #fff);
-    border-color: var(--accent-color, #2196f3);
-    transform: translateY(-1px);
+    color: var(--text-primary);
+    border-color: var(--link);
   }
 
   .graph-btn:disabled {

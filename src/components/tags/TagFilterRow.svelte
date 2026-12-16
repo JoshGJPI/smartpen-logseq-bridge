@@ -113,25 +113,25 @@
 </div>
 
 <style>
-  .seg-label { font-size: 12px; color: #888; margin-right: -2px; }
+  .seg-label { font-size: 12px; color: var(--text-soft); margin-right: -2px; }
   .tfr {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     padding: 7px 10px;
-    border: 1px solid #e6e6e6;
-    border-radius: 8px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
     min-width: 0;
   }
-  .lb { margin-right: 2px; font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: #999; }
-  .sep { margin: 0 2px; color: #ccc; }
-  .none { font-size: 12px; color: #aaa; }
+  .lb { margin-right: 2px; font-size: 12px; color: var(--text-soft); }
+  .sep { margin: 0 2px; color: var(--text-soft); }
+  .none { font-size: 12px; color: var(--text-soft); }
   .grow { flex: 1; }
   .more { position: relative; }
-  .more-btn { padding: 2px 9px; border: 1px solid #ddd; border-radius: 99px; background: #fff; color: #555; font-size: 12px; cursor: pointer; white-space: nowrap; }
-  .more-btn:hover, .more-btn.on { border-color: #4a7cf7; color: #2c56c4; }
+  .more-btn { padding: 2px 9px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text-soft); font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .more-btn:hover, .more-btn.on { border-color: var(--link); color: var(--link); }
   .pop {
     position: absolute;
     top: calc(100% + 6px);
@@ -139,18 +139,17 @@
     z-index: 20;
     width: 300px;
     padding: 8px;
-    border: 1px solid #d8d8de;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: var(--shadow-menu);
   }
-  .pop input { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid #ddd; border-radius: 6px; font: inherit; font-size: 12px; }
-  .pop input:focus { outline: none; border-color: #4a7cf7; }
+  .pop input { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid var(--rule); border-radius: var(--radius); font: inherit; font-size: 12px; }
+  .pop input:focus { outline: none; border-color: var(--link); }
   .list { display: flex; flex-wrap: wrap; gap: 5px; max-height: 220px; overflow-y: auto; margin-top: 8px; }
-  .seg { display: inline-flex; border: 1px solid #ddd; border-radius: 7px; overflow: hidden; }
-  .seg button { padding: 2px 10px; border: none; background: #fff; color: #666; font-size: 12px; cursor: pointer; }
-  .seg button + button { border-left: 1px solid #ddd; }
-  .seg button.on { background: #262650; color: #fff; box-shadow: inset 0 -2px 0 #4a7cf7; }
-  .clear { padding: 2px 9px; border: 1px solid #ddd; border-radius: 6px; background: #fff; color: #555; font-size: 11px; cursor: pointer; }
-  .clear:hover { background: #f0f0f0; }
+  .seg { display: inline-flex; }
+  .seg button { padding: 2px 10px; color: var(--text-soft); font-size: 12px; cursor: pointer; background: none; border: none; border-bottom: 2px solid var(--rule); }
+  .seg button.on { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+  .clear { padding: 2px 9px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text-soft); font-size: 12px; cursor: pointer; }
+  .clear:hover { background: var(--hover); }
 </style>

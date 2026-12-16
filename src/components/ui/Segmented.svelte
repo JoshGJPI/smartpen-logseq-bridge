@@ -25,11 +25,11 @@
 <style>
   .segmented { display: inline-flex; }
   button {
-    padding: 4px 12px 5px; border: none; background: none; box-shadow: inset 0 -2px 0 var(--rule);
+    padding: 4px 12px 3px; border: none; border-bottom: 2px solid var(--rule); background: none;
     color: var(--text-soft); font-size: 13.5px; line-height: 1.5; white-space: nowrap; cursor: pointer;
   }
   button:hover:not(:disabled) { color: var(--text); background: var(--hover); }
-  button.on { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--text); }
+  button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
   button:disabled { opacity: 0.5; cursor: default; }
   button:focus-visible { outline-offset: -2px; }
 </style>

@@ -127,7 +127,7 @@
 </div>
 
 <style>
-  .pp { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .pp { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .pp-head { padding: 6px 10px; background: var(--bg-secondary); color: var(--text-primary); font-size: 0.8rem; font-weight: 600; }
   .pp-head small { margin-left: 6px; font-weight: 400; color: var(--text-secondary); }
   .pp-scroll { flex: 1; min-height: 0; overflow-y: auto; }
@@ -141,19 +141,19 @@
   .pp-toggle.static { cursor: default; }
   .pp-sel .pp-pages { padding-left: 10px; }
   .chip.wide { grid-column: span 2; }
-  .caret { color: var(--text-secondary); font-size: 0.7rem; transition: transform 0.12s; }
+  .caret { color: var(--text-secondary); font-size: 12px; transition: transform 0.12s; }
   .caret.on { transform: rotate(90deg); }
   .pp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pp-count { color: var(--text-secondary); font-weight: 400; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
   .pp-all {
-    padding: 2px 7px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-primary);
-    color: var(--text-primary); font-size: 0.72rem; cursor: pointer; white-space: nowrap;
+    padding: 2px 7px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-primary);
+    color: var(--text-primary); font-size: 12px; cursor: pointer; white-space: nowrap;
   }
   .pp-all:disabled { opacity: 0.4; cursor: default; }
   .pp-addsel { white-space: nowrap; }
   .pp-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 4px; padding: 2px 10px 10px 24px; }
   .chip {
-    position: relative; padding: 4px 0; border: 1px solid var(--border); border-radius: 5px;
+    position: relative; padding: 4px 0; border: 1px solid var(--border); border-radius: var(--radius);
     background: var(--bg-primary); color: var(--text-secondary); font-size: 0.75rem; cursor: pointer;
   }
   .chip:hover:not(:disabled) { color: var(--text-primary); border-color: var(--selected-border); }

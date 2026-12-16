@@ -72,36 +72,36 @@
     align-items: baseline;
     gap: 8px;
     font-size: 0.78rem;
-    color: var(--text-secondary, #a0a0a0);
+    color: var(--text-secondary);
   }
 
   .control .value {
     font-variant-numeric: tabular-nums;
-    color: var(--text-primary, #eee);
+    color: var(--text-primary);
     font-weight: 600;
   }
 
   .control input[type='range'] {
     width: 100%;
-    accent-color: #7c5cff;
+    accent-color: var(--link);
   }
 
   .control-hint {
-    font-size: 0.72rem;
-    color: var(--text-secondary, #a0a0a0);
+    font-size: 12px;
+    color: var(--text-secondary);
     margin: 0;
     line-height: 1.4;
   }
 
   .advanced {
-    border-top: 1px solid var(--border, #333);
+    border-top: 1px solid var(--border);
     padding-top: 8px;
   }
 
   .advanced summary {
     font-size: 0.78rem;
     font-weight: 600;
-    color: var(--text-primary, #eee);
+    color: var(--text-primary);
     cursor: pointer;
     margin-bottom: 6px;
   }

@@ -36,7 +36,7 @@
     gap: 10px;
     padding: 8px 10px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--bg-secondary);
     cursor: pointer;
   }

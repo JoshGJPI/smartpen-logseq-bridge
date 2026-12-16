@@ -188,7 +188,7 @@
     right: 4px;
     min-width: 17px;
     padding: 0 4px;
-    border-radius: 9px;
+    border-radius: 0;
     background: var(--attention);
     color: var(--paper);
     font-size: 12px;

@@ -158,26 +158,26 @@
 </section>
 
 <style>
-  .pv { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .pv { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .pv-bar { display: flex; align-items: center; gap: 6px; padding: 5px 8px 5px 10px; background: var(--bg-secondary); font-size: 0.8rem; }
   .pv-title { font-weight: 600; color: var(--text-primary); margin-right: 4px; }
   .pv-count { color: var(--text-primary); font-variant-numeric: tabular-nums; }
   .pv-cap { flex: 1; min-width: 0; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nav {
-    width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 5px;
+    width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius);
     background: var(--bg-primary); color: var(--text-primary); cursor: pointer; line-height: 1;
   }
   .nav:disabled { opacity: 0.35; cursor: default; }
   .pv-btn {
-    padding: 2px 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-primary);
+    padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-primary);
     color: var(--text-primary); font-size: 0.75rem; cursor: pointer; white-space: nowrap;
   }
   .pv-box { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: var(--bg-tertiary); overflow: hidden; }
-  canvas { display: block; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); transition: opacity 0.15s; }
+  canvas { display: block; background: var(--paper); outline: 1px solid var(--rule); transition: opacity 0.15s; }
   canvas.dim { opacity: 0.55; }
   .pv-msg {
-    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 4px 10px; border-radius: 99px;
-    background: var(--bg-primary); color: var(--text-secondary); font-size: 0.78rem; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 4px 10px; border-radius: var(--radius);
+    background: var(--bg-primary); color: var(--text-secondary); font-size: 0.78rem; box-shadow: none;
   }
-  .pv-msg.err { color: var(--error, #e66); max-width: 90%; }
+  .pv-msg.err { color: var(--error); max-width: 90%; }
 </style>

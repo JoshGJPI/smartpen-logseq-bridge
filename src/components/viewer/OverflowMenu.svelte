@@ -145,23 +145,23 @@
     width: 30px;
     height: 30px;
     padding: 0;
-    border: 1px solid #dcdce2;
-    border-radius: 6px;
-    background: #fff;
-    color: #55555f;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text-soft);
     cursor: pointer;
   }
 
   .om-btn:hover,
   .om-btn.open {
-    background: #f2f2f4;
-    border-color: #c8c8d0;
-    color: #1f1f28;
+    background: var(--hover);
+    border-color: var(--rule);
+    color: var(--text);
   }
 
-  .om-btn.quiet { width: 28px; height: 26px; border-color: transparent; background: transparent; color: #6a7390; }
+  .om-btn.quiet { width: 28px; height: 26px; border-color: transparent; background: transparent; color: var(--text-soft); }
   .om-btn.quiet:hover,
-  .om-btn.quiet.open { background: #eef3ff; border-color: #c7d6fb; color: #4a7cf7; }
+  .om-btn.quiet.open { background: var(--select); border-color: var(--rule); color: var(--link); }
 
   .om-menu {
     position: fixed;
@@ -170,19 +170,19 @@
     display: flex;
     flex-direction: column;
     padding: 4px;
-    background: #fff;
-    border: 1px solid #dcdce2;
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(20, 20, 40, 0.16);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-menu);
     overflow-y: auto;
   }
 
   .om-menu button {
     padding: 7px 10px;
     border: none;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: none;
-    color: #2b2b33;
+    color: var(--text);
     font-size: 13px;
     text-align: left;
     cursor: pointer;
@@ -191,25 +191,23 @@
 
   .om-menu button:hover:not(:disabled),
   .om-menu button:focus-visible {
-    background: #eef3ff;
+    background: var(--select);
     outline: none;
   }
 
   .om-menu button.hinted { display: flex; flex-direction: column; gap: 1px; }
-  .om-hint { color: #7a7f92; font-size: 11.5px; white-space: normal; max-width: 260px; }
-  .om-menu button:disabled .om-hint { color: #a8a8b2; }
-  .om-sep { height: 1px; margin: 4px 2px; background: #e6e6ec; }
+  .om-hint { color: var(--text-soft); font-size: 12px; white-space: normal; max-width: 260px; }
+  .om-menu button:disabled .om-hint { color: var(--text-soft); }
+  .om-sep { height: 1px; margin: 4px 2px; background: var(--hover); }
   .om-head {
     padding: 6px 10px 2px;
-    color: #7a7f92;
-    font-size: 10.5px;
+    color: var(--text-soft);
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .om-menu button:disabled {
-    color: #9a9aa4;
+    color: var(--text-soft);
     cursor: default;
   }
 </style>

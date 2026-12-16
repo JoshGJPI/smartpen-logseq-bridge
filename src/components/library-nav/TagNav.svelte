@@ -96,14 +96,14 @@
 
 <style>
   .tn { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
-  .h { margin: 12px 0 4px; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+  .h { margin: 12px 0 4px; font-size: 0.8rem; color: var(--text-secondary); }
   .h:first-child { margin-top: 0; }
   .h { display: flex; align-items: baseline; gap: 6px; }
-  .closed { margin-left: auto; padding: 1px 8px; border: 1px solid var(--border); border-radius: 99px; background: none;
+  .closed { margin-left: auto; padding: 1px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: none;
     color: var(--text-secondary); font-size: 0.75rem; letter-spacing: 0; text-transform: none; cursor: pointer; }
   .closed:hover { color: var(--text-primary); }
   .closed.on { border-color: var(--accent); color: var(--text-primary); }
-  .h span { letter-spacing: 0; opacity: 0.8; }
+  .h span { letter-spacing: 0; }
   .row {
     display: flex;
     align-items: center;
@@ -118,18 +118,17 @@
     text-align: left;
     cursor: pointer;
   }
-  .row:hover { background: rgba(255, 255, 255, 0.05); }
+  .row:hover { background: var(--hover); }
   .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .row.on { background: var(--selected-bg); box-shadow: inset 3px 0 0 var(--selected-line); border-radius: 4px; }
+  .row.on { background: var(--selected-bg); box-shadow: inset 3px 0 0 var(--selected-line); border-radius: var(--radius); }
   .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pname { margin-left: 8px; color: var(--text-secondary); font-size: 0.9rem; }
-  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; }
+  .mono { font-family: var(--font-mono); font-size: 0.95rem; }
   .untagged { font-style: italic; color: var(--text-secondary); }
   .n { font-size: 0.85rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .todo { padding: 0 6px; border: 1px dashed #d9a640; border-radius: 99px; background: #fff6e0; color: #8a5a00; font-size: 0.78rem; white-space: nowrap; }
+  .todo { padding: 0 6px; border: 1px dashed var(--attention); border-radius: var(--radius); background: var(--attention-fill); color: var(--attention); font-size: 0.78rem; white-space: nowrap; }
   /* A closed project (Active: No), listed only under Show closed: muted, with a pill. */
   .closed-row .name { color: var(--text-secondary); }
-  .closed-row .pname { opacity: 0.75; }
-  .shut { padding: 0 6px; border: 1px solid var(--border); border-radius: 99px; color: var(--text-secondary); font-size: 0.75rem; white-space: nowrap; }
+  .shut { padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-secondary); font-size: 0.75rem; white-space: nowrap; }
   .note { margin: 0; font-size: 1rem; color: var(--text-secondary); }
 </style>

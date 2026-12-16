@@ -119,7 +119,7 @@
     background: var(--bg-tertiary);
     border: 1px solid var(--border);
     color: var(--text-primary);
-    border-radius: 4px;
+    border-radius: var(--radius);
     cursor: pointer;
     white-space: nowrap;
   }
@@ -131,15 +131,13 @@
     padding: 4px;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-menu);
   }
   .sm-label {
     padding: 4px 8px 5px;
-    font-size: 0.65rem;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--text-secondary);
   }
   .sm-item {
@@ -153,7 +151,7 @@
     font-family: inherit;
     background: transparent;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius);
     color: var(--text-primary);
     cursor: pointer;
     white-space: nowrap;
@@ -164,5 +162,5 @@
   .sm-n { color: var(--text-secondary); }
   .sm-box { color: var(--text-primary); }
   .sm-sep { height: 1px; margin: 4px 2px; background: var(--border); }
-  .sm-foot { padding: 5px 8px 3px; font-size: 0.65rem; color: var(--text-secondary); border-top: 1px solid var(--border); margin-top: 4px; }
+  .sm-foot { padding: 5px 8px 3px; font-size: 12px; color: var(--text-secondary); border-top: 1px solid var(--border); margin-top: 4px; }
 </style>

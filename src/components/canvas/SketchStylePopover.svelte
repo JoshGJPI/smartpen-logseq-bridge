@@ -88,10 +88,10 @@
     border: 1px solid var(--border);
     background: var(--bg-secondary);
     color: var(--text-primary);
-    border-radius: 4px;
+    border-radius: var(--radius);
     cursor: pointer;
     white-space: nowrap;
-    transition: all 0.15s;
+    transition: background-color 0.15s;
   }
 
   .style-btn:hover {
@@ -114,8 +114,8 @@
     padding: 14px;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    border-radius: 0;
+    box-shadow: var(--shadow-dialog);
     z-index: 200;
   }
 
@@ -147,7 +147,7 @@
     cursor: pointer;
     font-size: 0.85rem;
     padding: 2px 4px;
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
 
   .close-btn:hover {
@@ -159,7 +159,7 @@
     margin: 12px 0 0;
     padding-top: 10px;
     border-top: 1px solid var(--border);
-    font-size: 0.68rem;
+    font-size: 12px;
     line-height: 1.5;
     color: var(--text-secondary);
   }

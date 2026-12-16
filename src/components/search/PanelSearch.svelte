@@ -153,7 +153,7 @@
   .ps-bar { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .ps-field {
     flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 5px 9px;
-    border: 1px solid var(--border); border-radius: 6px; background: var(--bg-secondary); color: var(--text-secondary);
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-secondary); color: var(--text-secondary);
   }
   .ps-field:focus-within { border-color: var(--accent); }
   .ps-field input { flex: 1; min-width: 0; border: none; background: transparent; color: var(--text-primary); font-size: 0.82rem; outline: none; }
@@ -162,21 +162,21 @@
   .ps-icon:hover, .ps-close:hover { color: var(--text-primary); }
   .ps-hint { margin: 6px 2px; font-size: 0.78rem; line-height: 1.6; color: var(--text-secondary); }
   .ps-hint b { color: var(--text-primary); font-weight: 600; }
-  .ps-facet { margin: 0 4px 0 0; padding: 0 6px; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: var(--text-primary); font: inherit; font-size: 0.72rem; cursor: pointer; }
-  .ps-count { font-size: 0.7rem; color: var(--text-secondary); flex-shrink: 0; }
+  .ps-facet { margin: 0 4px 0 0; padding: 0 6px; border: 1px solid var(--border); border-radius: var(--radius); background: transparent; color: var(--text-primary); font: inherit; font-size: 12px; cursor: pointer; }
+  .ps-count { font-size: 12px; color: var(--text-secondary); flex-shrink: 0; }
   .ps-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 0; flex: 1; padding-right: 2px; }
-  .ps-card { border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
-  .ps-card.open { border-color: var(--selected-line, #4a7cf7); box-shadow: inset 2px 0 0 var(--selected-line, #4a7cf7); }
+  .ps-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 6px; }
+  .ps-card.open { border-color: var(--selected-line); box-shadow: inset 2px 0 0 var(--selected-line); }
   .ps-main { display: flex; gap: 9px; width: 100%; padding: 0; border: none; background: transparent; color: var(--text-primary); text-align: left; cursor: pointer; }
   .ps-main:hover .ps-title { text-decoration: underline; }
   .ps-thumb { flex: 0 0 44px; border-radius: 3px; overflow: hidden; }
   .ps-thumb :global(.thumb) { padding: 2px; }
   .ps-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ps-title { display: flex; align-items: baseline; gap: 7px; font-size: 0.8rem; font-weight: 600; }
-  .ps-when { font-size: 0.7rem; font-weight: 400; color: var(--text-secondary); white-space: nowrap; }
+  .ps-when { font-size: 12px; font-weight: 400; color: var(--text-secondary); white-space: nowrap; }
   .ps-snip { font-size: 0.76rem; line-height: 1.4; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .ps-snip :global(mark) { background: rgba(253, 224, 71, 0.3); color: var(--text-primary); border-radius: 2px; }
-  .ps-act { margin: 5px 0 0 53px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 5px; background: transparent; color: var(--text-secondary); font-size: 0.7rem; cursor: pointer; }
+  .ps-snip :global(mark) { background: var(--highlight); color: var(--text); border-radius: 2px; }
+  .ps-act { margin: 5px 0 0 53px; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: transparent; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
   .ps-act:hover:not(:disabled) { color: var(--text-primary); border-color: var(--text-secondary); }
   .ps-act:disabled { opacity: 0.6; cursor: default; }
 </style>

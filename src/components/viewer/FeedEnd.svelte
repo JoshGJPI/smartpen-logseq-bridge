@@ -63,8 +63,8 @@
 {/if}
 
 <style>
-  .fe-title { font-size: 14px; font-weight: 650; color: #2b2b33; }
-  .fe-sub { font-size: 12px; color: #62626e; font-variant-numeric: tabular-nums; }
+  .fe-title { font-size: 14px; font-weight: 650; color: var(--text); }
+  .fe-sub { font-size: 12px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
   .fe-actions { display: flex; gap: 8px; }
 
   .fe-btn {
@@ -74,17 +74,17 @@
     gap: 6px;
     height: 30px;
     padding: 0 11px;
-    border: 1px solid #dcdce2;
-    border-radius: 6px;
-    background: #fff;
-    color: #45454f;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text-soft);
     font-size: 12.5px;
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
-    transition: all 0.15s;
+    transition: background-color 0.15s;
   }
-  .fe-btn:hover { background: #f2f2f4; border-color: #c8c8d0; }
-  .fe-btn.load { color: #2f5fd8; border-color: #c7d6fb; font-weight: 600; }
-  .fe-btn.load:hover { background: #eef3ff; border-color: #4a7cf7; }
+  .fe-btn:hover { background: var(--hover); border-color: var(--rule); }
+  .fe-btn.load { color: var(--link); border-color: var(--rule); font-weight: 600; }
+  .fe-btn.load:hover { background: var(--select); border-color: var(--link); }
 </style>

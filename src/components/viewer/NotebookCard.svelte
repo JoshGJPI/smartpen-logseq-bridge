@@ -90,18 +90,18 @@
 
 <style>
   .nc-wrap { display: flex; flex-direction: column; min-width: 0; }
-  .nc-relink { padding: 4px 4px 0; font-size: 12px; color: #666; }
-  .nc-relink b { color: #3a5fc8; }
-  .nc-relink button { padding: 0; border: none; background: none; color: #2f5fd8; font-size: 12px; cursor: pointer; }
+  .nc-relink { padding: 4px 4px 0; font-size: 12px; color: var(--text-soft); }
+  .nc-relink b { color: var(--link); }
+  .nc-relink button { padding: 0; border: none; background: none; color: var(--link); font-size: 12px; cursor: pointer; }
   .nc-relink button:hover { text-decoration: underline; }
   .nc {
     display: flex;
     flex-direction: column;
     min-width: 0;
     padding: 0;
-    border: 1px solid #e0e0e0;
-    border-radius: 10px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    background: var(--paper);
     text-align: left;
     cursor: pointer;
     overflow: hidden;
@@ -109,8 +109,8 @@
   }
   .nc:hover,
   .nc:focus-visible {
-    border-color: #4a7cf7;
-    box-shadow: 0 2px 10px rgba(74, 124, 247, 0.15);
+    border-color: var(--link);
+    box-shadow: none;
     transform: translateY(-1px);
     outline: none;
   }
@@ -119,8 +119,8 @@
   .nc-fan {
     position: relative;
     height: 168px;
-    background: #f3f3f1;
-    border-bottom: 1px solid #ececec;
+    background: var(--hover);
+    border-bottom: 1px solid var(--rule-soft);
   }
   .nc-sheet {
     position: absolute;
@@ -128,10 +128,10 @@
     bottom: 12px;
     left: 50%;
     width: 46%;
-    border: 1px solid #ddd;
+    border: 1px solid var(--rule);
     border-radius: 3px;
-    background: #fff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    background: var(--paper);
+    box-shadow: none;
     overflow: hidden;
   }
   .nc-sheet.s0 { transform: translateX(-50%); z-index: 3; }
@@ -144,7 +144,7 @@
   .nc-name {
     font-size: 15px;
     font-weight: 600;
-    color: #222;
+    color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -156,23 +156,23 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     padding: 0 7px;
-    border: 1px solid #dcdce2;
-    border-radius: 9px;
-    color: #62626e;
-    font-size: 11px;
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    color: var(--text-soft);
+    font-size: 12px;
   }
   .nc-vol {
     flex-shrink: 0;
     padding: 1px 7px;
-    border-radius: 9px;
-    background: #eef3ff;
-    color: #3a5fc8;
+    border-radius: 0;
+    background: var(--select);
+    color: var(--link);
     font-size: 12px;
     font-weight: 600;
   }
-  .nc-meta { font-size: 13px; color: #555; }
-  .nc-range { font-size: 12px; color: #888; }
-  .nc-tx { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: #777; }
-  .nc-bar { flex: 1; height: 5px; border-radius: 3px; background: #eee; overflow: hidden; }
-  .nc-fill { height: 100%; background: #6ea8fe; }
+  .nc-meta { font-size: 13px; color: var(--text-soft); }
+  .nc-range { font-size: 12px; color: var(--text-soft); }
+  .nc-tx { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--text-soft); }
+  .nc-bar { flex: 1; height: 5px; border-radius: 3px; background: var(--hover); overflow: hidden; }
+  .nc-fill { height: 100%; background: var(--link); }
 </style>

@@ -371,23 +371,22 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
+    background: var(--scrim);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 9999;
-    backdrop-filter: blur(2px);
   }
 
   .modal-container {
     background: var(--bg-primary);
-    border-radius: 12px;
+    border-radius: 0;
     width: 92vw;
     max-width: 1440px;
     height: 88vh;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--shadow-dialog);
     border: 1px solid var(--border);
   }
 

@@ -82,18 +82,18 @@
     gap: 5px;
     padding: 2px 10px;
     border: none;
-    border-radius: 999px;
-    background: #e6edfb;
-    color: #2f5fd8;
+    border-radius: var(--radius);
+    background: var(--select);
+    color: var(--link);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
   }
-  .ph-pill:hover { background: #d9e3f8; }
-  .ph-caret { display: inline-block; font-size: 10px; transition: transform 0.12s; }
+  .ph-pill:hover { background: var(--select); }
+  .ph-caret { display: inline-block; font-size: 12px; transition: transform 0.12s; }
   .ph-caret.open { transform: rotate(90deg); }
 
-  .ph-group { margin-top: 4px; font-size: 11.5px; font-weight: 600; color: #62626e; }
+  .ph-group { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--text-soft); }
 
   .ph-rows { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 
@@ -104,20 +104,20 @@
     gap: 12px;
     align-items: center;
     padding: 7px 10px;
-    border: 1px solid #e0e0e6;
-    border-radius: 8px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
     text-align: left;
     cursor: pointer;
     font: inherit;
   }
-  .ph-row:hover { border-color: #c4cfe9; background: #fafbff; }
+  .ph-row:hover { border-color: var(--rule); background: var(--paper); }
 
-  .ph-ago { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: #75757f; font-variant-numeric: tabular-nums; }
-  .ph-ago b { font-size: 14px; color: #2b2b33; }
+  .ph-ago { display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+  .ph-ago b { font-size: 14px; color: var(--text); }
 
-  .ph-text { font-size: 13.5px; color: #1f1f28; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ph-text mark { background: none; color: #2f5fd8; font-weight: 600; text-decoration: underline; text-decoration-color: #b8c8ee; text-underline-offset: 3px; }
+  .ph-text { font-size: 13.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ph-text mark { background: none; color: var(--link); font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 
-  .ph-meta { display: flex; flex-direction: column; align-items: flex-end; font-size: 11.5px; color: #62626e; white-space: nowrap; }
+  .ph-meta { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; color: var(--text-soft); white-space: nowrap; }
 </style>

@@ -67,33 +67,33 @@
 {/if}
 
 <style>
-  .fs-msg { margin: 40px 0; text-align: center; font-size: 14px; color: #6b6b76; }
-  .fs-link { background: none; border: none; color: #2f5fd8; font-weight: 600; cursor: pointer; padding: 0 4px; }
+  .fs-msg { margin: 40px 0; text-align: center; font-size: 14px; color: var(--text-soft); }
+  .fs-link { background: none; border: none; color: var(--link); font-weight: 600; cursor: pointer; padding: 0 4px; }
   .fs-empty {
     margin: 48px auto;
     max-width: 440px;
     padding: 28px 24px;
     text-align: center;
-    background: #fff;
-    border: 1px solid #e2e2e7;
-    border-radius: 12px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 0;
   }
-  .fs-empty h2 { margin: 0 0 6px; font-size: 17px; font-weight: 650; color: #1f1f28; }
-  .fs-empty p { margin: 0 0 16px; font-size: 13px; line-height: 1.45; color: #62626e; }
+  .fs-empty h2 { margin: 0 0 6px; font-size: 17px; font-weight: 650; color: var(--text); }
+  .fs-empty p { margin: 0 0 16px; font-size: 13px; line-height: 1.45; color: var(--text-soft); }
   .fs-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
   .fs-btn {
     height: 32px;
     padding: 0 14px;
-    border: 1px solid #dcdce2;
-    border-radius: 6px;
-    background: #fff;
-    color: #45454f;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text-soft);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
   }
-  .fs-btn:hover:not(:disabled) { background: #f2f2f4; }
+  .fs-btn:hover:not(:disabled) { background: var(--hover); }
   .fs-btn:disabled { opacity: 0.55; cursor: default; }
-  .fs-btn.primary { background: #2f5fd8; border-color: #2f5fd8; color: #fff; }
-  .fs-btn.primary:hover:not(:disabled) { background: #2850b8; }
+  .fs-btn.primary { background: var(--link); border-color: var(--link); color: var(--paper); }
+  .fs-btn.primary:hover:not(:disabled) { background: var(--link-hover); }
 </style>

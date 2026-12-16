@@ -70,37 +70,39 @@
     gap: 12px;
     align-items: center;
     padding: 8px 12px 8px 14px;
-    border-radius: 8px;
-    background: #262650;
-    color: #fff;
+    border-radius: var(--radius);
+    background: var(--text);
+    color: var(--paper);
     font-size: 12.5px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--shadow-menu);
     max-width: min(640px, calc(100vw - 32px));
   }
-  .app-toast.warning { border-left: 3px solid #f59e0b; }
-  .app-toast.error { border-left: 3px solid #ef4444; }
-  .app-toast.success { border-left: 3px solid #4ade80; }
+  .app-toast.warning { border-left: 3px solid var(--attention); }
+  .app-toast.error { border-left: 3px solid var(--error); }
+  .app-toast.success { border-left: 3px solid var(--success); }
   .txt { line-height: 1.35; }
   button {
     padding: 0;
     border: none;
     background: none;
-    color: #9db8ff;
+    color: var(--select);
+    text-decoration: underline;
+    text-underline-offset: 2px;
     font: inherit;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
   }
-  button:hover { text-decoration: underline; }
-  .x { font-weight: 400; color: #c8c8e8; }
+  button:hover { color: var(--paper); }
+  .x { font-weight: 400; color: var(--rule); text-decoration: none; }
   .hint {
     margin-left: -6px;
     padding: 0 4px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    border: 1px solid var(--bar);
     border-radius: 3px;
-    font-size: 10.5px;
+    font-size: 12px;
     font-family: inherit;
-    color: #c8c8e8;
+    color: var(--rule);
     white-space: nowrap;
   }
 </style>

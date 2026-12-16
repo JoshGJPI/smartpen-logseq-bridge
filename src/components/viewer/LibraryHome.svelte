@@ -100,39 +100,39 @@
 <style>
   .lh { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
 
-  .lh-msg { color: #999; font-size: 14px; padding: 40px 0; text-align: center; }
+  .lh-msg { color: var(--text-soft); font-size: 14px; padding: 40px 0; text-align: center; }
   .lh-msg p { margin: 0; }
-  .lh-msg .sub { font-size: 12px; color: #aaa; margin-top: 6px; }
+  .lh-msg .sub { font-size: 12px; color: var(--text-soft); margin-top: 6px; }
 
-  .lh-link { border: none; background: none; padding: 0; color: #2f5fd8; font-size: 12px; cursor: pointer; }
+  .lh-link { border: none; background: none; padding: 0; color: var(--link); font-size: 12px; cursor: pointer; }
   .lh-link:hover { text-decoration: underline; }
 
   .lh-recent { margin-bottom: 20px; }
-  .lh-recent h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #666; }
+  .lh-recent h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text-soft); }
   .lh-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
   .rp {
     flex: 0 0 132px;
     display: flex;
     flex-direction: column;
     padding: 0;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
     overflow: hidden;
     cursor: pointer;
     text-align: left;
   }
-  .rp:hover { border-color: #4a7cf7; }
+  .rp:hover { border-color: var(--link); }
   .rp-label {
     padding: 5px 8px;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--rule-soft);
     font-size: 12px;
-    color: #444;
+    color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .rp-book { color: #888; }
+  .rp-book { color: var(--text-soft); }
 
   .lh-grid {
     display: grid;

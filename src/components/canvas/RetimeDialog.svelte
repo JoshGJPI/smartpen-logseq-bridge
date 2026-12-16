@@ -233,7 +233,7 @@
 {/if}
 
 <style>
-  .dialog-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: 1000; }
+  .dialog-backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 1000; }
 
   .dialog {
     position: fixed;
@@ -242,8 +242,8 @@
     transform: translate(-50%, -50%);
     background: var(--bg-primary);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    border-radius: 0;
+    box-shadow: var(--shadow-dialog);
     width: min(600px, calc(100vw - 48px));
     max-height: 85vh;
     display: flex;
@@ -272,7 +272,7 @@
     font: inherit;
     padding: 4px 8px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--bg-secondary);
     color: var(--text-primary);
     color-scheme: dark;
@@ -282,7 +282,7 @@
   .btn-sm {
     padding: 2px 8px;
     border: 1px solid var(--border);
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: var(--bg-tertiary);
     color: var(--text-primary);
     font-size: 0.75rem;
@@ -293,26 +293,26 @@
   .delta {
     margin: 12px 0 10px;
     padding: 8px 12px;
-    border-radius: 8px;
-    background: rgba(45, 212, 191, 0.1);
-    color: #5eead4;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--date) 10%, transparent);
+    color: var(--date);
     font-variant-numeric: tabular-nums;
   }
 
   .pages { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-  .pages th { text-align: left; font-weight: 600; font-size: 0.7rem; color: var(--text-secondary); padding: 4px 6px; border-bottom: 1px solid var(--border); }
+  .pages th { text-align: left; font-weight: 600; font-size: 12px; color: var(--text-secondary); padding: 4px 6px; border-bottom: 1px solid var(--border); }
   .pages td { padding: 4px 6px; border-bottom: 1px solid var(--border); }
   .pages .arrow { color: var(--text-secondary); }
-  .pages .changed { color: #5eead4; font-weight: 600; }
+  .pages .changed { color: var(--date); font-weight: 600; }
 
-  .warn, .err { margin-top: 10px; padding: 8px 11px; border-radius: 7px; font-size: 0.8rem; }
-  .warn { background: rgba(251, 191, 36, 0.12); color: var(--warning); }
-  .err { background: rgba(239, 68, 68, 0.12); color: var(--error); }
+  .warn, .err { margin-top: 10px; padding: 8px 11px; border-radius: var(--radius); font-size: 0.8rem; }
+  .warn { background: color-mix(in srgb, var(--attention) 12%, transparent); color: var(--warning); }
+  .err { background: color-mix(in srgb, var(--error) 12%, transparent); color: var(--error); }
 
-  .btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 0.875rem; font-weight: 500; cursor: pointer; }
+  .btn { padding: 8px 16px; border: none; border-radius: var(--radius); font-size: 0.875rem; font-weight: 500; cursor: pointer; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); }
   .btn-secondary:hover:not(:disabled) { background: var(--bg-secondary); }
-  .btn-primary { background: var(--success); color: var(--bg-primary); }
-  .btn-primary:hover:not(:disabled) { background: #16a34a; }
+  .btn-primary { background: var(--link); color: var(--paper); }
+  .btn-primary:hover:not(:disabled) { background: var(--link-hover); }
 </style>

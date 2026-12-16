@@ -60,13 +60,13 @@
 <style>
   .rc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 0.82rem; }
   .chip {
-    padding: 1px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-secondary);
+    padding: 1px 9px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-secondary);
     color: var(--text-secondary); cursor: help; white-space: nowrap;
   }
   .chip.ok { color: var(--success); }
   .chip.attn { color: var(--warning); border-color: var(--warning); }
   .chip:hover { border-color: var(--selected-line); }
-  .dim { color: var(--text-secondary); opacity: 0.75; margin-left: 4px; }
+  .dim { color: var(--text-secondary); margin-left: 4px; }
   .held { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-size: 0.82rem; color: var(--text-secondary); }
   .held .hov { color: var(--text-primary); margin-right: 6px; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
 </style>

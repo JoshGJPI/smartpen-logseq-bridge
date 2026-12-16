@@ -161,7 +161,7 @@
     gap: 5px;
     padding: 5px 11px;
     border: 1px solid var(--border);
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: var(--bg-secondary);
     color: var(--text-secondary);
     font-size: 0.85rem;
@@ -187,8 +187,8 @@
     padding: 12px;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    border-radius: 0;
+    box-shadow: var(--shadow-dialog);
   }
 
   .vm-row {
@@ -200,35 +200,31 @@
 
   .vm-label {
     font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--text-secondary);
   }
 
   .vm-seg {
     display: inline-flex;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    overflow: hidden;
   }
 
   .vm-seg button {
     padding: 4px 11px;
-    border: none;
-    background: var(--bg-primary);
     color: var(--text-secondary);
     font-size: 0.8rem;
     cursor: pointer;
     white-space: nowrap;
+    background: none;
+    border: none;
+    border-bottom: 2px solid var(--rule);
   }
 
-  .vm-seg button + button { border-left: 1px solid var(--border); }
   .vm-seg button:hover { color: var(--text-primary); }
 
   .vm-seg button.active {
-    background: var(--selected-bg);
-    color: white;
-    box-shadow: inset 0 -2px 0 var(--selected-line);
+    background: none;
+    color: var(--text);
+    font-weight: 600;
+    border-bottom-color: var(--text);
   }
 
   .vm-check {
@@ -245,12 +241,12 @@
   .vm-weight { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
   .vm-wlabel { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-primary); }
   .vm-wval { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
-  .vm-weight input[type='range'] { width: 100%; accent-color: #7c5cff; }
+  .vm-weight input[type='range'] { width: 100%; accent-color: var(--link); }
   .vm-reset {
     align-self: flex-start;
     padding: 2px 8px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--bg-primary);
     color: var(--text-secondary);
     font-size: 0.75rem;

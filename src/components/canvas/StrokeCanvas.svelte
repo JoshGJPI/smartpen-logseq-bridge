@@ -1664,7 +1664,8 @@ if (!md) {
   .panel-header :global([data-folded]) { display: none !important; }
 
   .header-title {
-    font-size: 1rem;
+    font-family: var(--font-head);
+    font-size: 18px;
     font-weight: 600;
     color: var(--text-primary);
     margin-right: 4px;
@@ -1678,8 +1679,8 @@ if (!md) {
 
   .canvas-container {
     flex: 1;
-    background: white;
-    border-radius: 8px;
+    background: var(--paper);
+    border-radius: var(--radius);
     position: relative;
     min-height: 400px;
     overflow: hidden;
@@ -1697,7 +1698,7 @@ if (!md) {
   .selection-box {
     position: absolute;
     border: 2px dashed var(--accent);
-    background: rgba(233, 69, 96, 0.1);
+    background: color-mix(in srgb, var(--link) 10%, transparent);
     pointer-events: none;
     z-index: 10;
   }
@@ -1707,11 +1708,10 @@ if (!md) {
     bottom: 8px;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 0.7rem;
-    color: #000000;
+    font-size: 12px;
+    color: var(--text-soft);
     pointer-events: none;
     white-space: nowrap;
-    opacity: 0.5;
   }
 
   /* No additional text view styles needed - rendering on canvas */

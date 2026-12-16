@@ -126,23 +126,24 @@
 
 <style>
   /* Never wraps: a second line would shrink the canvas. Folds to fit instead. */
-  .vb { display: flex; gap: 10px; align-items: center; flex-wrap: nowrap; min-width: 0; margin-top: 8px; }
+  .vb { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; min-width: 0; margin-top: 8px; }
   .vb > :global(*) { flex-shrink: 0; }
+  @media (max-width: 1300px) { .vb { gap: 4px; } }
   .vb-grow { flex: 1 1 auto; min-width: 0; }
   .vb :global([data-folded]) { display: none !important; }
   .vb.hidden { display: none; }
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .seg { display: inline-flex; }
   .seg button {
     padding: 6px 10px;
     font-size: 0.75rem;
     font-family: inherit;
-    border: none;
-    background: var(--bg-secondary);
     color: var(--text-secondary);
     cursor: pointer;
+    background: none;
+    border: none;
+    border-bottom: 2px solid var(--rule);
   }
-  .seg button + button { border-left: 1px solid var(--border); }
-  .seg button.active { background: var(--accent); color: white; }
+  .seg button.active { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
   .seg button:disabled { opacity: 0.45; cursor: not-allowed; }
   .vb-btn {
     padding: 6px 10px;
@@ -151,7 +152,7 @@
     border: 1px solid var(--border);
     background: var(--bg-secondary);
     color: var(--text-primary);
-    border-radius: 4px;
+    border-radius: var(--radius);
     cursor: pointer;
     white-space: nowrap;
   }
@@ -168,15 +169,13 @@
     padding: 4px;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-menu);
   }
   .vb-menu-label {
     padding: 4px 8px 5px;
-    font-size: 0.65rem;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--text-secondary);
   }
   .vb-item {
@@ -190,15 +189,15 @@
     font-family: inherit;
     background: transparent;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius);
     color: var(--text-primary);
     cursor: pointer;
     white-space: nowrap;
   }
   .vb-item:hover:not(:disabled) { background: var(--bg-tertiary); }
   .vb-item:disabled { opacity: 0.45; cursor: not-allowed; }
-  .vb-hint { font-size: 0.65rem; color: var(--text-secondary); }
-  .vb-legend { display: inline-flex; gap: 8px; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+  .vb-hint { font-size: 12px; color: var(--text-secondary); }
+  .vb-legend { display: inline-flex; gap: 8px; font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
   .vb-legend span { display: inline-flex; align-items: center; gap: 3px; }
   .vb-legend i { display: inline-block; width: 14px; border-top: 2px solid; }
   .vb-legend i.dashed { border-top-style: dashed; }

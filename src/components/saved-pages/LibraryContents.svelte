@@ -146,14 +146,14 @@
     color: var(--text-secondary);
   }
 
-  .summary { display: flex; align-items: center; gap: 10px; }
+  .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; white-space: nowrap; }
   .legend { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; }
 
   /* The one set of status marks (V4-21): ✓ transcribed, ↻ to relink. */
-  .mk { font-weight: 700; font-size: 0.8rem; color: #5bbf7f; }
-  .mk.relink { color: #7aa7ff; }
+  .mk { font-weight: 700; font-size: 0.8rem; color: var(--success); }
+  .mk.relink { color: var(--link); }
   .relink-all {
-    padding: 0; border: none; background: none; color: var(--accent, #7aa7ff);
+    padding: 0; border: none; background: none; color: var(--accent);
     font-size: inherit; cursor: pointer; text-decoration: underline;
   }
   .book-relink { padding: 0 4px 6px 22px; font-size: 0.75rem; color: var(--text-secondary); }
@@ -166,8 +166,8 @@
   }
 
   .list::-webkit-scrollbar { width: 8px; }
-  .list::-webkit-scrollbar-track { background: var(--bg-tertiary); border-radius: 4px; }
-  .list::-webkit-scrollbar-thumb { background: #3a3a60; border-radius: 4px; }
+  .list::-webkit-scrollbar-track { background: var(--bg-tertiary); border-radius: var(--radius); }
+  .list::-webkit-scrollbar-thumb { background: var(--text-soft); border-radius: var(--radius); }
 
   .book { border-bottom: 1px solid var(--border); }
 
@@ -185,7 +185,7 @@
     cursor: pointer;
   }
 
-  .book-head:hover { background: rgba(255, 255, 255, 0.04); }
+  .book-head:hover { background: var(--hover); }
 
   .chev { color: var(--text-secondary); font-size: 0.75rem; transition: transform 0.15s; }
   .chev.open { transform: rotate(90deg); }
@@ -223,7 +223,7 @@
     gap: 4px;
     padding: 3px 7px;
     border: 1px solid var(--border);
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--text-secondary);
     font-size: 0.78rem;
@@ -236,7 +236,7 @@
   .page.current {
     background: var(--selected-bg);
     border-color: var(--selected-line);
-    color: white;
+    color: var(--text);
     font-weight: 600;
     box-shadow: inset 0 -2px 0 var(--selected-line);
   }

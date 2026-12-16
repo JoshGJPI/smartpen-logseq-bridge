@@ -87,12 +87,13 @@
 <style>
   .oc { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; }
   .oc-empty { margin: 16px 8px; font-size: 0.8rem; color: var(--text-secondary); text-align: center; }
-  .oc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--text-secondary); }
+  .oc-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; font-size: 0.75rem; color: var(--text-secondary); }
+  .oc-head button { white-space: nowrap; }
   .oc-show { display: flex; align-items: center; gap: 4px; }
   .oc-load,
   .oc-show button {
     padding: 2px 8px;
-    font-size: 0.7rem;
+    font-size: 12px;
     font-family: inherit;
     border: 1px solid var(--border);
     border-radius: 3px;

@@ -129,7 +129,7 @@
 <style>
   .retranscribe {
     background: var(--bg-tertiary);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 12px 14px;
     text-align: left;
   }
@@ -142,20 +142,20 @@
     gap: 2px 8px;
     align-items: center;
     padding: 6px 8px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--bg-secondary);
   }
-  li.reset { outline: 1px solid var(--warning, #e6a23c); }
+  li.reset { outline: 1px solid var(--warning); }
   .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-  .step.done { color: var(--success, #2e7d32); }
+  .step.done { color: var(--success); }
   .draw-hint { font-style: italic; }
   .name { font-size: 0.85rem; color: var(--text-primary); }
-  .state { grid-column: 1; font-size: 0.72rem; color: var(--text-secondary); }
+  .state { grid-column: 1; font-size: 12px; color: var(--text-secondary); }
   li .acts { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; gap: 4px; }
   .btn-small {
     padding: 4px 10px;
     font-size: 0.75rem;
-    border-radius: 5px;
+    border-radius: var(--radius);
     border: 1px solid var(--border);
     background: var(--bg-tertiary);
     color: var(--text-primary);

@@ -132,21 +132,21 @@
     background: var(--bg-tertiary);
     border: 1px solid var(--border);
     color: var(--text-primary);
-    border-radius: 4px;
+    border-radius: var(--radius);
     cursor: pointer;
     white-space: nowrap;
   }
   .ex-btn:hover, .ex-btn.active { border-color: var(--text-secondary); background: var(--bg-secondary); }
   .ex-menu {
     position: absolute;
-    top: calc(100% + 6px);
+    bottom: calc(100% + 6px); /* upward: the bar is the bottom of the Editor */
     right: 0;
     min-width: 190px;
     padding: 5px;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-menu);
     z-index: 200;
     display: flex;
     flex-direction: column;
@@ -154,9 +154,7 @@
   }
   .ex-label {
     padding: 4px 9px 6px;
-    font-size: 0.65rem;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    font-size: 12px;
     color: var(--text-secondary);
     border-bottom: 1px solid var(--border);
     margin-bottom: 3px;
@@ -170,7 +168,7 @@
     font-family: inherit;
     background: transparent;
     border: none;
-    border-radius: 5px;
+    border-radius: var(--radius);
     color: var(--text-primary);
     cursor: pointer;
   }

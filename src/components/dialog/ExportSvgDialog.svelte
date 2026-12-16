@@ -72,17 +72,17 @@
 {/if}
 
 <style>
-  .summary { display: flex; gap: 20px; padding: 10px 12px; margin-bottom: 14px; border-radius: 6px; background: var(--bg-secondary); color: var(--text-secondary); }
+  .summary { display: flex; gap: 20px; padding: 10px 12px; margin-bottom: 14px; border-radius: var(--radius); background: var(--bg-secondary); color: var(--text-secondary); }
   .summary b { color: var(--text-primary); font-size: 15px; }
   .width-label { display: block; margin-bottom: 6px; font-weight: 500; }
   .width-row { display: flex; align-items: center; gap: 10px; }
   .width-row input[type='range'] { flex: 1; accent-color: var(--accent); }
   .width-number {
-    width: 64px; padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border);
+    width: 64px; padding: 4px 6px; border-radius: var(--radius); border: 1px solid var(--border);
     background: var(--bg-tertiary); color: var(--text-primary); font: inherit;
   }
   .preview { display: block; margin: 8px 0 14px; }
-  .pages { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 6px; max-height: 200px; overflow: auto; }
+  .pages { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); max-height: 200px; overflow: auto; }
   .pages li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
   .pages li:last-child { border-bottom: none; }
   .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

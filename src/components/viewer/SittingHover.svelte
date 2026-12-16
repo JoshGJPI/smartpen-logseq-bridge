@@ -191,20 +191,20 @@
     position: absolute;
     white-space: nowrap;
     padding: 3px 8px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.96);
-    border: 1px solid #d6d8e0;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--paper) 96%, transparent);
+    border: 1px solid var(--rule);
+    box-shadow: none;
     font-size: 12px;
     font-weight: 500;
-    color: #1a1a2e;
+    color: var(--text);
     font-variant-numeric: tabular-nums;
   }
 
   /* Says the ink is clickable without competing with the date. */
   .sh-go {
     margin-left: 8px;
-    color: #8a8fa3;
+    color: var(--text-soft);
     font-weight: 400;
   }
 </style>

@@ -228,42 +228,42 @@
 {/if}
 
 <style>
-  .msk-backdrop { position: fixed; inset: 0; z-index: 10040; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.4); }
+  .msk-backdrop { position: fixed; inset: 0; z-index: 10040; display: flex; align-items: center; justify-content: center; background: var(--scrim); }
   .msk {
     width: min(760px, 94vw); max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
-    padding: 18px 20px; border-radius: 12px; background: var(--bg-primary, #fff); color: var(--text-primary, #222);
-    border: 1px solid var(--border, #ddd); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    padding: 18px 20px; border-radius: 0; background: var(--bg-primary); color: var(--text-primary);
+    border: 1px solid var(--border); box-shadow: var(--shadow-dialog);
   }
   .msk-head { display: flex; align-items: baseline; gap: 12px; }
   .msk-head h2 { margin: 0; font-size: 1.05rem; }
-  .msk-sub { margin-left: auto; font-size: 0.75rem; color: var(--text-secondary, #777); }
+  .msk-sub { margin-left: auto; font-size: 0.75rem; color: var(--text-secondary); }
   .msk-body { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
   .msk-previews { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
   .msk-pair { display: flex; gap: 6px; }
-  .msk-key { font-size: 0.72rem; color: var(--text-secondary, #777); display: flex; align-items: center; gap: 4px; }
+  .msk-key { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 4px; }
   .msk-key .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 6px; }
   .msk-key .sw:first-child { margin-left: 0; }
-  .sw.taken { background: #e8590c; }
-  .sw.offered { background: #3b82f6; }
-  .msk-prev { width: 200px; height: 260px; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #e3e3e3; border-radius: 6px; overflow: hidden; }
+  .sw.taken { background: var(--pick-taken); }
+  .sw.offered { background: var(--pick); }
+  .msk-prev { width: 200px; height: 260px; display: flex; align-items: center; justify-content: center; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
   .msk-prev :global(svg) { max-width: 100%; max-height: 100%; }
-  .msk-err { font-size: 0.75rem; color: #b45309; }
+  .msk-err { font-size: 0.75rem; color: var(--attention); }
   .msk-form { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
-  .msk-form label { font-size: 0.75rem; color: var(--text-secondary, #777); }
-  .msk-form input[type='text'] { padding: 7px 9px; border: 1px solid var(--border, #ccc); border-radius: 6px; font: inherit; background: var(--bg-secondary, #fff); color: inherit; }
-  .msk-small { font-size: 0.72rem; color: var(--text-secondary, #888); }
+  .msk-form label { font-size: 0.75rem; color: var(--text-secondary); }
+  .msk-form input[type='text'] { padding: 7px 9px; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; background: var(--bg-secondary); color: inherit; }
+  .msk-small { font-size: 12px; color: var(--text-secondary); }
   .msk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .msk-chip { padding: 0; border: none; background: none; cursor: pointer; }
   .msk-check { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
-  .msk-where { padding: 8px 12px; border-radius: 8px; background: var(--bg-secondary, #f4f5f8); font-size: 0.8rem; line-height: 1.5; }
+  .msk-where { padding: 8px 12px; border-radius: var(--radius); background: var(--bg-secondary); font-size: 0.8rem; line-height: 1.5; }
   .msk-where p { margin: 0 0 4px; }
-  .msk-where p:last-child { margin: 0; color: var(--text-secondary, #777); }
-  .msk-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0 6px; padding: 6px 8px; border-radius: 6px; background: rgba(245, 185, 66, 0.14); border: 1px solid rgba(245, 185, 66, 0.45); color: inherit; }
+  .msk-where p:last-child { margin: 0; color: var(--text-secondary); }
+  .msk-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 4px 0 6px; padding: 6px 8px; border-radius: var(--radius); background: color-mix(in srgb, var(--attention) 14%, transparent); border: 1px solid color-mix(in srgb, var(--attention) 45%, transparent); color: inherit; }
   .msk-seg { display: inline-flex; gap: 4px; }
-  .msk-seg button { padding: 3px 9px; border: 1px solid var(--border, #ccc); border-radius: 5px; background: var(--bg-secondary, #fff); color: inherit; font-size: 0.75rem; cursor: pointer; }
-  .msk-seg button.sel { border-color: #b7791f; background: #fdf0d2; color: #222; font-weight: 600; }
+  .msk-seg button { padding: 3px 9px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-secondary); color: inherit; font-size: 0.75rem; cursor: pointer; }
+  .msk-seg button.sel { border-color: var(--attention); background: var(--attention-fill); color: var(--text); font-weight: 600; }
   .msk-actions { display: flex; justify-content: flex-end; gap: 10px; }
-  .msk-btn { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--border, #ccc); background: var(--bg-tertiary, #f2f2f2); color: inherit; font: inherit; cursor: pointer; }
-  .msk-btn.primary { background: #e5546c; border-color: #e5546c; color: #fff; font-weight: 600; }
+  .msk-btn { padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-tertiary); color: inherit; font: inherit; cursor: pointer; }
+  .msk-btn.primary { background: var(--error); border-color: var(--error); color: var(--paper); font-weight: 600; }
   .msk-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

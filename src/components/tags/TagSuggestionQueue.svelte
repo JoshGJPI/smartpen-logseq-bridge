@@ -120,36 +120,36 @@
 <style>
   .sq { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
   .sq-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-  .sq-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: #222; }
-  .sq-sum, .sq-prog { font-size: 13px; color: #888; }
+  .sq-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
+  .sq-sum, .sq-prog { font-size: 13px; color: var(--text-soft); }
   .grow { flex: 1; }
-  .sq-note { margin: 6px 0 14px; font-size: 12px; color: #999; }
-  .btn { padding: 4px 11px; border: 1px solid #ddd; border-radius: 6px; background: #fff; color: #555; font-size: 12px; cursor: pointer; white-space: nowrap; }
-  .btn:hover:not(:disabled) { background: #f0f0f0; }
+  .sq-note { margin: 6px 0 14px; font-size: 12px; color: var(--text-soft); }
+  .btn { padding: 4px 11px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text-soft); font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .btn:hover:not(:disabled) { background: var(--hover); }
   .btn:disabled { opacity: 0.5; cursor: default; }
-  .btn.pri { background: #4a7cf7; border-color: #4a7cf7; color: #fff; }
-  .btn.pri:hover:not(:disabled) { background: #3b6be0; }
-  .sq-empty { padding: 40px; text-align: center; color: #999; font-size: 14px; }
-  .sq-list { border: 1px solid #e6e6e6; border-radius: 8px; background: #fff; }
-  .sq-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px; border-bottom: 1px solid #f0f0f0; }
+  .btn.pri { background: var(--link); border-color: var(--link); color: var(--paper); }
+  .btn.pri:hover:not(:disabled) { background: var(--link-hover); }
+  .sq-empty { padding: 40px; text-align: center; color: var(--text-soft); font-size: 14px; }
+  .sq-list { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); }
+  .sq-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px; border-bottom: 1px solid var(--rule-soft); }
   .sq-row:last-child { border-bottom: 0; }
   .sq-main { min-width: 0; }
-  .sq-title { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 12px; color: #888; }
+  .sq-title { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 12px; color: var(--text-soft); }
   .ev {
     margin-bottom: 8px;
     padding: 4px 8px;
-    border-left: 3px solid #e0b84a;
-    border-radius: 0 5px 5px 0;
-    background: #fafafa;
-    color: #777;
-    font-size: 11.5px;
+    border-left: 3px solid var(--attention);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--page);
+    color: var(--text-soft);
+    font-size: 12px;
   }
-  .ev b { padding: 0 2px; border-radius: 2px; background: #fff3b0; color: #222; font-weight: 600; }
+  .ev b { padding: 0 2px; border-radius: 2px; background: var(--attention-fill); color: var(--text); font-weight: 600; }
   .sq-pages { display: flex; flex-wrap: wrap; gap: 8px; }
-  .sq-page { position: relative; width: 72px; font-size: 10.5px; color: #777; text-align: center; }
+  .sq-page { position: relative; width: 72px; font-size: 12px; color: var(--text-soft); text-align: center; }
   .sq-page.out .sq-thumb { opacity: 0.35; }
-  .sq-thumb { display: block; width: 100%; padding: 0; border: 1px solid #e0e0e0; border-radius: 4px; background: #fff; cursor: pointer; overflow: hidden; }
-  .sq-thumb:hover { border-color: #4a7cf7; }
+  .sq-thumb { display: block; width: 100%; padding: 0; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); cursor: pointer; overflow: hidden; }
+  .sq-thumb:hover { border-color: var(--link); }
   .sq-thumb :global(.thumb) { padding: 3px; }
   .sq-tick {
     position: absolute;
@@ -158,17 +158,17 @@
     width: 18px;
     height: 18px;
     padding: 0;
-    border: 2px solid #fff;
+    border: 2px solid var(--paper);
     border-radius: 50%;
-    background: #4a7cf7;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
-    color: #fff;
-    font-size: 10px;
+    background: var(--link);
+    box-shadow: 0 0 0 1px var(--rule);
+    color: var(--paper);
+    font-size: 12px;
     line-height: 1;
     cursor: pointer;
   }
-  .sq-page.out .sq-tick { background: rgba(0, 0, 0, 0.25); }
+  .sq-page.out .sq-tick { background: var(--hover); }
   .sq-lab { display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
-  .sq-lab b { display: block; color: #444; font-weight: 600; }
+  .sq-lab b { display: block; color: var(--text); font-weight: 600; }
   .sq-acts { display: flex; flex-direction: column; gap: 6px; }
 </style>

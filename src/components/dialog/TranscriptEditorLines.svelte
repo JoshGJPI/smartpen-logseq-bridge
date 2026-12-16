@@ -56,12 +56,12 @@
 
   .lines-list::-webkit-scrollbar-track {
     background: var(--bg-tertiary);
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
 
   .lines-list::-webkit-scrollbar-thumb {
     background: var(--border);
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
 
   .lines-list::-webkit-scrollbar-thumb:hover {

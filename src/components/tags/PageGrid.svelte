@@ -162,24 +162,24 @@
   .pg-bar { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
   .pg-filter { flex: 1; min-width: 0; }
   .grow { flex: 1; }
-  .pg-count { align-self: center; font-size: 12px; color: #888; white-space: nowrap; }
+  .pg-count { align-self: center; font-size: 12px; color: var(--text-soft); white-space: nowrap; }
   .pg-sel {
     flex-shrink: 0;
     padding: 5px 12px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    background: #fff;
-    color: #555;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text-soft);
     font-size: 12px;
     cursor: pointer;
   }
-  .pg-sel:hover:not(:disabled) { background: #f0f0f0; }
-  .pg-sel.on { border-color: #4a7cf7; color: #2c56c4; background: #eef3ff; }
+  .pg-sel:hover:not(:disabled) { background: var(--hover); }
+  .pg-sel.on { border-color: var(--link); color: var(--link); background: var(--select); }
   .pg-sel:disabled { opacity: 0.5; cursor: default; }
   .pg-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 12px;
   }
-  .pg-empty { margin: 30px 0; text-align: center; color: #999; font-size: 13px; }
+  .pg-empty { margin: 30px 0; text-align: center; color: var(--text-soft); font-size: 13px; }
 </style>

@@ -39,8 +39,8 @@
 
 <style>
   .tm-wrap { display: inline-flex; flex-shrink: 0; }
-  .tm-wrap :global(button.om-btn) { width: 24px; height: 22px; border-color: transparent; background: transparent; color: #8a8fa3; }
+  .tm-wrap :global(button.om-btn) { width: 24px; height: 22px; border-color: transparent; background: transparent; color: var(--text-soft); }
   .tm-wrap :global(button.om-btn:hover),
-  .tm-wrap :global(button.om-btn.open) { border-color: #dcdce2; background: #fff; color: #333; }
+  .tm-wrap :global(button.om-btn.open) { border-color: var(--rule); background: var(--paper); color: var(--text); }
   .tm-wrap :global(div.om-menu) { min-width: 0; }
 </style>

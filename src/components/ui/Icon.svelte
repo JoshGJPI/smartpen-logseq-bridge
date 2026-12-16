@@ -24,6 +24,11 @@
     print: '<path d="M6 8V3h8v5M6 14H3.5V8h13v6H14M6 12h8v5H6z"/>',
     days: '<path d="M3.5 5h13v11.5h-13zM3.5 8.5h13M7 3v3M13 3v3"/>',
     tag: '<path d="M3.5 4v5.5l7 7 6-6-7-7H4a.5.5 0 0 0-.5.5zM7 7h.01"/>',
+    refresh: '<path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.2h-3.2"/>',
+    folder: '<path d="M3 5h5l1.5 2H17v8.5H3z"/>',
+    warning: '<path d="M10 3.5 17.5 16h-15zM10 8.5v3.5M10 14h.01"/>',
+    trash: '<path d="M4 6h12M8 6V4h4v2M5.5 6l.7 10.5h7.6L14.5 6"/>',
+    import: '<path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 16h12"/>',
     edit: '<path d="m4 16 1-3.5L13.5 4 16 6.5 7.5 15z"/>'
   };
 </script>

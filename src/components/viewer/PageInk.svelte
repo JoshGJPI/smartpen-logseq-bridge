@@ -219,17 +219,17 @@
                 <!-- One <path> per constant-width run: SVG applies a single
                      stroke-width per path, so a pressure-varying line is split. -->
                 {#each strokeToWidthRuns(stroke, viewBounds, $sketchProfile, NCODE_SCALE, weight) as run, i (i)}
-                  <path d={run.d} stroke="#1a1a2e" stroke-width={run.width} fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d={run.d} stroke="var(--ink)" stroke-width={run.width} fill="none" stroke-linecap="round" stroke-linejoin="round" />
                 {/each}
               {:else}
-                <path d={strokeToPathD(stroke, viewBounds)} stroke="#1a1a2e" stroke-width={DEFAULT_STROKE_WIDTH * weight} fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                <path d={strokeToPathD(stroke, viewBounds)} stroke="var(--ink)" stroke-width={DEFAULT_STROKE_WIDTH * weight} fill="none" stroke-linecap="round" stroke-linejoin="round" />
               {/if}
             {/each}
             <SittingInk sitting={shown} {viewBounds} {weight} />
             {#if marks}
               <SittingInk sitting={{ strokes: marks.base }} {viewBounds} {weight} />
-              <SittingInk sitting={{ strokes: marks.offered }} {viewBounds} {weight} color="#3b82f6" widen={1.6} />
-              <SittingInk sitting={{ strokes: marks.taken }} {viewBounds} {weight} color="#e8590c" widen={1.8} />
+              <SittingInk sitting={{ strokes: marks.offered }} {viewBounds} {weight} color="var(--pick)" widen={1.6} />
+              <SittingInk sitting={{ strokes: marks.taken }} {viewBounds} {weight} color="var(--pick-taken)" widen={1.8} />
             {/if}
             <!-- Overlays drawn in the page's frame, through the same transform (v4.4.0: date marks). -->
             <slot {viewBounds} />
@@ -258,7 +258,7 @@
     display: flex;
     min-width: 0;
     min-height: 0;
-    background: #f9f9f9;
+    background: var(--page);
   }
   .pi-canvas {
     flex: 1;
@@ -270,10 +270,10 @@
   .pi-transform { transform-origin: 0 0; position: absolute; top: 0; left: 0; }
   .pi-transform :global(svg) { display: block; }
   /* The printed sheet stands off the pane like a page on a desk. */
-  .pi-transform :global(svg.paper) { background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22); }
+  .pi-transform :global(svg.paper) { background: var(--paper); outline: 1px solid var(--rule); }
   /* Something is highlighted: the page's own ink goes context grey (FeedPart's
      CONTEXT) and SittingInk redraws the highlighted strokes in ink on top. */
-  svg.dimmed path { stroke: #c3c7d4; }
+  svg.dimmed path { stroke: var(--ink-context); }
   .pi-canvas:not(.panning) svg.dimmed { cursor: pointer; }
 
   /* Rotation is per page, so it sits on the page. It is set about once per page,
@@ -285,15 +285,15 @@
     right: 6px;
     z-index: 20;
     padding: 2px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.9);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
     opacity: 0;
     transition: opacity 0.15s;
   }
   .pi-corner.turned { opacity: 0.45; }
   .pi:hover .pi-corner,
   .pi-corner:focus-within { opacity: 1; }
-  .pi-rot { display: inline-block; padding: 0 6px; font-size: 14px; line-height: 22px; color: #666; cursor: default; }
+  .pi-rot { display: inline-block; padding: 0 6px; font-size: 14px; line-height: 22px; color: var(--text-soft); cursor: default; }
   /* Collapsed, not display:none, so Tab still reaches the buttons (focus-within opens it). */
   .pi-rot-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .pi-corner:hover .pi-rot-full,
@@ -306,7 +306,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #bbb;
+    color: var(--text-soft);
     font-size: 14px;
   }
 </style>

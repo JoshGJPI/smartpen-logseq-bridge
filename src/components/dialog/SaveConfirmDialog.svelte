@@ -169,11 +169,11 @@
   .sc-warn {
     margin: 8px 0 0;
     padding: 8px 10px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: 0.8rem;
     line-height: 1.45;
   }
-  .sc-warn.amber { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45); }
+  .sc-warn.amber { background: color-mix(in srgb, var(--attention) 12%, transparent); border: 1px solid color-mix(in srgb, var(--attention) 45%, transparent); }
   /* The one permanent change: captured point data is overwritten. */
-  .sc-warn.red { background: rgba(239, 68, 68, 0.12); border: 1px solid var(--destructive, #b91c1c); color: var(--text-primary); }
+  .sc-warn.red { background: color-mix(in srgb, var(--error) 12%, transparent); border: 1px solid var(--destructive); color: var(--text-primary); }
 </style>

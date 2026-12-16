@@ -36,7 +36,7 @@
     height={(baseHeight * zoom).toFixed(2)}
   >
     {#each previewStrokes as stroke (stroke.id)}
-      {@const ink = highlightIds !== null && !highlightIds.has(stroke.id) ? '#c3c8d4' : '#1a1a2e'}
+      {@const ink = highlightIds !== null && !highlightIds.has(stroke.id) ? 'var(--ink-context)' : 'var(--ink)'}
       {#if stroke.sketch}
         {#each strokeToWidthRuns(stroke, bounds, $sketchProfile) as run, i (i)}
           <path d={run.d} stroke={ink} stroke-width={run.width} fill="none" stroke-linecap="round" stroke-linejoin="round" />
@@ -54,9 +54,9 @@
     /* Nothing may paint outside the page — a band from a mis-estimated origin
        floating in the pane reads as a rendering bug. */
     overflow: hidden;
-    background: #ffffff;
-    border-radius: 4px;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+    background: var(--paper);
+    border-radius: var(--radius);
+    outline: 1px solid var(--rule);
     flex-shrink: 0;
   }
 
@@ -64,9 +64,9 @@
     position: absolute;
     left: 0;
     right: 0;
-    background: rgba(245, 158, 11, 0.16);
-    border-top: 1px solid rgba(245, 158, 11, 0.45);
-    border-bottom: 1px solid rgba(245, 158, 11, 0.45);
+    background: color-mix(in srgb, var(--attention) 16%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--attention) 45%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--attention) 45%, transparent);
     pointer-events: none;
   }
 

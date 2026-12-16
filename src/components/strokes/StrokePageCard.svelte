@@ -9,6 +9,7 @@
   on the canvas, Ctrl+click toggles it.
 -->
 <script>
+  import Icon from '../ui/Icon.svelte';
   import { strokes } from '$stores/strokes.js';
   import { selectedIndices, selectFromBox } from '$stores/selection.js';
   import { deletedIndices, pendingChanges } from '$stores/pending-changes.js';
@@ -84,7 +85,7 @@
     {#if row.added}<span class="pc-badge add" title="{row.added} new {plural(row.added, 'stroke')}, not saved">+{row.added}</span>{/if}
     {#if row.deleted}<span class="pc-badge del" title="{row.deleted} {plural(row.deleted, 'stroke')} marked for deletion">−{row.deleted}</span>{/if}
     {#if row.other}<span class="pc-badge other" title="{row.other} other unsaved {plural(row.other, 'change')} (points, flags, times, volume)">●</span>{/if}
-    {#if row.tagCount}<span class="pc-tags" title="{row.tagCount} {plural(row.tagCount, 'tag')}">🏷 {row.tagCount}</span>{/if}
+    {#if row.tagCount}<span class="pc-tags" title="{row.tagCount} {plural(row.tagCount, 'tag')}"><Icon name="tag" size={13} /> {row.tagCount}</span>{/if}
     <button class="pc-x" on:click={() => confirmAndUnloadPage(row.book, row.page)}
       title="Remove {name} from the canvas (saved data is not deleted)" aria-label="Remove {name} from the canvas">✕</button>
   </div>
@@ -114,7 +115,7 @@
 </div>
 
 <style>
-  .pc { border: 1px solid var(--border); border-radius: 6px; background: var(--bg-secondary); }
+  .pc { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-secondary); }
   .pc.hidden-page .pc-name { color: var(--text-secondary); }
   .pc-row { display: flex; align-items: center; gap: 6px; padding: 5px 6px; font-size: 0.78rem; }
   .pc-open, .pc-x {
@@ -123,23 +124,23 @@
     color: var(--text-secondary);
     cursor: pointer;
     padding: 0 3px;
-    font-size: 0.72rem;
+    font-size: 12px;
   }
   .pc-x { margin-left: 2px; }
   .pc-x:hover { color: var(--destructive); }
   .pc-row input { margin: 0; }
   .pc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
   .pc-n { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .pc-badge { font-size: 0.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pc-badge { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .pc-badge.add { color: var(--success); }
   .pc-badge.del { color: var(--destructive); }
-  .pc-badge.other { color: #f59e0b; }
-  .pc-tags { font-size: 0.7rem; color: var(--text-secondary); }
+  .pc-badge.other { color: var(--attention); }
+  .pc-tags { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: var(--text-secondary); }
   .pc-body { padding: 0 6px 6px 26px; }
   .pc-load, .pc-more {
     margin: 2px 0 4px;
     padding: 3px 8px;
-    font-size: 0.7rem;
+    font-size: 12px;
     font-family: inherit;
     border: 1px solid var(--border);
     border-radius: 3px;
@@ -155,7 +156,7 @@
     width: 100%;
     padding: 2px 4px;
     text-align: left;
-    font-size: 0.7rem;
+    font-size: 12px;
     font-family: inherit;
     background: transparent;
     border: none;
@@ -164,7 +165,7 @@
     cursor: pointer;
   }
   .pc-stroke:hover { background: var(--bg-tertiary); }
-  .pc-stroke.sel { background: rgba(33, 150, 243, 0.15); }
+  .pc-stroke.sel { background: color-mix(in srgb, var(--link) 15%, transparent); }
   .pc-stroke .t { font-variant-numeric: tabular-nums; }
   .pc-stroke .p { color: var(--text-secondary); min-width: 4em; }
   .pc-stroke .f { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

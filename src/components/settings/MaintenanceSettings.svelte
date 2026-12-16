@@ -82,17 +82,17 @@
 
 <style>
   .btn {
-    width: 100%; padding: 10px 16px; border-radius: 6px; font-size: 0.875rem; font-weight: 500; cursor: pointer;
-    transition: all 0.2s; display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+    width: 100%; padding: 10px 16px; border-radius: var(--radius); font-size: 0.875rem; font-weight: 500; cursor: pointer;
+    transition: background-color 0.2s; display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
     background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border);
   }
   .btn:hover:not(:disabled) { background: var(--border); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .button-text { flex: 1; text-align: left; }
   .badge {
-    padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600;
-    background: rgba(251, 191, 36, 0.15); color: var(--warning);
+    padding: 4px 8px; border-radius: var(--radius); font-size: 12px; font-weight: 600;
+    background: color-mix(in srgb, var(--attention) 15%, transparent); color: var(--warning);
   }
-  .quiet { font-size: 0.7rem; color: var(--text-secondary); }
+  .quiet { font-size: 12px; color: var(--text-secondary); }
   .help-text { font-size: 0.75rem; color: var(--text-secondary); text-align: center; margin-top: 10px; }
 </style>

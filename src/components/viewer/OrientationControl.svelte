@@ -86,13 +86,13 @@
   .oc-btn,
   .oc-select {
     height: 26px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    background: #fff;
-    color: #555;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text-soft);
     font-size: 12px;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: background-color 0.15s;
   }
 
   .oc-btn {
@@ -108,14 +108,14 @@
 
   .oc-btn:hover:not(:disabled),
   .oc-select:hover:not(:disabled) {
-    background: #f2f2f2;
-    border-color: #ccc;
+    background: var(--hover);
+    border-color: var(--rule);
   }
 
   .compact .oc-btn,
   .compact .oc-select {
     height: 22px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .compact .oc-btn { width: 22px; font-size: 13px; }

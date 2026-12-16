@@ -27,8 +27,8 @@
 </h3>
 
 <style>
-  .fh { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.06em; }
-  .n { color: #999; font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .fh { margin: 0 0 8px; font-family: var(--font-head); font-size: 16px; font-weight: 600; color: var(--text); }
+  .n { color: var(--text-soft); font-weight: 400; letter-spacing: 0; text-transform: none; }
   .fh-btn {
     display: inline-flex;
     align-items: center;
@@ -36,7 +36,7 @@
     padding: 2px 6px 2px 2px;
     margin-left: -2px;
     border: none;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     font: inherit;
     letter-spacing: inherit;
@@ -44,7 +44,7 @@
     color: inherit;
     cursor: pointer;
   }
-  .fh-btn:hover, .fh-btn:focus-visible { color: #333; background: #f2f2f4; outline: none; }
-  .caret { display: inline-block; width: 10px; font-size: 10px; transition: transform 0.12s; }
+  .fh-btn:hover, .fh-btn:focus-visible { color: var(--text); background: var(--hover); outline: none; }
+  .caret { display: inline-block; width: 10px; font-size: 12px; transition: transform 0.12s; }
   .caret.shut { transform: rotate(-90deg); }
 </style>

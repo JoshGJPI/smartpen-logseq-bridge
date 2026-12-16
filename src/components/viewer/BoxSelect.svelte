@@ -103,11 +103,11 @@
 
 <style>
   .bs { position: absolute; inset: 0; z-index: 15; cursor: crosshair; }
-  .bs-rect { position: absolute; border: 2px solid #f5b942; background: rgba(245, 185, 66, 0.12); border-radius: 2px; pointer-events: none; }
+  .bs-rect { position: absolute; border: 2px solid var(--attention); background: color-mix(in srgb, var(--attention) 12%, transparent); border-radius: 2px; pointer-events: none; }
   .bs-rect.add { border-style: dashed; }
-  .bs-rect.sub { border: 2px dashed #8a93a6; background: rgba(138, 147, 166, 0.12); }
+  .bs-rect.sub { border: 2px dashed var(--bar); background: color-mix(in srgb, var(--bar) 14%, transparent); }
   .bs-hint {
     position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: calc(100% - 24px); text-align: center;
-    padding: 4px 10px; border-radius: 6px; background: rgba(28, 31, 43, 0.85); color: #fff; font-size: 12px; pointer-events: none;
+    padding: 4px 10px; border-radius: var(--radius); background: color-mix(in srgb, var(--text) 85%, transparent); color: var(--paper); font-size: 12px; pointer-events: none;
   }
 </style>

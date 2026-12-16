@@ -102,25 +102,25 @@
     max-width: 100%;
     margin: 14px auto 0;
     padding: 8px 12px;
-    border-radius: 10px;
-    background: #262650;
-    color: #fff;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    border-radius: 0;
+    background: var(--link);
+    color: var(--paper);
+    box-shadow: var(--shadow-menu);
     font-size: 13px;
   }
   .btb-in { min-width: 200px; }
   .btb button {
     padding: 4px 11px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--hover);
+    color: var(--text);
     font-size: 12px;
     cursor: pointer;
   }
-  .btb button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+  .btb button:hover:not(:disabled) { background: var(--hover); }
   .btb button:disabled { opacity: 0.45; cursor: default; }
-  .btb button.pri { background: #4a7cf7; border-color: #4a7cf7; }
+  .btb button.pri { background: var(--link); border-color: var(--link); }
   .btb-rm { position: relative; }
   .btb-menu {
     position: absolute;
@@ -130,9 +130,9 @@
     max-height: 260px;
     overflow-y: auto;
     padding: 4px;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: var(--shadow-menu);
   }
   .btb .btb-menu button {
     display: flex;
@@ -142,9 +142,9 @@
     width: 100%;
     border: none;
     background: none;
-    color: #222;
+    color: var(--text);
   }
-  .btb .btb-menu button:hover { background: #eef3ff; }
-  .btb-menu small { color: #999; }
-  .btb-status { font-size: 12px; color: #c9d4ff; }
+  .btb .btb-menu button:hover { background: var(--select); }
+  .btb-menu small { color: var(--text-soft); }
+  .btb-status { font-size: 12px; color: var(--link); }
 </style>

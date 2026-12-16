@@ -104,13 +104,13 @@
     position: relative;
     display: flex;
     min-width: 0;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
     transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .pt:hover, .pt:focus-within { border-color: #4a7cf7; box-shadow: 0 2px 8px rgba(74, 124, 247, 0.15); }
-  .pt.sel { border-color: #4a7cf7; box-shadow: 0 0 0 2px #4a7cf7; }
+  .pt:hover, .pt:focus-within { border-color: var(--link); box-shadow: none; }
+  .pt.sel { border-color: var(--link); box-shadow: 0 0 0 2px var(--link); }
   .pt-open {
     flex: 1;
     display: flex;
@@ -118,7 +118,7 @@
     min-width: 0;
     padding: 0;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius);
     background: none;
     overflow: hidden;
     cursor: pointer;
@@ -130,18 +130,18 @@
     align-items: center;
     gap: 6px;
     padding: 6px 9px 0;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--rule-soft);
     font-size: 12px;
-    color: #444;
+    color: var(--text);
     white-space: nowrap;
     min-width: 0;
   }
   /* Its own line (v3.11.0), so a date range never squeezes the notebook out. */
   .pt-nb {
     padding: 5px 9px 0;
-    border-top: 1px solid #f0f0f0;
-    font-size: 11.5px;
-    color: #888;
+    border-top: 1px solid var(--rule-soft);
+    font-size: 12px;
+    color: var(--text-soft);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -149,13 +149,13 @@
   }
   .pt-label.under { border-top: none; padding-top: 2px; }
   .pt-page { font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; }
-  .pt-date { padding: 1px 6px; border-radius: 8px; background: #f2f2f2; color: #666; flex-shrink: 0; }
-  .pt-tx { margin-left: auto; color: #2f7d4f; font-weight: 700; }
-  .pt-tx.relink { color: #3a5fc8; }
-  .pt-tx.unknown { color: #bbb; }
+  .pt-date { padding: 1px 6px; border-radius: var(--radius); background: var(--hover); color: var(--text-soft); flex-shrink: 0; }
+  .pt-tx { margin-left: auto; color: var(--success); font-weight: 700; }
+  .pt-tx.relink { color: var(--link); }
+  .pt-tx.unknown { color: var(--text-soft); }
   .pt-tags { display: flex; flex-wrap: wrap; gap: 3px; min-height: 19px; padding: 4px 9px 7px; min-width: 0; }
-  .pt-n { padding: 1px 6px; border-radius: 99px; background: rgba(0, 0, 0, 0.06); color: #666; font-size: 11px; }
-  .pt-none { font-size: 11px; color: #bbb; }
+  .pt-n { padding: 1px 6px; border-radius: var(--radius); background: var(--hover); color: var(--text-soft); font-size: 12px; }
+  .pt-none { font-size: 12px; color: var(--text-soft); }
 
   .pt-tick {
     position: absolute;
@@ -166,26 +166,26 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 2px solid #fff;
+    border: 2px solid var(--paper);
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.25);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
-    color: #fff;
+    background: var(--hover);
+    box-shadow: 0 0 0 1px var(--rule);
+    color: var(--text);
     font-size: 12px;
     pointer-events: none;
   }
-  .pt.sel .pt-tick { background: #4a7cf7; }
+  .pt.sel .pt-tick { background: var(--link); }
   .pt-add {
     position: absolute;
     top: 6px;
     right: 6px;
     display: none;
     padding: 0 8px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.95);
-    color: #444;
-    font-size: 11px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--paper) 95%, transparent);
+    color: var(--text);
+    font-size: 12px;
     cursor: pointer;
   }
   .pt-add.shift { right: 22px; }
@@ -199,16 +199,16 @@
     padding: 0 4px 0 7px;
     display: inline-flex;
     align-items: center;
-    background: #fff4d6;
-    border: 1px solid #e0a200;
+    background: var(--attention-fill);
+    border: 1px solid var(--attention);
     border-left: none;
     border-radius: 0 3px 3px 0;
-    color: #8a6100;
-    font-size: 9.5px;
+    color: var(--attention);
+    font-size: 12px;
     font-weight: 700;
     line-height: 1;
     clip-path: polygon(5px 0, 100% 0, 100% 100%, 5px 100%, 0 50%);
-    box-shadow: 0 0 0 2px #fff;
+    box-shadow: 0 0 0 2px var(--paper);
   }
   .pt-pop {
     position: absolute;
@@ -218,9 +218,9 @@
     z-index: 30;
     min-width: 200px;
     padding: 6px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: var(--shadow-menu);
   }
 </style>

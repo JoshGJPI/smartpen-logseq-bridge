@@ -53,6 +53,9 @@
 
   /* Things in the notes */
   --ink: #1A1A2E;          /* strokes */
+  --ink-context: #C3C7D4;  /* ink around what is shown: other sittings, dimmed lines */
+  --pick: #3B82F6;         /* Mark sketch and selected lines: ink that could be taken, ink taken */
+  --pick-taken: #E8590C;
   --date: #0E6571;         /* a date written in the text */
   --date-fill: #DEEEF0;
   --sketch: #6A3FA8;       /* sketches and their boxes */
@@ -98,6 +101,8 @@
   margin: 0;
   padding: 0;
 }
+
+small { font-size: max(12px, 0.85em); }
 
 body {
   font-family: var(--font-body);

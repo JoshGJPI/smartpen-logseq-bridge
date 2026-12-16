@@ -2,6 +2,7 @@
   BookAccordion.svelte - Collapsible book section with pages
 -->
 <script>
+  import Icon from '../ui/Icon.svelte';
   import { debug } from '$lib/debug.js';
   import { bookAliases, log } from '$stores';
   import { getBookColor, notebookName } from '$utils/formatting.js';
@@ -76,7 +77,7 @@
     class:expanded
     on:click={toggleExpanded}
   >
-    <span class="book-icon">📚</span>
+    <span class="book-icon"><Icon name="book" size={17} /></span>
     <!-- The notebook's name (Vol N when needed); the raw key only in the tooltip (v3.32.0). -->
     <span class="book-title" title={bookIdText}>
       {#if bookAlias}
@@ -105,7 +106,7 @@
         Load all…
       {/if}
     </button>
-    <span class="toggle-icon">{expanded ? '▼' : '▶'}</span>
+    <span class="toggle-icon"><Icon name={expanded ? 'down' : 'forward'} size={15} /></span>
   </button>
   
   {#if expanded}
@@ -129,16 +130,16 @@
     gap: 10px;
     padding: 12px 16px;
     background: var(--bg-secondary);
-    border: 1px solid var(--border-color, rgba(255, 255, 255, 0.1));
-    border-radius: 8px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
     color: var(--text-primary);
     cursor: pointer;
     text-align: left;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
   }
   
   .book-header.expanded {
-    border-radius: 8px 8px 0 0; /* Round only top corners when expanded */
+    border-radius: var(--radius) var(--radius) 0 0; /* Round only top corners when expanded */
     border-bottom: none; /* Remove bottom border when expanded */
   }
   
@@ -169,16 +170,16 @@
     padding: 4px 10px;
     background: var(--bg-tertiary);
     border: 1px solid transparent;
-    border-radius: 12px;
+    border-radius: 0;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
     font-weight: 500;
   }
   
   .page-count-btn:hover:not(:disabled) {
-    background: var(--accent-color, #2196f3);
-    color: white;
-    border-color: var(--accent-color, #2196f3);
+    background: var(--link);
+    color: var(--paper);
+    border-color: var(--link);
     transform: translateY(-1px);
   }
   
@@ -205,8 +206,8 @@
     padding: 16px;
     margin-top: 0; /* No gap - connect to header */
     background: var(--bg-secondary);
-    border: 2px solid rgba(100, 150, 255, 0.4); /* Blue tinted border */
+    border: 2px solid color-mix(in srgb, var(--link) 40%, transparent); /* Blue tinted border */
     border-top: none; /* No top border - connects to header */
-    border-radius: 0 0 8px 8px; /* Round only bottom corners */
+    border-radius: 0 0 var(--radius) var(--radius); /* Round only bottom corners */
   }
 </style>

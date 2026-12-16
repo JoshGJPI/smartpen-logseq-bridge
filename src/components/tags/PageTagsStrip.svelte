@@ -104,8 +104,8 @@
     gap: 14px;
     min-width: 0;
     padding: 12px 14px;
-    border-left: 1px solid #e0e0e0;
-    background: #fff;
+    border-left: 1px solid var(--rule);
+    background: var(--paper);
     overflow-y: auto;
   }
   h6 {
@@ -113,41 +113,39 @@
     justify-content: space-between;
     align-items: baseline;
     margin: 0 0 6px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #888;
+    color: var(--text-soft);
   }
-  .note { text-transform: none; letter-spacing: 0; font-weight: 400; color: #aaa; }
-  .hint { margin: 6px 0 0; font-size: 11.5px; color: #999; }
-  .msg { margin: 0; font-size: 12px; color: #999; }
-  .dim { display: block; margin-top: 2px; color: #bbb; }
+  .note { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--text-soft); }
+  .hint { margin: 6px 0 0; font-size: 12px; color: var(--text-soft); }
+  .msg { margin: 0; font-size: 12px; color: var(--text-soft); }
+  .dim { display: block; margin-top: 2px; color: var(--text-soft); }
 
-  .pts-pages { display: inline-flex; align-self: flex-start; border: 1px solid #ddd; border-radius: 7px; overflow: hidden; }
+  .pts-pages { display: inline-flex; align-self: flex-start; }
   .pts-pages button {
     padding: 3px 12px;
     border: none;
-    background: #fff;
-    color: #666;
+    border-bottom: 2px solid var(--rule);
+    background: none;
+    color: var(--text-soft);
     font-size: 12px;
     cursor: pointer;
   }
-  .pts-pages button + button { border-left: 1px solid #ddd; }
-  .pts-pages button.on { background: #262650; color: #fff; box-shadow: inset 0 -2px 0 #4a7cf7; }
+  .pts-pages button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
 
   .sug { margin-bottom: 10px; }
   .ev {
     margin-top: 5px;
     padding: 4px 8px;
-    border-left: 3px solid #e0b84a;
-    border-radius: 0 5px 5px 0;
-    background: #fafafa;
-    color: #777;
-    font-size: 11.5px;
+    border-left: 3px solid var(--attention);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--page);
+    color: var(--text-soft);
+    font-size: 12px;
     overflow-wrap: anywhere;
   }
-  .ev b { padding: 0 2px; border-radius: 2px; background: #fff3b0; color: #222; font-weight: 600; }
+  .ev b { padding: 0 2px; border-radius: 2px; background: var(--attention-fill); color: var(--text); font-weight: 600; }
 
   /* Narrow reader: one bar above the pages (ReaderTagsLayout is the container). */
   @container reader (max-width: 900px) {
@@ -159,7 +157,7 @@
       gap: 6px 12px;
       padding: 6px 12px;
       border-left: none;
-      border-bottom: 1px solid #e0e0e0;
+      border-bottom: 1px solid var(--rule);
       overflow: visible;
     }
     section { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }

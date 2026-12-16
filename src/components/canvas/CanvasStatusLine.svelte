@@ -45,12 +45,12 @@
   }
 
   .sketch-indicator {
-    color: #7c5cff;
+    color: var(--sketch);
     font-weight: 600;
   }
 
   .pasted-indicator {
-    color: #4ade80;
+    color: var(--success);
     font-weight: 600;
   }
 </style>

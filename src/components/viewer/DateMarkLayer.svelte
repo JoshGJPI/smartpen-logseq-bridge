@@ -76,9 +76,9 @@
 {/each}
 
 <style>
-  .dm { cursor: pointer; outline: none; --dm: #0f7c8a; --dm-soft: rgba(15, 124, 138, 0.16); }
-  .dm.back, .dm.guess { --dm: #8a6a12; --dm-soft: rgba(138, 106, 18, 0.16); }
-  .dm.unknown { --dm: #9aa3af; --dm-soft: rgba(154, 163, 175, 0.16); }
+  .dm { cursor: pointer; outline: none; --dm: var(--date); --dm-soft: color-mix(in srgb, var(--date) 16%, transparent); }
+  .dm.back, .dm.guess { --dm: var(--attention); --dm-soft: color-mix(in srgb, var(--attention) 16%, transparent); }
+  .dm.unknown { --dm: var(--bar); --dm-soft: color-mix(in srgb, var(--bar) 16%, transparent); }
   .dm.dead { cursor: default; }
   .dm-hit { fill: transparent; stroke: none; }
   .dm-line { stroke: var(--dm); stroke-width: 0.6; stroke-linecap: round; opacity: 0.85; }

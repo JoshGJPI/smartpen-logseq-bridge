@@ -276,18 +276,18 @@
     gap: 12px;
     padding: 16px 0 10px;
     margin-bottom: 12px;
-    background: #f5f5f5;
-    border-bottom: 1px solid #e2e2e7;
+    background: var(--page);
+    border-bottom: 1px solid var(--rule);
   }
 
   .fd-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
-  .fd-title h2 { margin: 0; font-size: 17px; font-weight: 650; color: #1f1f28; }
-  .fd-title span { font-size: 12.5px; color: #62626e; font-variant-numeric: tabular-nums; }
+  .fd-title h2 { margin: 0; font-size: 17px; font-weight: 650; color: var(--text); }
+  .fd-title span { font-size: 12.5px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 
   .fd-link {
     background: none;
     border: none;
-    color: #2f5fd8;
+    color: var(--link);
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
@@ -304,7 +304,7 @@
     padding-left: 12px;
     font-size: 12px;
     font-style: italic;
-    color: #6b6b76;
+    color: var(--text-soft);
   }
 
   /* The timeline rail: a line down the left with a dot and the start time at
@@ -316,7 +316,7 @@
     bottom: 0;
     right: 15px;
     width: 2px;
-    background: #dcdce2;
+    background: var(--rule-soft);
   }
   .fd-rail .dot {
     position: absolute;
@@ -326,8 +326,8 @@
     height: 12px;
     box-sizing: border-box;
     border-radius: 50%;
-    background: #fff;
-    border: 2px solid #1a1a2e;
+    background: var(--paper);
+    border: 2px solid var(--text);
   }
   .fd-time {
     position: absolute;
@@ -335,10 +335,10 @@
     right: 30px;
     font-size: 12px;
     font-weight: 600;
-    color: #2b2b33;
+    color: var(--text);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 
-  .fd-note { margin: 0 0 0 84px; font-size: 12.5px; color: #62626e; }
+  .fd-note { margin: 0 0 0 84px; font-size: 12.5px; color: var(--text-soft); }
 </style>

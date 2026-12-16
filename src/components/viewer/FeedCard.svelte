@@ -130,23 +130,23 @@
   .fc {
     flex: 1;
     min-width: 0;
-    background: #fff;
-    border: 1px solid #e0e0e0;
-    border-radius: 10px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 0;
     overflow: hidden;
-    box-shadow: 0 1px 2px rgba(20, 20, 40, 0.05);
+    box-shadow: none;
     transition: box-shadow 0.4s, border-color 0.4s;
   }
   /* The card you came back to, or the sitting asked for from the Library (V4-25). */
-  .fc.outlined { border-color: #2f5fd8; box-shadow: 0 0 0 3px rgba(47, 95, 216, 0.35); }
+  .fc.outlined { border-color: var(--link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 35%, transparent); }
 
   .fc-head {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 9px 12px;
-    background: #fafafb;
-    border-bottom: 1px solid #e6e6ea;
+    background: var(--page);
+    border-bottom: 1px solid var(--rule);
   }
 
   .fc-id {
@@ -167,15 +167,15 @@
   .fc-title {
     font-size: 13.5px;
     font-weight: 650;
-    color: #1f1f28;
+    color: var(--text);
   }
 
   .fc-head.slim { padding: 5px 12px; }
-  .fc-kind { font-weight: 600; color: #3a3a46; }
+  .fc-kind { font-weight: 600; color: var(--text); }
 
   .fc-meta {
     font-size: 12px;
-    color: #62626e;
+    color: var(--text-soft);
     font-variant-numeric: tabular-nums;
   }
 

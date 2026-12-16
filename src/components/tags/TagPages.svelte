@@ -161,32 +161,32 @@
 <style>
   .tp { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
   .tp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 16px; }
-  .tp-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: #222; }
+  .tp-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
   .tp-head :global(.tg) { font-size: 14px; padding: 2px 10px; }
   /* Tasks and Blocks side by side, Blocks below Tasks when narrow. */
   .tp-lead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px 24px; }
   .tp-lead :global(.tb) { flex: 999 1 420px; min-width: 0; margin-top: 0; }
   .tp-pages { margin-top: 22px; }
   .tp-grid { min-width: 0; }
-  .tp-sum { font-size: 13px; color: #888; }
-  .tp-filter { font-size: 12px; color: #8a6d1f; background: #fdf6e3; border: 1px solid #f0e2b8; border-radius: 6px; padding: 1px 8px; }
-  .tp-filter button { margin-left: 4px; padding: 0; border: none; background: none; color: #2c56c4; font-size: 12px; cursor: pointer; }
+  .tp-sum { font-size: 13px; color: var(--text-soft); }
+  .tp-filter { font-size: 12px; color: var(--attention); background: var(--attention-fill); border: 1px solid color-mix(in srgb, var(--attention) 35%, transparent); border-radius: var(--radius); padding: 1px 8px; }
+  .tp-filter button { margin-left: 4px; padding: 0; border: none; background: none; color: var(--link); font-size: 12px; cursor: pointer; }
   .tp-filter button:hover { text-decoration: underline; }
   .tp-acts { margin-left: auto; display: flex; gap: 6px; }
   .tp-acts + .tp-sort { margin-left: 0; }
-  .tp-print { padding: 3px 10px; border: 1px solid #ddd; border-radius: 7px; background: #fff; color: #555; font-size: 12px; cursor: pointer; }
-  .tp-print:hover { background: #f2f2f4; color: #333; }
-  .tp-sort { margin-left: auto; display: flex; gap: 2px; padding: 2px; border: 1px solid #ddd; border-radius: 7px; background: #fff; }
+  .tp-print { padding: 3px 10px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text-soft); font-size: 12px; cursor: pointer; }
+  .tp-print:hover { background: var(--hover); color: var(--text); }
+  .tp-sort { margin-left: auto; display: flex; }
   .tp-sort button {
     padding: 3px 10px;
-    border: none;
-    border-radius: 5px;
-    background: transparent;
-    color: #666;
+    color: var(--text-soft);
     font-size: 12px;
     cursor: pointer;
     white-space: nowrap;
+    background: none;
+    border: none;
+    border-bottom: 2px solid var(--rule);
   }
-  .tp-sort button:hover:not(.on) { background: #f2f2f4; color: #333; }
-  .tp-sort button.on { background: #eef3ff; color: #2c56c4; }
+  .tp-sort button:hover:not(.on) { background: var(--hover); color: var(--text); }
+  .tp-sort button.on { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
 </style>

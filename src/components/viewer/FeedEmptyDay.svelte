@@ -59,19 +59,17 @@
     gap: 10px;
     padding: 12px 0 8px;
     margin-bottom: 8px;
-    background: #f5f5f5;
-    border-bottom: 1px dashed #d6d6de;
+    background: var(--page);
+    border-bottom: 1px dashed var(--rule);
   }
-  .fe-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: #5a5a66; }
-  .fe-none { font-size: 12.5px; font-style: italic; color: #8a8a94; }
+  .fe-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-soft); }
+  .fe-none { font-size: 12.5px; font-style: italic; color: var(--text-soft); }
   .fe-today {
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: #2f5fd8;
-    border: 1px solid #b9c9f2;
-    border-radius: 4px;
+    color: var(--link);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
     padding: 1px 5px;
   }
 </style>

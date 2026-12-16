@@ -91,16 +91,16 @@
     height: 32px;
     padding: 0 10px;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: none;
-    color: #1f1f28;
+    color: var(--text);
     font-size: 16px;
     font-weight: 650;
     cursor: pointer;
   }
 
   .rm-btn:hover,
-  .rm-btn.open { background: #f2f2f4; border-color: #dcdce2; }
+  .rm-btn.open { background: var(--hover); border-color: var(--rule); }
 
   .rm-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -114,10 +114,10 @@
     flex-direction: column;
     gap: 12px;
     padding: 12px;
-    background: #fff;
-    border: 1px solid #dcdce2;
-    border-radius: 9px;
-    box-shadow: 0 8px 24px rgba(20, 20, 40, 0.16);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    box-shadow: var(--shadow-menu);
   }
 
   .rm-fields { display: flex; gap: 8px; }
@@ -128,34 +128,32 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
-    font-size: 11.5px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #62626e;
+    font-size: 12px;
+    color: var(--text-soft);
   }
 
   .rm-fields input {
     width: 100%;
     padding: 5px 6px;
-    border: 1px solid #dcdce2;
-    border-radius: 5px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
     font-size: 13px;
-    color: #1f1f28;
+    color: var(--text);
   }
 
   .rm-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 
   .rm-presets button {
     padding: 5px 10px;
-    border: 1px solid #dcdce2;
-    border-radius: 6px;
-    background: #fff;
-    color: #45454f;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text-soft);
     font-size: 12.5px;
     cursor: pointer;
   }
 
-  .rm-presets button:hover:not(:disabled) { background: #eef3ff; border-color: #4a7cf7; }
+  .rm-presets button:hover:not(:disabled) { background: var(--select); border-color: var(--link); }
   .rm-presets button:disabled { opacity: 0.5; cursor: default; }
-  .rm-dates { margin-left: 6px; color: #75757f; font-variant-numeric: tabular-nums; }
+  .rm-dates { margin-left: 6px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 </style>

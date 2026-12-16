@@ -192,7 +192,7 @@
     border-bottom: 1px solid var(--text-soft);
     color: var(--text-soft);
   }
-  .sf.open { border-bottom-color: var(--link); box-shadow: inset 0 -1px 0 var(--link); }
+  .sf.open { border-bottom-color: var(--link); border-bottom-width: 2px; }
   .sf-icon { flex-shrink: 0; margin-right: 8px; }
   input {
     flex: 1;

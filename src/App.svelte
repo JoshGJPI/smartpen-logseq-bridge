@@ -419,9 +419,6 @@
   }
 
   :global(.panel-header) {
-    font-family: var(--font-head);
-    font-size: 17px;
-    font-weight: 600;
     margin-bottom: 12px;
     padding-bottom: 8px;
     border-bottom: 1px solid var(--rule);

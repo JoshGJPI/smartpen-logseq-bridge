@@ -69,21 +69,21 @@
 <style>
   .row {
     display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-columns: 24px minmax(0, 1fr) fit-content(50%);
     gap: 4px 10px;
     padding: 8px 12px;
-    border-top: 1px solid #f0f0f0;
+    border-top: 1px solid var(--rule-soft);
     align-items: start;
   }
   .row:first-child { border-top: 0; }
-  .row:hover { background: #fafbff; }
-  .tx { font-size: 13.5px; color: #222; min-width: 0; overflow-wrap: anywhere; }
-  .row.done .tx { color: #999; text-decoration: line-through; }
-  .meta { grid-row: 1; grid-column: 3; display: flex; gap: 6px; align-items: center; }
+  .row:hover { background: var(--hover); }
+  .tx { font-size: 13.5px; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+  .row.done .tx { color: var(--text-soft); text-decoration: line-through; }
+  .meta { grid-row: 1; grid-column: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 6px; align-items: center; }
   .ctx {
     grid-column: 2 / 4;
-    font-size: 11.5px;
-    color: #999;
+    font-size: 12px;
+    color: var(--text-soft);
     display: flex;
     gap: 4px 10px;
     flex-wrap: wrap;
@@ -95,24 +95,24 @@
     padding: 0;
     border: none;
     background: none;
-    color: #2c56c4;
+    color: var(--link);
     font: inherit;
     cursor: pointer;
   }
   .pg:hover { text-decoration: underline; }
   .pill {
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
     padding: 1px 8px;
-    border-radius: 999px;
-    background: #d8eef0;
-    color: #0f7c8a;
+    border-radius: var(--radius);
+    background: var(--date-fill);
+    color: var(--date);
   }
-  .pill.warn { background: transparent; border: 1px solid #b4531a; color: #b4531a; padding: 0 7px; }
-  .mk { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; padding: 0 6px; border-radius: 4px; }
-  .mk.waiting { background: #f1eafe; color: #6d28d9; }
-  .mk.done { background: #e8f5ec; color: #2f7d4f; }
-  .mk.cancelled { background: #eef0f3; color: #5f6368; }
+  .pill.warn { background: transparent; border: 1px solid var(--attention); color: var(--attention); padding: 0 7px; }
+  .mk { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; padding: 0 6px; border-radius: var(--radius); }
+  .mk.waiting { background: var(--waiting-fill); color: var(--waiting); }
+  .mk.done { background: var(--success-fill); color: var(--success); }
+  .mk.cancelled { background: var(--hover); color: var(--text-soft); }
 </style>

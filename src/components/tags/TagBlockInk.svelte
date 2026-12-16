@@ -120,9 +120,9 @@
 </div>
 
 <style>
-  .tbi { background: #fff; }
-  .note { margin: 0; padding: 12px; font-size: 12.5px; color: #62626e; }
-  .note.dim { color: #999; }
-  .note button { padding: 0; border: none; background: none; color: #2c56c4; font: inherit; cursor: pointer; }
+  .tbi { background: var(--paper); }
+  .note { margin: 0; padding: 12px; font-size: 12.5px; color: var(--text-soft); }
+  .note.dim { color: var(--text-soft); }
+  .note button { padding: 0; border: none; background: none; color: var(--link); font: inherit; cursor: pointer; }
   .note button:hover { text-decoration: underline; }
 </style>

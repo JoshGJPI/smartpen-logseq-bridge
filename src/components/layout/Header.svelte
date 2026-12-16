@@ -78,7 +78,7 @@
             : 'Show the Editor: the canvas has unsaved changes'}
         >
           <span class="unsaved-dot" aria-hidden="true"></span>
-          {unsavedText}
+          <span class="unsaved-text">{unsavedText}</span>
         </button>
       {/if}
 
@@ -143,14 +143,14 @@
     color: var(--attention);
     white-space: nowrap;
     max-width: 320px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 94px;
     padding: 4px 6px;
     border: none;
     border-radius: var(--radius);
     background: none;
     cursor: pointer;
   }
+  .unsaved-text { overflow: hidden; text-overflow: ellipsis; }
   .unsaved:hover { background: var(--attention-fill); }
 
   .unsaved-dot {

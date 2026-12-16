@@ -228,7 +228,7 @@
       onPan={(days) => setView(panView(layout, days, extent))} />
     <div class="as-labels" aria-hidden="true">
       {#each labels as l}
-        <span style:left={`${l.x}px`}>{l.text}</span>
+        <span style:left={`${Math.min(l.x, width - l.text.length * 7)}px`}>{l.text}</span>
       {/each}
     </div>
   {/if}
@@ -240,15 +240,15 @@
   .as-track {
     position: relative;
     height: 30px;
-    border-bottom: 1px solid #dcdce2;
+    border-bottom: 1px solid var(--rule);
     cursor: crosshair;
     touch-action: none;
   }
 
   .as-track svg { display: block; width: 100%; height: 100%; }
-  .as-track rect { fill: #c3c9d8; }
-  .as-track rect.on { fill: #2f5fd8; }
-  .as-track rect.as-month { fill: rgba(47, 95, 216, 0.07); }
+  .as-track rect { fill: var(--bar); }
+  .as-track rect.on { fill: var(--link); }
+  .as-track rect.as-month { fill: color-mix(in srgb, var(--link) 7%, transparent); }
 
   .as-spy {
     position: absolute;
@@ -256,7 +256,7 @@
     bottom: -2px;
     width: 2px;
     margin-left: -1px;
-    background: #2f5fd8;
+    background: var(--link);
     pointer-events: none;
   }
 
@@ -265,12 +265,12 @@
     top: -9px;
     left: 50%;
     transform: translateX(-50%);
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1;
-    color: #2f5fd8;
+    color: var(--link);
   }
 
-  .as-hint { margin: 2px 0 0; font-size: 11px; color: #6b6b76; }
+  .as-hint { margin: 2px 0 0; font-size: 12px; color: var(--text-soft); }
 
   .as-win {
     position: absolute;
@@ -279,14 +279,14 @@
     min-width: 8px;
     margin-left: -1px;
     box-sizing: border-box;
-    background: rgba(47, 95, 216, 0.1);
-    border: 1.5px solid #2f5fd8;
-    border-radius: 4px;
+    background: color-mix(in srgb, var(--link) 10%, transparent);
+    border: 1.5px solid var(--link);
+    border-radius: var(--radius);
     cursor: grab;
   }
 
-  .as-win.dragging { cursor: grabbing; background: rgba(47, 95, 216, 0.16); }
-  .as-win:focus-visible { outline: 2px solid #4a7cf7; outline-offset: 2px; }
+  .as-win.dragging { cursor: grabbing; background: color-mix(in srgb, var(--link) 16%, transparent); }
+  .as-win:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 
   .as-handle {
     position: absolute;
@@ -302,8 +302,8 @@
   .as-labels {
     position: relative;
     height: 15px;
-    font-size: 11px;
-    color: #6b6b76;
+    font-size: 12px;
+    color: var(--text-soft);
     overflow: hidden;
   }
 

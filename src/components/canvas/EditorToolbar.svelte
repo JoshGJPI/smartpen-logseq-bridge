@@ -157,7 +157,7 @@
     border: 1px solid var(--border);
     color: var(--text-primary);
     font-weight: 500;
-    border-radius: 4px;
+    border-radius: var(--radius);
     cursor: pointer;
     white-space: nowrap;
   }
@@ -176,16 +176,16 @@
     min-width: 2.1em;
     padding: 0 4px;
     text-align: center;
-    font-size: 0.68rem;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
-    border-radius: 999px;
-    background: rgba(127, 127, 127, 0.18);
+    border-radius: var(--radius);
+    background: var(--hover);
   }
-  .tone-danger:hover:not(:disabled) { background: var(--destructive); color: white; border-color: var(--destructive); }
-  .tone-success { background: var(--success); color: var(--bg-primary); font-weight: 600; border-color: var(--success); }
-  .tone-success:hover:not(:disabled) { background: #16a34a; border-color: #16a34a; color: var(--bg-primary); }
-  .tone-point:hover:not(:disabled) { background: #f59e0b; color: #1f2937; border-color: #f59e0b; }
-  .tone-point.active { background: #f59e0b; color: #1f2937; border-color: #b45309; font-weight: 600; }
+  .tone-danger:hover:not(:disabled) { background: var(--destructive-hover); color: var(--paper); border-color: var(--destructive-hover); }
+  .tone-success { background: var(--link); color: var(--paper); font-weight: 600; border-color: var(--link); }
+  .tone-success:hover:not(:disabled) { background: var(--link-hover); border-color: var(--link-hover); color: var(--paper); }
+  .tone-point:hover:not(:disabled) { background: var(--attention); color: var(--paper); border-color: var(--attention); }
+  .tone-point.active { background: var(--attention); color: var(--paper); border-color: var(--attention); font-weight: 600; }
   /* Fixed width so the label swapping doesn't resize the row. */
-  .volume-select { width: 118px; color: #8b5cf6; border-color: rgba(139, 92, 246, 0.4); }
+  .volume-select { width: 118px; color: var(--sketch); border-color: color-mix(in srgb, var(--sketch) 40%, transparent); }
 </style>

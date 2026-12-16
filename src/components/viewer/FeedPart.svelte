@@ -136,9 +136,9 @@
 <div class="fp" class:divided>
   <div class="fp-head">
     <svg class="fp-loc" viewBox="{shown.x0} {shown.y0} {fw} {fh}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Where this sits on the page">
-      <rect x={shown.x0} y={shown.y0} width={fw} height={fh} rx="2" fill="#fff" stroke="#c9c9d2" stroke-width="1.6" vector-effect="non-scaling-stroke" />
+      <rect x={shown.x0} y={shown.y0} width={fw} height={fh} rx="2" fill="var(--paper)" stroke="var(--bar)" stroke-width="1.6" vector-effect="non-scaling-stroke" />
       {#each bands as b}
-        <rect x={shown.x0 + 1} y={b.y0} width={fw - 2} height={b.y1 - b.y0} fill="rgba(47, 95, 216, 0.2)" stroke="#2f5fd8" stroke-width="1" vector-effect="non-scaling-stroke" />
+        <rect x={shown.x0 + 1} y={b.y0} width={fw - 2} height={b.y1 - b.y0} fill="var(--link)" fill-opacity="0.2" stroke="var(--link)" stroke-width="1" vector-effect="non-scaling-stroke" />
       {/each}
     </svg>
     <div class="fp-id">
@@ -161,14 +161,14 @@
 </div>
 
 <style>
-  .fp.divided { border-top: 1px solid #e6e6ea; }
+  .fp.divided { border-top: 1px solid var(--rule); }
 
   .fp-head {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 8px 12px;
-    border-bottom: 1px solid #efeff2;
+    border-bottom: 1px solid var(--rule-soft);
   }
 
   .fp-loc {
@@ -195,12 +195,12 @@
   .fp-title {
     font-size: 13.5px;
     font-weight: 600;
-    color: #2b2b33;
+    color: var(--text);
   }
 
   .fp-meta {
     font-size: 12px;
-    color: #62626e;
+    color: var(--text-soft);
     font-variant-numeric: tabular-nums;
   }
 
@@ -211,19 +211,19 @@
     flex-shrink: 0;
     height: 30px;
     padding: 0 9px;
-    border: 1px solid #dcdce2;
-    border-radius: 6px;
-    background: #fff;
-    color: #45454f;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text-soft);
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
-    transition: all 0.15s;
+    transition: background-color 0.15s;
   }
 
   .fp-btn:hover {
-    background: #f2f2f4;
-    border-color: #c8c8d0;
+    background: var(--hover);
+    border-color: var(--rule);
   }
 </style>

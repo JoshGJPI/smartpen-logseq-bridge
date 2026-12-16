@@ -103,8 +103,8 @@
     flex-direction: column;
     gap: 6px;
     padding: 8px 20px 4px;
-    background: #fff;
-    border-bottom: 1px solid #e0e0e0;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
     /* Above the feed's sticky day headings, so the menus drop over them. */
     position: relative;
     z-index: 5;
@@ -125,10 +125,10 @@
   .th-sub {
     margin-left: 6px;
     font-size: 12px;
-    color: #62626e;
+    color: var(--text-soft);
     font-variant-numeric: tabular-nums;
   }
-  .th-sub.scoped { color: #2f5fd8; }
+  .th-sub.scoped { color: var(--link); }
 
   .th-nav,
   .th-btn {
@@ -136,10 +136,10 @@
     align-items: center;
     justify-content: center;
     height: 30px;
-    border: 1px solid #dcdce2;
-    border-radius: 6px;
-    background: #fff;
-    color: #45454f;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text-soft);
     font-size: 12.5px;
     font-weight: 500;
     cursor: pointer;
@@ -149,14 +149,14 @@
   .th-nav { width: 30px; padding: 0; flex-shrink: 0; }
   .th-btn { padding: 0 11px; }
   .th-nav:hover,
-  .th-btn:hover:not(:disabled) { background: #f2f2f4; border-color: #c8c8d0; }
+  .th-btn:hover:not(:disabled) { background: var(--hover); border-color: var(--rule); }
   .th-btn:disabled { opacity: 0.55; cursor: default; }
   /* Today while today is the range: neutral raised, like a selected tab. */
-  .th-btn.th-on { background: #ececf1; border-color: #c8c8d0; color: #1f1f27; }
+  .th-btn.th-on { background: var(--hover); border-color: var(--rule); color: var(--text); }
   /* "Pointed here" while on (v4.8.0): the blue of the column's heading. */
   .th-btn.th-panel,
-  .th-btn.th-panel:hover { background: #e6edfb; border-color: #b9caf2; color: #2f5fd8; font-weight: 600; }
+  .th-btn.th-panel:hover { background: var(--select); border-color: var(--rule); color: var(--link); font-weight: 600; }
   /* On, but no room for the column: dashed, so it is clear why no column shows. */
   .th-btn.th-panel-narrow,
-  .th-btn.th-panel-narrow:hover { background: #fff; border-style: dashed; border-color: #7f9be0; }
+  .th-btn.th-panel-narrow:hover { background: var(--paper); border-style: dashed; border-color: var(--link); }
 </style>

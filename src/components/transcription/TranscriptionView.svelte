@@ -131,7 +131,7 @@
   /* Action Section */
   .action-section {
     background: var(--bg-tertiary);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 15px;
     display: flex;
     flex-direction: column;
@@ -172,12 +172,12 @@
 
   .transcription-view::-webkit-scrollbar-track {
     background: var(--bg-tertiary);
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
 
   .transcription-view::-webkit-scrollbar-thumb {
     background: var(--border);
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
 
   .transcription-view::-webkit-scrollbar-thumb:hover {

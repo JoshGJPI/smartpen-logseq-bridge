@@ -3,6 +3,7 @@
   Source of truth is <dataRoot>/pages/B###/P##.json.
 -->
 <script>
+  import Icon from '../ui/Icon.svelte';
   import { onMount } from 'svelte';
   import { savedPages, pagesByBook, bookIds, isScanning, lastScanTime, log } from '$stores';
   import { dataRoot, dataFolderReady } from '$stores/settings.js';
@@ -39,13 +40,13 @@
 
   {#if !$dataRoot}
     <div class="empty-state">
-      <div class="icon">📁</div>
+      <div class="icon"><Icon name="folder" size={30} /></div>
       <p class="title">No data folder set</p>
       <p class="hint">Pick a data folder in Settings to see your saved pages.</p>
     </div>
   {:else if !$dataFolderReady}
     <div class="empty-state">
-      <div class="icon">⚠️</div>
+      <div class="icon"><Icon name="warning" size={30} /></div>
       <p class="title">Data folder unavailable</p>
       <p class="hint">Check that <code>{$dataRoot}</code> exists and is readable.</p>
       <button class="retry-btn" on:click={handleRefresh}>Rescan data folder</button>
@@ -57,7 +58,7 @@
     </div>
   {:else if $bookIds.length === 0}
     <div class="empty-state">
-      <div class="icon">📚</div>
+      <div class="icon"><Icon name="book" size={30} /></div>
       <p class="title">No saved pages yet</p>
       <p class="hint">Capture strokes from your pen and save them to populate this view.</p>
     </div>
@@ -113,14 +114,14 @@
   
   .retry-btn {
     padding: 8px 16px;
-    background: var(--accent-color, #2196f3);
+    background: var(--link);
     border: none;
-    border-radius: 6px;
-    color: white;
+    border-radius: var(--radius);
+    color: var(--paper);
     cursor: pointer;
     font-size: 0.875rem;
     font-weight: 500;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
   }
   
   .retry-btn:hover {

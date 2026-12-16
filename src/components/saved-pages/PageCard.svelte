@@ -16,6 +16,7 @@
   other way) and Copy as markdown.
 -->
 <script>
+  import Icon from '../ui/Icon.svelte';
   import { debug } from '$lib/debug.js';
   // Folder-backed Data Explorer
   import { importStrokesFromFolder } from '$lib/storage/load-page.js';
@@ -138,7 +139,7 @@
 
   <!-- ── Compact header row ─────────────────────────────────────────────── -->
   <div class="page-header">
-    <span class="page-icon">📄</span>
+    <span class="page-icon"><Icon name="lines" size={15} /></span>
     <!-- pageRef, so P151 and P151b read apart (V4-06); the raw key in the tooltip (D2). -->
     <span class="page-title" title={pageKeyLabel(page.book, pageRef)}>P{pageRef}</span>
     <span class="spacer"></span>
@@ -171,8 +172,8 @@
 
 <style>
   .page-card {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule);
+    padding: 8px 0;
   }
 
   .page-card:last-child {
@@ -192,11 +193,12 @@
   }
 
   .page-icon {
-    font-size: 1rem;
+    color: var(--text-soft);
     flex-shrink: 0;
   }
 
   .page-title {
+    flex-shrink: 0;
     font-weight: 600;
     font-size: 0.9rem;
     color: var(--text-primary);

@@ -72,7 +72,7 @@
   .dlp-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.35);
+    background: var(--scrim);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -80,16 +80,16 @@
   }
   .dlp {
     width: min(420px, 92vw);
-    background: var(--bg-primary, #fff);
-    color: var(--text-primary, #222);
-    border: 1px solid var(--border, #ddd);
-    border-radius: 10px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 0;
     padding: 16px 18px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-dialog);
     font-size: 13px;
   }
   .dlp-title { margin: 0 0 4px; font-weight: 600; font-size: 14px; word-break: break-word; }
-  .dlp-sub { margin: 0 0 12px; color: var(--text-secondary, #666); }
+  .dlp-sub { margin: 0 0 12px; color: var(--text-secondary); }
   .dlp-choice {
     display: flex;
     flex-direction: column;
@@ -98,26 +98,26 @@
     text-align: left;
     margin-bottom: 8px;
     padding: 8px 10px;
-    background: var(--bg-secondary, #f6f6f6);
+    background: var(--bg-secondary);
     color: inherit;
-    border: 1px solid var(--border, #ddd);
-    border-radius: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     cursor: pointer;
     font: inherit;
   }
-  .dlp-choice:hover, .dlp-choice:focus-visible { border-color: var(--accent, #4a7cf7); }
-  .dlp-choice span { color: var(--text-secondary, #666); font-size: 12px; }
-  .dlp-choice .dlp-task { color: #d97706; }
+  .dlp-choice:hover, .dlp-choice:focus-visible { border-color: var(--accent); }
+  .dlp-choice span { color: var(--text-secondary); font-size: 12px; }
+  .dlp-choice .dlp-task { color: var(--attention); }
   .dlp-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
   .dlp-btn {
     padding: 6px 14px;
-    border-radius: 6px;
-    border: 1px solid var(--border, #ddd);
-    background: var(--bg-tertiary, #fff);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg-tertiary);
     color: inherit;
     cursor: pointer;
     font: inherit;
   }
-  .dlp-btn.danger { background: var(--destructive); border-color: var(--destructive); color: #fff; }
+  .dlp-btn.danger { background: var(--destructive); border-color: var(--destructive); color: var(--paper); }
   .dlp-btn.danger:hover { background: var(--destructive-hover); border-color: var(--destructive-hover); }
 </style>

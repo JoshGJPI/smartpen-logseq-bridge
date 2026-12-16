@@ -121,18 +121,18 @@
   .ts-item { position: relative; flex: 0 0 132px; display: flex; }
   .ts-send {
     position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0;
-    border: 1px solid #d8d8d8; border-radius: 50%; background: #fff; color: #555;
+    border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); color: var(--text-soft);
     font-size: 16px; line-height: 20px; font-weight: 600; cursor: pointer;
     opacity: 0; transition: opacity 0.12s;
   }
   .ts-item:hover .ts-send, .ts-send:focus-visible, .ts-send:disabled { opacity: 1; }
-  .ts-send:hover { border-color: #f5b942; color: #222; }
-  .ts-send:disabled { cursor: progress; color: #aaa; }
+  .ts-send:hover { border-color: var(--attention); color: var(--text); }
+  .ts-send:disabled { cursor: progress; color: var(--text-soft); }
   .ts-card {
     flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 6px;
-    border: 1px solid #e6e6e6; border-radius: 8px; background: #fff; text-align: left; cursor: pointer;
+    border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); text-align: left; cursor: pointer;
   }
-  .ts-card:hover { border-color: #f5b942; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
-  .ts-label { font-size: 13px; font-weight: 600; color: #222; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ts-sub { font-size: 11px; color: #888; }
+  .ts-card:hover { border-color: var(--attention); box-shadow: none; }
+  .ts-label { font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ts-sub { font-size: 12px; color: var(--text-soft); }
 </style>

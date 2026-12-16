@@ -287,7 +287,7 @@
     overflow: hidden;
     display: flex;
     min-height: 0;
-    background: #f9f9f9;
+    background: var(--page);
   }
   .pv-ink,
   .pv-text {
@@ -298,17 +298,17 @@
   }
   .pv-ink { position: relative; }
   /* Ink + text: side by side for one page, text under the ink in a spread. */
-  .pv-area.inktext .pv-text { border-left: 1px solid #e6e6e6; }
+  .pv-area.inktext .pv-text { border-left: 1px solid var(--rule); }
   .pv-area.inktext.stack { flex-direction: column; }
   .pv-area.inktext.stack .pv-ink { flex: 3 1 0; }
-  .pv-area.inktext.stack .pv-text { flex: 2 1 0; border-left: none; border-top: 1px solid #e6e6e6; }
+  .pv-area.inktext.stack .pv-text { flex: 2 1 0; border-left: none; border-top: 1px solid var(--rule); }
 
   .pv-empty {
     flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #bbb;
+    color: var(--text-soft);
     font-size: 14px;
   }
 </style>

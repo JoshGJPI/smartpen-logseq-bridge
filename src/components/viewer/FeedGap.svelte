@@ -19,7 +19,7 @@
     gap: 14px;
     margin: 4px 0 30px;
     font-size: 12.5px;
-    color: #6b6b76;
+    color: var(--text-soft);
   }
-  .tf-empty i { flex: 1; height: 1px; background: #dedee4; }
+  .tf-empty i { flex: 1; height: 1px; background: var(--rule-soft); }
 </style>

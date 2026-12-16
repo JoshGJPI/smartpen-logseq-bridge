@@ -17,7 +17,7 @@
   /** { minX, minY } the page's SVG is drawn from. */
   export let viewBounds = null;
   /** The ink colour (Mark sketch draws its pick in colour, v3.29.0). */
-  export let color = '#1a1a2e';
+  export let color = 'var(--ink)';
   /** Widens each line (a coloured pick reads better a little heavier). */
   export let widen = 1;
   /** Factor on every width (lib/ink-weight.js), from the page that draws it. */

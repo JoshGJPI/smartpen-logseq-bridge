@@ -73,8 +73,8 @@
 {/if}
 
 <style>
-  .tmb { padding: 3px 10px; border: 1px solid #ddd; border-radius: 7px; background: #fff; color: #555; font-size: 12px; cursor: pointer; }
-  button.tmb:hover:not(:disabled) { background: #f2f2f4; color: #333; }
+  .tmb { padding: 3px 10px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text-soft); font-size: 12px; cursor: pointer; }
+  button.tmb:hover:not(:disabled) { background: var(--hover); color: var(--text); }
   button.tmb:disabled { opacity: 0.45; cursor: default; }
-  select.tmb:focus { outline: none; border-color: #4a7cf7; }
+  select.tmb:focus { outline: none; border-color: var(--link); }
 </style>

@@ -107,7 +107,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 10px;
+    padding: 8px 16px;
     min-width: 0;
   }
 
@@ -159,6 +159,5 @@
   .sep {
     flex-shrink: 0;
     color: var(--text-secondary);
-    opacity: 0.6;
   }
 </style>

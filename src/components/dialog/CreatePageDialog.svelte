@@ -150,18 +150,18 @@
 {/if}
 
 <style>
-  .warning { background: rgba(255, 165, 0, 0.1); border-left: 3px solid var(--warning); padding: 10px 14px; margin-bottom: 14px; border-radius: 4px; }
+  .warning { background: color-mix(in srgb, var(--attention) 10%, transparent); border-left: 3px solid var(--warning); padding: 10px 14px; margin-bottom: 14px; border-radius: var(--radius); }
   .warning strong { display: block; color: var(--warning); margin-bottom: 4px; }
   .warning p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
   .info { margin: 0 0 12px; color: var(--text-secondary); line-height: 1.5; }
   .info strong { color: var(--text-primary); }
   .form-row { display: flex; gap: 16px; margin-bottom: 14px; }
   .form-row label { flex: 1; display: flex; flex-direction: column; gap: 6px; color: var(--text-secondary); font-weight: 500; }
-  .form-row input { padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); font-size: 14px; width: 100%; box-sizing: border-box; }
+  .form-row input { padding: 8px 10px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text-primary); font-size: 14px; width: 100%; box-sizing: border-box; }
   .form-row input:focus { outline: none; border-color: var(--accent); background: var(--bg-primary); }
   .form-row input:disabled { opacity: 0.5; cursor: not-allowed; }
-  .page-exists-info { background: rgba(59, 130, 246, 0.1); border-left: 3px solid var(--accent); padding: 8px 12px; margin-bottom: 10px; border-radius: 4px; font-size: 12px; }
-  .error { color: var(--error); font-size: 12px; margin: 12px 0 0; padding: 8px 12px; background: rgba(239, 68, 68, 0.1); border-radius: 4px; border-left: 3px solid var(--error); }
+  .page-exists-info { background: color-mix(in srgb, var(--link) 10%, transparent); border-left: 3px solid var(--accent); padding: 8px 12px; margin-bottom: 10px; border-radius: var(--radius); font-size: 12px; }
+  .error { color: var(--error); font-size: 12px; margin: 12px 0 0; padding: 8px 12px; background: color-mix(in srgb, var(--error) 10%, transparent); border-radius: var(--radius); border-left: 3px solid var(--error); }
   .hint { margin: 14px 0 0; font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
   .placement { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 12px; font-size: 12px; }
   .placement label { display: flex; gap: 6px; align-items: center; cursor: pointer; }

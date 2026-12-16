@@ -45,14 +45,14 @@
     font: inherit;
     font-size: 13px;
     font-weight: 600;
-    color: #fff;
-    background: #2f5fd8;
+    color: var(--paper);
+    background: var(--link);
     border: none;
-    border-radius: 99px;
-    box-shadow: 0 4px 14px rgba(20, 20, 60, 0.28);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-menu);
     cursor: pointer;
     white-space: nowrap;
   }
-  .lp:hover { background: #264fb8; }
-  .lp i { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+  .lp:hover { background: var(--link-hover); }
+  .lp i { width: 8px; height: 8px; border-radius: 50%; background: var(--paper); }
 </style>

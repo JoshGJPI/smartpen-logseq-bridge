@@ -45,22 +45,22 @@
     flex-direction: column;
     min-width: 0;
     padding: 0;
-    border: 1px solid #e0e0e0;
-    border-radius: 10px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 0;
+    background: var(--paper);
     text-align: left;
     cursor: pointer;
     overflow: hidden;
     transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
   }
   .tc:hover, .tc:focus-visible {
-    border-color: #4a7cf7;
-    box-shadow: 0 2px 10px rgba(74, 124, 247, 0.15);
+    border-color: var(--link);
+    box-shadow: none;
     transform: translateY(-1px);
     outline: none;
   }
   .tc.untagged { border-style: dashed; background: transparent; }
-  .tc-fan { position: relative; height: 128px; background: #f3f3f1; border-bottom: 1px solid #ececec; }
+  .tc-fan { position: relative; height: 128px; background: var(--hover); border-bottom: 1px solid var(--rule-soft); }
   .untagged .tc-fan { background: transparent; }
   .tc-sheet {
     position: absolute;
@@ -68,10 +68,10 @@
     bottom: 10px;
     left: 50%;
     width: 40%;
-    border: 1px solid #ddd;
+    border: 1px solid var(--rule);
     border-radius: 3px;
-    background: #fff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    background: var(--paper);
+    box-shadow: none;
     overflow: hidden;
   }
   .tc-sheet.s0 { transform: translateX(-50%); z-index: 3; }
@@ -81,7 +81,7 @@
   .tc-body { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; min-width: 0; }
   .tc-title { display: flex; min-width: 0; }
   .tc-title :global(.tg) { font-size: 13.5px; padding: 2px 10px; }
-  .tc-un { font-size: 15px; font-weight: 600; color: #888; }
-  .tc-meta { font-size: 13px; color: #555; }
-  .tc-sub { font-size: 12px; color: #aaa; }
+  .tc-un { font-size: 15px; font-weight: 600; color: var(--text-soft); }
+  .tc-meta { font-size: 13px; color: var(--text-soft); }
+  .tc-sub { font-size: 12px; color: var(--text-soft); }
 </style>

@@ -135,7 +135,7 @@
     flex-direction: column;
     flex: 1;
     min-height: 0;
-    background: #fff;
+    background: var(--paper);
   }
 
   .transcript-pane :global(.tp-toolbar) {
@@ -144,15 +144,13 @@
     justify-content: space-between;
     gap: 8px;
     padding: 8px 14px;
-    border-bottom: 1px solid #ececec;
+    border-bottom: 1px solid var(--rule-soft);
     flex-shrink: 0;
   }
   .transcript-pane :global(.tp-title) {
     font-weight: 600;
     font-size: 13px;
-    color: #555;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    color: var(--text-soft);
   }
   /* Edit mode's buttons wrap onto a second row in a half-width spread page. */
   .transcript-pane :global(.tp-actions) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
@@ -161,20 +159,20 @@
   .transcript-pane :global(.tp-actions) :global(.tp-btn) {
     padding: 4px 12px;
     white-space: nowrap;
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
     cursor: pointer;
     font-size: 12px;
-    color: #555;
-    transition: all 0.15s;
+    color: var(--text-soft);
+    transition: background-color 0.15s;
   }
-  .transcript-pane :global(.tp-actions) :global(.tp-btn:hover:not(:disabled)) { background: #f2f2f2; border-color: #ccc; }
-  .transcript-pane :global(.tp-actions) :global(.tp-btn.primary) { background: #4a7cf7; border-color: #4a7cf7; color: #fff; }
-  .transcript-pane :global(.tp-actions) :global(.tp-btn.primary:hover:not(:disabled)) { background: #3a6ce7; }
-  .transcript-pane :global(.tp-actions) :global(.tp-btn.muted) { color: #999; }
-  .transcript-pane :global(.tp-actions) :global(.tp-btn.danger) { color: #c0392b; }
-  .transcript-pane :global(.tp-actions) :global(.tp-btn.danger:hover:not(:disabled)) { background: #fdeaea; border-color: #e6b0aa; }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn:hover:not(:disabled)) { background: var(--hover); border-color: var(--rule); }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.primary) { background: var(--link); border-color: var(--link); color: var(--paper); }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.primary:hover:not(:disabled)) { background: var(--link-hover); }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.muted) { color: var(--text-soft); }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.danger) { color: var(--error); }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.danger:hover:not(:disabled)) { background: var(--error-fill); border-color: color-mix(in srgb, var(--error) 35%, transparent); }
   .transcript-pane :global(.tp-actions) :global(.tp-btn:disabled) { opacity: 0.5; cursor: not-allowed; }
 
   .tp-menu { display: inline-flex; }
@@ -184,7 +182,7 @@
     padding: 12px 14px;
     font-size: 14px;
     line-height: 1.6;
-    color: #222;
+    color: var(--text);
   }
 
 

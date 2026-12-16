@@ -150,31 +150,30 @@
 <style>
   .tb { margin-top: 22px; max-width: 980px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
-  .seg { display: inline-flex; border: 1px solid #d6d9e0; border-radius: 6px; overflow: hidden; }
-  .seg button { padding: 2px 10px; border: none; background: #fff; font: inherit; font-size: 12px; color: #444; cursor: pointer; }
-  .seg button + button { border-left: 1px solid #d6d9e0; }
-  .seg button.on { background: #eef2fd; color: #2c56c4; font-weight: 600; }
+  .seg { display: inline-flex; }
+  .seg button { padding: 2px 10px; font: inherit; font-size: 12px; color: var(--text); cursor: pointer; background: none; border: none; border-bottom: 2px solid var(--rule); }
+  .seg button.on { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
   .list.ink li { padding-bottom: 0; }
-  .list.ink li + li { border-top: 1px solid #e3e3e3; }
-  .seg button:not(.on):hover { background: #f6f7fa; }
-  .seg button:focus-visible { outline: 2px solid #4a7cf7; outline-offset: -2px; }
-  h3 { margin: 0; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.06em; }
-  .n { color: #999; font-weight: 400; letter-spacing: 0; text-transform: none; }
-  .list { background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; overflow: hidden; }
-  .grp + .grp { border-top: 1px solid #e3e3e3; }
-  .gh { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 6px 12px 6px 6px; background: #f6f7fa; font-size: 12.5px; font-weight: 600; color: #333; }
+  .list.ink li + li { border-top: 1px solid var(--rule); }
+  .seg button:not(.on):hover { background: var(--page); }
+  .seg button:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+  h3 { margin: 0; font-family: var(--font-head); font-size: 16px; font-weight: 600; color: var(--text); }
+  .n { color: var(--text-soft); font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .list { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
+  .grp + .grp { border-top: 1px solid var(--rule); }
+  .gh { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 6px 12px 6px 6px; background: var(--page); font-size: 12.5px; font-weight: 600; color: var(--text); }
   .chev { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 2px; border: none; background: none; font: inherit; color: inherit; cursor: pointer; }
-  .chev:focus-visible { outline: 2px solid #4a7cf7; outline-offset: 1px; }
-  .tri { display: inline-block; width: 12px; font-size: 11px; color: #777; transition: transform 0.12s; }
+  .chev:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+  .tri { display: inline-block; width: 12px; font-size: 12px; color: var(--text-soft); transition: transform 0.12s; }
   .tri.shut { transform: rotate(-90deg); }
   .more.fold-all { margin: 0 0 0 auto; }
-  .when { font-weight: 400; font-size: 11.5px; color: #777; }
+  .when { font-weight: 400; font-size: 12px; color: var(--text-soft); }
   ol { list-style: none; margin: 0; padding: 0; }
-  li + li { border-top: 1px solid #f0f0f0; }
+  li + li { border-top: 1px solid var(--rule-soft); }
   li { padding-bottom: 2px; }
-  .src { padding: 0; border: none; background: none; font: inherit; color: #2c56c4; cursor: pointer; }
+  .src { padding: 0; border: none; background: none; font: inherit; color: var(--link); cursor: pointer; }
   .src:hover { text-decoration: underline; }
-  .src.small { display: block; margin: 6px 12px 0; font-size: 11.5px; }
+  .src.small { display: block; margin: 6px 12px 0; font-size: 12px; }
   .blk {
     display: flex;
     flex-direction: column;
@@ -187,12 +186,12 @@
     font: inherit;
     cursor: pointer;
   }
-  .blk:hover { background: #fafbff; }
-  .blk:focus-visible { outline: 2px solid #4a7cf7; outline-offset: -2px; }
-  .root { font-size: 13.5px; color: #222; font-weight: 500; overflow-wrap: anywhere; }
-  .kid { font-size: 12.5px; color: #555; overflow-wrap: anywhere; }
-  .whole-note { font-size: 11px; color: #999; }
-  .kid.page { font-size: 13px; color: #333; }
-  .more { margin: 0 12px 6px; padding: 0; border: none; background: none; color: #2c56c4; font-size: 12px; cursor: pointer; }
+  .blk:hover { background: var(--paper); }
+  .blk:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+  .root { font-size: 13.5px; color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
+  .kid { font-size: 12.5px; color: var(--text-soft); overflow-wrap: anywhere; }
+  .whole-note { font-size: 12px; color: var(--text-soft); }
+  .kid.page { font-size: 13px; color: var(--text); }
+  .more { margin: 0 12px 6px; padding: 0; border: none; background: none; color: var(--link); font-size: 12px; cursor: pointer; }
   .more:hover { text-decoration: underline; }
 </style>

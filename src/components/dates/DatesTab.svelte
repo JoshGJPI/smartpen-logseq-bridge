@@ -129,12 +129,12 @@
 
   .dates-tab::-webkit-scrollbar-track {
     background: var(--bg-tertiary);
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
 
   .dates-tab::-webkit-scrollbar-thumb {
-    background: #3a3a60;
-    border-radius: 4px;
+    background: var(--text-soft);
+    border-radius: var(--radius);
   }
 
   .dates-tab::-webkit-scrollbar-thumb:hover {
@@ -182,8 +182,8 @@
   }
 
   .day.in-view {
-    background: rgba(255, 255, 255, 0.07);
-    border-radius: 6px;
+    background: var(--hover);
+    border-radius: var(--radius);
   }
 
   .day-head {
@@ -218,9 +218,9 @@
     margin-left: 8px;
     font-size: 0.75rem;
     font-weight: 600;
-    color: var(--bg-secondary);
-    background: var(--text-primary);
-    border-radius: 8px;
+    color: var(--link);
+    background: var(--select);
+    border-radius: var(--radius);
     padding: 0 7px;
     vertical-align: 1px;
   }
@@ -249,7 +249,7 @@
     gap: 5px;
     background: var(--bg-tertiary);
     border: 1px solid var(--border);
-    border-radius: 11px;
+    border-radius: 0;
     padding: 2px 8px;
     font-size: 0.75rem;
     color: var(--text-secondary);
@@ -262,13 +262,12 @@
 
   .chip em {
     font-style: normal;
-    opacity: 0.7;
     font-variant-numeric: tabular-nums;
   }
 
   /* A page that also holds ink on other days — the ones that arrive with
      context ink. */
   .chip.partial {
-    border-color: rgba(251, 191, 36, 0.45);
+    border-color: color-mix(in srgb, var(--attention) 45%, transparent);
   }
 </style>

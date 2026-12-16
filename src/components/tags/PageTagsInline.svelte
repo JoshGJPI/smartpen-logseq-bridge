@@ -85,23 +85,18 @@
     min-width: 0;
   }
   .pti-label {
-    font-size: 0.6875rem;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--text-secondary);
   }
   .pti-heading {
-    font-family: var(--font-mono, monospace);
-    letter-spacing: 0.02em;
-    text-transform: none;
     min-width: 5.5em;
   }
   .pti-msg { font-size: 0.75rem; color: var(--text-secondary); }
   .pti.compact { gap: 4px 6px; }
   .pti.compact .pti-input { flex-basis: 160px; min-width: 140px; }
   .pti.compact .pti-input :global(.tagbox) { min-height: 26px; padding: 1px 5px; }
-  .pti.compact .pti-msg { font-size: 0.6875rem; }
+  .pti.compact .pti-msg { font-size: 12px; }
   .pti-input { flex: 1 1 220px; min-width: 180px; }
   .pti-input :global(.tagbox) { min-height: 30px; padding: 2px 6px; }
   .pti-sug { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }

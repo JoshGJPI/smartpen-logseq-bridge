@@ -235,7 +235,7 @@
     gap: 10px;
     padding: 7px 10px;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--text-primary);
     font: inherit;

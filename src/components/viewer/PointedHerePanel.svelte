@@ -111,60 +111,58 @@
     justify-content: space-between;
     gap: 8px;
     margin: 0 0 8px;
-    font-size: 12px;
+    font-family: var(--font-head); font-size: 16px;
     font-weight: 700;
-    color: #2f5fd8;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    color: var(--text);
   }
-  .php-h small { font-weight: 500; text-transform: none; letter-spacing: 0; color: #62626e; font-size: 12px; }
+  .php-h small { font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text-soft); font-size: 12px; }
 
-  .php-grp { margin: 12px 0 6px; font-size: 11.5px; font-weight: 600; color: #62626e; }
+  .php-grp { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--text-soft); }
 
   .ref {
     display: block;
     width: 100%;
     margin-bottom: 8px;
     padding: 8px 10px;
-    border: 1px solid #e0e0e6;
-    border-left: 3px solid #2f5fd8;
-    border-radius: 8px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--link);
+    border-radius: var(--radius);
+    background: var(--paper);
     text-align: left;
     font: inherit;
     color: inherit;
     cursor: pointer;
   }
-  .ref:hover { border-color: #c4cfe9; border-left-color: #2f5fd8; background: #fafbff; }
-  .ref:focus-visible { outline: 2px solid #2f5fd8; outline-offset: -2px; }
-  .ref.guess, .ref.guess:hover { border-left-color: #b9b9c6; border-left-style: dashed; }
+  .ref:hover { border-color: var(--rule); border-left-color: var(--link); background: var(--paper); }
+  .ref:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+  .ref.guess, .ref.guess:hover { border-left-color: var(--rule); border-left-style: dashed; }
 
-  .ref-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 11.5px; color: #62626e; }
-  .ref-top b { color: #2b2b33; font-variant-numeric: tabular-nums; }
+  .ref-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 12px; color: var(--text-soft); }
+  .ref-top b { color: var(--text); font-variant-numeric: tabular-nums; }
   .ref-page { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .ref-line { display: block; font-size: 13px; line-height: 1.4; color: #3d3d48; overflow-wrap: anywhere; }
+  .ref-line { display: block; font-size: 13px; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
   .ref-line.d1 { padding-left: 14px; }
   .ref-line.d2 { padding-left: 28px; }
-  .ref-line.head { color: #1f1f28; font-weight: 500; }
-  .ref-line.sketch { font-style: italic; color: #62626e; }
-  .ref-line.closed { color: #6b6b76; text-decoration: line-through; }
-  .ref-line.more { padding-left: 14px; font-size: 12px; color: #6b6b76; }
+  .ref-line.head { color: var(--text); font-weight: 500; }
+  .ref-line.sketch { font-style: italic; color: var(--text-soft); }
+  .ref-line.closed { color: var(--text-soft); text-decoration: line-through; }
+  .ref-line.more { padding-left: 14px; font-size: 12px; color: var(--text-soft); }
 
-  .ref-line mark { background: none; color: #2f5fd8; font-weight: 600; text-decoration: underline; text-decoration-color: #b8c8ee; text-underline-offset: 3px; }
+  .ref-line mark { background: none; color: var(--link); font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 
   .box {
     display: inline-block;
     width: 11px;
     height: 11px;
     margin-right: 5px;
-    border: 1.5px solid #666;
+    border: 1.5px solid var(--text);
     border-radius: 2px;
     vertical-align: -1px;
     box-sizing: border-box;
   }
-  .box.done { background: #3a8a5c; border-color: #3a8a5c; }
-  .box.cancelled { background: #b9b9c6; border-color: #b9b9c6; }
+  .box.done { background: var(--success); border-color: var(--success); }
+  .box.cancelled { background: var(--bar); border-color: var(--rule); }
   .sr-only {
     position: absolute;
     width: 1px;
@@ -176,9 +174,9 @@
     white-space: nowrap;
     border: 0;
   }
-  .waiting { margin-right: 4px; font-size: 10.5px; font-weight: 700; color: #a66a00; }
+  .waiting { margin-right: 4px; font-size: 12px; font-weight: 700; color: var(--attention); }
 
   .ref-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }
-  .more-tags { font-size: 11px; color: #62626e; }
+  .more-tags { font-size: 12px; color: var(--text-soft); }
 
 </style>

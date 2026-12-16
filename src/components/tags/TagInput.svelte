@@ -174,14 +174,14 @@
     gap: 5px;
     min-height: 34px;
     padding: 5px 6px;
-    border: 1px solid #ddd;
-    border-radius: 7px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
     cursor: text;
   }
-  .tagbox:focus-within { border-color: #4a7cf7; box-shadow: 0 0 0 2px rgba(74, 124, 247, 0.2); }
-  .tagbox.disabled { background: #f6f6f6; cursor: default; }
-  .tagbox.dark { min-height: 30px; padding: 2px 6px; border-color: #fff; }
+  .tagbox:focus-within { border-color: var(--link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--link) 20%, transparent); }
+  .tagbox.disabled { background: var(--page); cursor: default; }
+  .tagbox.dark { min-height: 30px; padding: 2px 6px; border-color: var(--paper); }
   input {
     flex: 1;
     min-width: 90px;
@@ -189,7 +189,7 @@
     border: 0;
     outline: 0;
     background: transparent;
-    color: #222;
+    color: var(--text);
     font: inherit;
     font-size: 12px;
   }
@@ -201,13 +201,13 @@
     z-index: 50;
     min-width: 200px;
     padding: 4px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: var(--shadow-menu);
   }
   .pop.up { top: auto; bottom: calc(100% + 4px); }
-  .hd { padding: 4px 8px 2px; font-size: 10.5px; letter-spacing: 0.07em; text-transform: uppercase; color: #999; }
+  .hd { padding: 4px 8px 2px; font-size: 12px; color: var(--text-soft); }
   .it {
     display: flex;
     justify-content: space-between;
@@ -216,15 +216,15 @@
     width: 100%;
     padding: 5px 8px;
     border: none;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: none;
-    color: #222;
+    color: var(--text);
     font: inherit;
     font-size: 12px;
     text-align: left;
     cursor: pointer;
   }
-  .it.hi { background: #eef3ff; }
-  .it small { color: #999; white-space: nowrap; }
-  .it b.person { color: #6a3fa8; }
+  .it.hi { background: var(--select); }
+  .it small { color: var(--text-soft); white-space: nowrap; }
+  .it b.person { color: var(--sketch); }
 </style>

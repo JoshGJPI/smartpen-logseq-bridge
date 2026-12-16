@@ -1592,12 +1592,16 @@ export class CanvasRenderer {
       // Parse RGB from rgba string
       const match = baseColor.match(/rgba\(([^,]+),([^,]+),([^,]+),/);
       let borderColor = 'rgba(200, 200, 200, 0.5)'; // Default gray
+      let labelColor = '#4F5E59';
       if (match) {
         const r = match[1].trim();
         const g = match[2].trim();
         const b = match[3].trim();
         // Use color at full opacity for border
         borderColor = `rgba(${r},${g},${b},0.8)`;
+        // The label is text, so the same hue at half strength: readable on white.
+        const [dr, dg, db] = [r, g, b].map((v) => Math.round(Number(v) * 0.5));
+        labelColor = `rgb(${dr},${dg},${db})`;
       }
       
       // Draw border (no fill)
@@ -1607,8 +1611,8 @@ export class CanvasRenderer {
       
       // Draw page label ABOVE the border
       const fontSize = Math.max(11, 13 * this.zoom);
-      this.ctx.font = `600 ${fontSize}px 'Segoe UI', sans-serif`;
-      this.ctx.fillStyle = borderColor; // Match border color
+      this.ctx.font = `600 ${fontSize}px 'Public Sans', 'Segoe UI', sans-serif`;
+      this.ctx.fillStyle = labelColor;
       
       // Extract book key and page from pageKey (format: S#/O#/B<key>/P#)
       const parts = pageKey.match(BOOK_PAGE_IN_KEY_RE);

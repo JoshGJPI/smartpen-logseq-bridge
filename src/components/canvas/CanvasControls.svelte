@@ -70,9 +70,8 @@
     display: flex;
     align-items: center;
     gap: 2px;
-    background: var(--bg-tertiary);
-    padding: 4px 6px;
-    border-radius: 6px;
+    padding: 0;
+    border-radius: var(--radius);
   }
 
   .zoom-btn {
@@ -82,14 +81,13 @@
     border: none;
     background: var(--bg-secondary);
     color: var(--text-primary);
-    border-radius: 4px;
+    border-radius: var(--radius);
     cursor: pointer;
     transition: background 0.15s;
   }
   
   .zoom-btn:hover:not(:disabled) {
-    background: var(--accent);
-    color: white;
+    background: var(--hover);
   }
   
   .zoom-btn:disabled {
@@ -110,9 +108,9 @@
     border: 1px solid var(--border);
     background: var(--bg-secondary);
     color: var(--text-primary);
-    border-radius: 4px;
+    border-radius: var(--radius);
     cursor: pointer;
-    transition: all 0.15s;
+    transition: background-color 0.15s;
   }
   
   .view-btn:hover {
@@ -123,10 +121,6 @@
   .order {
     display: flex;
     align-items: center;
-    gap: 2px;
-    background: var(--bg-tertiary);
-    padding: 3px 4px;
-    border-radius: 6px;
   }
 
   .order-label {
@@ -136,12 +130,12 @@
   }
 
   .order-btn {
-    padding: 3px 8px;
+    padding: 6px 10px;
     font-size: 0.75rem;
     border: none;
-    background: transparent;
+    border-bottom: 2px solid var(--rule);
+    background: none;
     color: var(--text-secondary);
-    border-radius: 4px;
     cursor: pointer;
   }
 
@@ -149,9 +143,10 @@
     color: var(--text-primary);
   }
 
-  /* Selected = neutral raised, as the panel tabs. */
+  /* As ui/Segmented. */
   .order-btn.active {
-    background: var(--selected-bg);
-    color: var(--text-primary);
+    color: var(--text);
+    font-weight: 600;
+    border-bottom-color: var(--text);
   }
 </style>

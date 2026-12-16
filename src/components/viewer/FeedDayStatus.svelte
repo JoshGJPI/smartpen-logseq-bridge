@@ -45,18 +45,18 @@
     gap: 12px;
     margin-left: 84px;
     font-size: 12px;
-    color: #62626e;
+    color: var(--text-soft);
     font-variant-numeric: tabular-nums;
   }
-  .fd-bar { width: 140px; height: 4px; border-radius: 2px; background: #e4e4ea; overflow: hidden; }
-  .fd-bar i { display: block; height: 100%; background: #2f5fd8; transition: width 0.2s; }
+  .fd-bar { width: 140px; height: 4px; border-radius: 2px; background: var(--hover); overflow: hidden; }
+  .fd-bar i { display: block; height: 100%; background: var(--link); transition: width 0.2s; }
 
   .fd-placeholder {
     margin-left: 84px;
     min-height: 120px;
     box-sizing: border-box;
-    border: 1.5px dashed #d2d2da;
-    border-radius: 10px;
+    border: 1.5px dashed var(--rule);
+    border-radius: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -64,26 +64,26 @@
     gap: 12px;
     padding: 16px;
     font-size: 12px;
-    color: #6b6b76;
+    color: var(--text-soft);
   }
   .fd-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
   .fd-chip {
     display: inline-flex;
     gap: 6px;
-    background: #fff;
-    border: 1px solid #dedee5;
-    border-radius: 12px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 0;
     padding: 3px 10px;
-    color: #45454f;
+    color: var(--text-soft);
   }
-  .fd-chip em { font-style: normal; color: #75757f; font-variant-numeric: tabular-nums; }
+  .fd-chip em { font-style: normal; color: var(--text-soft); font-variant-numeric: tabular-nums; }
 
-  .fd-note { margin: 0 0 0 84px; font-size: 12.5px; color: #62626e; }
+  .fd-note { margin: 0 0 0 84px; font-size: 12.5px; color: var(--text-soft); }
 
   .fd-link {
     background: none;
     border: none;
-    color: #2f5fd8;
+    color: var(--link);
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;

@@ -92,43 +92,41 @@
 
   .st-order {
     display: flex;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    overflow: hidden;
   }
   .st-order button {
     padding: 3px 10px;
-    border: none;
-    background: var(--bg-secondary);
     color: var(--text-secondary);
     font-size: 0.8rem;
     cursor: pointer;
+    background: none;
+    border: none;
+    border-bottom: 2px solid var(--rule);
   }
-  .st-order button + button { border-left: 1px solid var(--border); }
   .st-order button:hover { color: var(--text-primary); }
   .st-order button.on {
-    background: var(--selected-bg);
-    color: var(--text-primary);
-    box-shadow: inset 0 -2px 0 var(--selected-line);
+    background: none;
+    color: var(--text);
+    font-weight: 600;
+    border-bottom-color: var(--text);
   }
 
   .st-go input {
     width: 92px;
     padding: 4px 8px;
     border: 1px solid var(--border);
-    border-radius: 7px;
+    border-radius: var(--radius);
     background: var(--bg-primary);
     color: var(--text-primary);
     font-size: 0.8rem;
   }
-  .st-go input:focus { outline: none; border-color: var(--selected-line, #4a7cf7); }
-  .st-go input.bad { border-color: var(--destructive, #c0392b); }
+  .st-go input:focus { outline: none; border-color: var(--selected-line); }
+  .st-go input.bad { border-color: var(--destructive); }
 
   .st-zoom {
     display: flex;
     align-items: center;
     border: 1px solid var(--border);
-    border-radius: 7px;
+    border-radius: var(--radius);
     overflow: hidden;
   }
   .st-zoom button {

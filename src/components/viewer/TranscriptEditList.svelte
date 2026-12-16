@@ -104,12 +104,12 @@
 {/if}
 
 <style>
-  .tp-ink { margin-bottom: 10px; padding: 6px 8px; background: #fff8eb; border: 1px solid #f3dfb5; border-radius: 5px; color: #555; }
+  .tp-ink { margin-bottom: 10px; padding: 6px 8px; background: var(--attention-fill); border: 1px solid color-mix(in srgb, var(--attention) 35%, transparent); border-radius: var(--radius); color: var(--text-soft); }
   .tp-edit-hint {
-    font-size: 11px;
-    color: #999;
+    font-size: 12px;
+    color: var(--text-soft);
     margin-bottom: 10px;
     padding-bottom: 8px;
-    border-bottom: 1px dashed #eee;
+    border-bottom: 1px dashed var(--rule-soft);
   }
 </style>

@@ -16,6 +16,7 @@
   closes the tag list first, then the popover.
 -->
 <script>
+  import Icon from '../ui/Icon.svelte';
   import { tick } from 'svelte';
   import { pageTags } from '$stores/tags.js';
   import { savedPages } from '$stores/saved-pages.js';
@@ -35,7 +36,7 @@
   let open = false;
   let btnEl;
   let popEl;
-  let pos = { top: 0, left: 0 };
+  let pos = { edge: 'top', y: 0, left: 0 };
 
   $: target = tagTargetPages(selectionIds, shownIds, hasSelection);
   $: enabled = target.pages.length > 0;
@@ -74,7 +75,9 @@
     if (!enabled) return;
     const r = btnEl.getBoundingClientRect();
     const width = Math.min(460, window.innerWidth - 16);
-    pos = { top: r.bottom + 4, left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), width };
+    // Upward from the Editor's bottom bar, downward where there is more room below.
+    const up = r.top > window.innerHeight - r.bottom;
+    pos = { edge: up ? 'bottom' : 'top', y: (up ? window.innerHeight - r.top : r.bottom) + 4, left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)), width };
     open = true;
     await tick();
     popEl?.querySelector('input:not(:disabled)')?.focus();
@@ -125,7 +128,7 @@
   aria-haspopup="dialog"
   aria-expanded={open}
 >
-  <span aria-hidden="true">🏷</span><span data-fold="6">Tags</span>{#if tagCount > 0}<span class="cpt-count" aria-label="{tagCount} {tagCount === 1 ? 'tag' : 'different tags'} on {target.pages.length === 1 ? 'this page' : 'these pages'}">{tagCount}</span>{/if}
+  <Icon name="tag" size={15} /><span data-fold="6">Tags</span>{#if tagCount > 0}<span class="cpt-count" aria-label="{tagCount} {tagCount === 1 ? 'tag' : 'different tags'} on {target.pages.length === 1 ? 'this page' : 'these pages'}">{tagCount}</span>{/if}
 </button>
 
 {#if open}
@@ -134,7 +137,7 @@
   <div
     class="cpt-pop"
     bind:this={popEl}
-    style="top: {pos.top}px; left: {pos.left}px; width: {pos.width}px;"
+    style="{pos.edge}: {pos.y}px; left: {pos.left}px; width: {pos.width}px;"
     role="dialog"
     aria-label="Page tags"
     on:keydown|stopPropagation
@@ -146,7 +149,7 @@
     </div>
     {#each rows as r (r.id)}
       <div class="cpt-row">
-        <PageTagsInline book={r.book} pageId={r.pageId} lines={r.lines} heading={pageLabel(r.book, r.pageId, $bookAliases)} />
+        <PageTagsInline dropUp={pos.edge === 'bottom'} book={r.book} pageId={r.pageId} lines={r.lines} heading={pageLabel(r.book, r.pageId, $bookAliases)} />
       </div>
     {/each}
     {#if target.more > 0}
@@ -171,7 +174,7 @@
     background: var(--bg-tertiary);
     border: 1px solid var(--border);
     color: var(--text-primary);
-    border-radius: 4px;
+    border-radius: var(--radius);
     cursor: pointer;
     white-space: nowrap;
     transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
@@ -195,7 +198,7 @@
     border-radius: 3px;
     border: 1px solid var(--border);
     color: var(--text-secondary);
-    font-size: 0.6875rem;
+    font-size: 12px;
     font-weight: 500;
     line-height: 1.4;
     text-align: center;
@@ -208,10 +211,10 @@
     flex-direction: column;
     gap: 8px;
     padding: 10px 12px 12px;
-    background: var(--bg-secondary, #fff);
-    border: 1px solid var(--border, #dcdce2);
-    border-radius: 8px;
-    box-shadow: 0 8px 24px rgba(20, 20, 40, 0.16);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-menu);
   }
   .cpt-hd {
     display: flex;
@@ -222,7 +225,7 @@
     font-weight: 600;
     color: var(--text-primary);
   }
-  .cpt-note { font-weight: 400; color: var(--text-secondary); font-size: 0.6875rem; }
-  .cpt-row { padding-top: 6px; border-top: 1px solid var(--border, #e6e6ea); }
-  .cpt-more { margin: 0; font-size: 0.6875rem; color: var(--text-secondary); }
+  .cpt-note { font-weight: 400; color: var(--text-secondary); font-size: 12px; }
+  .cpt-row { padding-top: 6px; border-top: 1px solid var(--border); }
+  .cpt-more { margin: 0; font-size: 12px; color: var(--text-secondary); }
 </style>

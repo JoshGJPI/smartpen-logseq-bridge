@@ -38,10 +38,10 @@
   export let onToggle = () => {};
 
   const ORIGIN = { minX: 0, minY: 0 };
-  const INK = '#1a1a2e';
+  const INK = 'var(--ink)';
   // canvas-renderer's contextInkColor: grey by colour, not by thinning, so it
   // reads as background rather than as faint handwriting.
-  const CONTEXT = '#c3c7d4';
+  const CONTEXT = 'var(--ink-context)';
   /** Screen px a press may move and still toggle (DateMarkLayer's slop). */
   const CLICK_SLOP = 4;
 
@@ -88,7 +88,7 @@
       {/if}
       {#if expanded}
         {#each bands as b}
-          <rect x={shown.x0 * S} y={b.y0 * S} width={fw * S} height={(b.y1 - b.y0) * S} fill="rgba(47, 95, 216, 0.06)" />
+          <rect x={shown.x0 * S} y={b.y0 * S} width={fw * S} height={(b.y1 - b.y0) * S} fill="var(--link)" fill-opacity="0.06" />
         {/each}
       {/if}
       <g transform={turn}>
@@ -125,7 +125,7 @@
     width: 100%;
     padding: 0;
     border: none;
-    background: #fdfdfb;
+    background: var(--paper);
     cursor: zoom-in;
   }
 
@@ -134,7 +134,7 @@
   }
 
   .fp-body:focus-visible {
-    outline: 2px solid #2f5fd8;
+    outline: 2px solid var(--link);
     outline-offset: -2px;
   }
 
@@ -149,7 +149,7 @@
     display: block;
     height: 0;
     margin: 6px 12px;
-    border-top: 1.5px dashed #d2d2da;
+    border-top: 1.5px dashed var(--rule);
   }
 
   .fp-legend {
@@ -159,12 +159,12 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    background: rgba(255, 255, 255, 0.92);
-    border: 1px solid #e4e4ea;
-    border-radius: 10px;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    border: 1px solid var(--rule);
+    border-radius: 0;
     padding: 2px 8px;
-    font-size: 11px;
-    color: #62626e;
+    font-size: 12px;
+    color: var(--text-soft);
     pointer-events: none;
   }
 
@@ -172,6 +172,6 @@
     width: 14px;
     height: 3px;
     border-radius: 2px;
-    background: #c3c7d4;
+    background: var(--bar);
   }
 </style>

@@ -32,19 +32,19 @@
     min-width: 0;
     max-width: 100%;
     padding: 5px 12px 5px 6px;
-    border: 1px solid #e0e0e0;
-    border-radius: 99px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
     cursor: pointer;
     transition: border-color 0.15s, box-shadow 0.15s;
   }
   .tpl:hover, .tpl:focus-visible {
-    border-color: #4a7cf7;
-    box-shadow: 0 1px 6px rgba(74, 124, 247, 0.15);
+    border-color: var(--link);
+    box-shadow: none;
     outline: none;
   }
   .tpl.untagged { border-style: dashed; background: transparent; padding-left: 12px; }
   .tpl :global(.tg) { font-size: 13px; padding: 2px 9px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .tpl-un { font-size: 13px; font-weight: 600; color: #888; }
-  .tpl-meta { font-size: 12px; color: #666; white-space: nowrap; }
+  .tpl-un { font-size: 13px; font-weight: 600; color: var(--text-soft); }
+  .tpl-meta { font-size: 12px; color: var(--text-soft); white-space: nowrap; }
 </style>

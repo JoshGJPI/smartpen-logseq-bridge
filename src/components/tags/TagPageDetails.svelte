@@ -43,16 +43,16 @@
 </div>
 
 <style>
-  .tpd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: -8px 0 16px; font-size: 13px; color: #444; }
+  .tpd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: -8px 0 16px; font-size: 13px; color: var(--text); }
   .tpd :global(.td) { flex: 1 1 100%; }
   .tpd-sum { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; }
   .tpd-sum div { display: flex; gap: 6px; align-items: baseline; }
-  dt { font-size: 11.5px; color: #888; }
-  dd { margin: 0; color: #222; }
+  dt { font-size: 12px; color: var(--text-soft); }
+  dd { margin: 0; color: var(--text); }
   .tpd-al { display: flex; flex-wrap: wrap; gap: 4px; }
-  .tpd-al span { padding: 0 7px; border: 1px solid #e2e2e2; border-radius: 9px; background: #fafafa; font-size: 12px; }
-  .tpd-note { flex: 1 1 100%; margin: 0; color: #555; white-space: pre-line; }
-  .tpd-edit { padding: 2px 9px; border: 1px solid #ddd; border-radius: 6px; background: #fff; color: #555; font-size: 12px; cursor: pointer; }
-  .tpd-edit:hover:not(:disabled) { background: #f2f2f4; color: #222; }
+  .tpd-al span { padding: 0 7px; border: 1px solid var(--rule); border-radius: 0; background: var(--page); font-size: 12px; }
+  .tpd-note { flex: 1 1 100%; margin: 0; color: var(--text-soft); white-space: pre-line; }
+  .tpd-edit { padding: 2px 9px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text-soft); font-size: 12px; cursor: pointer; }
+  .tpd-edit:hover:not(:disabled) { background: var(--hover); color: var(--text); }
   .tpd-edit:disabled { opacity: 0.45; cursor: default; }
 </style>

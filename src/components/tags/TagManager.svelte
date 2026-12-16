@@ -201,11 +201,11 @@
 </div>
 
 <style>
-  .tm { font-size: 13px; color: #333; }
-  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e6e6e6; border-radius: 8px; }
-  th, td { padding: 7px 10px; border-bottom: 1px solid #eee; text-align: left; vertical-align: middle; }
+  .tm { font-size: 13px; color: var(--text); }
+  table { width: 100%; border-collapse: collapse; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--rule-soft); text-align: left; vertical-align: middle; }
   tbody tr:last-child td { border-bottom: none; }
-  th { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #999; }
+  th { font-size: 12px; font-weight: 600; color: var(--text-soft); }
   td { font-variant-numeric: tabular-nums; }
   th button.sort {
     display: inline-flex;
@@ -219,30 +219,30 @@
     letter-spacing: inherit;
     text-transform: inherit;
   }
-  th button.sort:hover { background: none; color: #444; }
-  th button.sort.on { color: #2c56c4; }
-  .arrow { display: inline-block; width: 8px; font-size: 8px; }
+  th button.sort:hover { background: none; color: var(--text); }
+  th button.sort.on { color: var(--link); }
+  .arrow { display: inline-block; width: 8px; font-size: 12px; }
   td.name { max-width: 260px; }
-  td.type { font-size: 12px; color: #777; }
-  tr.sel td { background: #f5f8ff; }
-  .acts button.on { border-color: #4a7cf7; color: #2c56c4; background: #eef3ff; }
+  td.type { font-size: 12px; color: var(--text-soft); }
+  tr.sel td { background: var(--select); }
+  .acts button.on { border-color: var(--link); color: var(--link); background: var(--select); }
   .acts { text-align: right; white-space: nowrap; }
   button, select, input {
     padding: 3px 9px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    background: #fff;
-    color: #555;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text-soft);
     font-size: 12px;
     cursor: pointer;
   }
   .acts button + button { margin-left: 4px; }
-  button:hover:not(:disabled) { background: #f0f0f0; color: #222; }
+  button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
   button:disabled { opacity: 0.45; cursor: default; }
   button.del { color: var(--destructive); }
-  button.del:hover:not(:disabled) { border-color: var(--destructive-hover); background: var(--destructive); color: #fff; }
-  input { width: 100%; cursor: text; color: #222; }
-  input:focus, select:focus { outline: none; border-color: #4a7cf7; }
+  button.del:hover:not(:disabled) { border-color: var(--destructive-hover); background: var(--destructive-hover); color: var(--paper); }
+  input { width: 100%; cursor: text; color: var(--text); }
+  input:focus, select:focus { outline: none; border-color: var(--link); }
   .foot { margin-top: 12px; }
   .undo {
     display: flex;
@@ -250,16 +250,16 @@
     gap: 10px;
     margin-bottom: 12px;
     padding: 7px 10px 7px 14px;
-    border: 1px solid #c9d7fb;
-    border-radius: 8px;
-    background: #eef3ff;
-    color: #2c3e70;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--select);
+    color: var(--link);
   }
   .undo-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .undo-btn { border-color: #4a7cf7; color: #2c56c4; font-weight: 600; }
-  .undo-btn:hover:not(:disabled) { background: #dfe8ff; color: #2c56c4; }
-  .undo-x { border: none; background: none; color: #7a86a8; font-size: 16px; line-height: 1; padding: 0 4px; }
-  .undo-x:hover:not(:disabled) { background: none; color: #222; }
-  .help { margin: 10px 0 0; font-size: 12px; color: #888; line-height: 1.5; }
+  .undo-btn { border-color: var(--link); color: var(--link); font-weight: 600; }
+  .undo-btn:hover:not(:disabled) { background: var(--select); color: var(--link); }
+  .undo-x { border: none; background: none; color: var(--link); font-size: 16px; line-height: 1; padding: 0 4px; }
+  .undo-x:hover:not(:disabled) { background: none; color: var(--text); }
+  .help { margin: 10px 0 0; font-size: 12px; color: var(--text-soft); line-height: 1.5; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

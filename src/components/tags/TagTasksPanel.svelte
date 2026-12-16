@@ -81,17 +81,15 @@
   .tt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h3, h4 {
     margin: 0;
-    font-size: 12px;
+    font-family: var(--font-head); font-size: 16px;
     font-weight: 600;
-    color: #666;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    color: var(--text);
   }
   h4 { margin: 14px 0 6px; }
-  .n { color: #999; font-weight: 400; letter-spacing: 0; }
-  .copy { padding: 3px 10px; border: 1px solid #ddd; border-radius: 6px; background: #fff; color: #444; font-size: 12px; cursor: pointer; }
-  .copy:hover:not(:disabled) { background: #f2f2f4; }
+  .n { color: var(--text-soft); font-weight: 400; letter-spacing: 0; }
+  .copy { padding: 3px 10px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text); font-size: 12px; cursor: pointer; }
+  .copy:hover:not(:disabled) { background: var(--hover); }
   .copy:disabled { opacity: 0.5; cursor: default; }
-  .rows { background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; overflow: hidden; }
-  .empty { padding: 20px 8px; margin: 0; text-align: center; color: #999; font-size: 12.5px; }
+  .rows { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
+  .empty { padding: 20px 8px; margin: 0; text-align: center; color: var(--text-soft); font-size: 12.5px; }
 </style>

@@ -8,7 +8,7 @@
     onSelect  (id) => void; also called for the current tab (Library uses that to go home)
     label     aria-label of the group
     kind      'nav' (destinations: aria-current="page") | 'tabs' (role="tab" with aria-selected)
-    size      'page' (18 px, the header) | 'panel' (15 px, a side panel)
+    size      'page' (18 px, the header) | 'panel' (16 px, a side panel)
   Slot `end`: anything after the tabs, on the same line.
 -->
 <script>
@@ -20,7 +20,7 @@
   export let size = 'page';
 </script>
 
-<div class="text-tabs {size}" role={kind === 'nav' ? 'navigation' : 'tablist'} aria-label={label}>
+<div class="text-tabs size-{size}" role={kind === 'nav' ? 'navigation' : 'tablist'} aria-label={label}>
   {#each items as t (t.id)}
     <button
       type="button"
@@ -42,15 +42,15 @@
 
 <style>
   .text-tabs { display: flex; align-items: stretch; gap: 28px; }
-  .text-tabs.panel { gap: 18px; }
+  .text-tabs.size-panel { gap: 18px; }
   button {
-    display: inline-flex; align-items: center; gap: 6px; padding: 15px 0 13px; border: none; background: none;
+    display: inline-flex; align-items: center; gap: 6px; padding: 15px 0 10px; border: none; border-bottom: 3px solid transparent; background: none;
     font-family: var(--font-head); font-size: 18px; font-weight: 500; line-height: 1.3; color: var(--text-soft);
     white-space: nowrap; cursor: pointer;
   }
-  .panel button { padding: 8px 0 7px; font-size: 16px; }
+  .size-panel button { padding: 8px 0 4px; font-size: 16px; }
   button:hover:not(:disabled) { color: var(--text); }
-  button.on { color: var(--text); font-weight: 700; box-shadow: inset 0 -3px 0 var(--cover); }
+  button.on { color: var(--text); font-weight: 700; border-bottom-color: var(--cover); }
   button:disabled { opacity: 0.5; cursor: default; }
   button:focus-visible { outline-offset: -2px; }
   .lbl { display: inline-grid; }

@@ -152,7 +152,7 @@
     gap: 6px;
     height: 30px;
     padding: 0 10px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: 12.5px;
     font-weight: 500;
     cursor: pointer;
@@ -160,7 +160,7 @@
   }
 
   .bf-btn:disabled { opacity: 0.5; cursor: default; }
-  .bf-caret { font-size: 10px; opacity: 0.7; }
+  .bf-caret { font-size: 12px; }
   .bf-busy { opacity: 0.7; font-weight: 400; }
 
   .bf-menu {
@@ -170,28 +170,26 @@
     z-index: 20;
     width: 520px;
     max-width: calc(100vw - 32px);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 8px 0;
-    box-shadow: 0 8px 24px rgba(10, 10, 30, 0.25);
+    box-shadow: var(--shadow-menu);
   }
 
   .align-right .bf-menu { left: auto; right: 0; }
 
   .bf-cols { display: grid; grid-template-columns: 1fr 1fr; max-height: 340px; }
   .bf-books { overflow-y: auto; min-height: 0; }
-  .bf-cols > :global(.tf) { border-left: 1px solid rgba(128, 128, 140, 0.25); max-height: 340px; }
+  .bf-cols > :global(.tf) { border-left: 1px solid var(--rule); max-height: 340px; }
 
   .bf-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 2px 12px 6px;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 12px;
   }
 
-  .bf-type { padding: 0 12px 8px; margin-bottom: 6px; border-bottom: 1px solid rgba(128, 128, 140, 0.25); }
+  .bf-type { padding: 0 12px 8px; margin-bottom: 6px; border-bottom: 1px solid var(--rule); }
 
   .bf-row {
     display: flex;
@@ -212,7 +210,7 @@
 
   .bf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bf-row em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; }
-  .bf-row.quiet .bf-name { opacity: 0.6; }
+  .bf-row.quiet .bf-name { color: var(--text-soft); }
 
   .bf-link {
     background: none;
@@ -224,29 +222,29 @@
   }
   .bf-link:disabled { opacity: 0.4; cursor: default; }
   /* Faint until the row is pointed at, so it can be found without hovering (TL-03). */
-  .bf-link.only { opacity: 0.35; }
+  .bf-link.only { color: var(--text-soft); }
   .bf-row:hover .bf-link.only,
   .bf-row:focus-within .bf-link.only,
-  .bf-link.only:focus-visible { opacity: 1; }
+  .bf-link.only:focus-visible { color: var(--link); }
 
-  .bf-foot { display: flex; justify-content: flex-end; padding: 8px 12px 2px; margin-top: 6px; border-top: 1px solid rgba(128, 128, 140, 0.25); }
-  .bf-reset { padding: 3px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .bf-foot { display: flex; justify-content: flex-end; padding: 8px 12px 2px; margin-top: 6px; border-top: 1px solid var(--rule); }
+  .bf-reset { padding: 3px 12px; border-radius: var(--radius); font-size: 12px; font-weight: 600; cursor: pointer; }
   .bf-reset:disabled { opacity: 0.45; cursor: default; }
-  .light .bf-reset { background: #fff; border: 1px solid #dcdce2; color: #2f5fd8; }
-  .light .bf-reset:hover:not(:disabled) { background: #f2f2f4; }
-  .dark .bf-reset { background: var(--bg-tertiary); border: 1px solid var(--border); color: #8fb0ff; }
+  .light .bf-reset { background: var(--paper); border: 1px solid var(--rule); color: var(--link); }
+  .light .bf-reset:hover:not(:disabled) { background: var(--hover); }
+  .dark .bf-reset { background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--link); }
 
-  .bf-note { margin: 6px 12px 0; font-size: 11px; line-height: 1.4; }
+  .bf-note { margin: 6px 12px 0; font-size: 12px; line-height: 1.4; }
 
   /* ---- light (feed header) ---- */
-  .light .bf-btn { background: #fff; border: 1px solid #dcdce2; color: #45454f; }
-  .light .bf-btn:hover:not(:disabled) { background: #f2f2f4; }
-  .light .bf-btn.filtering { color: #2f5fd8; border-color: #c7d6fb; background: #eef3ff; }
-  .light .bf-menu { background: #fff; border: 1px solid #e0e0e6; color: #2b2b33; }
-  .light .bf-top, .light .bf-row em, .light .bf-note { color: #62626e; }
-  .light .bf-row:hover { background: #f5f5f8; }
-  .light .bf-link, .light .bf-cols :global(.bf-link) { color: #2f5fd8; }
-  .light .bf-cols :global(.bf-top) { color: #62626e; }
+  .light .bf-btn { background: var(--paper); border: 1px solid var(--rule); color: var(--text-soft); }
+  .light .bf-btn:hover:not(:disabled) { background: var(--hover); }
+  .light .bf-btn.filtering { color: var(--link); border-color: var(--rule); background: var(--select); }
+  .light .bf-menu { background: var(--paper); border: 1px solid var(--rule); color: var(--text); }
+  .light .bf-top, .light .bf-row em, .light .bf-note { color: var(--text-soft); }
+  .light .bf-row:hover { background: var(--page); }
+  .light .bf-link, .light .bf-cols :global(.bf-link) { color: var(--link); }
+  .light .bf-cols :global(.bf-top) { color: var(--text-soft); }
 
   /* ---- dark (Dates tab) ---- */
   .dark .bf-btn { background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-secondary); }
@@ -254,7 +252,7 @@
   .dark .bf-btn.filtering { color: var(--text-primary); border-color: var(--accent); }
   .dark .bf-menu { background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-primary); }
   .dark .bf-top, .dark .bf-row em, .dark .bf-note { color: var(--text-secondary); }
-  .dark .bf-row:hover { background: rgba(255, 255, 255, 0.04); }
-  .dark .bf-link, .dark .bf-cols :global(.bf-link) { color: #8fb0ff; }
+  .dark .bf-row:hover { background: var(--hover); }
+  .dark .bf-link, .dark .bf-cols :global(.bf-link) { color: var(--link); }
   .dark .bf-cols :global(.bf-top) { color: var(--text-secondary); }
 </style>

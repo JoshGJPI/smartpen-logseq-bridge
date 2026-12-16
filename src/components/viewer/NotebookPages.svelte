@@ -80,30 +80,30 @@
 <style>
   .np { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
   .np-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 16px; }
-  .np-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: #222; }
+  .np-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
   .np-vol {
     padding: 1px 7px;
-    border-radius: 9px;
-    background: #eef3ff;
-    color: #3a5fc8;
+    border-radius: 0;
+    background: var(--select);
+    color: var(--link);
     font-size: 12px;
     font-weight: 600;
   }
-  .np-sum { font-size: 13px; color: #888; }
-  .np-relink { padding: 0; border: none; background: none; color: #2f5fd8; font-size: 13px; cursor: pointer; }
+  .np-sum { font-size: 13px; color: var(--text-soft); }
+  .np-relink { padding: 0; border: none; background: none; color: var(--link); font-size: 13px; cursor: pointer; }
   .np-relink:hover { text-decoration: underline; }
-  .np-sort { margin-left: auto; display: flex; gap: 2px; padding: 2px; border: 1px solid #ddd; border-radius: 7px; background: #fff; }
+  .np-sort { margin-left: auto; display: flex; }
   .np-sort button {
     padding: 3px 10px;
-    border: none;
-    border-radius: 5px;
-    background: transparent;
-    color: #666;
+    color: var(--text-soft);
     font-size: 12px;
     cursor: pointer;
     white-space: nowrap;
+    background: none;
+    border: none;
+    border-bottom: 2px solid var(--rule);
   }
-  .np-sort button:hover:not(.on) { background: #f2f2f4; color: #333; }
-  .np-sort button.on { background: #eef3ff; color: #2c56c4; }
+  .np-sort button:hover:not(.on) { background: var(--hover); color: var(--text); }
+  .np-sort button.on { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
 
 </style>

@@ -142,27 +142,27 @@
     width: 100%;
     box-sizing: border-box;
     padding: 6px 28px 6px 9px;
-    border: 1px solid #ddd;
-    border-radius: 7px;
-    background: #fff;
-    color: #222;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--text);
     font: inherit;
     font-size: 13px;
   }
-  input:focus { outline: 2px solid #4a7cf7; outline-offset: -1px; border-color: transparent; }
-  input:disabled { background: #f6f6f6; color: #999; }
-  .caret { position: absolute; right: 9px; top: 7px; font-size: 11px; color: #999; pointer-events: none; }
+  input:focus { outline: 2px solid var(--link); outline-offset: -1px; border-color: transparent; }
+  input:disabled { background: var(--page); color: var(--text-soft); }
+  .caret { position: absolute; right: 9px; top: 7px; font-size: 12px; color: var(--text-soft); pointer-events: none; }
   .menu {
     position: fixed;
     z-index: 60;
     overflow-y: auto;
     padding: 4px 0;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: var(--shadow-menu);
   }
-  h5 { margin: 6px 10px 2px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #999; font-weight: 600; }
+  h5 { margin: 6px 10px 2px; font-size: 12px; color: var(--text-soft); font-weight: 600; }
   .opt {
     display: flex;
     flex-direction: column;
@@ -170,15 +170,15 @@
     padding: 5px 10px;
     border: none;
     background: none;
-    color: #222;
+    color: var(--text);
     text-align: left;
     font: inherit;
     cursor: pointer;
   }
-  .opt.hi { background: #eef3ff; }
-  .num { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 600; color: #0f766e; overflow-wrap: anywhere; }
-  .nm { font-family: inherit; font-weight: 400; color: #555; }
-  .opt.new .num { color: #2c56c4; }
-  .why { font-size: 11px; color: #777; }
-  .none { margin: 0; padding: 6px 10px; font-size: 12px; color: #999; }
+  .opt.hi { background: var(--select); }
+  .num { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: var(--date); overflow-wrap: anywhere; }
+  .nm { font-family: inherit; font-weight: 400; color: var(--text-soft); }
+  .opt.new .num { color: var(--link); }
+  .why { font-size: 12px; color: var(--text-soft); }
+  .none { margin: 0; padding: 6px 10px; font-size: 12px; color: var(--text-soft); }
 </style>
