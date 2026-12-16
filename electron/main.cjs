@@ -3,7 +3,9 @@ const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron')
 const path = require('path');
 const crypto = require('crypto');
 const https = require('https');
-const fsp = require('fs').promises;
+const fs = require('fs');
+const fsp = fs.promises;
+const { profileName, profileUserDataDir, profileTitle } = require('./profile.cjs');
 const tagsSidecar = require('./tags-sidecar.cjs');
 const bookTypesSidecar = require('./book-types-sidecar.cjs');
 const retimedSidecar = require('./retimed-sidecar.cjs');
@@ -22,11 +24,21 @@ const {
   walkPageFiles, readPageDoc, writePageDoc, deletePageDoc,
 } = pageStore;
 
+// A test build's own profile (SMARTPEN_PROFILE, electron/profile.cjs): before the single-instance lock and before
+// anything reads userData, so its settings, lock, endpoint file and caches never touch the normal ones.
+const PROFILE = profileName(process.env);
+if (PROFILE) {
+  const dir = profileUserDataDir(app.getPath('userData'), PROFILE);
+  fs.mkdirSync(dir, { recursive: true });
+  app.setPath('userData', dir);
+  app.setPath('sessionData', dir);
+}
+
 // Must be set before 'ready' so Windows links the running process to the
 // installed shortcut and shows the correct taskbar icon (rather than grouping
 // the app under a generic electron.exe entry).
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.jpi.smartpen-logseq-bridge');
+  app.setAppUserModelId(`com.jpi.smartpen-logseq-bridge${PROFILE ? `.${PROFILE}` : ''}`);
 }
 
 let mainWindow;
@@ -94,11 +106,18 @@ function createWindow() {
   // Development: Load from Vite dev server (vite-plugin-electron sets VITE_DEV_SERVER_URL)
   if (process.env.VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
-    mainWindow.webContents.openDevTools();
+    if (!PROFILE) mainWindow.webContents.openDevTools(); // a profile is for using the app, not debugging it
   }
   // Production: Load built files
   else {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+  }
+
+  if (PROFILE) {
+    mainWindow.on('page-title-updated', (event, title) => {
+      event.preventDefault();
+      mainWindow.setTitle(profileTitle(title, PROFILE));
+    });
   }
 
   // Show when ready

@@ -7,6 +7,7 @@
   "author": "Josh Gannon",
   "scripts": {
     "dev": "vite",
+    "dev:fieldbook": "node scripts/dev-profile.mjs fieldbook 3100",
     "dev:web": "vite --open",
     "build": "vite build",
     "preview": "vite preview",
