@@ -40,8 +40,8 @@
   import { unsavedChanges, viewerDirty, destination, navigateTo, readerSequence, readingList, readingLabel } from '$stores';
   import { openShortcuts } from '$stores/ui.js';
   import { isShortcutsKey, destinationKey } from '$lib/shortcuts.js';
-  import { leftPanelCollapsed, toggleLeftPanel } from '$stores';
-  import { isPanelToggleKey, modalOpen } from '$lib/left-panel.js';
+  import { leftPanelCollapsed, toggleLeftPanel, openPanelSearch, panelSearch, libraryView, viewerSelection } from '$stores';
+  import { frameFor, isPanelToggleKey, isSearchTabKey, modalOpen } from '$lib/left-panel.js';
   import { refreshBackgrounds } from '$stores';
   import { isAvailable as folderIsAvailable } from '$lib/storage/local-store.js';
   import { scanLocalPages } from '$lib/storage/scan.js';
@@ -136,14 +136,23 @@
   let bookViewerZoom = '';
   let bookViewerOpenBook = null;
 
+  // The Timeline and Tasks use the full width: no left panel (but while the Search tab is open), no pane toolbar.
+  $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open });
+
   // Window keys the shell owns: Ctrl L and `[` fold the left panel to its rail and back (isPanelToggleKey keeps
   // it out of text fields and modifier chords), `?` opens the Keyboard shortcuts sheet and Ctrl 1 / 2 / 3
-  // go to Library / Timeline / Editor (v4.0.0, V4-24, lib/shortcuts.js). All stand down under a modal.
+  // go to Library / Timeline / Editor (v4.0.0, V4-24, lib/shortcuts.js). Ctrl Shift F opens the Search tab
+  // outside the Editor, whose canvas handles it itself. All stand down under a modal.
   function handleGlobalKeydown(e) {
     if (modalOpen()) return;
-    if (isPanelToggleKey(e)) {
+    if (isPanelToggleKey(e) && frame.panel) {
       e.preventDefault();
       toggleLeftPanel();
+      return;
+    }
+    if ($destination !== 'editor' && isSearchTabKey(e)) {
+      e.preventDefault();
+      openPanelSearch();
       return;
     }
     if (isShortcutsKey(e)) {
@@ -245,15 +254,14 @@
     <DestinationSwitch slot="nav" onHome={() => bookViewer?.goHome()} />
   </Header>
   
-  <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed}>
-    <!-- Left Panel: Data Explorer & Activity Log -->
-    <LeftPanel />
+  <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed} class:no-panel={!frame.panel}>
+    {#if frame.panel}<LeftPanel />{/if}
     
     <!-- Right: Canvas or Book View -->
     <div class="canvas-section" data-popover-bounds>
-      <!-- Library and Timeline only: no View option applies to the Editor, which
-           has its own canvas toolbar. -->
-      {#if $destination !== 'editor'}
+      <!-- The Library, but not its Tasks view (frameFor): the Editor has its own canvas toolbar, the
+           Timeline its View menu in its head. -->
+      {#if frame.toolbar}
         <PaneToolbar
           contentMode={bookViewerContentMode}
           spread={bookViewerSpread}
@@ -266,7 +274,7 @@
           onToggleSpread={() => bookViewer?.toggleSpread()}
         >
           <!-- An open page, or a notebook's page grid (Go to page only: no ink, no zoom). -->
-          {#if $destination === 'library' && bookViewerOpenBook != null}
+          {#if bookViewerOpenBook != null}
             <SpreadToolbar
               zoomLabel={bookViewerHasSelection ? bookViewerZoom : ''}
               onZoom={(op) => bookViewer?.zoomAll(op)}
@@ -338,6 +346,10 @@
      rail stays 48 px at every window width. */
   .main-grid.panel-collapsed {
     grid-template-columns: 48px 1fr;
+  }
+
+  .main-grid.no-panel {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .canvas-section {

@@ -7,12 +7,12 @@
  *
  * What matters: Transcripts is in every set (search opens there from any
  * view, and nothing may open into a hidden panel); the long-standing tab ids
- * still resolve; the ink click's setActiveTab('dates') shows Dates once the
- * Timeline is up; the contents are built from scan records alone.
+ * still resolve; the Timeline and Tasks have no panel but for an open search
+ * (frameFor); the contents are built from scan records alone.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { get } from 'svelte/store';
-import { CONTEXT_TABS, tabsFor, resolvePanelTab, libraryNavKind } from '$lib/left-panel.js';
+import { CONTEXT_TABS, tabsFor, resolvePanelTab, libraryNavKind, frameFor, isSearchTabKey } from '$lib/left-panel.js';
 import { buildContents } from '$lib/library-contents.js';
 import { activeTab, panelTab, setActiveTab, revealLeftPanel } from '../../stores/ui.js';
 import { navigateTo, clearAllViewerDirty, setViewerMode, setBookViewMode } from '../../stores/viewer.js';
@@ -21,7 +21,8 @@ import { contentsOpenBooks, setContentsBookOpen, leftPanelCollapsed, collapseLef
 describe('tabsFor / resolvePanelTab', () => {
   it('each destination has its own set', () => {
     expect(tabsFor('library')).toEqual(['contents']);
-    expect(tabsFor('timeline')).toEqual(['dates']);
+    expect(tabsFor('timeline')).toEqual([]); // full width since the Field Book look
+    expect(tabsFor('timeline', { search: true })).toEqual(['search']);
     expect(tabsFor('editor')).toEqual(['strokes', 'transcription', 'saved-pages']);
     expect(tabsFor('nonsense')).toBe(CONTEXT_TABS.editor);
   });
@@ -29,12 +30,12 @@ describe('tabsFor / resolvePanelTab', () => {
   it('Transcripts is the Editor only (v3.14.0)', () => {
     expect(resolvePanelTab('editor', 'transcription')).toBe('transcription');
     expect(resolvePanelTab('library', 'transcription')).toBe('contents');
-    expect(resolvePanelTab('timeline', 'transcription')).toBe('dates');
+    expect(resolvePanelTab('timeline', 'transcription')).toBeUndefined();
   });
 
   it('a tab outside the set shows the set\'s first tab', () => {
     expect(resolvePanelTab('library', 'dates')).toBe('contents');
-    expect(resolvePanelTab('timeline', 'strokes')).toBe('dates');
+    expect(resolvePanelTab('timeline', 'strokes', { search: true })).toBe('search');
     expect(resolvePanelTab('editor', 'contents')).toBe('strokes');
   });
 
@@ -44,7 +45,7 @@ describe('tabsFor / resolvePanelTab', () => {
     expect(resolvePanelTab('editor', 'dates')).toBe('strokes');
     expect(resolvePanelTab('editor', 'books')).toBe('strokes');
     expect(resolvePanelTab('library', 'books')).toBe('contents');
-    expect(resolvePanelTab('timeline', undefined)).toBe('dates');
+    expect(resolvePanelTab('timeline', undefined)).toBeUndefined();
   });
 });
 
@@ -62,6 +63,48 @@ describe('libraryNavKind (v3.14.0)', () => {
   });
 });
 
+describe('frameFor (Field Book: full-width Timeline and Tasks)', () => {
+  const tasks = { kind: 'tasks' };
+
+  it('no panel and no toolbar on the Timeline and on Tasks', () => {
+    for (const s of [{ destination: 'timeline' }, { destination: 'library', view: tasks }]) {
+      expect(frameFor({ ...s, activeTab: 'dates' })).toEqual({ fullWidth: true, panel: false, toolbar: false, tabs: [], tab: undefined });
+    }
+  });
+
+  it('an open search brings the panel back with that one tab, whatever tab was last active', () => {
+    for (const s of [{ destination: 'timeline' }, { destination: 'library', view: tasks }]) {
+      expect(frameFor({ ...s, search: true, activeTab: 'contents' })).toEqual({ fullWidth: true, panel: true, toolbar: false, tabs: ['search'], tab: 'search' });
+    }
+  });
+
+  it('a page opened from Tasks is the reader: panel and toolbar', () => {
+    expect(frameFor({ destination: 'library', view: tasks, pageOpen: true })).toMatchObject({ fullWidth: false, panel: true, toolbar: true, tab: 'contents' });
+  });
+
+  it('the rest of the Library and the Editor are as before', () => {
+    for (const view of [null, { kind: 'tag', tag: 'x' }, { kind: 'tags' }, { kind: 'untagged' }, { kind: 'suggestions' }]) {
+      expect(frameFor({ destination: 'library', view })).toMatchObject({ panel: true, toolbar: true, tabs: ['contents'] });
+    }
+    // Tasks left as the Library's view does not follow into the Editor.
+    expect(frameFor({ destination: 'editor', view: tasks, activeTab: 'saved-pages' }))
+      .toEqual({ fullWidth: false, panel: true, toolbar: false, tabs: ['strokes', 'transcription', 'saved-pages'], tab: 'saved-pages' });
+    expect(frameFor({ destination: 'library', search: true, activeTab: 'search' })).toMatchObject({ tabs: ['contents', 'search'], tab: 'search' });
+  });
+});
+
+describe('isSearchTabKey', () => {
+  const key = (o) => ({ key: 'F', ctrlKey: true, shiftKey: true, ...o });
+  it('is Ctrl Shift F only', () => {
+    expect(isSearchTabKey(key())).toBe(true);
+    expect(isSearchTabKey(key({ ctrlKey: false, metaKey: true, key: 'f' }))).toBe(true);
+    for (const o of [{ shiftKey: false }, { ctrlKey: false }, { altKey: true }, { key: 'g' }, { defaultPrevented: true }, { isComposing: true }]) {
+      expect(isSearchTabKey(key(o))).toBe(false);
+    }
+    expect(isSearchTabKey(null)).toBe(false);
+  });
+});
+
 describe('panelTab store', () => {
   beforeEach(() => {
     clearAllViewerDirty();
@@ -71,21 +114,13 @@ describe('panelTab store', () => {
   });
 
   it('follows the destination without rewriting activeTab', () => {
-    expect(get(panelTab)).toBe('dates');
+    expect(get(panelTab)).toBeUndefined();
     navigateTo('library');
     expect(get(panelTab)).toBe('contents');
     expect(get(activeTab)).toBe('dates');
     navigateTo('editor');
     expect(get(panelTab)).toBe('strokes');
     expect(get(activeTab)).toBe('dates');
-  });
-
-  it('the ink click (setActiveTab dates, then Timeline) shows Dates', () => {
-    navigateTo('library');
-    setActiveTab('contents');
-    navigateTo('timeline');
-    setActiveTab('dates');
-    expect(get(panelTab)).toBe('dates');
   });
 
   it('search reveals Transcripts in the Editor with the panel collapsed', () => {

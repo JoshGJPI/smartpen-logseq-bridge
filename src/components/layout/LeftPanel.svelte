@@ -16,17 +16,18 @@
   Transcripts badge. The tab content is not mounted while collapsed.
 
   Contextual (package C): the tabs follow the destination on the right
-  (lib/left-panel.js CONTEXT_TABS): Library → Contents, Timeline → Days,
+  (lib/left-panel.js CONTEXT_TABS): Library → Contents,
   Editor → Strokes, Transcripts (review; the Editor's only since
   v3.14.0), Pages. The Library's one tab follows its view (v3.14.0, LibraryNav):
-  Contents, Task groups beside Tasks, Tags beside a tag's page. Since v4.0.0 (V4-23) a destination with
-  one tab shows its label as a panel heading ("Contents", "Task groups", "Days") instead of a one-tab
+  Contents, or Tags beside a tag's page. Since v4.0.0 (V4-23) a destination with
+  one tab shows its label as a panel heading ("Contents") instead of a one-tab
   strip (lib/left-panel.js panelUsesHeading); tab ids are unchanged.
-  The Search tab (v4.1.0, search/PanelSearch.svelte) joins any destination's
+  The Search tab (v4.1.0, search/PanelSearch.svelte) joins the
   tabs while it is open (the header's "See all", Ctrl+Shift+F) and leaves on
-  its Close, so the Library and the Timeline show a tab row only meanwhile.
-  `panelTab` resolves an `activeTab` that is not in the current set to the
-  set's first tab. Notebook names and volume routing (the old Books tab) are
+  its Close, so the Library shows a tab row only meanwhile.
+  Full-width views (Field Book): the Timeline and Tasks have no panel; App mounts
+  this one there only while a search is open, with Search as its one tab
+  (lib/left-panel.js frameFor, which also picks the tab shown). Notebook names and volume routing (the old Books tab) are
   in Settings → Notebooks.
 -->
 <script>
@@ -34,14 +35,13 @@
   import SavedPagesTab from '../saved-pages/SavedPagesTab.svelte';
   import LibraryNav from '../library-nav/LibraryNav.svelte';
   import TranscriptsPanel from '../transcription/TranscriptsPanel.svelte';
-  import DatesTab from '../dates/DatesTab.svelte';
   import PanelSearch from '../search/PanelSearch.svelte';
   import PanelCollapseButton from './PanelCollapseButton.svelte';
   import TextTabs from '../ui/TextTabs.svelte';
-  import { tabsFor, libraryNavKind, LIBRARY_NAV_LABELS, panelUsesHeading } from '$lib/left-panel.js';
+  import { frameFor, libraryNavKind, LIBRARY_NAV_LABELS, panelUsesHeading } from '$lib/left-panel.js';
 
   import {
-    panelTab, setActiveTab, pageTranscriptionCount, destination,
+    activeTab, setActiveTab, pageTranscriptionCount, destination,
     leftPanelCollapsed, toggleLeftPanel, revealLeftPanel, libraryView, viewerSelection, panelSearch
   } from '$stores';
 
@@ -52,14 +52,14 @@
     'saved-pages': { label: 'Pages', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' },
     contents: { label: 'Contents',
       icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z' },
-    dates: { label: 'Days',
-      icon: 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18' },
     search: { label: 'Search', icon: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM21 21l-4.35-4.35' }
   };
 
-  // The Library's tab follows its view (v3.14.0): Contents, Task groups (Tasks) or Tags.
+  // The Library's tab follows its view (v3.14.0): Contents or Tags.
   $: contentsLabel = LIBRARY_NAV_LABELS[libraryNavKind($libraryView, !!$viewerSelection)];
-  $: tabs = tabsFor($destination, { search: $panelSearch.open }).map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}) }));
+  $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open, activeTab: $activeTab });
+  $: shownTab = frame.tab;
+  $: tabs = frame.tabs.map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}) }));
   $: heading = panelUsesHeading(tabs.map((t) => t.id)) ? tabs[0] : null;
 </script>
 
@@ -78,9 +78,9 @@
       {#each tabs as tab (tab.id)}
         <button
           class="rail-btn"
-          class:active={$panelTab === tab.id}
+          class:active={shownTab === tab.id}
           role="tab"
-          aria-selected={$panelTab === tab.id}
+          aria-selected={shownTab === tab.id}
           aria-label={tab.id === 'transcription' && $pageTranscriptionCount > 0 ? `${tab.label} (${$pageTranscriptionCount} to review)` : tab.label}
           title={tab.label}
           on:click={() => revealLeftPanel(tab.id)}
@@ -102,24 +102,22 @@
     {:else}
     <div class="panel-tabs">
       <!-- The badge: pages waiting to be reviewed, so a finished MyScript run is visible from any tab. -->
-      <TextTabs size="panel" label="Panel tabs" value={$panelTab} onSelect={setActiveTab}
+      <TextTabs size="panel" label="Panel tabs" value={shownTab} onSelect={setActiveTab}
         items={tabs.map((t) => ({ ...t, ...(t.id === 'transcription' ? { badge: $pageTranscriptionCount, badgeLabel: `${$pageTranscriptionCount} to review` } : {}) }))} />
       <PanelCollapseButton />
     </div>
     {/if}
 
     <div class="tab-content">
-      {#if $panelTab === 'strokes'}
+      {#if shownTab === 'strokes'}
         <StrokeList />
-      {:else if $panelTab === 'transcription'}
+      {:else if shownTab === 'transcription'}
         <TranscriptsPanel />
-      {:else if $panelTab === 'saved-pages'}
+      {:else if shownTab === 'saved-pages'}
         <SavedPagesTab />
-      {:else if $panelTab === 'contents'}
+      {:else if shownTab === 'contents'}
         <LibraryNav />
-      {:else if $panelTab === 'dates'}
-        <DatesTab />
-      {:else if $panelTab === 'search'}
+      {:else if shownTab === 'search'}
         <PanelSearch />
       {/if}
     </div>
