@@ -40,6 +40,9 @@
   $: work = unsavedWork({ dirtyPages: $viewerDirtyPages, unsavedChanges: $unsavedChanges, inEditor: $viewerMode === 'editor' });
   $: unsavedText = unsavedLabel(work, (b, p) => pageLabel(b, p, $bookAliases));
 
+  // The word always shows whole; what is unsaved gives way first, and is left to the label on a narrow window.
+  $: unsavedWord = unsavedText.split(':')[0];
+
   function goToUnsaved() {
     if (!work) return;
     if (work.target.kind === 'draft') openPageInLibrary(work.target.book, work.target.pageId);
@@ -72,13 +75,14 @@
         <button
           type="button"
           class="unsaved"
+          aria-label={unsavedText}
           on:click={goToUnsaved}
           title={work.target.kind === 'draft'
             ? `Open ${pageKeyLabel(work.target.book, work.target.pageId)} with its unsaved transcript edits`
             : 'Show the Editor: the canvas has unsaved changes'}
         >
           <span class="unsaved-dot" aria-hidden="true"></span>
-          <span class="unsaved-text">{unsavedText}</span>
+          <span>{unsavedWord}</span><span class="unsaved-what">{unsavedText.slice(unsavedWord.length)}</span>
         </button>
       {/if}
 
@@ -123,8 +127,10 @@
     margin-right: 14px;
   }
 
+  /* The search field gives way long before the actions do, down to its own minimum. */
   .find {
-    flex: 0 1 auto;
+    flex: 0 100 auto;
+    min-width: 140px;
   }
 
   /* With the capture buttons in this row too, a narrow window needs the room. */
@@ -137,24 +143,25 @@
   .unsaved {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
     font-size: 13px;
     font-weight: 600;
     color: var(--attention);
     white-space: nowrap;
     max-width: 320px;
-    min-width: 94px;
+    min-width: 80px;
     padding: 4px 6px;
     border: none;
     border-radius: var(--radius);
     background: none;
     cursor: pointer;
   }
-  .unsaved-text { overflow: hidden; text-overflow: ellipsis; }
+  .unsaved-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1500px) { .unsaved-what { display: none; } }
   .unsaved:hover { background: var(--attention-fill); }
 
   .unsaved-dot {
     flex: none;
+    margin-right: 7px;
     width: 8px;
     height: 8px;
     border-radius: 50%;

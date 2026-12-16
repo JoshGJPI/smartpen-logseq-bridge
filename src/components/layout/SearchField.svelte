@@ -186,7 +186,7 @@
     display: flex;
     align-items: center;
     width: 320px;
-    min-width: 170px;
+    min-width: 0;
     flex-shrink: 1;
     height: 32px;
     border-bottom: 1px solid var(--text-soft);

@@ -228,7 +228,7 @@
       onPan={(days) => setView(panView(layout, days, extent))} />
     <div class="as-labels" aria-hidden="true">
       {#each labels as l}
-        <span style:left={`${Math.min(l.x, width - l.text.length * 7)}px`}>{l.text}</span>
+        <span style:left={`${Math.max(0, Math.min(l.x, width - l.text.length * 7))}px`}>{l.text}</span>
       {/each}
     </div>
   {/if}

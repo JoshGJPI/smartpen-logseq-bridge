@@ -178,7 +178,7 @@
           <BookTypeField bookKey={row.key} />
           <span class="page-count">{row.pages} pp</span>
           <button class="icon-btn" on:click={() => startEditing(row.key, row.ownAlias)}
-            title={row.ownAlias ? `Rename ${idName(row.key)}` : `Name ${idName(row.key)}`} aria-label="Rename"><Icon name="edit" size={14} /></button>
+            title={row.ownAlias ? `Rename ${idName(row.key)}` : `Name ${idName(row.key)}`} aria-label={row.ownAlias ? `Rename ${idName(row.key)}` : `Name ${idName(row.key)}`}><Icon name="edit" size={14} /></button>
           {#if row.ownAlias}
             <button class="icon-btn remove" on:click={() => clearAlias(row.key)} title="Remove this name" aria-label="Remove this name">✕</button>
           {/if}
