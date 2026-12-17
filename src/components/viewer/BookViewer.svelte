@@ -18,14 +18,14 @@
 
   Focus mode (Field Book slice 4: lib/viewer/focus-mode.js, stores/focus-mode.js) is this reader with everything
   around the pages gone: `view` swaps the content mode and spread for focus mode's own while it is on, so leaving it
-  comes back to the same page and view. It is opened and closed only here, through the same unsaved-edits question.
+  comes back to the same page and view. FocusControl opens and closes it, through the same unsaved-edits question.
 
   Reads page data lazily: the savedPages records are lightweight (no strokes),
   so each page view loads its PageDoc through the LRU page cache.
 -->
 <script>
   import { readerModeRequest } from '$stores/sketch-lines.js';
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy } from 'svelte';
   import { get } from 'svelte/store';
   import {
     pagesByBook, recordRecentView, viewerDirty, clearAllViewerDirty, viewerSelection, setViewerSelection,
@@ -43,10 +43,9 @@
   import { resolveSlots, visiblePageIds, readerKeyAction } from '$lib/viewer/reader-layout.js';
   import { modalOpen } from '$lib/left-panel.js';
   import { focusMode, focusParts, setFocusPart, readerActions } from '$stores/focus-mode.js';
-  import { sketchMark } from '$stores/sketch-lines.js';
-  import { focusView, viewChangeDropsEdit, focusKey, focusEscape, focusGivesWay } from '$lib/viewer/focus-mode.js';
+  import { focusView } from '$lib/viewer/focus-mode.js';
   import LibraryBrowse from './LibraryBrowse.svelte';
-  import FocusBar from './FocusBar.svelte';
+  import FocusControl from './FocusControl.svelte';
   import ReaderSpread from './ReaderSpread.svelte';
 
   // Shared viewer state, bound by App.svelte so the pane toolbar (breadcrumb,
@@ -95,7 +94,6 @@
   onDestroy(() => {
     transcriptEditing.set(false);
     readerPages.set([]);
-    focusMode.set(false);
     readerActions.set(null);
   });
   // For the toolbar and the pages panel, which are not this pane's children.
@@ -188,16 +186,9 @@
   // and an open transcript editor.
   function onKey(e) {
     if (!leftRecord || modalOpen()) return;
-    if ($focusMode) {
-      if (onFocusKey(e)) return;
-    } else if (e.key === 'Escape' && !e.defaultPrevented) clearReaderFocus();
+    if (e.key === 'Escape' && !$focusMode && !e.defaultPrevented) clearReaderFocus();
     // A ⋯ menu that is open owns the keys (v4.0.0 review fix: E edited the page behind it).
     const menuOpen = typeof document !== 'undefined' && !!document.querySelector('[role="menu"]');
-    if (focusKey(e, { focus: $focusMode, editing: editingSide != null, menuOpen }) === 'enter') {
-      e.preventDefault();
-      setFocus(true);
-      return;
-    }
     const action = readerKeyAction(e, { editing: editingSide != null, menuOpen });
     if (!action) return;
     if (action.kind === 'turn' && turnTarget(currentIndex, currentPages.length, action.dir, view.spread) < 0) return;
@@ -208,60 +199,12 @@
     else zoomAll(action.act === 'zoom-in' ? 'in' : action.act === 'zoom-out' ? 'out' : 'fit');
   }
 
-  /* ---- Focus mode ---- */
-
-  // Any route that leaves the page leaves focus mode with it.
-  $: if (!leftRecord && $focusMode) focusMode.set(false);
+  // Focus mode (FocusControl): what its bar says, and what it needs to know of the pages.
+  let focusControl = null;
   let viewerEl;
   let zoomed = false;
   let marked = false;
-
-  /** Change what the pages show; asks first only when that would close an editor with a draft in it. */
-  function changeView(to, apply) {
-    const drops = viewChangeDropsEdit({ editingSide, toMode: to.contentMode, toSpread: to.spread });
-    return Promise.resolve(drops ? settle(apply) : apply());
-  }
-
-  function setFocus(on) {
-    if (on === $focusMode || (on && !leftRecord)) return Promise.resolve();
-    return changeView(on ? focusView($focusParts) : { contentMode, spread: twoPageMode }, () => {
-      focusMode.set(on);
-      // Off a button that just went away, so the keys have somewhere to land.
-      if (editingSide == null) tick().then(() => viewerEl?.focus({ preventScroll: true }));
-    });
-  }
-
-  const openFocus = () => setFocus(true);
-
-  function togglePart(id) {
-    const next = { ...$focusParts, [id]: !$focusParts[id] };
-    changeView(focusView(next), () => setFocusPart(id, next[id]));
-  }
-
-  /** A key in focus mode: true when it was one of focus mode's own. */
-  function onFocusKey(e) {
-    const menuOpen = !!document.querySelector('[role="menu"], [role="listbox"], [role="dialog"]');
-    const esc = focusEscape(e, { menuOpen, marking: !!$sketchMark, marked });
-    const key = esc || focusKey(e, { focus: true, editing: editingSide != null, menuOpen });
-    if (!key) return false;
-    e.preventDefault();
-    if (esc === 'clear-mark') clearReaderFocus();
-    else if (key === 'leave') setFocus(false);
-    else togglePart(key);
-    return true;
-  }
-
-  // Ctrl K and Ctrl Shift F belong to the header and the left panel, which focus mode hides: leave it, then pass the key on.
-  function onKeyCapture(e) {
-    if (!$focusMode || modalOpen() || !focusGivesWay(e, { editing: editingSide != null })) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    const { key, code, ctrlKey, metaKey, shiftKey } = e;
-    setFocus(false).then(tick).then(() => {
-      if (!$focusMode) window.dispatchEvent(new KeyboardEvent('keydown', { key, code, ctrlKey, metaKey, shiftKey, bubbles: true, cancelable: true }));
-    });
-  }
-
+  const openFocus = () => focusControl?.setFocus(true);
   $: focusPlace = !$focusMode || !leftRecord ? null : {
     names: [slotA, showSlotB && !pinEdit ? slotB : null].filter(Boolean).map((s) => `P${idOf(s.record)}`).join(' · '),
     where: sequenceCrumb(currentIndex, currentPages.length, view.spread)
@@ -342,24 +285,25 @@
   // cached doc dropped) by applyTranscriptToRecord in stores/saved-pages.js.
 </script>
 
-<svelte:window on:keydown|capture={onKeyCapture} on:keydown={onKey} />
+<svelte:window on:keydown={onKey} />
 
 <div class="book-viewer" tabindex="-1" bind:this={viewerEl}>
   {#if !leftRecord}
     <LibraryBrowse {gridBook} onOpen={openFromGrid} onOpenNotebook={openNotebook} />
   {:else}
-    {#if $focusMode}
-      <FocusBar
-        parts={$focusParts}
-        name={inTagOrder ? $readingLabel : notebookName(selectedBook, $bookAliases)}
-        place={focusPlace}
-        {zoomed}
-        onLeave={() => setFocus(false)}
-        onToggle={togglePart}
-        onGoTo={goToPage}
-        onFit={() => zoomAll('fit')}
-      />
-    {/if}
+    <FocusControl
+      bind:this={focusControl}
+      readerView={{ contentMode, spread: twoPageMode }}
+      {editingSide}
+      {marked}
+      {zoomed}
+      {settle}
+      homeEl={viewerEl}
+      name={inTagOrder ? $readingLabel : notebookName(selectedBook, $bookAliases)}
+      place={focusPlace}
+      onGoTo={goToPage}
+      onFit={() => zoomAll('fit')}
+    />
     <ReaderSpread
       bind:this={spreadView}
       bind:zoomA

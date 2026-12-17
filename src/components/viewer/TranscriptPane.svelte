@@ -162,7 +162,8 @@
     font-size: 13px;
     color: var(--text-soft);
   }
-  .column :global(.tp-toolbar) { align-items: flex-end; }
+  /* Which page, and an editor's Save, stay in view while the column scrolls. */
+  .column :global(.tp-toolbar) { align-items: flex-end; position: sticky; top: 0; z-index: 2; background: var(--page); }
   .tp-head { min-width: 0; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
   .tp-page { display: block; font-family: var(--font-mono); font-size: 13px; font-weight: 400; color: var(--text-soft); }
   /* Edit mode's buttons wrap onto a second row in a half-width spread page. */

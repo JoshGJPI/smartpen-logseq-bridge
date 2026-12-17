@@ -63,7 +63,7 @@
   {#if sketch}
     <div class="tp-sk" title="A sketch: its label is searchable; its ink stays linked to it">
       <PageThumb book={sketch.book} pageId={sketch.pageId} lineId={sketch.lineId} height="40px" />
-      <span class="tp-sk-badge">SKETCH</span>
+      <span class="tp-sk-badge">Sketch</span>
     </div>
   {/if}
   {#if task}<span class="tp-task" title="A task: its state is kept (change it from the line's ⋯ after saving)"><TaskGlyph state={task} size={14} /></span>{/if}
@@ -126,7 +126,7 @@
   .tp-input:focus { outline: none; border-color: var(--link); }
   .tp-sk { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 50px; }
   .tp-sk :global(.thumb) { width: 50px; padding: 2px; border: 1px solid var(--rule-soft); border-radius: var(--radius); box-sizing: border-box; }
-  .tp-sk-badge { padding: 0 4px; border-radius: 3px; background: var(--attention); color: var(--paper); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+  .tp-sk-badge { color: var(--text-soft); font-size: 12.5px; }
   .tp-edit-row.selected .tp-input { background: var(--select); border-color: var(--rule); }
   /* The action group floats over the top right of the (full-width) text,
      revealed on hover only (or while one of its own buttons has focus), never
