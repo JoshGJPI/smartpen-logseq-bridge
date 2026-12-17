@@ -23,6 +23,7 @@
   import { isProjectTag, PLACEHOLDER_LABEL } from '$lib/tags.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
+  import FoldHeading from './FoldHeading.svelte';
   import TagChip from './TagChip.svelte';
   import ProjectPicker from './ProjectPicker.svelte';
 
@@ -63,7 +64,7 @@
 </script>
 
 <section class="pa tb" aria-label="To assign">
-  <h3>To assign <span class="n">{entries.length} {plural(entries.length, 'block')}{entries.length ? ` · ${notebooks} ${plural(notebooks, 'notebook')}` : ''}</span></h3>
+  <FoldHeading label="To assign" count={`${entries.length} ${plural(entries.length, 'block')}${entries.length ? ` in ${notebooks} ${plural(notebooks, 'notebook')}` : ''}`} />
   <div class="list">
     {#if !entries.length}
       <p class="empty">Every {PLACEHOLDER_LABEL} block has a project.</p>
@@ -112,38 +113,25 @@
 </section>
 
 <style>
-  .pa { margin-top: 22px; max-width: 980px; }
-  h3 { margin: 0 0 8px; font-family: var(--font-head); font-size: 16px; font-weight: 600; color: var(--text); }
-  .n { color: var(--text-soft); font-weight: 400; letter-spacing: 0; text-transform: none; }
-  .list { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); }
-  .row { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 8px 16px; align-items: start; padding: 10px 12px; }
-  .row + .row { border-top: 1px solid var(--rule-soft); }
-  @media (max-width: 640px) { .row { grid-template-columns: minmax(0, 1fr); } }
+  .pa { container-type: inline-size; }
+  .row { display: flex; flex-direction: column; gap: 8px; padding: 9px 0 11px; border-bottom: 1px solid var(--rule); }
   .body { min-width: 0; }
-  .src { font-size: 12px; }
+  .src { font-size: 13px; }
   .lnk { padding: 0; border: none; background: none; font: inherit; color: var(--link); cursor: pointer; }
   .lnk:hover { text-decoration: underline; }
-  .when { margin-left: 6px; color: var(--text-soft); }
-  .blk {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    width: 100%;
-    padding: 2px 0;
-    border: none;
-    background: none;
-    text-align: left;
-    font: inherit;
-    cursor: pointer;
-  }
-  .blk:hover .root { text-decoration: underline; text-decoration-color: var(--rule); }
-  .blk:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-  .root { font-size: 13.5px; color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
+  .when { margin-left: 8px; color: var(--text-soft); }
+  .blk { display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 2px 0; border: none; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+  .blk:hover .root { text-decoration: underline; text-underline-offset: 3px; }
+  .root { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
   .root mark { background: none; color: var(--attention); font-weight: 700; }
-  .kid { font-size: 12.5px; color: var(--text-soft); overflow-wrap: anywhere; }
+  .kid { font-size: 13.5px; overflow-wrap: anywhere; }
   .dim { color: var(--text-soft); font-weight: 400; }
-  .also { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 3px; font-size: 12px; color: var(--text-soft); }
-  .empty { margin: 0; padding: 14px 12px; font-size: 13px; color: var(--text-soft); }
-  .more { margin: 2px 0 4px; padding: 0; border: none; background: none; color: var(--link); font-size: 12px; cursor: pointer; }
+  .also { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; color: var(--text-soft); }
+  .empty { padding: 14px 0; color: var(--text-soft); }
+  .more { margin: 2px 0 4px; padding: 0; border: none; background: none; color: var(--link); font-size: 13px; cursor: pointer; }
   .more:hover { text-decoration: underline; }
+  /* The project box beside the block where there is room, else under it. */
+  @container (min-width: 520px) {
+    .row { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 8px 18px; align-items: start; }
+  }
 </style>
