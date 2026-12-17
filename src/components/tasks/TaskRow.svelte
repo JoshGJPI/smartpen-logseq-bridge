@@ -31,6 +31,9 @@
   export let ruled = false;
   /** A Timeline entry's row. */
   export let entry = false;
+
+  // An entry row's left column: the project, or the first person when there is none.
+  $: lead = entry ? row.project || (row.people || [])[0] || null : null;
   /** (row) => void; default opens the reader on the line */
   export let onOpenPage = openTaskLine;
 
@@ -80,12 +83,13 @@
 {:else if entry}
   <div class="entry" class:done={isClosedState(row.state)}>
     <TaskBox state={row.state} {lock} onToggle={toggle} />
-    <span class="num">{#if row.project}<TagChip tag={row.project} />{/if}</span>
+    <!-- The left column says whose task it is: its project, else (no project) its first person. -->
+    <span class="num">{#if lead}<TagChip tag={lead} />{/if}</span>
     <span class="words">
       <button type="button" class="tx" on:click={() => onOpenPage(row)} title={openTitle}>{row.text}</button>
       {#if row.state !== 'todo'}<span class="mk" title={waitedTitle}>{stateLabel(row.state)}{#if waited}{" "}<span class="wait">{waited.text}</span>{/if}</span>{/if}
       {#if pointsTo}<span class="pill" title={pointsTitle}>{pointsTo}</span>{/if}
-      {#each row.people || [] as p (p)}<TagChip tag={p} />{/each}
+      {#each row.people || [] as p (p)}{#if p !== lead}<TagChip tag={p} />{/if}{/each}
     </span>
     <span class="menu"><TaskMenu state={row.state} {lock} onSet={set} /></span>
   </div>
