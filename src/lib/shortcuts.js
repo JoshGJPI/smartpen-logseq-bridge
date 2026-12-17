@@ -22,6 +22,7 @@ export const SHORTCUT_GROUPS = [
     title: 'Everywhere',
     items: [
       { combos: [['Ctrl', 'K']], label: 'Search (works from a filter box too)' },
+      { combos: [['Ctrl', 'Shift', 'F']], label: 'Open the Search tab' },
       { combos: [['Ctrl', 'Enter']], label: 'In search: list every page in the Search tab' },
       { combos: [['Alt', '←'], ['Alt', '→']], label: 'Back / Forward' },
       { combos: [['Ctrl', '1'], ['Ctrl', '2'], ['Ctrl', '3']], label: 'Library / Timeline / Editor' },
@@ -39,7 +40,19 @@ export const SHORTCUT_GROUPS = [
       { combos: [['+'], ['−']], label: 'Zoom in / out' },
       { combos: [['0']], label: 'Fit the page' },
       { combos: [['E']], label: 'Edit the transcript' },
+      { combos: [['F']], label: 'Focus mode: only the pages' },
       { combos: [['Esc']], label: 'Clear the marked line' }
+    ]
+  },
+  {
+    id: 'focus',
+    title: 'Focus mode',
+    items: [
+      { combos: [['P'], ['[']], label: 'Show or hide the other pages' },
+      { combos: [['T']], label: 'Show or hide the transcript' },
+      { combos: [['I']], label: 'Show or hide details: dates, project, tags' },
+      { combos: [['1']], label: 'One page or two' },
+      { combos: [['Esc'], ['F']], label: 'Leave (Esc clears a marked line first)' }
     ]
   },
   {
@@ -52,8 +65,7 @@ export const SHORTCUT_GROUPS = [
       { combos: [['Esc']], label: 'Clear the selection (step out of point editing)' },
       { combos: [['Ctrl', 'A']], label: 'Select all' },
       { combos: [['Ctrl', 'D']], label: 'Duplicate the selection' },
-      { combos: [['Ctrl', 'F']], label: 'Find a page on the canvas' },
-      { combos: [['Ctrl', 'Shift', 'F']], label: 'Open the Search tab' }
+      { combos: [['Ctrl', 'F']], label: 'Find a page on the canvas' }
     ]
   },
   {

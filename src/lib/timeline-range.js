@@ -215,10 +215,10 @@ export function monthOf(day) {
   return { from, to };
 }
 
-/** Column unit for a zoom: the smallest calendar unit with room (STRIP_MIN_DAY_PX, STRIP_MIN_WEEK_PX). */
-export function columnUnit(pxPerDay) {
-  if (pxPerDay >= STRIP_MIN_DAY_PX) return 'day';
-  if (pxPerDay * 7 >= STRIP_MIN_WEEK_PX) return 'week';
+/** Column unit for a zoom: the smallest calendar unit with room (the Tasks strip gives its own, wider minimums). */
+export function columnUnit(pxPerDay, minDayPx = STRIP_MIN_DAY_PX, minWeekPx = STRIP_MIN_WEEK_PX) {
+  if (pxPerDay >= minDayPx) return 'day';
+  if (pxPerDay * 7 >= minWeekPx) return 'week';
   return 'month';
 }
 
@@ -329,15 +329,16 @@ function unitBounds(first, off, unit) {
  * @param {{start: number, span: number}} view
  * @param {number} widthPx  the strip's width
  * @param {{first: string, last: string, totalDays: number}} [bounds]  what the view moves in: the ink, or `stripMonths()`
+ * @param {(pxPerDay: number) => string} [unitFor]  picks the column unit
  * @returns {{first: string, last: string, totalDays: number, start: number, span: number, unit: string,
  *            columns: Array<{from: string, to: string, off: number, len: number, strokes: number}>,
  *            max: number} | null}
  */
-export function stripLayout(days, view, widthPx, bounds = stripExtent(days)) {
+export function stripLayout(days, view, widthPx, bounds = stripExtent(days), unitFor = columnUnit) {
   const extent = bounds;
   if (!extent || !Array.isArray(days) || !days.length) return null;
   const { start, span } = view ? rebaseView(view, extent) : clampView({ start: 0, span: extent.totalDays }, extent);
-  const unit = columnUnit((Number(widthPx) || 0) / span);
+  const unit = unitFor((Number(widthPx) || 0) / span);
   const perDay = new Float64Array(extent.totalDays);
   for (const d of days) {
     const off = dayOffset(d.day, extent.first);

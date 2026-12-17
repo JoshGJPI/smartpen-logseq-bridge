@@ -29,6 +29,7 @@
   import TranscriptLines from '../transcription/TranscriptLines.svelte';
   import TranscriptEditPane from './TranscriptEditPane.svelte';
   import OverflowMenu from './OverflowMenu.svelte';
+  import MarginPage from '../ui/MarginPage.svelte';
 
   /** @type {Array<{id:string,text:string,indentLevel:number,checked:boolean|null}>} */
   export let lines = [];
@@ -56,6 +57,8 @@
   export let actions = {};
   /** The linkNote's Relink… button; null hides it. */
   export let onRelink = null;
+  /** Focus mode's side column: `{ page, title }` heads the transcript instead of the word, and the column scrolls, not the pane. */
+  export let heading = null;
 
   // A draft on this page would write the old state back over a tick.
   $: taskLock = $viewerDirtyPages.has(pageKey) ? TASK_DRAFT_LOCK : '';
@@ -111,21 +114,25 @@
   });
 </script>
 
-<div class="transcript-pane">
+<div class="transcript-pane" class:column={!!heading}>
   {#if editing}
     <TranscriptEditPane {lines} {book} {page} {pageKey} onClose={closeEdit} />
   {:else}
     <div class="tp-toolbar">
-      <span class="tp-title">Transcript</span>
+      {#if heading}
+        <h3 class="tp-head"><span class="tp-page">{heading.page}</span>{heading.title}</h3>
+      {:else}
+        <span class="tp-title">Transcript</span>
+      {/if}
       <div class="tp-actions">
-        <button class="tp-btn" on:click={startEdit} title="Edit the transcript's lines: merge, split, delete, move (E)">Edit</button>
+        <button type="button" class="tp-btn quiet" on:click={startEdit} title="Edit the transcript's lines: merge, split, delete, move (E)">Edit</button>
         <span class="tp-menu"><OverflowMenu quiet label="Transcript actions" items={menuItems} /></span>
       </div>
     </div>
-    <div class="tp-body">
+    <div class="tp-body tp-lines"><MarginPage margin={heading ? 34 : 44}>
       <TranscriptLines {lines} onCopyLine={copyBranch} {onHoverLine} {linkNote} {onRelink} {onTranscribe} onAddTranscript={startEdit} focusId={focusLineId}
         taskBook={tasks ? book : null} taskPageId={tasks ? page : null} {taskLock} />
-    </div>
+    </MarginPage></div>
   {/if}
 </div>
 
@@ -135,16 +142,19 @@
     flex-direction: column;
     flex: 1;
     min-height: 0;
-    background: var(--paper);
+    background: var(--page);
   }
+  /* In focus mode's column both pages' transcripts follow each other and the column scrolls. */
+  .transcript-pane.column { flex: 1 1 100%; min-width: 0; }
+  .transcript-pane.column :global(.tp-body) { flex: none; overflow: visible; }
 
   .transcript-pane :global(.tp-toolbar) {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px 14px;
-    border-bottom: 1px solid var(--rule-soft);
+    padding: 4px 10px 4px 16px;
+    border-bottom: 1px solid var(--rule);
     flex-shrink: 0;
   }
   .transcript-pane :global(.tp-title) {
@@ -152,6 +162,10 @@
     font-size: 13px;
     color: var(--text-soft);
   }
+  /* Which page, and an editor's Save, stay in view while the column scrolls. */
+  .column :global(.tp-toolbar) { align-items: flex-end; position: sticky; top: 0; z-index: 2; background: var(--page); }
+  .tp-head { min-width: 0; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .tp-page { display: block; font-family: var(--font-mono); font-size: 13px; font-weight: 400; color: var(--text-soft); }
   /* Edit mode's buttons wrap onto a second row in a half-width spread page. */
   .transcript-pane :global(.tp-actions) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
@@ -168,6 +182,7 @@
     transition: background-color 0.15s;
   }
   .transcript-pane :global(.tp-actions) :global(.tp-btn:hover:not(:disabled)) { background: var(--hover); border-color: var(--rule); }
+  .transcript-pane :global(.tp-actions) :global(.tp-btn.quiet) { padding: 4px 6px; border-color: transparent; background: none; font-size: 13px; }
   .transcript-pane :global(.tp-actions) :global(.tp-btn.primary) { background: var(--link); border-color: var(--link); color: var(--paper); }
   .transcript-pane :global(.tp-actions) :global(.tp-btn.primary:hover:not(:disabled)) { background: var(--link-hover); }
   .transcript-pane :global(.tp-actions) :global(.tp-btn.muted) { color: var(--text-soft); }
@@ -184,6 +199,6 @@
     line-height: 1.6;
     color: var(--text);
   }
-
-
+  /* Read, not edited: ruled rows down to the pane's edges, with the red line (MarginPage). */
+  .transcript-pane .tp-lines { padding: 0; line-height: 1.5; }
 </style>

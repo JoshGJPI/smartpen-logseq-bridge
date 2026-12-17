@@ -7,7 +7,7 @@
  */
 import { addDays, dayStart } from './timeline.js';
 import { lineAnchors } from './date-refs.js';
-import { clampView, dayOffset, panView, rebaseView, stripExtent, stripLayout, STRIP_MIN_COLUMN_PX } from './timeline-range.js';
+import { clampView, columnUnit, dayOffset, panView, rebaseView, stripExtent, stripLayout } from './timeline-range.js';
 
 /** Days shown by Month (five weeks and a bit, so a day still has room for its number) and Year. */
 export const TASK_STRIP_SPANS = Object.freeze({ month: 38, year: 365 });
@@ -154,8 +154,7 @@ export function stepView(dir, view, counts, extent) {
  */
 export function taskStripColumns(counts, view, extent, widthPx) {
   const days = [{ day: extent.first, strokes: 0 }, { day: extent.last, strokes: 0 }];
-  // stripLayout picks the unit by STRIP_MIN_COLUMN_PX; a narrower width asks it for our wider minimum.
-  const base = stripLayout(days, view, (widthPx * STRIP_MIN_COLUMN_PX) / TASK_COLUMN_MIN_PX);
+  const base = stripLayout(days, view, widthPx, extent, (px) => columnUnit(px, TASK_COLUMN_MIN_PX, TASK_COLUMN_MIN_PX));
   const end = base.columns[base.columns.length - 1];
   const layout = { ...base, start: base.columns[0].off, span: end.off + end.len - base.columns[0].off };
   let max = 0;

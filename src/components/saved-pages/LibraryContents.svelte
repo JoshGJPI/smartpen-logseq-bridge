@@ -1,6 +1,7 @@
 <!--
   LibraryContents.svelte — the Library's table of contents in the left panel
-  (reading-first package C). Replaces the Pages tab beside the Library; the
+  (reading-first package C), shown while no page or notebook is open (Field Book slice 4: an open one shows its pages,
+  library-nav/PagesPanel). Replaces the Pages tab beside the Library; the
   Pages tab itself (import, export, edit structure) stays with the Editor.
 
   Notebooks and their pages from the metadata-only scan, with the one set of
@@ -26,6 +27,7 @@
   import { timelineIndex } from '$stores/timeline.js';
   import { scanLocalPages } from '$lib/storage/scan.js';
   import { buildContents, pageStatusMark } from '$lib/library-contents.js';
+  import Icon from '../ui/Icon.svelte';
   import RelinkOldDialog from '../dialog/RelinkOldDialog.svelte';
   import { notebookName } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
@@ -81,9 +83,9 @@
     <p class="summary">
       {#if $bookTypeFilter}{typeFilterLabel($bookTypeFilter)} · {/if}{contents.length} {plural(contents.length, 'notebook')} · {totalPages} {plural(totalPages, 'page')}
       <span class="legend">
-        <span title="Transcribed"><b class="mk">✓</b> transcribed</span>
+        <span title="Transcribed"><span class="mk"><Icon name="check" size={14} /></span> transcribed</span>
         {#if totalUnlinked}
-          · <span title="Transcribed, lines not linked to their ink yet"><b class="mk relink">↻</b> {totalUnlinked} to relink</span>
+          · <span title="Transcribed, lines not linked to their ink yet"><span class="mk relink"><Icon name="refresh" size={13} /></span> {totalUnlinked} to relink</span>
           · <button type="button" class="relink-all" on:click={() => relinkAll(null)}
             title="Link the lines of every page to relink to their ink (preview first)">Relink all…</button>
         {/if}
@@ -94,13 +96,13 @@
         {@const open = $contentsOpenBooks.has(b.book)}
         <section class="book">
           <button type="button" class="book-head" aria-expanded={open} on:click={() => setContentsBookOpen(b.book)}>
-            <span class="chev" class:open>▸</span>
+            <span class="chev" class:open><Icon name="forward" size={14} /></span>
             <span class="name" title={b.name}>{b.name}</span>
-            <span class="count" title="{b.transcribed} transcribed, {b.unlinked} to relink">{b.pages.length} pp · {b.transcribed - b.unlinked} <b class="mk">✓</b></span>
+            <span class="count" title="{b.transcribed} transcribed, {b.unlinked} to relink">{b.pages.length} pp · {b.transcribed - b.unlinked} <span class="mk"><Icon name="check" size={14} /></span></span>
           </button>
           {#if b.unlinked}
             <div class="book-relink">
-              <b class="mk relink">↻</b> {b.unlinked} to relink ·
+              <span class="mk relink"><Icon name="refresh" size={13} /></span> {b.unlinked} to relink ·
               <button type="button" class="relink-all" on:click={() => relinkAll(b.book)}
                 title="Link these pages' lines to their ink, keeping the text (preview first)">Relink all…</button>
             </div>
@@ -117,7 +119,7 @@
                   on:click={() => openPageInLibrary(b.book, p.pageId)}
                 >
                   P{p.pageId}
-                  {#if p.transcribed}<b class="mk" class:relink={p.unlinked} aria-label={pageStatusMark(true, p.unlinked).label}>{pageStatusMark(true, p.unlinked).mark}</b>{/if}
+                  {#if p.transcribed}<span class="mk" class:relink={p.unlinked} role="img" aria-label={pageStatusMark(true, p.unlinked).label}><Icon name={p.unlinked ? 'refresh' : 'check'} size={13} /></span>{/if}
                 </button>
               {/each}
             </div>
@@ -131,113 +133,39 @@
 <RelinkOldDialog bind:open={relinkOpen} book={relinkBook} />
 
 <style>
-  .contents {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+  .contents { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .note, .summary { margin: 0; font-size: 13px; color: var(--text-soft); }
+  .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; white-space: nowrap; }
+  .legend { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
 
-  .note,
-  .summary {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-  }
+  /* The one set of status marks (V4-21): a check = transcribed, the turning arrow = to relink. */
+  .mk { display: inline-flex; vertical-align: -2px; color: var(--success); }
+  .mk.relink { color: var(--attention); }
+  .relink-all { padding: 0; border: none; background: none; color: var(--link); font-size: inherit; cursor: pointer; }
+  .relink-all:hover { text-decoration: underline; }
+  .book-relink { padding: 0 4px 8px 26px; font-size: 12.5px; color: var(--text-soft); }
 
-  .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; white-space: nowrap; }
-  .legend { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; }
-
-  /* The one set of status marks (V4-21): ✓ transcribed, ↻ to relink. */
-  .mk { font-weight: 700; font-size: 0.8rem; color: var(--success); }
-  .mk.relink { color: var(--link); }
-  .relink-all {
-    padding: 0; border: none; background: none; color: var(--accent);
-    font-size: inherit; cursor: pointer; text-decoration: underline;
-  }
-  .book-relink { padding: 0 4px 6px 22px; font-size: 0.75rem; color: var(--text-secondary); }
-
-  .list {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding-right: 4px;
-  }
-
-  .list::-webkit-scrollbar { width: 8px; }
-  .list::-webkit-scrollbar-track { background: var(--bg-tertiary); border-radius: var(--radius); }
-  .list::-webkit-scrollbar-thumb { background: var(--text-soft); border-radius: var(--radius); }
-
-  .book { border-bottom: 1px solid var(--border); }
-
+  .list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; border-top: 1px solid var(--rule); }
+  .book { border-bottom: 1px solid var(--rule); }
   .book-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 8px 4px;
-    border: none;
-    background: none;
-    color: var(--text-primary);
-    font-size: 0.85rem;
-    text-align: left;
-    cursor: pointer;
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 4px; border: none; background: none;
+    color: var(--text); font-size: 14px; text-align: left; cursor: pointer;
   }
-
   .book-head:hover { background: var(--hover); }
-
-  .chev { color: var(--text-secondary); font-size: 0.75rem; transition: transform 0.15s; }
+  .chev { display: inline-flex; color: var(--text-soft); transition: transform 0.15s; }
   .chev.open { transform: rotate(90deg); }
-
-  .name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-weight: 600;
-  }
-
+  @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+  .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   .count {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--text-soft);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
   }
 
-  .pages {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
-    gap: 4px;
-    padding: 2px 4px 10px 20px;
-  }
-
+  .pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 2px; padding: 0 4px 10px 22px; }
   .page {
-    display: inline-flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px;
-    padding: 3px 7px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 0.78rem;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 4px; padding: 3px 6px; border: none;
+    border-radius: var(--radius); background: none; color: var(--text); font-family: var(--font-mono); font-size: 13px; cursor: pointer;
   }
-
-  .page:hover { color: var(--text-primary); border-color: var(--selected-border); }
-
-  .page.current {
-    background: var(--selected-bg);
-    border-color: var(--selected-line);
-    color: var(--text);
-    font-weight: 600;
-    box-shadow: inset 0 -2px 0 var(--selected-line);
-  }
+  .page:hover { background: var(--hover); }
+  .page.current { background: var(--select); font-weight: 600; box-shadow: inset 3px 0 0 var(--cover); }
 </style>
