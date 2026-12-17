@@ -42,17 +42,17 @@ describe('refBlock', () => {
 
   it('task state joins on lineIndex; a sketch line shows its label and is never a task or a heading', () => {
     const tasks = taskStateByLine({ tasks: [
-      { lineIndex: 1, checked: false, marker: null },
-      { lineIndex: 8, checked: false, marker: 'WAITING' },
-      { lineIndex: 6, checked: true, marker: null }
+      { id: 'a', lineIndex: 1, checked: false, marker: null },
+      { id: 'b', lineIndex: 8, checked: false, marker: 'WAITING' },
+      { id: 'c', lineIndex: 6, checked: true, marker: null }
     ] });
     const sketches = new Map([[6, 'Header detail']]);
     const b = refBlock(lines, 0, { tasks, sketches, max: 10 });
     const one = b.lines.find((l) => l.lineIndex === 1);
-    expect(one.task).toEqual({ checked: false, marker: null });
+    expect(one.task).toEqual({ id: 'a', state: 'todo' });
     const sk = b.lines.find((l) => l.lineIndex === 6);
     expect(sk).toMatchObject({ sketch: true, text: 'Header detail', task: null });
-    expect(refBlock(lines, 8, { tasks }).lines[1].task).toEqual({ checked: false, marker: 'WAITING' });
+    expect(refBlock(lines, 8, { tasks }).lines[1].task).toEqual({ id: 'b', state: 'waiting' });
     // A ref under a sketch at a smaller indent gets no heading from it.
     const under = linesFromText('[sketch] Plan\n  tomorrow pour');
     expect(refBlock(under, 1, { sketches: new Map([[0, 'Plan']]) }).lines.map((l) => l.role)).toEqual(['ref']);
@@ -73,15 +73,21 @@ describe('refBlock', () => {
 describe('taskStateByLine', () => {
   it('keeps WAITING only beside TODO and CANCELLED only beside DONE; drops malformed', () => {
     const m = taskStateByLine({ tasks: [
-      { lineIndex: 0, checked: true, marker: 'CANCELLED' },
-      { lineIndex: 1, checked: true, marker: 'WAITING' },
+      { id: 'a', lineIndex: 0, checked: true, marker: 'CANCELLED' },
+      { id: 'b', lineIndex: 1, checked: true, marker: 'WAITING' },
       { lineIndex: null, checked: false },
       { lineIndex: 2, checked: null },
       null
     ] });
-    expect([...m.entries()]).toEqual([[0, { checked: true, marker: 'CANCELLED' }], [1, { checked: true, marker: null }]]);
+    expect([...m.entries()]).toEqual([[0, { id: 'a', state: 'cancelled' }], [1, { id: 'b', state: 'done' }]]);
     expect(taskStateByLine(null).size).toBe(0);
     expect(taskStateByLine({}).size).toBe(0);
+  });
+
+  it('a change still being written shows at once; a line made Not a task has no box', () => {
+    const record = { book: '388v2', pageId: '5b', tasks: [{ id: 'a', lineIndex: 0, checked: false }, { id: 'b', lineIndex: 1, checked: false }] };
+    const m = taskStateByLine(record, new Map([['388v2/5b#a', 'done'], ['388v2/5b#b', 'none'], ['388/5b#a', 'waiting']]));
+    expect([...m.entries()]).toEqual([[0, { id: 'a', state: 'done' }]]);
   });
 });
 
@@ -98,7 +104,9 @@ describe('tagsOnLine', () => {
 });
 
 describe('panelGroups', () => {
-  const rec = { book: '388', pageId: '5', transcriptionText: text, tasks: [{ lineIndex: 1, checked: false, marker: null }] };
+  const rec = { book: '388', pageId: '5', transcriptionText: text, tasks: [
+    { id: 'a', lineIndex: 1, checked: false, marker: null }, { id: 'b', lineIndex: 5, checked: false, marker: null }
+  ] };
   const later = { book: '388', pageId: '9', transcriptionText: 'Victor said yesterday he would price it' };
   const records = new Map([['388/5', rec], ['388/9', later]]);
   const refs = [
@@ -118,10 +126,21 @@ describe('panelGroups', () => {
     ]);
     expect(out.count).toBe(3);
     const first = out.groups[0].rows[0];
-    expect(first.block.lines[1]).toMatchObject({ role: 'ref', task: { checked: false, marker: null } });
+    expect(first.block.lines[1]).toMatchObject({ role: 'ref', task: { id: 'a', state: 'todo' } });
     expect(first.tags).toEqual(['5444-005']);
     expect(out.groups[1].rows[0].tags).toEqual([]); // line 8 is outside 5444-005's block
     expect(out.groups[2].rows[0]).toMatchObject({ guess: true, tags: ['2206-017'] });
+  });
+
+  it('a row opened whole shows every line, so a task past the cap has its box', () => {
+    const list = pointedHereRows(refs, day, { records });
+    const rows = (whole) => panelGroups(list, { whole }).groups.flatMap((g) => g.rows);
+    expect(rows(new Set())[0].block).toMatchObject({ more: 2 });
+    const [open, other] = rows(new Set(['388/5#1']));
+    expect(open.block.more).toBe(0);
+    expect(open.block.lines.map((l) => l.lineIndex)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(open.block.lines[5].task).toEqual({ id: 'b', state: 'todo' });
+    expect(other.block.lines).toHaveLength(2);
   });
 
   it('empty groups are left out; empty and null input', () => {

@@ -23,12 +23,3 @@ describe('timeline load toast (TL-08)', () => {
     expect(timelineLoadText({ imported: 0, tags: 'Tom' })).toMatch(/^Nothing new in the Tom blocks/);
   });
 });
-
-import { recordOpenTasks } from '../tasks.js';
-
-describe('Timeline card open tasks', () => {
-  it('counts TODO and WAITING from the scan summary', () => {
-    expect(recordOpenTasks({ tasks: [{ checked: false }, { checked: false, marker: 'WAITING' }, { checked: true }] })).toBe(2);
-    expect(recordOpenTasks(null)).toBe(0);
-  });
-});

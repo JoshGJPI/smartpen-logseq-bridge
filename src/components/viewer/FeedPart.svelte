@@ -14,6 +14,9 @@
   convention as a date load in the Editor. The page's name opens it in the Library; the ⋯ holds Whole page / Only this
   sitting and whatever the card adds (`menuItems`: the sitting's Load and Print).
 
+  "3 open" in the heading opens the page's open tasks above the ink, to check off here (FeedTasks; Field Book slice 7).
+  The text's task boxes follow them: the page was read when the day scrolled near, so its own states go stale.
+
   A host that shows only ink (a tag page's Blocks as ink, tags/TagBlockInk.svelte) passes no `page.doc`: then there is no
   margin and no text, just the title, its `meta` and the strip.
 -->
@@ -32,6 +35,10 @@
   import Resizer from '../ui/Resizer.svelte';
   import { notebookName, pageKeyLabel } from '$utils/formatting.js';
   import FeedPartMarks from './FeedPartMarks.svelte';
+  import FeedTasks from './FeedTasks.svelte';
+  import { entryKey, entryTasks, withLiveTasks } from '$lib/feed-tasks.js';
+  import { pageTaskRows, openTaskLists, toggleTaskList, noteTaskList } from '$stores/feed-tasks.js';
+  import { openTaskLine } from '$stores/tasks.js';
   import ScopeNote from './ScopeNote.svelte';
   import FeedStrip from './FeedStrip.svelte';
   import { marksInSitting } from '$lib/viewer/feed-date-marks.js';
@@ -52,6 +59,8 @@
   /** The card you came back to, outlined for a moment. */
   export let outlined = false;
   export let onOpen = () => {};
+  /** (task row) => void: its page, at its line. */
+  export let onOpenTask = openTaskLine;
   /** Extra ⋯ entries from the card: [{ label, onSelect, disabled?, title? }]. */
   export let menuItems = [];
 
@@ -61,8 +70,16 @@
 
   // The sitting's lines beside the ink; a filter that narrowed the page (`scoped`) leaves unlinked lines out.
   $: alone = !page.doc;
-  $: text = sittingText(page.doc, part.strokes, { trusted: page.trusted, scoped: page.scopeWhy === 'scoped' });
+  $: ownText = sittingText(page.doc, part.strokes, { trusted: page.trusted, scoped: page.scopeWhy === 'scoped' });
+  $: text = { ...ownText, lines: withLiveTasks(ownText.lines, taskRows) };
   $: withText = !alone && $feedTranscriptOn;
+
+  // Its page's open tasks, and whether their list is open.
+  $: taskRows = $pageTaskRows.get(`${part.book}/${part.pageId}`);
+  $: listKey = entryKey(part);
+  $: tasks = entryTasks(taskRows, $openTaskLists.get(listKey));
+  $: if (tasks.expanded) noteTaskList(listKey, taskRows);
+  $: listId = `tasks-${listKey}`;
 
   // The printed page behind this part ({ frame, url }), when its book has one and
   // backgrounds are on. Resolution never throws: no paper is simply null, and the
@@ -169,7 +186,7 @@
           title="Open {title} in the Library ({pageKeyLabel(part.book, part.pageId)})">{notebookName(part.book, $bookAliases)} <span>P{part.pageId}</span></button></h3>
         {#if !withText && text.kind === 'none'}<span class="fp-meta" title="No text yet. Load it into the Editor (⋯) to transcribe it">Not transcribed</span>{/if}
       {/if}
-      <FeedPartMarks book={part.book} pageId={part.pageId} />
+      <FeedPartMarks book={part.book} pageId={part.pageId} {tasks} {listId} onToggleTasks={() => toggleTaskList(listKey, taskRows)} />
       <span class="fp-end">
         <svg class="fp-loc" viewBox="{shown.x0} {shown.y0} {fw} {fh}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Where this sits on the page">
           <title>Where this sits on the page</title>
@@ -181,6 +198,10 @@
         <OverflowMenu quiet items={overflowItems} label={alone ? 'More for this page' : 'More for this sitting'} />
       </span>
     </div>
+
+    {#if tasks.expanded}
+      <FeedTasks id={listId} book={part.book} pageId={part.pageId} rows={tasks.rows} onOpen={onOpenTask} />
+    {/if}
 
     <div class="fp-cols" class:with-text={withText} bind:this={colsEl}>
       {#if withText}

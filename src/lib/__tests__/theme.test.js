@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { THEMES, parseTheme, applyTheme } from '$lib/theme.js';
+import { THEMES, THEME_KEY, DEFAULT_THEME, parseTheme, applyTheme } from '$lib/theme.js';
 
 // Vitest runs from the repo root.
 const css = readFileSync(resolve('src/styles/theme.css'), 'utf8');
@@ -58,9 +58,31 @@ describe.each(THEMES.map((t) => t.id))('theme tokens: %s', (id) => {
 });
 
 describe('choosing a theme', () => {
-  it('reads anything unknown as White', () => {
-    expect(parseTheme('stone')).toBe('stone');
-    for (const x of [null, '', 'dark', undefined]) expect(parseTheme(x)).toBe('white');
+  it('nothing saved, or anything unknown, is Oat; every choice reads back as itself', () => {
+    expect(DEFAULT_THEME).toBe('oat');
+    for (const x of [null, '', 'dark', undefined]) expect(parseTheme(x)).toBe('oat');
+    for (const t of THEMES) expect(parseTheme(t.id)).toBe(t.id);
+  });
+
+  it('a chosen White is saved by name, so it stays White at the next start', async () => {
+    const start = async () => { vi.resetModules(); return import('$stores/theme.js'); };
+    const now = (store) => { let v; store.subscribe((x) => { v = x; })(); return v; };
+    const root = document.documentElement;
+    localStorage.removeItem(THEME_KEY);
+    const first = await start();
+    expect(now(first.theme)).toBe('oat');
+    expect(root.getAttribute('data-theme')).toBe('oat');
+    first.setTheme('white');
+    expect(localStorage.getItem(THEME_KEY)).toBe('white');
+    const second = await start();
+    expect(now(second.theme)).toBe('white');
+    expect(root.hasAttribute('data-theme')).toBe(false);
+    localStorage.removeItem(THEME_KEY);
+  });
+
+  it('the window opens in the default color', () => {
+    theme = DEFAULT_THEME;
+    expect(readFileSync(resolve('electron/main.cjs'), 'utf8')).toContain(`backgroundColor: '${token('page')}'`);
   });
 
   it('marks the page, and White leaves no mark', () => {
