@@ -145,7 +145,7 @@
   .relink-all:hover { text-decoration: underline; }
   .book-relink { padding: 0 4px 8px 26px; font-size: 12.5px; color: var(--text-soft); }
 
-  .list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; border-top: 1px solid var(--rule); }
+  .list { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; border-top: 1px solid var(--rule); }
   .book { border-bottom: 1px solid var(--rule); }
   .book-head {
     display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 4px; border: none; background: none;

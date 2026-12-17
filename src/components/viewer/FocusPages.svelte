@@ -66,7 +66,7 @@
 
 <style>
   .fp { position: relative; flex: 0 0 176px; min-height: 0; display: flex; flex-direction: column; background: var(--page); border-right: 1px solid var(--rule); }
-  .fp-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; scrollbar-width: thin; }
+  .fp-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
   .fp-list.single { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px 10px; }
   .fp-pair { flex: none; min-width: 0; padding: 0; border: none; background: none; color: var(--text-soft); text-align: left; cursor: pointer; }
   .fp-thumbs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; background: var(--rule); outline: 1px solid var(--rule); }

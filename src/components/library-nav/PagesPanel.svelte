@@ -129,7 +129,7 @@
   .relink { color: var(--attention); font-size: 12.5px; font-weight: 600; }
   .pp-counts .relink { font-size: inherit; font-weight: 400; }
 
-  .pp-list { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--rule); scrollbar-width: thin; }
+  .pp-list { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--rule); }
   .pp-row {
     display: grid; grid-template-columns: minmax(38px, auto) minmax(0, 1fr) auto; gap: 0 10px; align-items: baseline;
     width: 100%; padding: 8px 14px 9px 16px; border: none; border-bottom: 1px solid var(--rule); background: none;

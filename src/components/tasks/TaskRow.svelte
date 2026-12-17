@@ -59,7 +59,7 @@
     <span class="box"><TaskBox state={row.state} {lock} onToggle={toggle} /></span>
     <span class="what">
       <button type="button" class="tx" on:click={() => onOpenPage(row)} title={openTitle}>{row.text}</button>
-      {#if row.state !== 'todo'}<span class="mk" title={waitedTitle}>{stateLabel(row.state)}{#if waited}<span class="wait"> {waited.text}</span>{/if}</span>{/if}
+      {#if row.state !== 'todo'}<span class="mk" title={waitedTitle}>{stateLabel(row.state)}{#if waited}{" "}<span class="wait">{waited.text}</span>{/if}</span>{/if}
       {#if pointsTo}<span class="pill" title={pointsTitle}>{pointsTo}</span>{/if}
       {#if !hideProject}
         {#each row.projects as p (p)}<TagChip tag={p} />{/each}
@@ -80,7 +80,7 @@
     <button type="button" class="tx" on:click={() => onOpenPage(row)} title={openTitle}>{row.text}</button>
     <span class="meta">
       {#if pointsTo}<span class="pill" title={pointsTitle}>{pointsTo}</span>{/if}
-      {#if row.state !== 'todo'}<span class="mk" title={waitedTitle}>{stateLabel(row.state)}{#if waited}<span class="wait"> {waited.text}</span>{/if}</span>{/if}
+      {#if row.state !== 'todo'}<span class="mk" title={waitedTitle}>{stateLabel(row.state)}{#if waited}{" "}<span class="wait">{waited.text}</span>{/if}</span>{/if}
       {#if !hideProject}
         {#each row.projects as p (p)}<TagChip tag={p} />{/each}
       {/if}
