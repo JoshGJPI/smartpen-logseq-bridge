@@ -18,6 +18,8 @@
   Each group (a day, or a page) folds from its heading's chevron, and Collapse all /
   Expand all fold every one (v4.10.0; session only, cleared on another tag). A folded
   group draws nothing, so in Ink its pages are not read.
+
+  Field Book slice 6: ruled, no frame. Where there is room the page (or day) sits left of its blocks, else above them.
 -->
 <script>
   import { bookAliases, libraryPageDates, tagPageSort } from '$stores';
@@ -33,6 +35,15 @@
   import { groupBlocks, visibleChildren, blockId } from '$lib/tag-block-groups.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
+  import FoldHeading from './FoldHeading.svelte';
+  import Icon from '../ui/Icon.svelte';
+  import Segmented from '../ui/Segmented.svelte';
+  import TextButton from '../ui/TextButton.svelte';
+
+  const VIEWS = [
+    { id: 'text', label: 'Text', title: "Each block's transcript lines" },
+    { id: 'ink', label: 'Ink', title: "Each block's handwriting, from every day it was written" }
+  ];
 
   export let tag;
   /** The scan records carrying the tag. */
@@ -74,23 +85,17 @@
 
 {#if entries.length}
   <section class="tb" aria-label="Blocks">
-    <div class="head">
-      <h3>Blocks <span class="n">{named} {plural(named, 'block')}{named < entries.length ? ` · ${entries.length - named} whole ${plural(entries.length - named, 'page')}` : ''}</span></h3>
-      <button type="button" class="more fold-all" on:click={() => foldAll(!allFolded)}>{allFolded ? 'Expand all' : 'Collapse all'}</button>
-      <div class="seg" role="group" aria-label="Show blocks as">
-        <button type="button" aria-pressed={!ink} class:on={!ink} on:click={() => tagBlocksView.set('text')}
-          title="Each block's transcript lines">Text</button>
-        <button type="button" aria-pressed={ink} class:on={ink} on:click={() => tagBlocksView.set('ink')}
-          title="Each block's handwriting, from every day it was written">Ink</button>
-      </div>
-    </div>
+    <FoldHeading label="Blocks" count={`${named} ${plural(named, 'block')}${named < entries.length ? `, ${entries.length - named} whole ${plural(entries.length - named, 'page')}` : ''}`}>
+      <TextButton tone="link" on:click={() => foldAll(!allFolded)}>{allFolded ? 'Expand all' : 'Collapse all'}</TextButton>
+      <Segmented label="Show blocks as" items={VIEWS} value={ink ? 'ink' : 'text'} onChange={(v) => tagBlocksView.set(v)} />
+    </FoldHeading>
     <div class="list" class:ink>
       {#each groups as g (g.id)}
         <div class="grp">
           <h4 class="gh">
             <button type="button" class="chev" aria-expanded={!folded[g.id]} on:click={() => fold(g)}
               title={folded[g.id] ? 'Show this group' : 'Fold this group'}>
-              <span class="tri" class:shut={folded[g.id]} aria-hidden="true">▾</span>
+              <span class="tri" class:shut={folded[g.id]}><Icon name="down" size={16} /></span>
               {#if byDay}{g.heading}{/if}
             </button>
             {#if !byDay}
@@ -148,50 +153,43 @@
 {/if}
 
 <style>
-  .tb { margin-top: 22px; max-width: 980px; }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
-  .seg { display: inline-flex; }
-  .seg button { padding: 2px 10px; font: inherit; font-size: 12px; color: var(--text); cursor: pointer; background: none; border: none; border-bottom: 2px solid var(--rule); }
-  .seg button.on { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
-  .list.ink li { padding-bottom: 0; }
-  .list.ink li + li { border-top: 1px solid var(--rule); }
-  .seg button:not(.on):hover { background: var(--page); }
-  .seg button:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
-  h3 { margin: 0; font-family: var(--font-head); font-size: 16px; font-weight: 600; color: var(--text); }
-  .n { color: var(--text-soft); font-weight: 400; letter-spacing: 0; text-transform: none; }
-  .list { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
-  .grp + .grp { border-top: 1px solid var(--rule); }
-  .gh { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 6px 12px 6px 6px; background: var(--page); font-size: 12.5px; font-weight: 600; color: var(--text); }
-  .chev { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 2px; border: none; background: none; font: inherit; color: inherit; cursor: pointer; }
-  .chev:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
-  .tri { display: inline-block; width: 12px; font-size: 12px; color: var(--text-soft); transition: transform 0.12s; }
+  .tb { container-type: inline-size; }
+  .grp { border-bottom: 1px solid var(--rule); }
+  .gh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; padding: 7px 0 0; font-size: 13.5px; font-weight: 600; }
+  .chev { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none; font: inherit; color: inherit; cursor: pointer; }
+  .tri { display: inline-flex; align-self: flex-start; padding-top: 2px; color: var(--text-soft); transition: transform 0.12s; }
   .tri.shut { transform: rotate(-90deg); }
-  .more.fold-all { margin: 0 0 0 auto; }
-  .when { font-weight: 400; font-size: 12px; color: var(--text-soft); }
-  ol { list-style: none; margin: 0; padding: 0; }
+  .chev:hover .tri { color: var(--text); }
+  .when { font-weight: 400; font-size: 13px; color: var(--text-soft); }
+  .gh:last-child { padding-bottom: 7px; }
+  ol { list-style: none; min-width: 0; }
   li + li { border-top: 1px solid var(--rule-soft); }
-  li { padding-bottom: 2px; }
-  .src { padding: 0; border: none; background: none; font: inherit; color: var(--link); cursor: pointer; }
+  .src { min-width: 0; padding: 0; border: none; background: none; font: inherit; color: var(--link); text-align: left; cursor: pointer; }
   .src:hover { text-decoration: underline; }
-  .src.small { display: block; margin: 6px 12px 0; font-size: 12px; }
+  .src.small { display: block; margin: 6px 0 0 20px; font-size: 13px; }
   .blk {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    width: 100%;
-    padding: 8px 12px;
-    border: none;
-    background: none;
-    text-align: left;
-    font: inherit;
-    cursor: pointer;
+    display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 5px 8px 8px 20px; border: none; background: none;
+    color: var(--text); text-align: left; font: inherit; cursor: pointer;
   }
-  .blk:hover { background: var(--paper); }
-  .blk:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
-  .root { font-size: 13.5px; color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
-  .kid { font-size: 12.5px; color: var(--text-soft); overflow-wrap: anywhere; }
-  .whole-note { font-size: 12px; color: var(--text-soft); }
-  .kid.page { font-size: 13px; color: var(--text); }
-  .more { margin: 0 12px 6px; padding: 0; border: none; background: none; color: var(--link); font-size: 12px; cursor: pointer; }
+  .src.small + .blk { padding-top: 1px; }
+  .blk:hover { background: var(--hover); }
+  .blk:focus-visible { outline-offset: -2px; }
+  .root { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .kid { font-size: 13.5px; overflow-wrap: anywhere; }
+  .whole-note { font-size: 12.5px; color: var(--text-soft); }
+  .more { margin: 0 0 8px 20px; padding: 0; border: none; background: none; color: var(--link); font-size: 13px; cursor: pointer; }
   .more:hover { text-decoration: underline; }
+  .list + .more { margin: 8px 0; }
+
+  @container (min-width: 560px) {
+    .grp { display: grid; grid-template-columns: 178px minmax(0, 1fr); column-gap: 14px; }
+    .gh { align-content: flex-start; padding-bottom: 7px; }
+    .gh .src { flex: 1; }
+    .gh .when { flex: 1 0 100%; padding-left: 24px; }
+    .gh > .when:last-child:nth-child(2) { padding-left: 24px; }
+    .blk { padding-left: 8px; padding-top: 7px; }
+    .src.small, .more { margin-left: 8px; }
+    .list.ink .grp { display: block; }
+    .list.ink .gh .src, .list.ink .gh .when { flex: none; padding-left: 0; }
+  }
 </style>

@@ -37,18 +37,20 @@
   three folding groups, Sketches, Mentioned, not tagged (people) and Pages. Which
   groups are shut is remembered per tag type (stores/tags.js tagPageGroups,
   lib/tag-page-groups.js). The Untagged view is its pages only.
+
+  Field Book slice 6: a ruled page (ui/MarginPage, narrow margin for the fold carets). The tag leads at heading size, the
+  number first and the project's name after it, as a group head in Tasks; then what kind of tag it is and its counts.
 -->
 <script>
   import { onMount } from 'svelte';
   import { savedPages, searchRecords, libraryPageDates, ensureTimelineLoaded, tagPageSort, setTagPageSort } from '$stores';
   import { pageTags, tagIndex, tagInfo, tagPageGroups, toggleTagPageGroupFor } from '$stores/tags.js';
   import { tagPageGroupOpen } from '$lib/tag-page-groups.js';
-  import { recordsForKeys, untaggedRecords, tagTypeOf, projectKind, sortTagPageTiles, TAG_PAGE_SORT_ORDERS, isPlaceholderProject } from '$lib/tags.js';
+  import { recordsForKeys, untaggedRecords, tagTypeOf, projectKind, sortTagPageTiles, TAG_PAGE_SORT_ORDERS, isPlaceholderProject, isProjectTag, infoOf } from '$lib/tags.js';
   import { openPrintDialog } from '$stores/print.js';
   import { bookTypes, bookTypeFilter, setBookTypeFilter } from '$stores/book-types.js';
   import { inTypeFilter, typeFilterLabel } from '$lib/book-types.js';
 
-  const TYPE_HEADINGS = { person: 'Person', topic: 'Topic' };
   import { pageTiles } from '$lib/library-home.js';
   import { plural } from '$lib/plural.js';
   import TagChip from './TagChip.svelte';
@@ -61,6 +63,11 @@
   import FoldHeading from './FoldHeading.svelte';
   import TagPageDetails from './TagPageDetails.svelte';
   import TagMergeButton from './TagMergeButton.svelte';
+  import MarginPage from '../ui/MarginPage.svelte';
+  import Segmented from '../ui/Segmented.svelte';
+  import TextButton from '../ui/TextButton.svelte';
+
+  const TYPE_WORDS = { person: 'Person', topic: 'Topic' };
 
   /** `{ kind: 'tag', tag }` or `{ kind: 'untagged' }` */
   export let view;
@@ -77,6 +84,12 @@
   $: notebooks = new Set(records.map((r) => String(r.book))).size;
   $: type = view.kind === 'tag' ? tagTypeOf(view.tag, $tagInfo) : null;
 
+  $: kind = view.kind !== 'tag' ? ''
+    : isPlaceholderProject(view.tag) ? 'Placeholder project'
+    : ({ job: 'Job', proposal: 'Proposal' })[projectKind(view.tag)] || TYPE_WORDS[type] || '';
+  $: projectName = view.kind === 'tag' && isProjectTag(view.tag) ? infoOf($tagInfo, view.tag).name || '' : '';
+  $: summary = `${kind ? `${kind}, ` : ''}${records.length} ${plural(records.length, 'page')} in ${notebooks} ${plural(notebooks, 'notebook')}`;
+
   // Folding groups: remembered per tag type; the Untagged view has none.
   $: isOpen = (group) => tagPageGroupOpen($tagPageGroups, type, group);
   $: toggler = (group) => (type ? () => toggleTagPageGroupFor(type, group) : null);
@@ -89,41 +102,36 @@
   onMount(ensureTimelineLoaded);
 </script>
 
-<div class="tp">
+<div class="tp"><MarginPage margin={48}><div class="tp-in">
   <div class="tp-head">
-    {#if view.kind === 'tag'}
-      <h2>{projectKind(view.tag) === 'job' ? 'Job' : projectKind(view.tag) === 'proposal' ? 'Proposal' : isPlaceholderProject(view.tag) ? 'Preliminary' : TYPE_HEADINGS[tagTypeOf(view.tag, $tagInfo)]}</h2>
-      <TagChip tag={view.tag} />
-    {:else}
-      <h2>Untagged pages</h2>
-    {/if}
-    <span class="tp-sum">{records.length} {plural(records.length, 'page')} · {notebooks} {plural(notebooks, 'notebook')}</span>
+    <h2>
+      {#if view.kind === 'tag'}<TagChip tag={view.tag} size="heading" />{:else}Untagged pages{/if}
+    </h2>
+    {#if projectName}<span class="tp-name">{projectName}</span>{/if}
+    <span class="tp-sum">{summary}</span>
     {#if $bookTypeFilter}
       <span class="tp-filter" title="The notebook type filter leaves other notebooks' pages out of this page">
-        {typeFilterLabel($bookTypeFilter)} notebooks only{#if hidden} · {hidden} {plural(hidden, 'page')} hidden{/if}
+        {typeFilterLabel($bookTypeFilter)} notebooks only{#if hidden}{' · '}{hidden} {plural(hidden, 'page')} hidden{/if}
         <button type="button" on:click={() => setBookTypeFilter(null)} title="Show every notebook type">Show all</button>
       </span>
     {/if}
-    {#if view.kind === 'tag'}
-      <span class="tp-acts">
-        <TagMergeButton tag={view.tag} />
-        {#if records.length}
-          <button type="button" class="tp-print" on:click={print} title="Print this tag's pages to PDF">Print…</button>
-        {/if}
-      </span>
-    {/if}
-    {#if records.length > 1}
-      <div class="tp-sort" role="group" aria-label="Sort pages">
-        {#each TAG_PAGE_SORT_ORDERS as o (o.id)}
-          <button type="button" class:on={$tagPageSort === o.id} aria-pressed={$tagPageSort === o.id}
-            title={o.title} on:click={() => setTagPageSort(o.id)}>{o.label}</button>
-        {/each}
-      </div>
-    {/if}
+    <span class="tp-acts">
+      {#if records.length > 1}
+        <Segmented label="Sort pages" items={TAG_PAGE_SORT_ORDERS} value={$tagPageSort} onChange={setTagPageSort} />
+      {/if}
+    </span>
   </div>
 
   {#if view.kind === 'tag'}
-    <TagPageDetails tag={view.tag} />
+    <div class="tp-sub">
+      <TagPageDetails tag={view.tag} />
+      <span class="tp-acts">
+        <TagMergeButton tag={view.tag} />
+        {#if records.length}
+          <TextButton on:click={print} title="Print this tag's pages to PDF">Print…</TextButton>
+        {/if}
+      </span>
+    </div>
     <div class="tp-lead">
       <TagTasksPanel tag={view.tag} />
       {#if isPlaceholderProject(view.tag)}
@@ -136,10 +144,8 @@
     {#if type === 'person'}
       <MentionedPages tag={view.tag} {onOpen} open={isOpen('mentioned')} onToggle={toggler('mentioned')} />
     {/if}
-    <section class="tp-pages">
-      <FoldHeading label="Pages" count={`${records.length} ${plural(records.length, 'page')}`}
-        open={isOpen('pages')} onToggle={toggler('pages')} />
-    </section>
+    <FoldHeading label="Pages" count={`${records.length} ${plural(records.length, 'page')}`}
+      open={isOpen('pages')} onToggle={toggler('pages')} />
   {/if}
   {#if view.kind !== 'tag' || isOpen('pages')}
   <div class="tp-grid">
@@ -156,37 +162,22 @@
   />
   </div>
   {/if}
-</div>
+</div></MarginPage></div>
 
 <style>
-  .tp { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
-  .tp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 16px; }
-  .tp-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
-  .tp-head :global(.tg) { font-size: 14px; padding: 2px 10px; }
+  .tp { flex: 1; min-height: 0; overflow-y: auto; }
+  .tp-in { padding: 16px 24px 32px calc(var(--margin-col) + 24px); }
+  .tp-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+  h2 { min-width: 0; font-size: 23px; font-weight: 600; line-height: 36px; }
+  .tp-name { font-size: 17px; font-weight: 600; }
+  .tp-sum { font-size: 13.5px; color: var(--text-soft); }
+  .tp-filter { padding: 2px 8px; border-radius: var(--radius); background: var(--attention-fill); color: var(--attention); font-size: 12.5px; }
+  .tp-filter button { margin-left: 6px; padding: 0; border: none; background: none; color: inherit; font-size: 12.5px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+  .tp-acts { margin-left: auto; display: flex; align-items: center; gap: 4px 8px; }
+  .tp-sub { display: flex; align-items: flex-start; gap: 4px 16px; }
+  .tp-sub .tp-acts { flex: none; margin-right: -6px; }
   /* Tasks and Blocks side by side, Blocks below Tasks when narrow. */
-  .tp-lead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px 24px; }
-  .tp-lead :global(.tb) { flex: 999 1 420px; min-width: 0; margin-top: 0; }
-  .tp-pages { margin-top: 22px; }
-  .tp-grid { min-width: 0; }
-  .tp-sum { font-size: 13px; color: var(--text-soft); }
-  .tp-filter { font-size: 12px; color: var(--attention); background: var(--attention-fill); border: 1px solid color-mix(in srgb, var(--attention) 35%, transparent); border-radius: var(--radius); padding: 1px 8px; }
-  .tp-filter button { margin-left: 4px; padding: 0; border: none; background: none; color: var(--link); font-size: 12px; cursor: pointer; }
-  .tp-filter button:hover { text-decoration: underline; }
-  .tp-acts { margin-left: auto; display: flex; gap: 6px; }
-  .tp-acts + .tp-sort { margin-left: 0; }
-  .tp-print { padding: 3px 10px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text-soft); font-size: 12px; cursor: pointer; }
-  .tp-print:hover { background: var(--hover); color: var(--text); }
-  .tp-sort { margin-left: auto; display: flex; }
-  .tp-sort button {
-    padding: 3px 10px;
-    color: var(--text-soft);
-    font-size: 12px;
-    cursor: pointer;
-    white-space: nowrap;
-    background: none;
-    border: none;
-    border-bottom: 2px solid var(--rule);
-  }
-  .tp-sort button:hover:not(.on) { background: var(--hover); color: var(--text); }
-  .tp-sort button.on { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+  .tp-lead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 32px; }
+  .tp-lead :global(.tb) { flex: 999 1 380px; min-width: 0; }
+  .tp-grid { padding-top: 12px; }
 </style>

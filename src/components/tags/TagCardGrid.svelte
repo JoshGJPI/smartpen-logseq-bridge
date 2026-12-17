@@ -6,8 +6,8 @@
   from derived stores (sidecar + scan); nothing here reads a page.
 
   v3.11.0: each group header folds its group shut (collapsedTagGroups), and the
-  display is Cards (TagCard, thumbnail fans; the default) or Pills (TagPill,
-  name and counts only), both remembered per viewer. Pills never load a
+  display is Cards (TagCard, thumbnail fans; the default) or List (TagPill,
+  one ruled row each), both remembered per viewer. The list never loads a
   thumbnail.
 -->
 <script>
@@ -16,6 +16,9 @@
   } from '$stores';
   import { tagInfo } from '$stores/tags.js';
   import { sortTagCards, groupByTagType } from '$lib/tags.js';
+  import { visibleTaskRows } from '$stores/tasks.js';
+  import { openTasksByTag } from '$lib/library-facts.js';
+  import FoldHeading from './FoldHeading.svelte';
   import TagCard from './TagCard.svelte';
   import TagPill from './TagPill.svelte';
 
@@ -23,6 +26,7 @@
   // v3.22.0: Projects, People, Topics (lib/tags.js groupByTagType), keyed by type.
   $: groups = groupByTagType(sorted, $tagInfo).map((g) => ({ ...g, cards: g.items }));
   $: pills = $libraryTagView === 'pills';
+  $: tasks = openTasksByTag($visibleTaskRows);
   $: Item = pills ? TagPill : TagCard;
 </script>
 
@@ -36,18 +40,11 @@
 {#each groups as g (g.id)}
   {@const open = !$collapsedTagGroups.includes(g.id)}
   <section class="tcg-sec">
-    <h3>
-      <button type="button" class="tcg-h" aria-expanded={open} on:click={() => toggleTagGroup(g.id)}
-        title={open ? `Collapse ${g.label}` : `Expand ${g.label}`}>
-        <span class="caret" class:shut={!open} aria-hidden="true">▾</span>
-        {g.label}
-        <span class="n">{g.cards.length}</span>
-      </button>
-    </h3>
+    <FoldHeading label={g.label} count={String(g.cards.length)} {open} onToggle={() => toggleTagGroup(g.id)} />
     {#if open}
       <div class="tcg" class:pills>
         {#each g.cards as card (card.tag)}
-          <svelte:component this={Item} {card} onOpen={() => openLibraryView({ kind: 'tag', tag: card.tag })} />
+          <svelte:component this={Item} {card} tasks={tasks.get(card.tag)} onOpen={() => openLibraryView({ kind: 'tag', tag: card.tag })} />
         {/each}
       </div>
     {/if}
@@ -64,29 +61,10 @@
 {/if}
 
 <style>
-  .tcg-sec + .tcg-sec { margin-top: 18px; }
-  .tcg { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
-  .tcg.pills { display: flex; flex-wrap: wrap; gap: 8px; }
-  h3 { margin: 0 0 8px; }
-  .tcg-h {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 2px 6px 2px 2px;
-    border: none;
-    border-radius: var(--radius);
-    background: transparent;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-soft);
-    cursor: pointer;
-  }
-  .tcg-h:hover, .tcg-h:focus-visible { color: var(--text-soft); background: var(--hover); outline: none; }
-  .caret { display: inline-block; width: 10px; font-size: 12px; transition: transform 0.12s; }
-  .caret.shut { transform: rotate(-90deg); }
-  .n { font-weight: 500; letter-spacing: 0; color: var(--text-soft); }
-  h3.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .tcg-msg { color: var(--text-soft); font-size: 14px; padding: 20px 0 24px; text-align: center; }
-  .tcg-msg p { margin: 0; }
-  .tcg-msg .sub { font-size: 12px; color: var(--text-soft); margin-top: 6px; }
+  .tcg-sec { padding: 0 24px 0 calc(var(--margin-col) + 24px); }
+  .tcg { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; padding: 12px 0 4px; }
+  .tcg.pills { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 0 32px; padding-top: 0; }
+  h3.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tcg-msg { padding: 24px 24px 24px calc(var(--margin-col) + 24px); font-size: 14px; color: var(--text-soft); }
+  .tcg-msg .sub { margin-top: 6px; font-size: 13px; }
 </style>

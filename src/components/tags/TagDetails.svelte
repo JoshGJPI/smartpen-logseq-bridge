@@ -25,6 +25,9 @@
   import { infoOf, isPlaceholderProject } from '$lib/tags.js';
   import TagChip from './TagChip.svelte';
   import { confirmDiscard } from '$stores/confirm.js';
+  import TextButton from '../ui/TextButton.svelte';
+  import SolidButton from '../ui/SolidButton.svelte';
+  import Icon from '../ui/Icon.svelte';
 
   export let tag;
   export let onClose = () => {};
@@ -86,7 +89,7 @@
   {#if !bare}
     <header>
       <TagChip {tag} />
-      <button type="button" class="x" aria-label="Close" title="Close" on:click={requestClose}>✕</button>
+      <button type="button" class="x" aria-label="Close" title="Close" on:click={requestClose}><Icon name="close" /></button>
     </header>
   {/if}
 
@@ -135,11 +138,11 @@
     {/if}
 
     <div class="acts">
-      <button type="submit" class="save" disabled={disabled || !changed}>{saving ? 'Saving…' : 'Save'}</button>
+      <SolidButton small type="submit" disabled={disabled || !changed}>{saving ? 'Saving…' : 'Save'}</SolidButton>
       {#if bare}
-        <button type="button" disabled={saving} on:click={requestClose}>Cancel</button>
+        <TextButton disabled={saving} on:click={requestClose}>Cancel</TextButton>
       {:else}
-        <button type="button" disabled={disabled || !changed} on:click={revert}>Revert</button>
+        <TextButton disabled={disabled || !changed} on:click={revert}>Revert</TextButton>
       {/if}
     </div>
     {#if failed}
@@ -149,40 +152,29 @@
 </section>
 
 <style>
-  .td { padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); font-size: 13px; color: var(--text); }
+.td { padding: 12px 14px; border: 1px solid var(--rule); background: var(--paper); font-size: 13.5px; color: var(--text); }
+  .td.bare { max-width: 560px; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-  header :global(.tg) { font-size: 13px; padding: 2px 10px; }
-  .x { border: none; background: none; color: var(--text-soft); font-size: 18px; line-height: 1; padding: 0 4px; cursor: pointer; }
-  .x:hover { color: var(--text); }
+  header :global(.tg.tg) { font-size: 16px; }
+  .x { display: inline-flex; padding: 3px; border: none; background: none; color: var(--text-soft); cursor: pointer; }
+  .x:hover { color: var(--text); background: var(--hover); }
   form { display: flex; flex-direction: column; gap: 8px; }
   .row { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 8px; }
   .row.top { align-items: start; }
-  .lab { font-size: 12px; color: var(--text-soft); }
-  .fixed { color: var(--date); font-weight: 600; }
-  .fixed small { color: var(--text-soft); font-weight: 400; }
+  .lab { font-size: 13px; color: var(--text-soft); }
+  .fixed { font-weight: 600; }
+  .fixed small { font-size: 13px; color: var(--text-soft); font-weight: 400; }
   input, select, textarea {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 4px 8px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--paper);
-    color: var(--text);
-    font: inherit;
-    font-size: 12.5px;
+    width: 100%; padding: 5px 8px; border: 1px solid var(--rule); border-radius: var(--radius);
+    background: var(--paper); color: var(--text); font: inherit; font-size: 13.5px;
   }
   textarea { resize: vertical; }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--link); }
-  .seg { display: inline-flex; width: max-content; }
-  .seg label { padding: 3px 12px; cursor: pointer; color: var(--text-soft); font-size: 12px; background: none; border: none; border-bottom: 2px solid var(--rule); }
-  .seg label.on { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+  .seg { position: relative; display: inline-flex; width: max-content; }
+  .seg label { padding: 3px 12px; border-bottom: 2px solid var(--rule); color: var(--text-soft); cursor: pointer; }
+  .seg label.on { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+  .seg label:focus-within { outline: 2px solid var(--link); outline-offset: -2px; }
   .seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .td.bare { max-width: 560px; }
-  .err { margin: 0; font-size: 12px; color: var(--error); }
-  .help { margin: 0; font-size: 12px; color: var(--text-soft); }
-  .acts { display: flex; gap: 6px; margin-top: 4px; }
-  .acts button { padding: 4px 12px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text-soft); font-size: 12px; cursor: pointer; }
-  .acts button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
-  .acts .save { border-color: var(--link); color: var(--link); font-weight: 600; }
-  button:disabled { opacity: 0.45; cursor: default; }
+  .err { font-size: 13px; color: var(--error); }
+  .help { font-size: 13px; color: var(--text-soft); }
+  .acts { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 </style>

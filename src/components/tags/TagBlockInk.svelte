@@ -120,7 +120,6 @@
 </div>
 
 <style>
-  .tbi { background: var(--paper); }
   .note { margin: 0; padding: 12px; font-size: 12.5px; color: var(--text-soft); }
   .note.dim { color: var(--text-soft); }
   .note button { padding: 0; border: none; background: none; color: var(--link); font: inherit; cursor: pointer; }

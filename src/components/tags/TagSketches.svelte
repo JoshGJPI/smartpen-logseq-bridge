@@ -116,23 +116,20 @@
 {/if}
 
 <style>
-  .ts { margin: 22px 0 4px; }
-  .ts-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
-  .ts-item { position: relative; flex: 0 0 132px; display: flex; }
+  .ts-strip { display: flex; gap: 12px; overflow-x: auto; padding: 12px 0 8px; }
+  .ts-item { position: relative; flex: 0 0 150px; min-width: 0; display: flex; }
   .ts-send {
-    position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0;
-    border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); color: var(--text-soft);
-    font-size: 16px; line-height: 20px; font-weight: 600; cursor: pointer;
-    opacity: 0; transition: opacity 0.12s;
+    position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; border: 1px solid var(--rule); border-radius: 50%;
+    background: var(--paper); color: var(--text-soft); font-size: 16px; line-height: 20px; font-weight: 600; cursor: pointer; opacity: 0; transition: opacity 0.12s;
   }
   .ts-item:hover .ts-send, .ts-send:focus-visible, .ts-send:disabled { opacity: 1; }
-  .ts-send:hover { border-color: var(--attention); color: var(--text); }
-  .ts-send:disabled { cursor: progress; color: var(--text-soft); }
+  .ts-send:hover { border-color: var(--link); color: var(--text); }
+  .ts-send:disabled { cursor: progress; }
   .ts-card {
-    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 6px;
-    border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); text-align: left; cursor: pointer;
+    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 0 0 7px; border: 1px solid var(--rule);
+    background: var(--paper); color: var(--text); font: inherit; text-align: left; cursor: pointer;
   }
-  .ts-card:hover { border-color: var(--attention); box-shadow: none; }
-  .ts-label { font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ts-sub { font-size: 12px; color: var(--text-soft); }
+  .ts-card:hover { border-color: var(--link); }
+  .ts-label { padding: 5px 8px 0; border-top: 1px solid var(--rule-soft); font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ts-sub { padding: 0 8px; font-size: 12.5px; color: var(--text-soft); }
 </style>
