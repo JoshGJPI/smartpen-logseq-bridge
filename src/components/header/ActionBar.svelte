@@ -136,7 +136,7 @@
     title={saveTitle}
     aria-label={saveWhat}
   >
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <svg data-fold="2" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
       <polyline points="17 21 17 13 7 13 7 21"/>
       <polyline points="7 3 7 8 15 8"/>
@@ -188,10 +188,10 @@
     title={transcribeTitle}
     aria-label="Transcribe"
   >
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <svg data-fold="2" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
     </svg>
-    <!-- In the Editor's row the detail folds first; "Transcribe" itself never does. -->
+    <!-- In the Editor's row the detail folds first, then both icons; "Transcribe" and "Save" never do. -->
     <span class="lbl">
       {#if $isTranscribing}
         Transcribing…

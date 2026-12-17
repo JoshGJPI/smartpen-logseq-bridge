@@ -90,13 +90,13 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    padding: 4px 8px;
+    padding: 3px 5px;
     background: none;
-    border: 1px solid var(--link);
+    border: 1px solid transparent;
     border-radius: var(--radius);
     color: var(--link);
     cursor: pointer;
-    font-size: 0.78rem;
+    font-size: 13px;
     font-weight: 500;
     transition: opacity 0.2s, transform 0.2s;
     white-space: nowrap;
@@ -114,9 +114,8 @@
   /* Page already on the canvas: drop the accent fill so it reads as unavailable
      rather than as a dimmed call to action. */
   .import-btn.loaded {
-    background: var(--hover);
-    border-color: var(--rule);
-    color: var(--text-tertiary);
+    background: none;
+    color: var(--text-soft);
     opacity: 1;
   }
 
@@ -126,21 +125,21 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    padding: 4px 8px;
+    padding: 3px 5px;
     background: transparent;
-    border: 1px solid var(--rule);
+    border: 1px solid transparent;
     border-radius: var(--radius);
-    color: var(--text-secondary);
+    color: var(--text-soft);
     cursor: pointer;
-    font-size: 0.78rem;
+    font-size: 13px;
     font-weight: 500;
     transition: color 0.2s, border-color 0.2s, transform 0.2s;
     white-space: nowrap;
   }
 
   .graph-btn:hover:not(:disabled) {
-    color: var(--text-primary);
-    border-color: var(--link);
+    color: var(--text);
+    background: var(--hover);
   }
 
   .graph-btn:disabled {

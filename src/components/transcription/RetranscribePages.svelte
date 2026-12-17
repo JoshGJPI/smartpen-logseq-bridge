@@ -128,22 +128,20 @@
 
 <style>
   .retranscribe {
-    background: var(--bg-tertiary);
-    border-radius: var(--radius);
-    padding: 12px 14px;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--rule);
     text-align: left;
   }
-  h4 { margin: 0 0 4px; font-size: 0.85rem; color: var(--text-primary); }
+  h4 { margin: 0 0 2px; font-family: var(--font-head); font-size: 16px; font-weight: 600; color: var(--text); }
   .hint { margin: 0 0 8px; font-size: 0.75rem; color: var(--text-secondary); line-height: 1.4; }
-  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
   li {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 2px 8px;
     align-items: center;
-    padding: 6px 8px;
-    border-radius: var(--radius);
-    background: var(--bg-secondary);
+    padding: 7px 0;
+    border-top: 1px solid var(--rule-soft);
   }
   li.reset { outline: 1px solid var(--warning); }
   .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
@@ -151,17 +149,17 @@
   .draw-hint { font-style: italic; }
   .name { font-size: 0.85rem; color: var(--text-primary); }
   .state { grid-column: 1; font-size: 12px; color: var(--text-secondary); }
-  li .acts { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; gap: 4px; }
+  li .acts { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; gap: 0; }
   .btn-small {
-    padding: 4px 10px;
-    font-size: 0.75rem;
+    padding: 4px 6px;
+    font-size: 13px;
     border-radius: var(--radius);
-    border: 1px solid var(--border);
-    background: var(--bg-tertiary);
-    color: var(--text-primary);
+    border: none;
+    background: none;
+    color: var(--link);
     cursor: pointer;
     white-space: nowrap;
   }
-  .btn-small:hover:not(:disabled) { border-color: var(--accent); }
-  .btn-small:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-small:hover:not(:disabled) { background: var(--hover); }
+  .btn-small:disabled { color: var(--text-soft); opacity: 0.6; cursor: default; }
 </style>

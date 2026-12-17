@@ -1,16 +1,13 @@
 <!--
-  EditorToolbar.svelte — the Editor's selection tools (v4.0.0, V4-18; one row with
-  the header since v4.11.0).
+  EditorToolbar.svelte: the tools on the row above the Editor's canvas (v4.0.0, V4-18; Field Book).
 
-  In a fixed order, what acts on the selected strokes: Delete, Set time…,
-  Volume, Make sketch… ⤓, Edit points, Decorative, More ▾ (the full list, also
-  the canvas's right-click: SelectionMenu). Every control is always drawn and
-  only enables / disables, so the row never reflows under the pointer. Then the
-  copies group while there are copies. Drawn inside StrokeCanvas's title row,
-  which folds to fit (lib/fold-to-fit.js): Volume, Set time…, Edit points and
-  Make sketch… carry `data-fold` and fold away on a narrow Editor (all are in
-  More ▾); Delete, Decorative and More ▾ never fold. The page tools (Tags,
-  rotate, Export) are on the bar below the canvas (EditorPageTools).
+  In a fixed order, what acts on the selected strokes: Delete, Set time, Volume, Make sketch, Edit points, Decorative,
+  More (the full list, also the canvas's right-click: SelectionMenu); then what acts on the pages: Tags and rotate
+  (EditorPageTools); then the copies group while there are copies. Every control is always drawn and only enables /
+  disables, so the row never reflows under the pointer. Drawn inside StrokeCanvas's row, which folds to fit
+  (lib/fold-to-fit.js): Volume, Set time, Edit points and Make sketch carry `data-fold` and fold away on a narrow
+  Editor (all are in More). On a very narrow row (the panel open beside copies, or the find box open) Decorative
+  (in Select), Delete (in More) and the rotate choice go last, so Transcribe and Save always fit. More and Tags never fold.
 
   ⤓ marks an action that writes the data folder at once; the rest wait for Save
   and go on the undo stack. Labels, tooltips and enablement come from
@@ -29,11 +26,14 @@
     buildSelectionActions, actionById, actionLabel, countFlag, volumeItems, SAVED_NOW_TIP
   } from '$lib/selection-actions.js';
   import SelectionMenu from './SelectionMenu.svelte';
+  import EditorPageTools from './EditorPageTools.svelte';
 
   /** (id, arg) => void, StrokeCanvas's handleAction */
   export let onAction = () => {};
   export let isDetecting = false;
   export let hidden = false;
+  /** The pages the page tools act on (EditorPageTools). */
+  export let pageTools = {};
 
   let menu;
 
@@ -72,15 +72,15 @@
 
 <div class="ed-tb" class:hidden role="toolbar" aria-label="Selection tools">
   <div class="tb-group" role="group" aria-label="Selected strokes">
-    <button class="tb-btn tone-danger" disabled={del.disabled} title={del.title} on:click={() => onAction('delete')}>
+    <button class="eb-btn danger" data-fold="-2" disabled={del.disabled} title={del.title} on:click={() => onAction('delete')}>
       Delete
     </button>
-    <button class="tb-btn" data-fold="7" disabled={setTime.disabled} title={setTime.title} on:click={() => onAction('set-time')}>
+    <button class="eb-btn" data-fold="7" disabled={setTime.disabled} title={setTime.title} on:click={() => onAction('set-time')}>
       {setTime.label}
     </button>
     <!-- Select every stroke on a page and this moves the whole page. -->
     <select
-      class="tb-select volume-select"
+      class="eb-btn volume-select"
       data-fold="8"
       value=""
       on:change={(e) => { const v = Number(e.currentTarget.value); e.currentTarget.value = ''; if (v) onAction('volume', v); }}
@@ -93,13 +93,13 @@
         <option value={v.volume} disabled={v.current}>{v.current ? `${v.label} (current)` : `Move to ${v.label}`}</option>
       {/each}
     </select>
-    <button class="tb-btn" data-fold="4" disabled={sketch.disabled} title={sketch.title} on:click={() => onAction('make-sketch')}>
+    <button class="eb-btn" data-fold="5" disabled={sketch.disabled} title={sketch.title} on:click={() => onAction('make-sketch')}>
       {actionLabel(sketch)}
     </button>
     <button
-      class="tb-btn tone-point"
-      data-fold="5"
-      class:active={$pointEditMode}
+      class="eb-btn"
+      data-fold="6"
+      class:on={$pointEditMode}
       aria-pressed={$pointEditMode}
       on:click={() => onAction('point-edit')}
       disabled={!$hasSelection && !$pointEditMode}
@@ -110,7 +110,8 @@
           : 'Select the stroke(s) you want to edit first'}
     >Edit points</button>
     <button
-      class="tb-btn"
+      class="eb-btn"
+      data-fold="-1"
       on:click={() => onAction('decorative')}
       disabled={isDetecting || $strokes.length === 0}
       title={$strokes.length > 0
@@ -120,72 +121,30 @@
     <SelectionMenu bind:this={menu} {actions} count={$selectionCount} {onAction} />
   </div>
 
+  <span class="tb-sep" data-fold="1" aria-hidden="true"></span>
+  <EditorPageTools {...pageTools} />
+
   {#if $pastedCount > 0}
     <span class="tb-sep" aria-hidden="true"></span>
     <div class="tb-group" role="group" aria-label="Copies">
-      <button class="tb-btn tone-success" on:click={() => onAction('save-copies')}
+      <button class="eb-btn copies" on:click={() => onAction('save-copies')}
         title={$pastedSelection.size > 0 ? `Save the ${$pastedSelection.size} selected copies to a page; ${SAVED_NOW_TIP}` : `Save all ${$pastedCount} copies to a page; ${SAVED_NOW_TIP}`}>
-        Save copies as page… ⤓
+        Save copies<span data-fold="9">as page…</span> ⤓
       </button>
-      <button class="tb-btn tone-danger" on:click={() => onAction('delete-copies')} disabled={$pastedSelection.size === 0}
+      <button class="eb-btn danger" on:click={() => onAction('delete-copies')} disabled={$pastedSelection.size === 0}
         title={$pastedSelection.size > 0 ? 'Delete the selected copies (Delete key)' : 'Select copies to delete them'}>
-        Delete copies <span class="tb-count">{$pastedSelection.size}</span>
+        Delete<span data-fold="4">copies</span><span class="eb-n">{$pastedSelection.size}</span>
       </button>
-      <button class="tb-btn" on:click={() => onAction('discard-copies')} title="Discard all copies">Discard copies</button>
+      <button class="eb-btn" on:click={() => onAction('discard-copies')} title="Discard all copies">Discard<span data-fold="4">copies</span></button>
     </div>
   {/if}
 </div>
 
 <style>
-  .ed-tb {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-  }
+  .ed-tb, .tb-group { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
   .ed-tb.hidden { display: none; }
-  .tb-group { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-  .tb-sep { width: 1px; align-self: stretch; margin: 2px; background: var(--border); flex-shrink: 0; }
-  .tb-btn, .tb-select {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    font-size: 0.75rem;
-    font-family: inherit;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    font-weight: 500;
-    border-radius: var(--radius);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .tb-btn:hover:not(:disabled), .tb-select:hover:not(:disabled) {
-    border-color: var(--text-secondary);
-    background: var(--bg-secondary);
-  }
-  /* Disabled is the resting state for most: "not now", still legible. */
-  .tb-btn:disabled, .tb-select:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    background: transparent;
-    color: var(--text-secondary);
-  }
-  .tb-count {
-    min-width: 2.1em;
-    padding: 0 4px;
-    text-align: center;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    border-radius: var(--radius);
-    background: var(--hover);
-  }
-  .tone-danger:hover:not(:disabled) { background: var(--destructive-hover); color: var(--paper); border-color: var(--destructive-hover); }
-  .tone-success { background: var(--link); color: var(--paper); font-weight: 600; border-color: var(--link); }
-  .tone-success:hover:not(:disabled) { background: var(--link-hover); border-color: var(--link-hover); color: var(--paper); }
-  .tone-point:hover:not(:disabled) { background: var(--attention); color: var(--paper); border-color: var(--attention); }
-  .tone-point.active { background: var(--attention); color: var(--paper); border-color: var(--attention); font-weight: 600; }
+  .tb-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--rule); flex-shrink: 0; }
+  .copies { color: var(--link); font-weight: 600; }
   /* Fixed width so the label swapping doesn't resize the row. */
-  .volume-select { width: 118px; color: var(--sketch); border-color: color-mix(in srgb, var(--sketch) 40%, transparent); }
+  .volume-select { width: 92px; appearance: none; }
 </style>

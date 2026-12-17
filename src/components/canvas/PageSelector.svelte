@@ -16,6 +16,7 @@
   import { bookAliases } from '$stores/book-aliases.js';
   import { notebookName, pageLabel, pageKeyLabel } from '$utils/formatting.js';
   import { pageTags } from '$stores/tags.js';
+  import Icon from '../ui/Icon.svelte';
 
   let open = false;
   let wrapper;
@@ -64,19 +65,19 @@
 
 <svelte:window on:click={onWindowClick} on:keydown|capture={onWindowKey} />
 
-<div class="pg" bind:this={wrapper}>
+<div class="eb-pop" bind:this={wrapper}>
   <button
-    class="pg-btn"
-    class:active={open}
+    class="eb-btn"
+    class:on={open}
     on:click|stopPropagation={() => (open = !open)}
     disabled={keys.length === 0}
     title="Show, hide or remove the pages on the canvas"
     aria-haspopup="true"
     aria-expanded={open}
-  >Pages {shownCount === keys.length ? `(${keys.length})` : `(${shownCount} of ${keys.length})`} ▾</button>
+  >Pages {shownCount === keys.length ? `(${keys.length})` : `(${shownCount} of ${keys.length})`}<Icon name="down" size={14} /></button>
 
   {#if open}
-    <div class="pg-menu" role="menu" aria-label="Pages on the canvas">
+    <div class="eb-menu up right pg-menu" role="menu" aria-label="Pages on the canvas">
       <div class="pg-head">
         <span>Show</span>
         <button class="pg-mini" on:click={() => showAllPages(true, keys)} disabled={shownCount === keys.length}>All</button>
@@ -100,13 +101,13 @@
                 </label>
                 <button class="pg-x" on:click|stopPropagation={() => unload(b.book, p.page)}
                   title="Remove {pageLabel(b.book, p.page, $bookAliases)} from the canvas (saved data is not deleted)"
-                  aria-label="Remove {pageLabel(b.book, p.page, $bookAliases)} from the canvas">✕</button>
+                  aria-label="Remove {pageLabel(b.book, p.page, $bookAliases)} from the canvas"><Icon name="close" size={14} /></button>
               </span>
             {/each}
           </div>
         {/each}
       </div>
-      <button class="pg-close" on:click={closeAll} title="Take every page off the canvas (asks when anything is unsaved; saved pages are untouched)">
+      <button class="eb-item pg-close" on:click={closeAll} title="Take every page off the canvas (asks when anything is unsaved; saved pages are untouched)">
         Close all pages
       </button>
     </div>
@@ -114,67 +115,21 @@
 </div>
 
 <style>
-  .pg { position: relative; flex-shrink: 0; }
-  .pg-btn {
-    padding: 6px 10px;
-    font-size: 0.75rem;
-    font-family: inherit;
-    border: 1px solid var(--border);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border-radius: var(--radius);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .pg-btn:hover:not(:disabled), .pg-btn.active { border-color: var(--accent); background: var(--bg-tertiary); }
-  .pg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  /* Opens upward: the bar sits at the bottom of the canvas panel. */
-  .pg-menu {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 0;
-    z-index: 200;
-    min-width: 240px;
-    max-width: 380px;
-    padding: 6px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-dialog);
-  }
-  .pg-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px 6px; font-size: 12px; color: var(--text-secondary); }
+  .pg-menu { width: 360px; max-width: calc(100vw - 80px); }
+  .pg-head { display: flex; align-items: center; gap: 4px; padding: 2px 4px 5px 9px; font-size: 12px; color: var(--text-soft); }
   .pg-head span { margin-right: auto; }
-  .pg-mini {
-    padding: 2px 8px;
-    font-size: 12px;
-    font-family: inherit;
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    background: var(--bg-tertiary);
-    color: var(--text-primary);
-    cursor: pointer;
-  }
-  .pg-mini:disabled { opacity: 0.45; cursor: not-allowed; }
-  .pg-list { max-height: 260px; overflow-y: auto; }
-  .pg-book { display: flex; align-items: center; gap: 5px; padding: 4px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
-  .pg-pages { display: flex; flex-wrap: wrap; gap: 3px; padding: 0 4px 6px 22px; }
-  .pg-chip { display: inline-flex; align-items: center; background: var(--bg-tertiary); border-radius: 3px; font-size: 12px; }
-  .pg-chip label { display: flex; align-items: center; gap: 3px; padding: 2px 4px; cursor: pointer; }
-  .pg-x { padding: 1px 5px 2px 2px; background: none; border: none; color: var(--text-secondary); font-size: 12px; cursor: pointer; }
+  .pg-mini { padding: 2px 8px; border: none; border-radius: var(--radius); background: none; color: var(--link); font-size: 12.5px; cursor: pointer; }
+  .pg-mini:hover:not(:disabled) { background: var(--hover); }
+  .pg-mini:disabled { color: var(--text-soft); opacity: 0.6; cursor: default; }
+  /* Room for a few dozen sheets before it scrolls. */
+  .pg-list { max-height: min(55vh, 460px); overflow-y: auto; }
+  .pg-book { display: flex; align-items: center; gap: 7px; padding: 6px 9px 4px; border-top: 1px solid var(--rule-soft); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .pg-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 0 4px; padding: 0 4px 7px 28px; }
+  .pg-chip { display: inline-flex; align-items: center; font-family: var(--font-mono); font-size: 13px; }
+  .pg-chip label { display: flex; align-items: center; gap: 5px; padding: 3px 0; cursor: pointer; }
+  .pg-menu input { margin: 0; accent-color: var(--link); }
+  .pg-x { display: inline-flex; padding: 4px; border: none; background: none; color: var(--text-soft); cursor: pointer; }
   .pg-x:hover { color: var(--destructive); }
-  .pg-close {
-    display: block;
-    width: 100%;
-    margin-top: 4px;
-    padding: 7px 9px;
-    text-align: left;
-    font-size: 0.75rem;
-    font-family: inherit;
-    background: transparent;
-    border: none;
-    border-top: 1px solid var(--border);
-    color: var(--text-primary);
-    cursor: pointer;
-  }
-  .pg-close:hover { background: var(--bg-tertiary); color: var(--destructive); }
+  .pg-close { border-top: 1px solid var(--rule-soft); border-radius: 0; }
+  .pg-close:hover { color: var(--destructive); }
 </style>

@@ -119,8 +119,8 @@
 
 <button
   type="button"
-  class="tb-btn cpt-btn"
-  class:open
+  class="eb-btn"
+  class:on={open}
   bind:this={btnEl}
   on:click|stopPropagation={toggle}
   disabled={!enabled}
@@ -161,35 +161,6 @@
 {/if}
 
 <style>
-  /* .tb-btn's look comes from StrokeCanvas's toolbar; repeated here because
-     Svelte scopes styles per component. */
-  .cpt-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    font-size: 0.75rem;
-    font-family: inherit;
-    font-weight: 500;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    border-radius: var(--radius);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
-  }
-  .cpt-btn:hover:not(:disabled),
-  .cpt-btn.open {
-    border-color: var(--text-secondary);
-    background: var(--bg-secondary);
-  }
-  .cpt-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    background: transparent;
-    color: var(--text-secondary);
-  }
   /* How many different tags the listed pages carry. Quiet on purpose: a
      coloured dot read as a notification (Josh, 2026-11-12). */
   .cpt-count {
@@ -211,8 +182,8 @@
     flex-direction: column;
     gap: 8px;
     padding: 10px 12px 12px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
+    background: var(--paper);
+    border: 1px solid var(--rule);
     border-radius: var(--radius);
     box-shadow: var(--shadow-menu);
   }

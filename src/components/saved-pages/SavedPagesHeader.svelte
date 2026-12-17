@@ -56,8 +56,7 @@
     align-items: center;
     gap: 6px 12px;
     padding: 0 0 8px;
-    border-radius: var(--radius);
-    margin-bottom: 16px;
+    font-size: 13px;
     flex-wrap: wrap;
   }
   
@@ -65,13 +64,14 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
+    margin-left: -6px;
+    padding: 3px 6px;
     background: none;
-    border: 1px solid var(--rule);
+    border: none;
     border-radius: var(--radius);
-    color: var(--text-primary);
+    color: var(--link);
     cursor: pointer;
-    font-size: 0.875rem;
+    font-size: 13px;
     transition: background-color 0.2s;
   }
   
@@ -100,7 +100,6 @@
   
   .status {
     white-space: nowrap;
-    font-size: 0.875rem;
   }
   
   .connected {
@@ -112,7 +111,6 @@
   }
   
   .last-scan {
-    font-size: 0.75rem;
-    color: var(--text-tertiary);
+    color: var(--text-soft);
   }
 </style>

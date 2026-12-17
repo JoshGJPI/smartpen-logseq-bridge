@@ -7,12 +7,14 @@
 -->
 <script>
   import { plural } from '$lib/plural.js';
+  import Icon from '../ui/Icon.svelte';
 
   export let visibleCount = 0;
   export let selectionCount = 0;
   export let pageCount = 0;
   export let onSelectAll = () => {};
   export let onSelectNone = () => {};
+  export let onDecorative = () => {};
   export let onCloseAll = () => {};
 
   let open = false;
@@ -38,29 +40,33 @@
 
 <svelte:window on:pointerdown={onWindowPointer} on:keydown|capture={onWindowKey} />
 
-<div class="esm" bind:this={wrapper}>
+<div class="eb-pop" bind:this={wrapper}>
   <button
-    class="esm-btn"
-    class:active={open}
+    class="eb-btn"
+    class:on={open}
     bind:this={btnEl}
     on:click|stopPropagation={() => (open = !open)}
-    title="Select all, Select none, Close all pages"
+    title="Select all, Select none, Deselect decorative, Close all pages"
     aria-haspopup="menu"
     aria-expanded={open}
-  >Select ▾</button>
+  >Select<Icon name="down" size={14} /></button>
 
   {#if open}
-    <div class="esm-menu" role="menu">
-      <button class="esm-item" role="menuitem" on:click={() => pick(onSelectAll)} disabled={visibleCount === 0}
+    <div class="eb-menu" role="menu">
+      <button class="eb-item" role="menuitem" on:click={() => pick(onSelectAll)} disabled={visibleCount === 0}
         title={visibleCount > 0 ? `Select all ${visibleCount} visible ${plural(visibleCount, 'stroke')}` : 'No strokes on the canvas'}>
-        Select all <span class="esm-hint">Ctrl A</span>
+        Select all <span class="eb-hint">Ctrl A</span>
       </button>
-      <button class="esm-item" role="menuitem" on:click={() => pick(onSelectNone)} disabled={selectionCount === 0}
+      <button class="eb-item" role="menuitem" on:click={() => pick(onSelectNone)} disabled={selectionCount === 0}
         title={selectionCount > 0 ? 'Clear the stroke selection' : 'Nothing selected'}>
-        Select none <span class="esm-hint">Esc</span>
+        Select none <span class="eb-hint">Esc</span>
       </button>
-      <div class="esm-sep" role="separator"></div>
-      <button class="esm-item" role="menuitem" on:click={() => pick(onCloseAll)} disabled={pageCount === 0}
+      <button class="eb-item" role="menuitem" on:click={() => pick(onDecorative)} disabled={visibleCount === 0}
+        title="Deselect boxes, underlines and circles (selects every visible stroke first when nothing is selected)">
+        Deselect decorative
+      </button>
+      <div class="eb-line" role="separator"></div>
+      <button class="eb-item" role="menuitem" on:click={() => pick(onCloseAll)} disabled={pageCount === 0}
         title={pageCount > 0
           ? 'Take every page off the canvas (asks first if anything is unsaved; saved pages are untouched)'
           : 'No pages on the canvas'}>
@@ -70,50 +76,3 @@
   {/if}
 </div>
 
-<style>
-  .esm { position: relative; flex-shrink: 0; }
-  .esm-btn {
-    padding: 4px 10px;
-    font-size: 12px;
-    font-family: inherit;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    color: var(--text-primary);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .esm-btn:hover, .esm-btn.active { background: var(--bg-tertiary); border-color: var(--accent); }
-  .esm-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 200;
-    min-width: 190px;
-    padding: 4px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-menu);
-  }
-  .esm-item {
-    display: flex;
-    justify-content: space-between;
-    gap: 14px;
-    width: 100%;
-    padding: 6px 8px;
-    text-align: left;
-    font-size: 0.75rem;
-    font-family: inherit;
-    background: transparent;
-    border: none;
-    border-radius: var(--radius);
-    color: var(--text-primary);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .esm-item:hover:not(:disabled) { background: var(--bg-tertiary); }
-  .esm-item:disabled { opacity: 0.45; cursor: not-allowed; }
-  .esm-hint { font-size: 12px; color: var(--text-secondary); }
-  .esm-sep { height: 1px; margin: 4px 2px; background: var(--border); }
-</style>

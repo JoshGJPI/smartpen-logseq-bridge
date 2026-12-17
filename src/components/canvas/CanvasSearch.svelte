@@ -106,12 +106,12 @@
 
 {#if !showBox}
   <button
-    class="cs-open"
+    class="eb-btn icon"
     on:click={focus}
     disabled={index.length === 0}
     title={index.length === 0 ? 'No pages on the canvas yet' : 'Find a page on the canvas by name or transcript (Ctrl F)'}
     aria-label="Find page on canvas"
-  ><Icon name="search" size={15} /></button>
+  ><Icon name="search" size={17} /></button>
 {:else}
 <div class="canvas-search" class:slim={collapsible} bind:this={wrapper}>
   <span class="cs-icon" aria-hidden="true"><Icon name="search" size={14} /></span>
@@ -130,7 +130,7 @@
     on:blur={onBlur}
   />
   {#if query}
-    <button class="cs-clear" on:click={() => { query = ''; isOpen = false; focus(); }} title="Clear search" aria-label="Clear search">✕</button>
+    <button class="cs-clear" on:click={() => { query = ''; isOpen = false; focus(); }} title="Clear search" aria-label="Clear search"><Icon name="close" size={14} /></button>
   {/if}
 
   {#if isOpen && query.trim()}
@@ -153,27 +153,11 @@
     align-items: center;
     gap: 5px;
     padding: 3px 8px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-bottom: 1px solid var(--text-soft);
     min-width: 170px;
     max-width: 240px;
     flex: 0 1 auto;
   }
-
-  .cs-open {
-    display: inline-flex;
-    color: var(--text-soft);
-    padding: 5px 8px;
-    font-size: 12px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .cs-open:hover:not(:disabled) { border-color: var(--accent); }
-  .cs-open:disabled { opacity: 0.4; cursor: not-allowed; }
 
   /* In a row that folds to fit, the open box gives way before anything is pushed off. */
   .canvas-search.slim { min-width: 110px; max-width: 220px; flex: 0 1 220px; }
@@ -195,7 +179,7 @@
     border: none;
     outline: none;
     color: var(--text-primary);
-    font-size: 0.75rem;
+    font-size: 13px;
     padding: 2px 0;
   }
 
