@@ -416,7 +416,9 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   builders (change both; `task-summary.test.js` runs them over one fixture). A task's `project` is unchanged.
 - **A task's project (v4.0.1)** is `tasks.js` `projectOfTask()`: the page project tag whose block root is nearest in the task's
   line and `heads` (a root = number or alias in the text, or a hand add, not a hand remove); else the text `projectHint` when
-  it is a page tag, else the first project tag. `projectHint` never takes a number from a non-ancestor line (both mirrors).
+  it is a page tag, else `pageProjectFallback()`: a project whose number is written nowhere on the page (it covers the page), else
+  the page's only project tag unless the task sits under a line naming a person on the page, else none. Never just the first
+  of several. `projectHint` never takes a number from a non-ancestor line (both mirrors).
   `rootMatcher()` for a project includes its `info` aliases, and merging a detail-less project keeps its number as an alias.
 - **Ticks only through `changeTask()`**: a tag page's Tasks panel rows are `TaskRow`s, so task state still has one write
   path; nothing in Phase D writes a PageDoc.

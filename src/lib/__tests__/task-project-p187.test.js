@@ -64,3 +64,35 @@ describe('P187: tasks under a merged / hand-tagged project block', () => {
     expect(projectsOf(tasks, { info }).t1).toBe('P2026-201');
   });
 });
+
+describe('a task in no project block', () => {
+  const info = { rich: { type: 'person', label: 'Rich' } };
+  const projects = (rows, tagList, blocks = {}) => Object.fromEntries(buildTaskRows([{
+    book: '9', page: 1, pageId: '1', tasks: buildTaskSummary(rows),
+    transcriptionText: rows.map((l) => `${'  '.repeat(l.indentLevel)}${l.text}`).join('\n')
+  }], { tags: { '9/1': tagList }, info, blocks }).map((r) => [r.lineId, r.project]));
+  const page = [
+    L('a', '14:45 9021-014 Shift the girder', 0), L('a1', 'Check it', 1, { checked: false }),
+    L('b', '12:00 Lunch with Rich', 0), L('b1', 'Set up a meeting', 1, { checked: false }),
+    L('c', '15:15 9108-002 Revisions', 0),
+    L('d', 'Other notes', 0), L('d1', 'Tell Rich', 1, { checked: false })
+  ];
+
+  it('never takes the first of several numbers that head other blocks', () => {
+    expect(projects(page, ['9021-014', '9108-002', 'rich'])).toEqual({ a1: '9021-014', b1: null, d1: null });
+    expect(projects(page, ['9021-014', '9108-002', 'preliminary']).b1).toBe('preliminary'); // named nowhere: the whole page
+  });
+
+  it('takes a project written nowhere on the page: it covers the page', () => {
+    expect(projects(page, ['9021-014', '9300-001', 'rich'])).toEqual({ a1: '9021-014', b1: '9300-001', d1: '9300-001' });
+  });
+
+  it('takes the only project of the page, but not under a line that names a person', () => {
+    expect(projects(page, ['9021-014', 'rich'])).toEqual({ a1: '9021-014', b1: null, d1: '9021-014' });
+    expect(projects(page, ['9021-014'])).toEqual({ a1: '9021-014', b1: '9021-014', d1: '9021-014' });
+  });
+
+  it('a block tagged by hand still decides', () => {
+    expect(projects(page, ['9021-014', '9108-002', 'rich'], { '9/1': { '9108-002': { add: ['b'] } } }).b1).toBe('9108-002');
+  });
+});

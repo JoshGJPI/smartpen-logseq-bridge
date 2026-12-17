@@ -1,7 +1,7 @@
 <!--
   TaskRow.svelte — one task (v3.4.0): tick box, text, its state in words when it isn't TODO, the date written in its line
   (v4.2.0: the first one, resolved against the day the line was written; where the words point, never a deadline), the
-  line it sits under, a link to its page (opens the reader on that line), the day it was written, the project chip (left
+  line it sits under, a link to its page (it and the task's own text open the reader on that line), the day it was written, the project chip (left
   out when grouped by project, where the group heading names it), the people whose blocks hold it (v3.23.0; left out
   when grouped by person) and the ⋯ menu that sets / clears WAITING and CANCELLED (shown on hover and keyboard focus).
 
@@ -56,7 +56,7 @@
   <div class="line" class:done={isClosedState(row.state)}>
     <span class="box"><TaskBox state={row.state} {lock} onToggle={toggle} /></span>
     <span class="what">
-      <span class="tx">{row.text}</span>
+      <button type="button" class="tx" on:click={() => onOpenPage(row)} title={openTitle}>{row.text}</button>
       {#if row.state !== 'todo'}<span class="mk">{stateLabel(row.state)}</span>{/if}
       {#if pointsTo}<span class="pill" title={pointsTitle}>{pointsTo}</span>{/if}
       {#if !hideProject}
@@ -75,7 +75,7 @@
 {:else}
   <div class="row" class:done={isClosedState(row.state)}>
     <TaskBox state={row.state} {lock} onToggle={toggle} />
-    <span class="tx">{row.text}</span>
+    <button type="button" class="tx" on:click={() => onOpenPage(row)} title={openTitle}>{row.text}</button>
     <span class="meta">
       {#if pointsTo}<span class="pill" title={pointsTitle}>{pointsTo}</span>{/if}
       {#if row.state !== 'todo'}<span class="mk">{stateLabel(row.state)}</span>{/if}
@@ -131,8 +131,9 @@
   }
   .row:first-child { border-top: 0; }
   .row:hover { background: var(--hover); }
-  .tx { font-size: 13.5px; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
+  .tx { padding: 0; border: none; background: none; font: inherit; font-size: 13.5px; color: var(--text); text-align: left; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
   .done .tx { color: var(--text-soft); text-decoration: line-through; }
+  .line .tx:hover, .row .tx:hover { color: var(--link); text-decoration-line: underline; text-underline-offset: 3px; }
   .meta { grid-row: 1; grid-column: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 6px; align-items: center; }
   .ctx {
     grid-column: 2 / 4;

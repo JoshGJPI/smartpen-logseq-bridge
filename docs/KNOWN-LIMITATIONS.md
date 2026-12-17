@@ -89,8 +89,9 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   MyScript run: deleting a line of a run not saved yet (unit-tested only).
 - **Tasks (v3.4.0).** A task's date is its page's capture days (no per-line date; stored `lineId`s are unreliable
   before Aug 2026). Its project is the project number nearest it in the transcript (`projectHint`, v3.6.1: its own
-  text, then the lines it sits under, then any earlier line) when the page is tagged with that number, else the page's
-  first project tag; an untagged number never counts (OCR misreads digits). Only transcribed pages have tasks. A tick in
+  text, then the lines it sits under, then any earlier line) when the page is tagged with that number, else a
+  project tag whose number is written nowhere on the page, else the page's only one (not under a line naming a person);
+  otherwise none. An untagged number never counts (OCR misreads digits). Only transcribed pages have tasks. A tick in
   the app doesn't change the ink. No ink snippet on hover, no LogSeq copy or sync of tasks.
 - **Print (v3.8.0).** To a printer through the Windows print dialog (`print:toPrinter`, preset to the sheet; never
   silent: print-to-file drivers hang). Don't test it by opening print dialogs on Josh's desktop (it stalled his other

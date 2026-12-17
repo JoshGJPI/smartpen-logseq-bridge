@@ -166,7 +166,7 @@
         </section>
       {/each}
       {#if $taskGroupBy === 'project' && !lastGroup.id}
-        <p class="note">No project number: tag a page with its project number (Library, the reader’s tag strip) and its tasks move under it.</p>
+        <p class="note">No project number: the page has no project tag, or its numbers belong to other notes on the page. To file a task, click it, then choose Tag this block… in the ⋯ menu of the line it sits under.</p>
       {:else if $taskGroupBy === 'person' && !lastGroup.id}
         <p class="note">“{NO_PERSON}”: a task is a person’s when its page carries their Person tag and the task sits in a block that names them (or the page names them nowhere). A task in two people’s blocks is listed under both.</p>
       {/if}
