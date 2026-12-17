@@ -168,3 +168,18 @@ describe('escapeHtml', () => {
     expect(escapeHtml(null)).toBe('');
   });
 });
+
+describe("the app's background color (Settings, Display)", () => {
+  it('never reaches the print: a white page, the strokes, and the ruling only when asked', () => {
+    document.documentElement.setAttribute('data-theme', 'kraft');
+    const page = { title: 'P1', frame: PAPER, rotation: 0, strokes: [stroke([[0, 0], [10, 10]])], background: { frame: PAPER, dataUrl: 'data:image/png;base64,AAAA' } };
+    for (const background of [false, true]) {
+      const o = normalizePrintOptions({ background });
+      const html = buildPrintHtml([page], { ...o, sheet: sheetFor({ ...o, pages: 1 }) });
+      expect(html.match(/background(-color)?:[^;}]*/g)).toEqual(['background: #fff']);
+      expect(html).not.toMatch(/var\(--|data-theme|multiply|<rect/);
+      expect(html.includes('<image ')).toBe(background);
+    }
+    document.documentElement.removeAttribute('data-theme');
+  });
+});
