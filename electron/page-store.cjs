@@ -196,10 +196,15 @@ function serializePageDoc(doc) {
 // ----- Page files -----
 
 async function readPageDoc(root, book, page) {
+  const raw = await readPageText(root, book, page);
+  return raw === null ? null : JSON.parse(raw);
+}
+
+/** The page file's text, unparsed; null when there is no such page. */
+async function readPageText(root, book, page) {
   const fp = pagePath(root, book, page);
   try {
-    const raw = await fsp.readFile(fp, 'utf8');
-    return JSON.parse(raw);
+    return await fsp.readFile(fp, 'utf8');
   } catch (err) {
     if (err.code === 'ENOENT') return null;
     throw err;
@@ -330,6 +335,7 @@ module.exports = {
   readSidecarJson,
   serializePageDoc,
   readPageDoc,
+  readPageText,
   writePageDoc,
   deletePageDoc,
   walkPageFiles,

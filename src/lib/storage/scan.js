@@ -138,9 +138,10 @@ let scanInFlight = false;
 /**
  * Scan the local data folder for smartpen pages and populate the store.
  * Replaces scanSavedPages().
+ * @param {{fresh?: boolean}} [opts]  fresh: read every page file again (the Rescan buttons)
  * @returns {Promise<boolean>}
  */
-export async function scanLocalPages() {
+export async function scanLocalPages({ fresh = false } = {}) {
   const root = get(dataRoot);
   const ready = get(dataFolderReady);
 
@@ -159,7 +160,7 @@ export async function scanLocalPages() {
 
     // List all pages (lightweight metadata — no strokes loaded). This single
     // pass is the whole scan now; we no longer re-read every page with getPage.
-    const metaList = await listPages();
+    const metaList = await listPages({ fresh });
 
     if (metaList.length === 0) {
       log('No saved pages found.', 'info');

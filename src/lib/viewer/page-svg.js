@@ -156,9 +156,39 @@ export function strokeToWidthRuns(stroke, bounds, profile, scale = NCODE_SCALE, 
   return runs;
 }
 
+/** How far a thumbnail's line may stray from the ink, in its own px: too little to see, and most points go. */
+const THUMB_TOLERANCE = 0.2;
+
+/**
+ * The points of a line that matter at this size (Douglas-Peucker): what is left out lies within `tol` of what is kept.
+ * The ends always stay. @param {Array<[number, number]>} pts
+ */
+export function simplifyLine(pts, tol) {
+  if (pts.length < 3) return pts;
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    const [ax, ay] = pts[a];
+    const dx = pts[b][0] - ax, dy = pts[b][1] - ay, len2 = dx * dx + dy * dy;
+    let far = -1, most = tol * tol;
+    for (let i = a + 1; i < b; i++) {
+      const px = pts[i][0] - ax, py = pts[i][1] - ay;
+      const t = len2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / len2)) : 0;
+      const d2 = (px - t * dx) ** 2 + (py - t * dy) ** 2;
+      if (d2 > most) { most = d2; far = i; }
+    }
+    if (far > 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
 /**
  * Generate a small, self-fitting thumbnail SVG string for page cards.
  * The strokes are scaled to fit within maxWidth × maxHeight preserving aspect.
+ * All the ink is ONE path of simplified lines: a page of 1,000 strokes drawn stroke by stroke was about 400 KB and
+ * 1,000 elements per thumbnail, and a screen of those is what made the Library slow.
  * @param {Array<{points:number[][]}>} strokes
  * @param {number} [maxWidth]
  * @param {number} [maxHeight]
@@ -167,7 +197,7 @@ export function strokeToWidthRuns(stroke, bounds, profile, scale = NCODE_SCALE, 
  * @returns {string} an `<svg>…</svg>` string (renders "Empty" when no strokes)
  */
 export function generateThumbnailSVG(strokes, maxWidth = 240, maxHeight = 200, strokeColor = '#1a1a2e', rotation = 0) {
-  return thumbnailSVG(strokes, maxWidth, maxHeight, rotation, () => ({ color: strokeColor, width: 0.3 }));
+  return thumbnailSVG(strokes, maxWidth, maxHeight, rotation, () => ({ color: strokeColor, width: 0.3 }), null, true);
 }
 
 /**
@@ -196,7 +226,8 @@ export function pickFrame(strokes, pad = 0.35, min = 4) {
   return { minX: b.minX - px, maxX: b.maxX + px, minY: b.minY - py, maxY: b.maxY + py };
 }
 
-function thumbnailSVG(strokes, maxWidth, maxHeight, rotation, styleOf, frame = null) {
+// `joined`: every stroke looks the same, so they go in one path, simplified.
+function thumbnailSVG(strokes, maxWidth, maxHeight, rotation, styleOf, frame = null, joined = false) {
   const bounds = frame || computeStrokeBounds(strokes);
   if (!bounds) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxWidth} ${maxHeight}" width="${maxWidth}" height="${maxHeight}"><text x="${maxWidth / 2}" y="${maxHeight / 2}" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#bbb">Empty</text></svg>`;
@@ -228,7 +259,16 @@ function thumbnailSVG(strokes, maxWidth, maxHeight, rotation, styleOf, frame = n
   });
 
   let paths = '';
-  for (const stroke of strokes) {
+  if (joined) {
+    let d = '';
+    for (const stroke of strokes) {
+      if (!stroke.points || stroke.points.length < 2) continue;
+      const pts = stroke.points.map((p) => [(p[0] - bounds.minX) * fitScale + padding, (p[1] - bounds.minY) * fitScale + padding]);
+      simplifyLine(pts, THUMB_TOLERANCE).forEach(([x, y], i) => { d += `${i ? (i === 1 ? 'L' : ' ') : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; });
+    }
+    const st = styleOf(null);
+    if (d) paths = `<path d="${d}" stroke="${st.color}" stroke-width="${st.width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  } else for (const stroke of strokes) {
     if (!stroke.points || stroke.points.length < 2) continue;
     const d = stroke.points
       .map((p, i) => {

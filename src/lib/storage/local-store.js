@@ -75,11 +75,12 @@ export async function openInExplorer(root = null) {
  * ============================================================ */
 
 /**
+ * @param {{fresh?: boolean}} [opts]  fresh: read every file again (Rescan), not only those changed since the last scan
  * @returns {Promise<import('./page-doc.js').PageMeta[]>}
  */
-export async function listPages() {
+export async function listPages({ fresh = false } = {}) {
   const backend = getBackend();
-  const res = await backend.listPages(requireRoot());
+  const res = await backend.listPages(requireRoot(), { fresh });
   return unwrap(res, 'listPages');
 }
 
@@ -96,10 +97,16 @@ export async function listNamedPages(pages) {
 }
 
 /**
+ * A page comes over as its file's TEXT and is parsed here. As an object it is copied point by point on its way from
+ * main through the context bridge: 45 ms for a page of 1,000 strokes, where the text and JSON.parse take about 8.
  * @returns {Promise<import('./page-doc.js').PageDoc|null>}
  */
 export async function getPage(book, page) {
   const backend = getBackend();
+  if (backend.getPageText) {
+    const text = unwrap(await backend.getPageText(requireRoot(), book, page), 'getPage');
+    return text == null ? null : JSON.parse(text);
+  }
   const res = await backend.getPage(requireRoot(), book, page);
   return unwrap(res, 'getPage');
 }

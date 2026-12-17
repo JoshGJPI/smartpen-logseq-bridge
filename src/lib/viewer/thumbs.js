@@ -9,7 +9,7 @@
  *   - a doc the page cache already holds is used without bumping it (`peek`);
  *   - otherwise the page is read directly, the small SVG string is built, and
  *     the doc is dropped at once;
- *   - only the SVG strings are kept, in a bounded LRU keyed by book key, page
+ *   - only the SVG strings are kept (about 15 KB each, page-svg.js), in a bounded LRU keyed by book key, page
  *     id (P151 and P151b don't collide) and rotation;
  *   - at most `concurrency` reads run at once, so scrolling a grid does not
  *     queue dozens of IPC reads ahead of a page you click.
@@ -36,7 +36,7 @@ import { isTrustworthyTranscript } from './ink-text.js';
  *          judge?: (doc: object) => boolean,
  *          maxEntries?: number, concurrency?: number}} deps
  */
-export function createThumbLoader({ read, peek = () => null, render, judge = null, maxEntries = 150, concurrency = 2 }) {
+export function createThumbLoader({ read, peek = () => null, render, judge = null, maxEntries = 1000, concurrency = 2 }) {
   const svgs = new Map();     // key -> svg string (insertion order = LRU)
   const trust = new Map();    // "book/pageId" -> boolean (judge's answer for the doc read)
   const inflight = new Map(); // key -> Promise<string>

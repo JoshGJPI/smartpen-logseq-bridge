@@ -26,7 +26,7 @@
   }
 
   async function handleRefresh() {
-    await scanLocalPages();
+    await scanLocalPages({ fresh: true });
   }
 </script>
 
