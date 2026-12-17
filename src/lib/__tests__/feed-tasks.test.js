@@ -111,6 +111,18 @@ describe('the lists on the Timeline', () => {
     expect(shown().rows.map((r) => r.state)).toEqual(['todo', 'waiting']);
   });
 
+  it('a list with nothing new announces nothing, or two open lists would wake each other forever', () => {
+    toggleTaskList(key, rows());
+    toggleTaskList('901/7@9000', rows());
+    let told = 0;
+    const stop = openTaskLists.subscribe(() => { told++; });
+    noteTaskList(key, rows());
+    noteTaskList('901/7@9000', rows());
+    noteTaskList('not open', rows());
+    expect(told).toBe(1); // the subscription's own first call
+    stop();
+  });
+
   it('closing the list forgets what was completed', async () => {
     toggleTaskList(key, rows());
     await changeTask('901', '7', 'a', 'done');

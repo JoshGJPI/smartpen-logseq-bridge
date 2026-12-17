@@ -4,7 +4,7 @@
  * not in the card, because a day lets its cards go when it scrolls far away and the feed itself goes when a task's page
  * is opened; coming back finds the list as it was. Session-only.
  */
-import { derived, writable } from 'svelte/store';
+import { derived, get, writable } from 'svelte/store';
 import { savedPages } from './saved-pages.js';
 import { taskRows } from './tasks.js';
 import { taskRowsByPage, withOpenSeen } from '$lib/feed-tasks.js';
@@ -23,14 +23,16 @@ export function toggleTaskList(key, rows) {
   });
 }
 
-/** Rows that became open while the list is open stay in it too. */
+/**
+ * Rows that became open while the list is open stay in it too. Every open list calls this whenever the store changes,
+ * so it must not touch the store with nothing to add: a Svelte store announces an object even when it is the same one,
+ * and two open lists then woke each other forever (the app froze on the second list).
+ */
 export function noteTaskList(key, rows) {
-  openTaskLists.update((m) => {
-    const seen = m.get(key);
-    if (!seen) return m;
-    const next = withOpenSeen(seen, rows);
-    return next === seen ? m : new Map(m).set(key, next);
-  });
+  const lists = get(openTaskLists);
+  const seen = lists.get(key);
+  const next = seen && withOpenSeen(seen, rows);
+  if (next !== seen) openTaskLists.set(new Map(lists).set(key, next));
 }
 
 /** A data-folder change. */
