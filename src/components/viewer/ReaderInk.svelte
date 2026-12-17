@@ -37,6 +37,10 @@
   export let highlight = null;
   export let onOpenDay = () => {};
   export let zoom = 1;
+  /** Focus mode: PageInk's sheet, its size and whether it was zoomed by hand (passed straight through). */
+  export let sheet = false;
+  export let sheetSize = null;
+  export let moved = false;
 
   let ink = null;
   let markLayer = null;
@@ -82,6 +86,9 @@
 <PageInk
   bind:this={ink}
   bind:zoom
+  bind:sheetSize
+  bind:moved
+  {sheet}
   {book}
   {pageId}
   {strokes}
@@ -97,5 +104,13 @@
 >
   <DateMarkLayer marks={shownDates} {viewBounds} bind:hot={dateHot} />
 </PageInk>
-<DateMarkChip marks={shownDates} hot={dateHot} trusted={dateTrusted} />
+<div class="ri-dates" class:sheet><DateMarkChip marks={shownDates} hot={dateHot} trusted={dateTrusted} /></div>
 <SketchMarkLayer bind:this={markLayer} bind:boxMode bind:marks {book} {pageId} {doc} />
+
+<style>
+  .ri-dates { display: contents; }
+  /* In focus mode nothing stays on the page: "N dates not marked" shows while the pointer or the keyboard is there. */
+  .ri-dates.sheet :global(.dml) { opacity: 0; transition: opacity 0.15s; }
+  :global(.pv-ink:hover) .ri-dates.sheet :global(.dml),
+  .ri-dates.sheet :global(.dml:focus-within) { opacity: 1; }
+</style>
