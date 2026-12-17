@@ -46,7 +46,7 @@
 </div>
 
 <style>
-  .tpd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 2px; font-size: 13.5px; }
+  .tpd { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 2px; font-size: 13.5px; }
   .tpd :global(.td) { flex: 1 1 100%; margin-top: 8px; }
   .tpd :global(.text-button) { margin-left: -6px; }
   .tpd-sum { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-right: 6px; }

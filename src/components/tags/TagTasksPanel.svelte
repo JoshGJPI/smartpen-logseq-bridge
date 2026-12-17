@@ -75,7 +75,7 @@
 {/if}
 
 <style>
-  .tt { flex: 1 1 350px; max-width: 480px; min-width: 0; }
+  .tt { flex: 1 1 350px;  min-width: 0; }
   .chips { margin-left: -8px; padding: 5px 0; }
   h4 { padding: 12px 0 4px; border-bottom: 1px solid var(--rule); font-size: 13.5px; font-weight: 600; }
   .n { color: var(--text-soft); font-weight: 400; }

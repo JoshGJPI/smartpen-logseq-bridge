@@ -111,17 +111,11 @@
     <span class="tp-sum">{summary}</span>
     {#if $bookTypeFilter}
       <span class="tp-filter" title="The notebook type filter leaves other notebooks' pages out of this page">
-        {typeFilterLabel($bookTypeFilter)} notebooks only{#if hidden} · {hidden} {plural(hidden, 'page')} hidden{/if}
+        {typeFilterLabel($bookTypeFilter)} notebooks only{#if hidden}{' · '}{hidden} {plural(hidden, 'page')} hidden{/if}
         <button type="button" on:click={() => setBookTypeFilter(null)} title="Show every notebook type">Show all</button>
       </span>
     {/if}
     <span class="tp-acts">
-      {#if view.kind === 'tag'}
-        <TagMergeButton tag={view.tag} />
-        {#if records.length}
-          <TextButton on:click={print} title="Print this tag's pages to PDF">Print…</TextButton>
-        {/if}
-      {/if}
       {#if records.length > 1}
         <Segmented label="Sort pages" items={TAG_PAGE_SORT_ORDERS} value={$tagPageSort} onChange={setTagPageSort} />
       {/if}
@@ -129,7 +123,15 @@
   </div>
 
   {#if view.kind === 'tag'}
-    <TagPageDetails tag={view.tag} />
+    <div class="tp-sub">
+      <TagPageDetails tag={view.tag} />
+      <span class="tp-acts">
+        <TagMergeButton tag={view.tag} />
+        {#if records.length}
+          <TextButton on:click={print} title="Print this tag's pages to PDF">Print…</TextButton>
+        {/if}
+      </span>
+    </div>
     <div class="tp-lead">
       <TagTasksPanel tag={view.tag} />
       {#if isPlaceholderProject(view.tag)}
@@ -172,6 +174,8 @@
   .tp-filter { padding: 2px 8px; border-radius: var(--radius); background: var(--attention-fill); color: var(--attention); font-size: 12.5px; }
   .tp-filter button { margin-left: 6px; padding: 0; border: none; background: none; color: inherit; font-size: 12.5px; font-weight: 600; text-decoration: underline; cursor: pointer; }
   .tp-acts { margin-left: auto; display: flex; align-items: center; gap: 4px 8px; }
+  .tp-sub { display: flex; align-items: flex-start; gap: 4px 16px; }
+  .tp-sub .tp-acts { flex: none; margin-right: -6px; }
   /* Tasks and Blocks side by side, Blocks below Tasks when narrow. */
   .tp-lead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 32px; }
   .tp-lead :global(.tb) { flex: 999 1 380px; min-width: 0; }

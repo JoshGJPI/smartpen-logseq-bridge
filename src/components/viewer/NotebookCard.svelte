@@ -89,11 +89,11 @@
           </button>
         </li>
       {/each}
+      {#if more > 0}<li class="nc-more">{more} more {plural(more, 'project')}</li>{/if}
     </ul>
   {/if}
 
   <div class="nc-foot">
-    {#if more > 0}<div>{more} more {plural(more, 'project')}</div>{/if}
     {#if notes}<div>{notes}</div>{/if}
     <div class="nc-tx" title="{card.transcribed} of {card.pageCount} {plural(card.pageCount, 'page')} transcribed">
       <span class="nc-bar"><span class="nc-fill" style="width: {card.transcribedPct}%"></span></span>
@@ -141,6 +141,7 @@
   .nc-projects button:hover { background: var(--hover); }
   .nc-projects button:focus-visible { outline-offset: -2px; }
   .nc-projects :global(.tg) { flex: none; }
+  .nc-more { padding: 6px 14px 0; font-size: 13px; color: var(--text-soft); }
   .pn { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pp { color: var(--text-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
 

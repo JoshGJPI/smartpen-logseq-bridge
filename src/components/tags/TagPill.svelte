@@ -35,7 +35,7 @@
 
 <style>
   .tpl {
-    display: grid; grid-template-columns: auto minmax(0, 1fr) auto 66px 88px; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 5px 4px;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto 56px 80px; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 5px 4px;
     border: none; border-bottom: 1px solid var(--rule); background: none; color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
   }
   .tpl:hover { background: var(--hover); }

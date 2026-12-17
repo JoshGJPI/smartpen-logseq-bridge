@@ -28,6 +28,7 @@
   import { plural } from '$lib/plural.js';
   import TagChip from './TagChip.svelte';
   import { confirmAction } from '$stores/confirm.js';
+  import Icon from '../ui/Icon.svelte';
 
   /** The tag whose Details panel is open (v3.22.0), and how to open one. */
   export let selected = null;
@@ -136,7 +137,7 @@
     <div class="undo" role="status">
       <span class="undo-msg">{$tagUndo.label}.</span>
       <button type="button" class="undo-btn" on:click={undoTagChange}>Undo</button>
-      <button type="button" class="undo-x" aria-label="Dismiss" title="Dismiss" on:click={() => tagUndo.set(null)}>×</button>
+      <button type="button" class="undo-x" aria-label="Dismiss" title="Dismiss" on:click={() => tagUndo.set(null)}><Icon name="close" size={16} /></button>
     </div>
   {/if}
   {#if disabled}
@@ -150,7 +151,7 @@
           {#each COLUMNS as c (c.by)}
             <th aria-sort={ariaSort(c.by)}>
               <button type="button" class="sort" class:on={sort.by === c.by} on:click={() => sortBy(c.by)} title="Sort by {c.label.toLowerCase()}">
-                {c.label}<span class="arrow" aria-hidden="true">{sort.by === c.by ? (sort.dir === 'asc' ? '▲' : '▼') : ''}</span>
+                {c.label}<span class="arrow" aria-hidden="true">{#if sort.by === c.by}<Icon name={sort.dir === 'asc' ? 'up' : 'down'} size={14} />{/if}</span>
               </button>
             </th>
           {/each}
@@ -201,65 +202,32 @@
 </div>
 
 <style>
-  .tm { font-size: 13px; color: var(--text); }
-  table { width: 100%; border-collapse: collapse; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); }
-  th, td { padding: 7px 10px; border-bottom: 1px solid var(--rule-soft); text-align: left; vertical-align: middle; }
-  tbody tr:last-child td { border-bottom: none; }
-  th { font-size: 12px; font-weight: 600; color: var(--text-soft); }
+.tm { font-size: 13.5px; color: var(--text); }
+  table { width: 100%; border-collapse: collapse; border-top: 1px solid var(--rule); }
+  th, td { padding: 5px 10px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
+  th:first-child, td:first-child { padding-left: 4px; }
+  th { font-size: 13px; font-weight: 600; color: var(--text-soft); }
   td { font-variant-numeric: tabular-nums; }
-  th button.sort {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 0;
-    border: none;
-    background: none;
-    color: inherit;
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-  }
-  th button.sort:hover { background: none; color: var(--text); }
-  th button.sort.on { color: var(--link); }
-  .arrow { display: inline-block; width: 8px; font-size: 12px; }
+  tbody tr:hover td { background: var(--hover); }
+  th button.sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none; color: inherit; font: inherit; cursor: pointer; }
+  th button.sort:hover, th button.sort.on { background: none; color: var(--text); }
+  .arrow { display: inline-flex; width: 14px; }
   td.name { max-width: 260px; }
-  td.type { font-size: 12px; color: var(--text-soft); }
-  tr.sel td { background: var(--select); }
-  .acts button.on { border-color: var(--link); color: var(--link); background: var(--select); }
+  td.type { color: var(--text-soft); }
+  tbody tr.sel td { background: var(--select); }
   .acts { text-align: right; white-space: nowrap; }
-  button, select, input {
-    padding: 3px 9px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--paper);
-    color: var(--text-soft);
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .acts button + button { margin-left: 4px; }
-  button:hover:not(:disabled) { background: var(--hover); color: var(--text); }
-  button:disabled { opacity: 0.45; cursor: default; }
+  button, select, input { padding: 4px 7px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text); font-size: 13px; }
+  button { border-color: transparent; background: none; color: var(--link); cursor: pointer; }
+  button:hover:not(:disabled) { text-decoration: underline; }
+  button:disabled { opacity: 0.5; color: var(--text-soft); cursor: default; }
+  .acts button.on { color: var(--text); font-weight: 600; }
   button.del { color: var(--destructive); }
-  button.del:hover:not(:disabled) { border-color: var(--destructive-hover); background: var(--destructive-hover); color: var(--paper); }
-  input { width: 100%; cursor: text; color: var(--text); }
-  input:focus, select:focus { outline: none; border-color: var(--link); }
-  .foot { margin-top: 12px; }
-  .undo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 12px;
-    padding: 7px 10px 7px 14px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--select);
-    color: var(--link);
-  }
+  input { width: 100%; }
+  .foot { margin: 12px 0 0 -7px; }
+  .undo { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding: 5px 8px 5px 12px; background: var(--select); color: var(--text); }
   .undo-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .undo-btn { border-color: var(--link); color: var(--link); font-weight: 600; }
-  .undo-btn:hover:not(:disabled) { background: var(--select); color: var(--link); }
-  .undo-x { border: none; background: none; color: var(--link); font-size: 16px; line-height: 1; padding: 0 4px; }
-  .undo-x:hover:not(:disabled) { background: none; color: var(--text); }
-  .help { margin: 10px 0 0; font-size: 12px; color: var(--text-soft); line-height: 1.5; }
+  .undo-btn { font-weight: 600; }
+  .undo-x { display: inline-flex; padding: 2px; color: var(--text-soft); }
+  .help { margin: 10px 0 0; font-size: 13px; color: var(--text-soft); line-height: 1.5; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

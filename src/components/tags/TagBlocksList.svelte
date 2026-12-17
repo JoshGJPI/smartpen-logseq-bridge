@@ -185,10 +185,11 @@
     .grp { display: grid; grid-template-columns: 178px minmax(0, 1fr); column-gap: 14px; }
     .gh { align-content: flex-start; padding-bottom: 7px; }
     .gh .src { flex: 1; }
-    .gh .when { flex: 1 0 100%; padding-left: 20px; }
-    .gh > .when:last-child:nth-child(2) { padding-left: 20px; }
+    .gh .when { flex: 1 0 100%; padding-left: 24px; }
+    .gh > .when:last-child:nth-child(2) { padding-left: 24px; }
     .blk { padding-left: 8px; padding-top: 7px; }
     .src.small, .more { margin-left: 8px; }
     .list.ink .grp { display: block; }
+    .list.ink .gh .src, .list.ink .gh .when { flex: none; padding-left: 0; }
   }
 </style>
