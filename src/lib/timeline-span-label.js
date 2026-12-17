@@ -14,3 +14,11 @@ export function spanLabel(from, to, opts) {
     return `${a.toLocaleDateString(undefined, opts)} – ${b.toLocaleDateString(undefined, opts)}`;
   }
 }
+
+/** A short range for a button: "Dec 10 to 16", "Nov 28 to Dec 4", with the year(s) when not `today`'s. */
+export function shortRange(from, to, today) {
+  const year = String(today || '').slice(0, 4);
+  const opts = { month: 'short', day: 'numeric' };
+  if (!from || !to || from.slice(0, 4) !== year || to.slice(0, 4) !== year) opts.year = 'numeric';
+  return spanLabel(from, to, opts).replace(/\s*–\s*/, ' to ');
+}

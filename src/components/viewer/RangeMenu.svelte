@@ -1,21 +1,24 @@
 <!--
   RangeMenu.svelte — the Timeline's "Range ▾" (reading-first package C).
 
-  One place in the feed to set the range: From / To and the presets the Dates
-  tab offers (Latest day, 1, 7, 30 days). Replaces "Change range", which only
+  One place in the feed to set the range: From / To and the presets
+  (Latest day, 1, 7, 30 days). Replaces "Change range", which only
   opened the left panel. The button's own text is the range, so the feed head
-  says it once. Writes go through `setTimelineRange`, the same store the Dates
-  tab, the heat grid and the strip use.
+  says it once. Writes go through `setTimelineRange`, the same store the
+  strip uses.
 
   v4.0.0 (TL-12): each preset names the dates it picks ("Week to 3 Nov · 28 Oct – 3 Nov",
   "Just 3 Nov" for the end day), and To has the same max as From.
 -->
 <script>
+  import TextButton from '../ui/TextButton.svelte';
   import { timelineRange, timelineRangeExtent, setTimelineRange } from '$stores';
   import { RANGE_PRESETS, rangePreset, presetText } from '$lib/timeline-range.js';
 
-  /** The formatted range, e.g. "12–18 October 2026". */
+  /** The range, short: "Dec 10 to 16". */
   export let label = '';
+  /** Tooltip: the range in full. */
+  export let title = '';
 
   let open = false;
   let rootEl;
@@ -51,11 +54,9 @@
 <svelte:window on:pointerdown={onWindowPointer} on:keydown={onKey} />
 
 <div class="rm" bind:this={rootEl}>
-  <button type="button" class="rm-btn" class:open aria-haspopup="true" aria-expanded={open}
-    on:click={() => (open = !open)} title="Change the range">
+  <TextButton caret aria-haspopup="true" aria-expanded={open} title={title || 'Change the range'} on:click={() => (open = !open)}>
     <span class="rm-label">{label || 'Pick a range'}</span>
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-  </button>
+  </TextButton>
 
   {#if open}
     <div class="rm-pop" role="dialog" aria-label="Range">
@@ -83,31 +84,12 @@
 <style>
   .rm { position: relative; min-width: 0; }
 
-  .rm-btn {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    max-width: 100%;
-    height: 32px;
-    padding: 0 10px;
-    border: 1px solid transparent;
-    border-radius: var(--radius);
-    background: none;
-    color: var(--text);
-    font-size: 16px;
-    font-weight: 650;
-    cursor: pointer;
-  }
-
-  .rm-btn:hover,
-  .rm-btn.open { background: var(--hover); border-color: var(--rule); }
-
-  .rm-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rm-label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .rm-pop {
     position: absolute;
     top: calc(100% + 6px);
-    left: 0;
+    right: 0;
     z-index: 20;
     width: 300px;
     display: flex;
