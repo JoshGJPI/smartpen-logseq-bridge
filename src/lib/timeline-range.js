@@ -236,7 +236,7 @@ export function middleDay(view) {
 }
 
 /** Is the view exactly one calendar month? */
-function isWholeMonth(view, extent) {
+export function isWholeMonth(view, extent) {
   const m = monthView(middleDay(view), extent);
   return !!m && Math.abs(m.start - view.start) < 0.01 && Math.abs(m.span - view.span) < 0.01;
 }
@@ -283,6 +283,14 @@ export function followView(view, from, to, extent) {
   if (!view || !extent || next.start === view.start || !isWholeMonth(view, extent)) return next;
   const month = to ? monthView(to, extent) : null;
   return month && from && monthOf(to).from <= from ? month : next;
+}
+
+/** A whole-month view turned to the month of the day at the top of the feed, once that day leaves it; any other view stays. */
+export function turnToDay(view, day, extent) {
+  if (!view || !day || !extent || !isWholeMonth(view, extent)) return view;
+  const at = dayOffset(day, extent.first);
+  if (at == null || (at >= view.start - 0.01 && at < view.start + view.span)) return view;
+  return monthView(day, extent) || view;
 }
 
 /** The strip's title: the month in the middle of a month's view (with its year when not `today`'s), else the year or years. */
@@ -398,6 +406,9 @@ export function stripTicks(layout, widthPx) {
   return out;
 }
 
+/** About the width of a strip label's character, px (13 px slab). */
+const LABEL_CHAR_PX = 7;
+
 /**
  * The strip's date labels, placed in pixels and thinned so none overlap
  * (`gapPx` between them, text width estimated). The first label names its
@@ -410,11 +421,13 @@ export function stripLabels(layout, widthPx, gapPx = 8) {
   const out = [];
   let lastEnd = -Infinity;
   for (const t of stripTicks(layout, widthPx)) {
-    const x = ((t.off - layout.start) / layout.span) * widthPx;
-    if (x < lastEnd + gapPx) continue;
     const text = tickText(t, step, out.length === 0);
+    const w = text.length * LABEL_CHAR_PX;
+    // A label that would run past the right edge is pulled back in, and dropped when that puts it on the one before.
+    const x = Math.max(0, Math.min(((t.off - layout.start) / layout.span) * widthPx, widthPx - w));
+    if (x < lastEnd + gapPx) continue;
     out.push({ x, text, strong: t.kind === 'year' });
-    lastEnd = x + text.length * 6.2;
+    lastEnd = x + w;
   }
   return out;
 }

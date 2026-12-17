@@ -34,9 +34,10 @@
 <script>
   import StripScroll from './StripScroll.svelte';
   import { timelineDays, timelineRange, feedDayInView, setTimelineRange, requestFeedJump } from '$stores';
+  import { timelinePickedRange } from '$stores/timeline.js';
   import { feedEmptyDays } from '$stores/feed-empty-days.js';
   import {
-    stripMonths, stripLayout, stripLabels, stripDayCells, STRIP_DAY_CELL_PX, monthView, followView, rebaseView, keepInView,
+    stripMonths, stripLayout, stripLabels, stripDayCells, STRIP_DAY_CELL_PX, monthView, followView, turnToDay, isWholeMonth, rebaseView, keepInView,
     zoomView, panView, zoomTo, stepView, viewZoom, viewTitle, columnTitle,
     monthOf, dayAtFraction, windowFraction, moveWindow, resizeWindow, dayOffset
   } from '$lib/timeline-range.js';
@@ -102,8 +103,19 @@
   function followRange(ext, range) {
     if (!ext) { view = null; return; }
     const base = rebaseView(view || savedView, ext);
-    if (base) setView(followView(base, range.from, range.to, ext));
+    const picked = $timelinePickedRange;
+    const grown = !!picked && !!picked.from && (picked.from !== range.from || picked.to !== range.to);
+    // Grown by scrolling: a month's view stays one month, the one at the top of the feed, rather than zooming out.
+    if (base && grown && isWholeMonth(base, ext)) setView(turnToDay(base, $feedDayInView, ext));
+    else if (base) setView(followView(base, range.from, range.to, ext));
     else setView(keepInView(monthView(range.to || ext.lastPick, ext), range.from, range.to, ext));
+  }
+
+  $: turnWithFeed($feedDayInView);
+  function turnWithFeed(day) {
+    if (!view || !extent) return;
+    const next = turnToDay(view, day, extent);
+    if (next !== view) setView(next);
   }
 
   function middleOf(day, l) {
@@ -273,7 +285,7 @@
       {:else}
         {#each labels as l (l.x)}
           <span class="as-lab" class:strong={l.strong} aria-hidden="true"
-            style:left={`${Math.max(0, Math.min(l.x, width - l.text.length * 7))}px`}>{l.text}</span>
+            style:left={`${l.x}px`}>{l.text}</span>
         {/each}
       {/if}
     </div>

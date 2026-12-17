@@ -60,6 +60,14 @@ describe('sittingText', () => {
   });
 });
 
+describe('indents', () => {
+  it('start at the margin and keep their steps', () => {
+    const s = stroke('a', 'l1');
+    const d = page([line('l1', 'Title'), line('l2', 'one', { indentLevel: 1 }), line('l3', 'two', { indentLevel: 3 })], [s]);
+    expect(sittingText(d, new Set([s]), { trusted: true }).lines.map((l) => l.depth)).toEqual([0, 2]);
+  });
+});
+
 describe('rowsShown', () => {
   it('fills the ink height, never under the minimum, never hides a single line', () => {
     expect(rowsShown(3, 0)).toBe(3);

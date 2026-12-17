@@ -57,7 +57,7 @@
   .fe { padding-bottom: 18px; }
   .fe.with-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--tf-aside, 208px); gap: 26px; }
   .fe-main { min-width: 0; }
-  .fe-head { position: sticky; top: 0; z-index: 3; padding: 14px 0 8px; background: var(--page); }
+  .fe-head { position: sticky; top: 0; z-index: 3; padding: 14px 0 8px; margin-right: -1px; background: var(--page); }
   .fe-num { font-family: var(--font-head); font-size: 38px; font-weight: 500; line-height: 44px; color: var(--text-soft); }
   .fe-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; }
   .fe-title h2 { margin: 0; font-family: var(--font-head); font-size: 23px; font-weight: 500; line-height: 32px; color: var(--text-soft); }

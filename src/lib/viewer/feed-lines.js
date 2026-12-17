@@ -51,6 +51,12 @@ function ownLines(lines, pageStrokes, mine, scoped) {
   return out;
 }
 
+/** The list starts at the margin whatever level its lines are at, keeping the steps between them. */
+function outdented(rows) {
+  const least = Math.min(...rows.map((r) => r.depth));
+  return least > 0 ? rows.map((r) => ({ ...r, depth: r.depth - least })) : rows;
+}
+
 /**
  * @param {object} doc  the PageDoc
  * @param {Set<object>} mine  the sitting's strokes on this page (the doc's own objects)
@@ -80,9 +86,9 @@ export function sittingText(doc, mine, { trusted, scoped = false }) {
 
   const [head] = rows;
   if (head.depth === 0 && !head.task && !head.sketch && head.text.length <= TITLE_MAX) {
-    return { kind, title: head.text, lines: rows.slice(1) };
+    return { kind, title: head.text, lines: outdented(rows.slice(1)) };
   }
-  return { kind, title: '', lines: rows };
+  return { kind, title: '', lines: outdented(rows) };
 }
 
 /** How many rows fit beside the ink; a list that would hide only one line shows it instead of "1 more line". */

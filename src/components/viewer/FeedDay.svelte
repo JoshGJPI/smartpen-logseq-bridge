@@ -246,7 +246,7 @@
   .fd.with-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--tf-aside, 208px); gap: 26px; }
   .fd-main { min-width: 0; }
 
-  .fd-head { position: sticky; top: 0; z-index: 3; padding: 14px 0 8px; background: var(--page); }
+  .fd-head { position: sticky; top: 0; z-index: 3; padding: 14px 0 8px; margin-right: -1px; background: var(--page); }
   .fd-num { font-family: var(--font-head); font-size: 38px; font-weight: 800; line-height: 44px; color: var(--text); }
 
   .fd-title { display: flex; align-items: baseline; gap: 2px 14px; flex-wrap: wrap; min-width: 0; }

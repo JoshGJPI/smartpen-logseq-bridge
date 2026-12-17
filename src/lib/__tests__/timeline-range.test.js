@@ -11,7 +11,7 @@ import {
   RANGE_PRESETS, rangePreset, dayOffset, stripLayout, dayAtFraction,
   windowFraction, moveWindow, resizeWindow, stripExtent, clampView, rebaseView, fitView,
   keepInView, zoomView, panView, monthOf, columnUnit, stripTicks, stripLabels, STRIP_MIN_SPAN,
-  stripMonths, monthView, viewZoom, zoomTo, stepView, followView, viewTitle, stripDayCells
+  stripMonths, monthView, viewZoom, zoomTo, stepView, followView, turnToDay, viewTitle, stripDayCells
 } from '$lib/timeline-range.js';
 import { addDays } from '$lib/timeline.js';
 
@@ -205,6 +205,14 @@ describe('strip view (zoom, Nov 2026)', () => {
     // Narrower: Apr would start inside "2026", so it is dropped.
     expect(stripLabels(year, 400, 90).map((x) => x.text)).toEqual(['2026', 'Jul']);
     expect(stripLabels(null, 400)).toEqual([]);
+    // None runs past the right edge, and none is pushed back onto its neighbour.
+    for (const w of [300, 500, 700, 893]) {
+      const ls = stripLabels(stripLayout(days, { start: 200, span: 100 }), w);
+      ls.forEach((x, i) => {
+        expect(x.x + x.text.length * 7).toBeLessThanOrEqual(w);
+        if (i) expect(x.x).toBeGreaterThanOrEqual(ls[i - 1].x + ls[i - 1].text.length * 7 + 8);
+      });
+    }
   });
 });
 
@@ -215,6 +223,14 @@ describe('the strip by months (Field Book)', () => {
   const ext = stripMonths(days, today);
   const of = (v) => ({ from: addDays(ext.first, v.start), to: addDays(ext.first, v.start + v.span - 1) });
   const dec = monthView('2026-12-09', ext);
+
+  it('a month turns to the month of the day at the top of the feed; other views stay', () => {
+    expect(turnToDay(dec, '2026-12-02', ext)).toBe(dec);
+    expect(of(turnToDay(dec, '2026-11-30', ext))).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    const wide = zoomTo('year', dec, { from: '2026-12-09', to: '2026-12-09' }, ext);
+    expect(turnToDay(wide, '2024-11-10', ext)).toBe(wide);
+    expect(turnToDay(dec, null, ext)).toBe(dec);
+  });
 
   it('reaches whole months, and today; ranges stay within ink and today', () => {
     expect(ext).toEqual({ first: '2024-11-01', last: '2026-12-31', totalDays: 791, firstPick: '2024-11-10', lastPick: today });

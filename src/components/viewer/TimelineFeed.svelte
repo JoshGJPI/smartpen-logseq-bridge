@@ -63,7 +63,7 @@
   import { feedSkeleton, nextFeedRange, extendFeedRange } from '$lib/timeline-feed.js';
   import { feedColumns, PANEL_MIN_PANE } from '$lib/viewer/feed-columns.js';
   import { feedEmptyDays } from '$stores/feed-empty-days.js';
-  import { dayTotals, dayLabel } from '$lib/timeline.js';
+  import { dayTotals, dayLabel, dayStart } from '$lib/timeline.js';
   import { feedKeyOf, placeMatches, focusFresh } from '$lib/timeline-place.js';
   import { createFeedPageLoader } from '$lib/viewer/feed-pages.js';
   import {
@@ -96,6 +96,7 @@
   $: inkDays = skeleton.filter((e) => e.kind === 'day' && !e.empty).length;
   $: panel = $pointedPanelOn && paneWidth >= PANEL_MIN_PANE;
   $: columns = feedColumns(paneWidth, panel);
+  $: holdPlace(panel);
   $: more = extendFeedRange($timelineDays, range.from, range.to, order, EXTEND_DAYS);
   $: filtering = $timelineFiltering;
   // What shows instead of days: no folder, an error, the first read, or no ink at all (V4-25 d).
@@ -206,6 +207,17 @@
     }
   }
 
+  // Turning the "Points to" column on or off changes every day's width and height, where the browser's own scroll
+  // anchoring gives up: the day in view is put back where it was. Runs before the change is drawn.
+  function holdPlace() {
+    if (!scrollEl) return;
+    const day = $feedDayInView;
+    const el = [...elements].find(([, d]) => d === day)?.[0];
+    if (!el) return;
+    const before = el.getBoundingClientRect().top;
+    tick().then(() => el.isConnected && scrollEl?.scrollBy(0, el.getBoundingClientRect().top - before));
+  }
+
   // v4.10.0: open on today (else the range's day), days ahead above it (lib/viewer/feed-start-pin.js).
   const pin = createStartPin();
   const release = () => pin.release();
@@ -260,10 +272,16 @@
     loadTimeline({ silent: true });
   }
 
+  // A day picked on the strip may have no section (no ink): go to the one nearest it.
+  function nearestDay(day) {
+    const gap = (d) => Math.abs(dayStart(d) - dayStart(day));
+    return [...elements.values()].reduce((best, d) => (best && gap(best) <= gap(d) ? best : d), null);
+  }
+
   const unsubJump = feedJumpRequest.subscribe((r) => {
     if (r.n === lastJump) return;
     lastJump = r.n;
-    if (r.day) { release(); jumpTo(r.day); }
+    if (r.day) { release(); jumpTo(nearestDay(r.day)); }
   });
 
   // A sitting asked for (Back to the card opened, ink clicked in the Library):
