@@ -1,8 +1,8 @@
 <!--
   ExportMenu.svelte — the Editor's Export ▾ (SVG / JSON / Markdown / Send to
   LogSeq) for the selected strokes, else the visible ones. Split out of
-  StrokeCanvas (v4.0.0); on the top toolbar beside Tags and rotate, since it
-  acts on pages, not on the view.
+  StrokeCanvas (v4.0.0). At the right end of the bar under the canvas, so its
+  menu opens upward.
 -->
 <script>
   import { hasSelection, selectedStrokes, selectionCount } from '$stores/selection.js';
@@ -12,6 +12,7 @@
   import { buildJsonExportData, buildMdExportData } from '$lib/stroke-storage.js';
   import { exportSelectionToGraph } from '$lib/storage/graph-export.js';
   import { plural } from '$lib/plural.js';
+  import Icon from '../ui/Icon.svelte';
 
   /** The strokes on the shown pages (StrokeCanvas's visibleStrokes). */
   export let visibleStrokes = [];
@@ -97,24 +98,24 @@
 
 <svelte:window on:click={onWindowClick} on:keydown|capture={onWindowKey} />
 
-<div class="ex" bind:this={wrapper}>
+<div class="eb-pop" bind:this={wrapper}>
   <button
-    class="ex-btn"
-    class:active={open}
+    class="eb-btn"
+    class:on={open}
     on:click|stopPropagation={() => (open = !open)}
     title={$hasSelection ? `Export the ${$selectionCount} selected ${plural($selectionCount, 'stroke')}` : 'Export the visible strokes'}
     aria-haspopup="true"
     aria-expanded={open}
-  >Export ▾</button>
+  >Export<Icon name="down" size={14} /></button>
 
   {#if open}
-    <div class="ex-menu">
-      <div class="ex-label">{$hasSelection ? `${$selectionCount} selected ${plural($selectionCount, 'stroke')}` : 'Visible strokes'}</div>
-      <button class="ex-item" on:click={() => run(exportSvg)}>SVG…</button>
-      <button class="ex-item" on:click={() => run(exportJson)}>JSON</button>
-      <button class="ex-item" on:click={() => run(exportMd)}>Markdown</button>
+    <div class="eb-menu up right">
+      <div class="eb-label">{$hasSelection ? `${$selectionCount} selected ${plural($selectionCount, 'stroke')}` : 'Visible strokes'}</div>
+      <button class="eb-item" on:click={() => run(exportSvg)}>SVG…</button>
+      <button class="eb-item" on:click={() => run(exportJson)}>JSON</button>
+      <button class="eb-item" on:click={() => run(exportMd)}>Markdown</button>
       <button
-        class="ex-item"
+        class="eb-item"
         on:click={() => run(sendToLogseq)}
         disabled={sending || !$graphFolderReady}
         title={$graphFolderReady ? 'Send to the LogSeq graph (adds to what\'s already there)' : 'Set a LogSeq graph folder in Settings → LogSeq export first'}
@@ -123,55 +124,3 @@
   {/if}
 </div>
 
-<style>
-  .ex { position: relative; flex-shrink: 0; }
-  .ex-btn {
-    padding: 4px 10px;
-    font-size: 0.75rem;
-    font-family: inherit;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    border-radius: var(--radius);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .ex-btn:hover, .ex-btn.active { border-color: var(--text-secondary); background: var(--bg-secondary); }
-  .ex-menu {
-    position: absolute;
-    bottom: calc(100% + 6px); /* upward: the bar is the bottom of the Editor */
-    right: 0;
-    min-width: 190px;
-    padding: 5px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-menu);
-    z-index: 200;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .ex-label {
-    padding: 4px 9px 6px;
-    font-size: 12px;
-    color: var(--text-secondary);
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 3px;
-  }
-  .ex-item {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 7px 9px;
-    font-size: 0.78rem;
-    font-family: inherit;
-    background: transparent;
-    border: none;
-    border-radius: var(--radius);
-    color: var(--text-primary);
-    cursor: pointer;
-  }
-  .ex-item:hover:not(:disabled) { background: var(--bg-tertiary); }
-  .ex-item:disabled { opacity: 0.45; cursor: not-allowed; }
-</style>

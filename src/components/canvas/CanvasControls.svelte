@@ -1,152 +1,26 @@
 <!--
-  CanvasControls.svelte - Zoom and view controls for canvas, and the page order
-  (by notebook or by capture date). The order was the Dates tab's "Order canvas
-  by date" until v3.10.0; a load from the Timeline still sets date order itself.
+  CanvasControls.svelte: zoom and Fit, at the left end of the bar under the canvas. The percent is a button: it puts the
+  zoom back to 100% and recentres (the Reset view button until Field Book; also in Layout). The page order is in Layout.
 -->
 <script>
   import { createEventDispatcher } from 'svelte';
-  import { canvasPageOrder, setCanvasPageOrder } from '$stores/timeline.js';
 
   export let zoom = 1;
-  
+
   const dispatch = createEventDispatcher();
-  
+
   $: zoomPercent = Math.round(zoom * 100);
 </script>
 
-<div class="canvas-controls">
-  <div class="zoom-controls">
-    <button 
-      class="zoom-btn" 
-      on:click={() => dispatch('zoomOut')}
-      disabled={zoom <= 0.25}
-      title="Zoom out"
-    >
-      −
-    </button>
-    
-    <span class="zoom-level">{zoomPercent}%</span>
-    
-    <button 
-      class="zoom-btn" 
-      on:click={() => dispatch('zoomIn')}
-      disabled={zoom >= 10}
-      title="Zoom in"
-    >
-      +
-    </button>
-  </div>
-  
-  <button class="view-btn" on:click={() => dispatch('fit')} title="Zoom to fit all content">
-    Fit
-  </button>
-
-  <!-- "Reset View" rather than "Reset": this resets zoom and pan only. The ⋯
-       menu's Reset Layout and Reset Sizes act on the pages themselves, and the
-       bare label made this one look like it already covered them. -->
-  <!-- Folds away on a narrow Editor (lib/fold-to-fit.js); Layout ▾ has it too (v4.11.0). -->
-  <button class="view-btn" data-fold="9" on:click={() => dispatch('reset')} title="Reset zoom to 100% and recentre">
-    Reset view
-  </button>
-
-  <div class="order" role="group" aria-label="Page order" data-fold="2">
-    <span class="order-label" data-fold="8">Order</span>
-    <button class="order-btn" class:active={$canvasPageOrder !== 'date'} aria-pressed={$canvasPageOrder !== 'date'}
-      on:click={() => setCanvasPageOrder('book')} title="Lay pages out by notebook and page number">Notebook</button>
-    <button class="order-btn" class:active={$canvasPageOrder === 'date'} aria-pressed={$canvasPageOrder === 'date'}
-      on:click={() => setCanvasPageOrder('date')} title="Lay pages out by when they were written">Date</button>
-  </div>
+<div class="zoom" role="group" aria-label="Zoom">
+  <button class="eb-btn icon sign" on:click={() => dispatch('zoomOut')} disabled={zoom <= 0.25} title="Zoom out" aria-label="Zoom out">−</button>
+  <button class="eb-btn level" on:click={() => dispatch('reset')} title="Reset zoom to 100% and recentre" aria-label="Reset view, zoom is {zoomPercent}%">{zoomPercent}%</button>
+  <button class="eb-btn icon sign" on:click={() => dispatch('zoomIn')} disabled={zoom >= 10} title="Zoom in" aria-label="Zoom in">+</button>
 </div>
+<button class="eb-btn" on:click={() => dispatch('fit')} title="Zoom to fit all content">Fit</button>
 
 <style>
-  .canvas-controls {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    flex-shrink: 0;
-  }
-
-  .zoom-controls {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 0;
-    border-radius: var(--radius);
-  }
-
-  .zoom-btn {
-    padding: 4px 10px;
-    font-size: 1rem;
-    min-width: 28px;
-    border: none;
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border-radius: var(--radius);
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-  
-  .zoom-btn:hover:not(:disabled) {
-    background: var(--hover);
-  }
-  
-  .zoom-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .zoom-level {
-    min-width: 42px;
-    text-align: center;
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-  }
-
-  .view-btn {
-    padding: 6px 10px;
-    font-size: 0.75rem;
-    border: 1px solid var(--border);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border-radius: var(--radius);
-    cursor: pointer;
-    transition: background-color 0.15s;
-  }
-  
-  .view-btn:hover {
-    background: var(--bg-tertiary);
-    border-color: var(--accent);
-  }
-
-  .order {
-    display: flex;
-    align-items: center;
-  }
-
-  .order-label {
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-    padding: 0 4px;
-  }
-
-  .order-btn {
-    padding: 6px 10px;
-    font-size: 0.75rem;
-    border: none;
-    border-bottom: 2px solid var(--rule);
-    background: none;
-    color: var(--text-secondary);
-    cursor: pointer;
-  }
-
-  .order-btn:hover:not(.active) {
-    color: var(--text-primary);
-  }
-
-  /* As ui/Segmented. */
-  .order-btn.active {
-    color: var(--text);
-    font-weight: 600;
-    border-bottom-color: var(--text);
-  }
+  .zoom { display: flex; align-items: center; }
+  .sign { font-size: 18px; line-height: 1; }
+  .level { justify-content: center; min-width: 50px; padding: 3px 2px; font-family: var(--font-mono); font-size: 13px; }
 </style>

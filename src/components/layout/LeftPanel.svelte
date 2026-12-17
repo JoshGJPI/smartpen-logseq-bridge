@@ -25,6 +25,8 @@
   The Search tab (v4.1.0, search/PanelSearch.svelte) joins the
   tabs while it is open (the header's "See all", Ctrl+Shift+F) and leaves on
   its Close, so the Library shows a tab row only meanwhile.
+  The Editor (Field Book) always shows the rail, with its tab's content beside it when open. Closed is its default,
+  remembered apart from the other views (stores/left-panel.js), so the canvas has the room.
   Full-width views (Field Book): the Timeline and Tasks have no panel; App mounts
   this one there only while a search is open, with Search as its one tab
   (lib/left-panel.js frameFor, which also picks the tab shown). Notebook names and volume routing (the old Books tab) are
@@ -39,6 +41,7 @@
   import PanelCollapseButton from './PanelCollapseButton.svelte';
   import TextTabs from '../ui/TextTabs.svelte';
   import Resizer from '../ui/Resizer.svelte';
+  import Icon from '../ui/Icon.svelte';
   import { frameFor, libraryNavKind, LIBRARY_NAV_LABELS, panelUsesHeading } from '$lib/left-panel.js';
 
   import {
@@ -48,14 +51,13 @@
 
   let asideEl;
 
-  // `icon` is an SVG path set (24×24, stroked) for the collapsed rail.
+  // `icon`: a ui/Icon name, for the rail.
   const TAB_META = {
-    strokes: { label: 'On canvas', icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z' },
-    transcription: { label: 'Transcripts', icon: 'M4 6h16M4 10h16M4 14h16M4 18h10' },
-    'saved-pages': { label: 'Pages', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' },
-    contents: { label: 'Contents',
-      icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z' },
-    search: { label: 'Search', icon: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM21 21l-4.35-4.35' }
+    strokes: { label: 'On canvas', icon: 'pages' },
+    transcription: { label: 'Transcripts', icon: 'lines' },
+    'saved-pages': { label: 'Pages', icon: 'book' },
+    contents: { label: 'Contents', icon: 'book' },
+    search: { label: 'Search', icon: 'search' }
   };
 
   // The Library's tab follows its view (v3.14.0): Contents or Tags.
@@ -64,11 +66,36 @@
   $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open, activeTab: $activeTab });
   $: shownTab = frame.tab;
   $: tabs = frame.tabs.map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}) }));
-  $: heading = panelUsesHeading(tabs.map((t) => t.id)) ? tabs[0] : null;
+  $: inEditor = $destination === 'editor';
+  // The Editor's rail is its tab row, so the open tab is named by a heading there.
+  $: heading = inEditor || panelUsesHeading(frame.tabs) ? tabs.find((t) => t.id === shownTab) : null;
+
+  const railLabel = (tab, toReview) => (tab.id === 'transcription' && toReview > 0 ? `${tab.label} (${toReview} to review)` : tab.label);
 </script>
 
-<aside class="left-panel panel" class:collapsed={$leftPanelCollapsed} bind:this={asideEl}>
-  {#if $leftPanelCollapsed}
+<aside class="left-panel panel" class:collapsed={$leftPanelCollapsed} class:with-rail={inEditor} bind:this={asideEl}>
+  {#if inEditor}
+    <!-- The Editor's rail never goes away: an icon opens its tab beside the canvas, the open one's closes it again. -->
+    <div class="rail" role="group" aria-label="Panels">
+      {#each tabs as tab (tab.id)}
+        {@const open = !$leftPanelCollapsed && shownTab === tab.id}
+        <button
+          class="rail-btn"
+          class:active={open}
+          aria-expanded={open}
+          aria-label={railLabel(tab, $pageTranscriptionCount)}
+          title={open ? `Close ${tab.label}  (Ctrl L or [ )` : tab.label}
+          on:click={() => (open ? toggleLeftPanel() : revealLeftPanel(tab.id))}
+        >
+          <Icon name={tab.icon} size={20} />
+          <!-- A finished MyScript run stays visible with the panel closed. -->
+          {#if tab.id === 'transcription' && $pageTranscriptionCount > 0}
+            <span class="rail-badge">{$pageTranscriptionCount}</span>
+          {/if}
+        </button>
+      {/each}
+    </div>
+  {:else if $leftPanelCollapsed}
     <div class="rail" role="tablist" aria-label="Panel tabs (collapsed)" aria-orientation="vertical">
       <button
         class="rail-btn rail-chevron"
@@ -76,29 +103,24 @@
         title="Expand the panel  (Ctrl L or [ )"
         aria-label="Expand the panel"
         aria-expanded="false"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
+      ><Icon name="show" /></button>
       {#each tabs as tab (tab.id)}
         <button
           class="rail-btn"
           class:active={shownTab === tab.id}
           role="tab"
           aria-selected={shownTab === tab.id}
-          aria-label={tab.id === 'transcription' && $pageTranscriptionCount > 0 ? `${tab.label} (${$pageTranscriptionCount} to review)` : tab.label}
+          aria-label={tab.label}
           title={tab.label}
           on:click={() => revealLeftPanel(tab.id)}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={tab.icon}/></svg>
-          <!-- Same badge as the tab row: a finished MyScript run stays visible. -->
-          {#if tab.id === 'transcription' && $pageTranscriptionCount > 0}
-            <span class="rail-badge">{$pageTranscriptionCount}</span>
-          {/if}
-        </button>
+        ><Icon name={tab.icon} size={20} /></button>
       {/each}
     </div>
-  {:else}
-    <Resizer id={$destination === 'editor' ? 'left-editor' : 'left-reading'} label="the panel" at="top:0; bottom:0; right:2px;"
+  {/if}
+
+  {#if !$leftPanelCollapsed}
+  <div class="panel-body">
+    <Resizer id={inEditor ? 'left-editor' : 'left-reading'} label="the panel" at="top:0; bottom:0; right:2px;"
       measure={() => asideEl.offsetWidth} room={() => window.innerWidth * 0.6} />
     {#if heading}
       <div class="panel-heading">
@@ -107,9 +129,7 @@
       </div>
     {:else}
     <div class="panel-tabs">
-      <!-- The badge: pages waiting to be reviewed, so a finished MyScript run is visible from any tab. -->
-      <TextTabs size="panel" label="Panel tabs" value={shownTab} onSelect={setActiveTab}
-        items={tabs.map((t) => ({ ...t, ...(t.id === 'transcription' ? { badge: $pageTranscriptionCount, badgeLabel: `${$pageTranscriptionCount} to review` } : {}) }))} />
+      <TextTabs size="panel" label="Panel tabs" value={shownTab} onSelect={setActiveTab} items={tabs} />
       <PanelCollapseButton />
     </div>
     {/if}
@@ -127,8 +147,10 @@
         <PanelSearch />
       {/if}
     </div>
+  </div>
   {/if}
 </aside>
+
 <style>
   .left-panel {
     position: relative;
@@ -149,6 +171,14 @@
   .left-panel.collapsed {
     padding: 8px 0;
   }
+
+  .panel-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+  /* The Editor: the rail, then the open tab. */
+  .left-panel.with-rail { flex-direction: row; padding: 0; }
+  .with-rail .rail { flex: none; width: 47px; padding-top: 6px; }
+  .with-rail .rail-btn { height: 38px; }
+  .with-rail .panel-body { padding: 0 14px 12px; border-left: 1px solid var(--rule); }
 
   .rail {
     display: flex;
@@ -193,7 +223,7 @@
     right: 4px;
     min-width: 17px;
     padding: 0 4px;
-    border-radius: 0;
+    border-radius: 9px;
     background: var(--attention);
     color: var(--paper);
     font-size: 12px;

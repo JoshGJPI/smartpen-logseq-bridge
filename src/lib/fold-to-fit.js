@@ -42,14 +42,16 @@ function measure(row) {
   const gap = parseFloat(cs.columnGap) || 0;
   const available = row.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
   const widths = [];
+  let spacers = 0;
   for (const el of row.children) {
     const pos = getComputedStyle(el).position;
     if (pos === 'absolute' || pos === 'fixed') continue;
-    // A spacer (flex-grow) takes what is left, so it says nothing about overflow.
-    if (el.hasAttribute('data-fold-spacer')) continue;
-    widths.push(el.getBoundingClientRect().width);
+    // A spacer (flex-grow) takes what is left, so it says nothing about overflow; its gap still counts.
+    if (el.hasAttribute('data-fold-spacer')) { spacers += 1; continue; }
+    const ecs = getComputedStyle(el);
+    widths.push(el.getBoundingClientRect().width + (parseFloat(ecs.marginLeft) || 0) + (parseFloat(ecs.marginRight) || 0));
   }
-  return rowOverflow(widths, gap, available);
+  return rowOverflow(widths, gap, available - spacers * gap);
 }
 
 /** Unfold everything, then fold priority by priority until the row fits. Returns the priorities folded. */

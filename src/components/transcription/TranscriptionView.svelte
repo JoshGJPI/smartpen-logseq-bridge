@@ -91,8 +91,9 @@
 
   .empty-state, .loading-state {
     text-align: center;
-    padding: 40px 20px;
-    color: var(--text-secondary);
+    padding: 24px 12px;
+    font-size: 13.5px;
+    color: var(--text-soft);
   }
 
   .empty-state .hint {
@@ -130,12 +131,9 @@
 
   /* Action Section */
   .action-section {
-    background: var(--bg-tertiary);
-    border-radius: var(--radius);
-    padding: 15px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 4px;
   }
 
   .action-header {
@@ -145,15 +143,14 @@
   }
 
   .action-header h3 {
-    font-size: 0.95rem;
+    font-size: 16px;
     margin: 0;
-    color: var(--text-primary);
+    color: var(--text);
   }
 
   .hint {
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-    text-align: center;
+    font-size: 13px;
+    color: var(--text-soft);
     margin: 0;
   }
 
@@ -161,26 +158,6 @@
   .page-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-  }
-
-  /* Scrollbar styling */
-  .transcription-view::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  .transcription-view::-webkit-scrollbar-track {
-    background: var(--bg-tertiary);
-    border-radius: var(--radius);
-  }
-
-  .transcription-view::-webkit-scrollbar-thumb {
-    background: var(--border);
-    border-radius: var(--radius);
-  }
-
-  .transcription-view::-webkit-scrollbar-thumb:hover {
-    background: var(--accent);
+    gap: 0;
   }
 </style>

@@ -261,7 +261,7 @@
     <DestinationSwitch slot="nav" onHome={() => bookViewer?.goHome()} />
   </Header>
   
-  <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed} class:no-panel={!frame.panel} class:reading={$destination !== 'editor' && !$focusMode}
+  <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed} class:no-panel={!frame.panel} class:reading={$destination !== 'editor' && !$focusMode} class:editing={$destination === 'editor'}
     style:--panel-w={panelW ? `min(${panelW}px, 60vw)` : null}>
     {#if frame.panel}<LeftPanel />{/if}
     
@@ -367,6 +367,12 @@
   /* Beside reading, the panel is a list: narrower than the Editor's, and the pages get the room. */
   .main-grid.reading:not(.panel-collapsed):not(.no-panel) {
     grid-template-columns: var(--panel-w, 340px) 1fr;
+  }
+
+  /* Beside the canvas: the rail, or the rail and the open tab. */
+  .main-grid.editing:not(.panel-collapsed) {
+    grid-template-columns: var(--panel-w, 400px) 1fr;
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .main-grid.no-panel {

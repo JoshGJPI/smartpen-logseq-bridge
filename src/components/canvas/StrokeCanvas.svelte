@@ -1,9 +1,10 @@
 <!--
   StrokeCanvas.svelte - The Editor: the canvas, its mouse handling and the
-  wiring of its bars. The top row (v4.11.0, one row that folds to fit) is the
-  title, Select ▾, find, the count, EditorToolbar (selection actions, the More ▾ /
-  right-click menu) and ActionBar's Undo / Redo / Transcribe / Save; the bottom
-  EditorViewBar (view controls, Pages ▾, EditorPageTools: Tags, rotate, Export); keys are lib/editor-keys.js; save-later edits go through
+  wiring of its bars. The top row (v4.11.0, one row that folds to fit) is
+  Select, find, the count, EditorToolbar (selection actions, the More /
+  right-click menu, Tags and rotate) and ActionBar's Undo / Redo / Transcribe / Save; the bottom
+  EditorViewBar (view controls, Pages, Export); their look is styles/editor-bars.css. A change of
+  width (the left panel) keeps the same ink in view: lib/canvas-keep-view.js. Keys are lib/editor-keys.js; save-later edits go through
   stores/editor-edits.js onto the one undo stack (stores/edit-history.js).
   Pulled out (v4.0.0): lib/canvas-view-helpers.js (gesture maths), canvas-text-render.js
   (text view drawing), canvas-transcript-copy.js (Copy as LogSeq markdown),
@@ -59,9 +60,11 @@ import {
   import PointEditPanel from './PointEditPanel.svelte';
   import EditorToolbar from './EditorToolbar.svelte';
   import EditorViewBar from './EditorViewBar.svelte';
-  import EditorPageTools from './EditorPageTools.svelte';
+  import ExportMenu from './ExportMenu.svelte';
   import EditorSelectMenu from './EditorSelectMenu.svelte';
   import { foldToFit } from '$lib/fold-to-fit.js';
+  import { keepInkInView } from '$lib/canvas-keep-view.js';
+  import '../../styles/editor-bars.css';
   import { showInkRoles, canvasKindLines } from '$stores/ink-roles.js';
   import { inkRole, inkRolePageKey } from '$lib/ink-roles.js';
   import { openMakeSketchFromSelection } from '$stores/sketch-lines.js';
@@ -1509,15 +1512,11 @@ if (!md) {
   }
 </script>
 
-<div class="canvas-panel panel">
-  <!-- One row, never wrapped (v4.11.0, docs/EDITOR-TOOLBAR-MOCKUPS.html option C): the
-       selection, its tools, then Undo / Redo / Transcribe / Save. It folds to fit
-       (lib/fold-to-fit.js): items marked data-fold hide, highest first; Delete,
-       Decorative and Transcribe never do. -->
-  <div class="panel-header" use:foldToFit>
-    <!-- Folds last: the header's destination switch already says Editor. -->
-    <span class="header-title" data-fold="1">Editor</span>
-
+<div class="canvas-panel">
+  <!-- The tool row (v4.11.0; Field Book): one line, never wrapped. Select, find and the count, the selection's tools, the
+       pages' tools, then Undo / Redo / Transcribe / Save. It folds to fit (lib/fold-to-fit.js): items marked data-fold
+       hide, highest first; Delete, Decorative and Transcribe never do. -->
+  <div class="tool-row" use:foldToFit>
     <EditorSelectMenu
       visibleCount={visibleStrokes.length}
       selectionCount={$selectionCount}
@@ -1543,12 +1542,13 @@ if (!md) {
       visibleCount={visibleStrokes.length}
     />
 
-    {#if !canvasEmpty}<span class="header-sep" aria-hidden="true"></span>{/if}
+    {#if !canvasEmpty}<span class="header-sep" data-fold="1" aria-hidden="true"></span>{/if}
     <EditorToolbar
       bind:this={toolbar}
       hidden={canvasEmpty}
       onAction={handleAction}
       {isDetecting}
+      pageTools={{ selectionPageIds, shownPageIds, orientationTarget }}
     />
 
     <span class="header-grow" data-fold-spacer></span>
@@ -1557,7 +1557,7 @@ if (!md) {
     <div class="editor-actions" use:editorActionsHost></div>
   </div>
 
-  <div class="canvas-container" bind:this={containerElement}>
+  <div class="canvas-container" bind:this={containerElement} use:keepInkInView={{ renderer: () => renderer, onZoom: setCanvasZoom }}>
     <canvas
       bind:this={canvasElement}
       on:mousedown={handleMouseDown}
@@ -1624,7 +1624,7 @@ if (!md) {
     onResetSizes={resetPageSizes}
   >
     <svelte:fragment slot="pages">
-      <EditorPageTools {selectionPageIds} {shownPageIds} {orientationTarget} {visibleStrokes} />
+      <ExportMenu {visibleStrokes} />
     </svelte:fragment>
   </EditorViewBar>
 
@@ -1638,40 +1638,24 @@ if (!md) {
 </div>
 
 <style>
-  .canvas-panel {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-  }
+  /* Edge to edge: a tool row, the canvas, a view bar. The canvas gets everything else. */
+  .canvas-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 
-  /* Title + status only. The controls moved to their own full-width row below
-     so they no longer compete with the status line for horizontal space. */
-  .panel-header {
+  .tool-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex-wrap: nowrap;
+    gap: 6px;
     min-width: 0;
-    padding-bottom: 8px;
-    margin-bottom: 10px;
-    border-bottom: 1px solid var(--border);
+    padding: 5px 12px 5px 8px;
+    border-bottom: 1px solid var(--rule);
+    /* Last resort: never widen the pane (menus open downward, so only x is clipped). */
+    overflow-x: clip;
   }
-  .panel-header > :global(*) { flex-shrink: 0; }
-  .panel-header > :global(.canvas-search) { flex-shrink: 1; }
-  /* Last resort: never widen the pane (menus open downward, so only x is clipped). */
-  .panel-header { overflow-x: clip; }
-  .panel-header :global([data-folded]) { display: none !important; }
+  .tool-row > :global(*) { flex-shrink: 0; }
+  .tool-row > :global(.canvas-search) { flex-shrink: 1; }
+  .tool-row :global([data-folded]) { display: none !important; }
 
-  .header-title {
-    font-family: var(--font-head);
-    font-size: 18px;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-right: 4px;
-  }
-
-  .header-sep { width: 1px; align-self: stretch; margin: 2px; background: var(--border); }
+  .header-sep { width: 1px; height: 20px; margin: 0 4px; background: var(--rule); }
   .header-grow { flex: 1 1 auto !important; min-width: 0; }
 
   .editor-actions { display: flex; align-items: center; }
@@ -1680,7 +1664,6 @@ if (!md) {
   .canvas-container {
     flex: 1;
     background: var(--paper);
-    border-radius: var(--radius);
     position: relative;
     min-height: 400px;
     overflow: hidden;
@@ -1713,6 +1696,4 @@ if (!md) {
     pointer-events: none;
     white-space: nowrap;
   }
-
-  /* No additional text view styles needed - rendering on canvas */
 </style>

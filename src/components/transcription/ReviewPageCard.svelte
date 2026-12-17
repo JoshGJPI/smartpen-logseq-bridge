@@ -152,8 +152,7 @@
 
 <style>
   .btn {
-    width: 100%;
-    padding: 12px 20px;
+    padding: 5px 14px;
     border: none;
     border-radius: var(--radius);
     font-size: 0.9rem;
@@ -166,17 +165,12 @@
     gap: 8px;
   }
 
-  .btn:hover:not(:disabled) {
-    transform: translateY(-1px);
-  }
-
   .btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
 
   .btn-edit {
-    width: 100%;
     background: var(--accent);
     color: var(--paper);
     border: 1px solid var(--accent);
@@ -187,13 +181,7 @@
     border-color: var(--accent-hover);
   }
 
-  .page-card {
-    background: var(--bg-tertiary);
-    border-radius: var(--radius);
-    padding: 12px;
-    border: 2px solid transparent;
-    transition: background-color 0.2s;
-  }
+  .page-card { padding: 12px 0; border-top: 1px solid var(--rule); }
 
   .page-header {
     display: flex;
@@ -268,28 +256,15 @@
   }
 
   /* Page Stats */
-  .page-stats {
-    display: flex;
-    gap: 15px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border);
-  }
+  .page-stats { display: flex; gap: 14px; }
 
-  .stat-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
+  .stat-item { display: flex; align-items: baseline; gap: 4px; }
 
-  .stat-value {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--accent);
-  }
+  .stat-value { font-size: 13px; font-weight: 600; }
 
   .stat-label {
-    font-size: 12px;
-    color: var(--text-secondary);
+    font-size: 13px;
+    color: var(--text-soft);
   }
 
   /* Page Details (expanded) */
@@ -298,12 +273,6 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-  }
-
-  .detail-section {
-    background: var(--bg-primary);
-    border-radius: var(--radius);
-    padding: 10px;
   }
 
   .detail-section h4 {

@@ -10,6 +10,7 @@
   strip can't clip it. Escape closes it before the canvas sees the key.
 -->
 <script>
+  import Icon from '../ui/Icon.svelte';
   import { actionLabel, SAVED_NOW_MARK, SAVED_NOW_TIP } from '$lib/selection-actions.js';
 
   /** buildSelectionActions() */
@@ -70,38 +71,38 @@
 
 <button
   type="button"
-  class="sm-btn"
-  class:open={!!at}
+  class="eb-btn"
+  class:on={!!at}
   bind:this={btnEl}
   on:click|stopPropagation={toggle}
   title="Every action for the selected strokes (also right-click the canvas). {SAVED_NOW_MARK} = {SAVED_NOW_TIP}."
   aria-haspopup="menu"
   aria-expanded={!!at}
->More ▾</button>
+>More<Icon name="down" size={14} /></button>
 
 {#if at}
   <!-- svelte-ignore a11y-click-events-have-key-events -->
   <div class="sm-menu" bind:this={menuEl} style="left: {at.x}px; top: {at.y}px;" role="menu" tabindex="-1" aria-label="Selected strokes"
     on:click|stopPropagation>
-    <div class="sm-label">{count > 0 ? `${count} selected ${count === 1 ? 'stroke' : 'strokes'}` : 'No strokes selected'}</div>
+    <div class="eb-label">{count > 0 ? `${count} selected ${count === 1 ? 'stroke' : 'strokes'}` : 'No strokes selected'}</div>
     {#each actions as a (a.id + (a.arg ?? ''))}
       {#if a.type === 'sep'}
-        <div class="sm-sep"></div>
+        <div class="eb-line"></div>
       {:else if a.type === 'check'}
-        <button class="sm-item" role="menuitemcheckbox" aria-checked={a.mixed ? 'mixed' : a.checked} disabled={a.disabled}
+        <button class="eb-item" role="menuitemcheckbox" aria-checked={a.mixed ? 'mixed' : a.checked} disabled={a.disabled}
           title={a.title} on:click={() => pick(a)}>
           <span>{a.label}</span>
           <span class="sm-n">{a.hint || ''} <span class="sm-box" aria-hidden="true">{a.mixed ? '▣' : a.checked ? '☑' : '☐'}</span></span>
         </button>
       {:else}
-        <button class="sm-item" role="menuitem" disabled={a.disabled} title={a.title} on:click={() => pick(a)}
+        <button class="eb-item" role="menuitem" disabled={a.disabled} title={a.title} on:click={() => pick(a)}
           aria-expanded={a.type === 'submenu' ? volumeOpen : undefined}>
           <span>{actionLabel(a)}</span>
           <span class="sm-n">{a.type === 'submenu' ? (volumeOpen ? '▾' : '▸') : a.hint || ''}</span>
         </button>
         {#if a.type === 'submenu' && volumeOpen}
           {#each a.children as c (c.arg)}
-            <button class="sm-item sub" role="menuitem" disabled={c.disabled} on:click={() => pick(c, c.arg)}>{c.label}</button>
+            <button class="eb-item sub" role="menuitem" disabled={c.disabled} on:click={() => pick(c, c.arg)}>{c.label}</button>
           {/each}
         {/if}
       {/if}
@@ -111,56 +112,18 @@
 {/if}
 
 <style>
-  .sm-btn {
-    padding: 4px 10px;
-    font-size: 0.75rem;
-    line-height: 1;
-    font-family: inherit;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    border-radius: var(--radius);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .sm-btn:hover, .sm-btn.open { border-color: var(--text-secondary); background: var(--bg-secondary); }
   .sm-menu {
     position: fixed;
     z-index: 1000;
     min-width: 240px;
-    padding: 4px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
+    padding: 5px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
     border-radius: var(--radius);
     box-shadow: var(--shadow-menu);
   }
-  .sm-label {
-    padding: 4px 8px 5px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-secondary);
-  }
-  .sm-item {
-    display: flex;
-    justify-content: space-between;
-    gap: 14px;
-    width: 100%;
-    padding: 6px 8px;
-    text-align: left;
-    font-size: 0.75rem;
-    font-family: inherit;
-    background: transparent;
-    border: none;
-    border-radius: var(--radius);
-    color: var(--text-primary);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .sm-item.sub { padding-left: 22px; }
-  .sm-item:hover:not(:disabled) { background: var(--bg-tertiary); }
-  .sm-item:disabled { opacity: 0.45; cursor: not-allowed; }
-  .sm-n { color: var(--text-secondary); }
-  .sm-box { color: var(--text-primary); }
-  .sm-sep { height: 1px; margin: 4px 2px; background: var(--border); }
-  .sm-foot { padding: 5px 8px 3px; font-size: 12px; color: var(--text-secondary); border-top: 1px solid var(--border); margin-top: 4px; }
+  .sub { padding-left: 22px; }
+  .sm-n { color: var(--text-soft); }
+  .sm-box { color: var(--text); }
+  .sm-foot { padding: 6px 9px 3px; font-size: 12px; color: var(--text-soft); border-top: 1px solid var(--rule-soft); margin-top: 4px; }
 </style>

@@ -21,6 +21,18 @@ export function parseCollapsed(raw) {
   return raw === '1';
 }
 
+/** The Editor's own flag (Field Book): its panel opens and closes apart from the reading views'. */
+export const EDITOR_PANEL_KEY = 'smartpen-left-panel-editor-collapsed';
+
+/**
+ * As parseCollapsed, for the Editor: closed unless it was opened, so the canvas starts with the room. Closed is safe as
+ * the fallback there, since the Editor's rail of icons never goes away.
+ * @param {string|null|undefined} raw
+ */
+export function parseEditorCollapsed(raw) {
+  return raw !== '0';
+}
+
 /** @param {boolean} collapsed */
 export function serializeCollapsed(collapsed) {
   return collapsed ? '1' : '0';
