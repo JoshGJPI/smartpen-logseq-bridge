@@ -70,7 +70,7 @@
   {:else}
     <div class="oc-head">
       <span>
-        {rows.length} {plural(rows.length, 'page')} · {$strokes.length} {plural($strokes.length, 'stroke')}{#if $selectionCount} · {$selectionCount} selected{/if}
+        {rows.length} {plural(rows.length, 'page')} · {$strokes.length} {plural($strokes.length, 'stroke')}{$selectionCount ? ` · ${$selectionCount} selected` : ''}
       </span>
       <button class="oc-load" on:click={loadAllMissing} disabled={!$dataFolderReady || loadingAll}
         title={$dataFolderReady ? 'Add the saved strokes every page on the canvas is missing' : 'Pick a data folder first'}>

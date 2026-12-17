@@ -9,7 +9,7 @@
  *
  * Mark either a whole control (it must be reachable elsewhere: the selection tools are all
  * in More ▾) or only its label span (the icon stays, the tooltip keeps the words). Anything
- * without `data-fold` never folds: Delete, Decorative, Transcribe, Save.
+ * without `data-fold` never folds: Tags, More, Transcribe, Save.
  */
 
 /**

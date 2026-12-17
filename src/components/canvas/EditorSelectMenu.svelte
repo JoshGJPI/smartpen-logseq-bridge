@@ -14,6 +14,7 @@
   export let pageCount = 0;
   export let onSelectAll = () => {};
   export let onSelectNone = () => {};
+  export let onDecorative = () => {};
   export let onCloseAll = () => {};
 
   let open = false;
@@ -45,7 +46,7 @@
     class:on={open}
     bind:this={btnEl}
     on:click|stopPropagation={() => (open = !open)}
-    title="Select all, Select none, Close all pages"
+    title="Select all, Select none, Deselect decorative, Close all pages"
     aria-haspopup="menu"
     aria-expanded={open}
   >Select<Icon name="down" size={14} /></button>
@@ -59,6 +60,10 @@
       <button class="eb-item" role="menuitem" on:click={() => pick(onSelectNone)} disabled={selectionCount === 0}
         title={selectionCount > 0 ? 'Clear the stroke selection' : 'Nothing selected'}>
         Select none <span class="eb-hint">Esc</span>
+      </button>
+      <button class="eb-item" role="menuitem" on:click={() => pick(onDecorative)} disabled={visibleCount === 0}
+        title="Deselect boxes, underlines and circles (selects every visible stroke first when nothing is selected)">
+        Deselect decorative
       </button>
       <div class="eb-line" role="separator"></div>
       <button class="eb-item" role="menuitem" on:click={() => pick(onCloseAll)} disabled={pageCount === 0}

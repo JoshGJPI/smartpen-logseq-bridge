@@ -1515,7 +1515,7 @@ if (!md) {
 <div class="canvas-panel">
   <!-- The tool row (v4.11.0; Field Book): one line, never wrapped. Select, find and the count, the selection's tools, the
        pages' tools, then Undo / Redo / Transcribe / Save. It folds to fit (lib/fold-to-fit.js): items marked data-fold
-       hide, highest first; Delete, Decorative and Transcribe never do. -->
+       hide, highest first; Tags, More, Transcribe and Save never do. -->
   <div class="tool-row" use:foldToFit>
     <EditorSelectMenu
       visibleCount={visibleStrokes.length}
@@ -1523,6 +1523,7 @@ if (!md) {
       pageCount={$pages.size}
       onSelectAll={selectAllVisible}
       onSelectNone={() => clearSelection()}
+      onDecorative={() => handleAction('decorative')}
       onCloseAll={() => closeAllPages()}
     />
 

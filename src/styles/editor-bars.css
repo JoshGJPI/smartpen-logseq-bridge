@@ -36,3 +36,6 @@
 .eb-item:focus-visible { outline-offset: -2px; }
 .eb-hint { font-size: 12px; color: var(--text-soft); }
 .eb-line { height: 1px; margin: 4px 2px; background: var(--rule-soft); }
+
+/* The shared toast sits above the canvas hint and the bar, not over them. */
+.main-grid.editing ~ .app-toast { bottom: 76px; }

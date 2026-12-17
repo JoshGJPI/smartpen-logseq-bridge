@@ -149,7 +149,7 @@
   .draw-hint { font-style: italic; }
   .name { font-size: 0.85rem; color: var(--text-primary); }
   .state { grid-column: 1; font-size: 12px; color: var(--text-secondary); }
-  li .acts { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; gap: 0; margin-right: -6px; }
+  li .acts { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; gap: 0; }
   .btn-small {
     padding: 4px 6px;
     font-size: 13px;

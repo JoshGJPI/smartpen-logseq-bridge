@@ -55,7 +55,6 @@
     </span>
 
     <div class="page-header-actions">
-      <span class="stroke-count">{pageData.strokeCount} strokes</span>
       <button
         class="btn-icon"
         on:click={() => copyPage()}
@@ -114,6 +113,10 @@
     <div class="stat-item">
       <span class="stat-value">{stats.words}</span>
       <span class="stat-label">words</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value">{pageData.strokeCount}</span>
+      <span class="stat-label">strokes</span>
     </div>
   </div>
 
@@ -187,38 +190,19 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    gap: 8px;
+    margin-bottom: 4px;
   }
 
-  .page-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-    font-size: 0.9rem;
-  }
-
-  .book-name {
-    color: var(--text-primary);
-    font-weight: 600;
-    font-size: 0.85rem;
-  }
-
-  .page-number {
-    color: var(--text-secondary);
-    font-weight: 500;
-    font-size: 0.85rem;
-  }
+  .page-title { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .book-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .page-number { flex-shrink: 0; }
 
   .page-header-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
-  }
-
-  .stroke-count {
-    font-size: 0.75rem;
-    color: var(--text-secondary);
+    gap: 2px;
+    flex-shrink: 0;
   }
 
   .btn-icon {

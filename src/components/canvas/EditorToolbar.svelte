@@ -6,7 +6,8 @@
   (EditorPageTools); then the copies group while there are copies. Every control is always drawn and only enables /
   disables, so the row never reflows under the pointer. Drawn inside StrokeCanvas's row, which folds to fit
   (lib/fold-to-fit.js): Volume, Set time, Edit points and Make sketch carry `data-fold` and fold away on a narrow
-  Editor (all are in More); Delete, Decorative and More never fold, and the page tools fold only their words and arrows.
+  Editor (all are in More). On a very narrow row (the panel open beside copies, or the find box open) Decorative
+  (in Select), Delete (in More) and the rotate choice go last, so Transcribe and Save always fit. More and Tags never fold.
 
   ⤓ marks an action that writes the data folder at once; the rest wait for Save
   and go on the undo stack. Labels, tooltips and enablement come from
@@ -71,7 +72,7 @@
 
 <div class="ed-tb" class:hidden role="toolbar" aria-label="Selection tools">
   <div class="tb-group" role="group" aria-label="Selected strokes">
-    <button class="eb-btn danger" disabled={del.disabled} title={del.title} on:click={() => onAction('delete')}>
+    <button class="eb-btn danger" data-fold="-2" disabled={del.disabled} title={del.title} on:click={() => onAction('delete')}>
       Delete
     </button>
     <button class="eb-btn" data-fold="7" disabled={setTime.disabled} title={setTime.title} on:click={() => onAction('set-time')}>
@@ -110,6 +111,7 @@
     >Edit points</button>
     <button
       class="eb-btn"
+      data-fold="-1"
       on:click={() => onAction('decorative')}
       disabled={isDetecting || $strokes.length === 0}
       title={$strokes.length > 0

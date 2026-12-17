@@ -58,7 +58,7 @@
       </div>
 
       <p class="hint">
-        <strong>Save</strong> (header) writes them with the ink; its dialog lists the pages.
+        <strong>Save</strong> writes them with the ink; its dialog lists the pages.
       </p>
     </div>
 
