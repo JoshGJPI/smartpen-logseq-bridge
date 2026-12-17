@@ -11,7 +11,6 @@
  */
 import { isTypingTarget } from '../left-panel.js';
 import { NOMINAL_FRAME } from '../page-orientation.js';
-import { isSearchShortcut } from '../global-search.js';
 
 export const FOCUS_PARTS_KEY = 'smartpen-focus-parts';
 /** The parts, in the bar's order, with their keys. */
@@ -75,17 +74,6 @@ export function focusEscape(e, { menuOpen = false, marking = false, marked = fal
   if (!e || e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return null;
   if (menuOpen || marking || isTypingTarget(e.target)) return null;
   return marked ? 'clear-mark' : 'leave';
-}
-
-/**
- * Keys whose field or panel is hidden in focus mode: Ctrl K (the header's search) and Ctrl Shift F (the Search tab).
- * Focus mode closes first, then the key goes on to its owner.
- * @param {KeyboardEvent} e
- */
-export function focusGivesWay(e, { editing = false } = {}) {
-  if (isSearchShortcut(e, { editing })) return true;
-  return !!e && !editing && !e.defaultPrevented && !e.isComposing && !!(e.ctrlKey || e.metaKey) && !!e.shiftKey && !e.altKey
-    && typeof e.key === 'string' && e.key.toLowerCase() === 'f' && !isTypingTarget(e.target);
 }
 
 /**

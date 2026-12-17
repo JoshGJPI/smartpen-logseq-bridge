@@ -19,7 +19,7 @@
   import { pageTags, tagInfo } from '$stores/tags.js';
   import { bookTypes, bookTypeFilter } from '$stores/book-types.js';
   import { matchesTypeFilter } from '$lib/book-types.js';
-  import { readerActions } from '$stores/focus-mode.js';
+  import { readerActions, focusMode } from '$stores/focus-mode.js';
   import { scanLocalPages } from '$lib/storage/scan.js';
   import { buildContents } from '$lib/library-contents.js';
   import { pagePanelRows } from '$lib/viewer/pages-panel.js';
@@ -50,8 +50,11 @@
   const titleOf = (r) => `P${r.pageId} · ${r.strokes.toLocaleString()} ${plural(r.strokes, 'stroke')} · ${statusOf(r)}`
     + r.projects.map((p) => ` · ${p.label}${p.name ? ` ${p.name}` : ''}`).join('');
 
+  // Twice: the rows around it get their real heights only once they are near the view.
   function show(block) {
-    listEl?.querySelector('[aria-current]')?.scrollIntoView({ block });
+    const go = () => listEl?.querySelector('[aria-current]')?.scrollIntoView({ block });
+    go();
+    requestAnimationFrame(() => requestAnimationFrame(go));
   }
   onMount(async () => {
     if ($dataFolderReady && $savedPages.length === 0 && !$isScanning) scanLocalPages();
@@ -59,6 +62,12 @@
     await tick();
     show('center');
   });
+  // Turned through in focus mode, where the panel is hidden and can't scroll.
+  let wasFocus = false;
+  $: {
+    if (wasFocus && !$focusMode) tick().then(() => show('nearest'));
+    wasFocus = $focusMode;
+  }
   // A page opened elsewhere (a page turn, Go to, Back) comes into view; the list isn't moved otherwise.
   $: openKey = sel ? `${sel.book}/${sel.pageId}` : book;
   let seenKey = null;
@@ -125,7 +134,8 @@
     display: grid; grid-template-columns: minmax(38px, auto) minmax(0, 1fr) auto; gap: 0 10px; align-items: baseline;
     width: 100%; padding: 8px 14px 9px 16px; border: none; border-bottom: 1px solid var(--rule); background: none;
     color: var(--text); text-align: left; cursor: pointer;
-    content-visibility: auto; contain-intrinsic-size: auto 60px;
+    content-visibility: auto; contain-intrinsic-size: auto 72px;
+    scroll-margin: 48px 0; /* a little of the next row too, and slack for heights not measured yet */
   }
   .pp-row:hover { background: var(--hover); }
   .pp-row.here { background: var(--select); box-shadow: inset 3px 0 0 var(--cover); }

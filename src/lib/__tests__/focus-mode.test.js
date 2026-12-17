@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   FOCUS_PARTS, DEFAULT_FOCUS_PARTS, parseFocusParts, focusView, viewChangeDropsEdit, focusKey, focusEscape,
-  focusGivesWay, focusGroups, sheetBounds, focusSheets
+  focusGroups, sheetBounds, focusSheets
 } from '$lib/viewer/focus-mode.js';
 import { SHORTCUT_GROUPS } from '$lib/shortcuts.js';
 import { readerKey } from '$lib/viewer/page-reader.js';
@@ -85,19 +85,6 @@ describe('focusEscape', () => {
     expect(focusEscape(key('Escape', { defaultPrevented: true }))).toBe(null);
     expect(focusEscape(key('Escape', { isComposing: true }))).toBe(null);
     expect(focusEscape(key('Enter'))).toBe(null);
-  });
-});
-
-describe('focusGivesWay', () => {
-  it('to the search keys, whose fields are hidden', () => {
-    expect(focusGivesWay(key('k', { ctrlKey: true }))).toBe(true);
-    expect(focusGivesWay(key('F', { ctrlKey: true, shiftKey: true }))).toBe(true);
-    expect(focusGivesWay(key('f'))).toBe(false);
-    expect(focusGivesWay(key('f', { ctrlKey: true }))).toBe(false);
-  });
-  it('not while a transcript is edited', () => {
-    expect(focusGivesWay(key('k', { ctrlKey: true }), { editing: true })).toBe(false);
-    expect(focusGivesWay(key('F', { ctrlKey: true, shiftKey: true }), { editing: true })).toBe(false);
   });
 });
 

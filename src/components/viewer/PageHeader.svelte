@@ -16,6 +16,7 @@
   Mark sketch is here, not on the page: there it covered the first words (Field Book slice 4).
 -->
 <script>
+  import { onDestroy } from 'svelte';
   import { writtenLabel, writtenChips } from '$lib/viewer/written-on.js';
   import { plural } from '$lib/plural.js';
   import {
@@ -45,6 +46,8 @@
   export let groups = null;
   /** (group|null) => void */
   export let onHoverDay = () => {};
+  // A header that goes while a day is pointed at (focus mode's Details) sends no mouseleave.
+  onDestroy(() => onHoverDay(null));
   /** (day) => void */
   export let onOpenDay = () => {};
   export let onLoadIntoEditor = () => {};

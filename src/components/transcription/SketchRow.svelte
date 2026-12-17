@@ -11,7 +11,7 @@
   deleted, and its ink is Not text by default or, by choice, sent again). Every write goes through lib/viewer/sketch-lines.js saveSketchLine.
 -->
 <script>
-  import { tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { runSketch, startSketchMark, showInkAndMark, printSketch } from '$stores/sketch-lines.js';
   import { plural } from '$lib/plural.js';
   import PageThumb from '../viewer/PageThumb.svelte';
@@ -35,6 +35,9 @@
   export let focus = false;
   /** (line|null) => void */
   export let onHover = null;
+  // Gone while pointed at (focus mode hides the transcript): no mouseleave comes.
+  onDestroy(() => hovered && onHover && onHover(null));
+  let hovered = false;
   /** The page's ink is shown beside the text (Ink + text), so a box can be drawn on it. Without it,
    *  Add / Remove strokes… switch the reader to Ink + text first and then start the box (LIB-05). */
   export let boxable = false;
@@ -92,7 +95,7 @@
 {/if}
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div class="sk-row" class:hot class:focus style="padding-left: {(line.indentLevel || 0) * 1.5}rem"
-  on:mouseenter={() => onHover && onHover(line)} on:mouseleave={() => onHover && onHover(null)}>
+  on:mouseenter={() => { hovered = true; onHover && onHover(line); }} on:mouseleave={() => { hovered = false; onHover && onHover(null); }}>
   {#if book != null}
     <div class="sk-thumb"><PageThumb {book} {pageId} lineId={line.id} height="72px" /></div>
   {/if}

@@ -37,6 +37,7 @@
   capture bar's Transcribe does the rest); otherwise it says where to add a key.
 -->
 <script>
+  import { onDestroy } from 'svelte';
   import { hasMyScriptCredentials } from '$stores';
   import { taskOverrides, toggleTask, changeTask } from '$stores/tasks.js';
   import { taskStateOf, taskKey, isClosedState, NOT_A_TASK } from '$lib/tasks.js';
@@ -58,6 +59,8 @@
   const COPY_LEVELS = 1;
   /** (line|null) => void, or null when lines can't be linked to ink. */
   export let onHoverLine = null;
+  // Gone while a line is pointed at (focus mode hides the transcript): no mouseleave comes.
+  onDestroy(() => onHoverLine && onHoverLine(null));
   /** Ink + text when linking is off: the note's detail (its tooltip); any text turns the note on. */
   export let linkNote = '';
   /** () => void: the note's Relink… button; null hides the button. */

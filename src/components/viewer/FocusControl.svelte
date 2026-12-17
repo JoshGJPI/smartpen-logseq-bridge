@@ -11,7 +11,9 @@
   import { clearReaderFocus } from '$stores';
   import { sketchMark } from '$stores/sketch-lines.js';
   import { focusMode, focusParts, setFocusPart } from '$stores/focus-mode.js';
-  import { focusView, viewChangeDropsEdit, focusKey, focusEscape, focusGivesWay } from '$lib/viewer/focus-mode.js';
+  import { focusView, viewChangeDropsEdit, focusKey, focusEscape } from '$lib/viewer/focus-mode.js';
+  import { isSearchShortcut } from '$lib/global-search.js';
+  import { canvasSaveRequest } from '$stores/save-request.js';
   import { modalOpen } from '$lib/left-panel.js';
   import FocusBar from './FocusBar.svelte';
 
@@ -47,6 +49,13 @@
     });
   }
 
+  // The Save dialog (a message's Save…) lives in the header, which focus mode hides.
+  let saves = $canvasSaveRequest;
+  $: if ($canvasSaveRequest !== saves) {
+    saves = $canvasSaveRequest;
+    setFocus(false);
+  }
+
   function togglePart(id) {
     const next = { ...$focusParts, [id]: !$focusParts[id] };
     changeView(focusView(next), () => setFocusPart(id, next[id]));
@@ -64,9 +73,9 @@
     else togglePart(act);
   }
 
-  // Ctrl K and Ctrl Shift F belong to the header and the left panel, which focus mode hides: leave it, then pass the key on.
+  // Ctrl K belongs to the header's search field, which focus mode hides: leave it, then pass the key on.
   function onKeyCapture(e) {
-    if (!$focusMode || modalOpen() || !focusGivesWay(e, { editing: editingSide != null })) return;
+    if (!$focusMode || modalOpen() || !isSearchShortcut(e, { editing: editingSide != null })) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     const { key, code, ctrlKey, metaKey, shiftKey } = e;

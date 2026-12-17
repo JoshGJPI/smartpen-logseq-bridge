@@ -31,10 +31,10 @@
   read again from `lastPageWrite`. Sketch lines (v3.24.0): ReaderInk wraps PageInk.
 -->
 <script>
-  import { tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { get } from 'svelte/store';
   import { navigateTo, setActiveTab, readerFocus, lastTaskWrite, lastPageWrite, bookAliases } from '$stores';
-  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
+  import { pageLabel } from '$utils/formatting.js';
   import { withTaskState } from '$lib/tasks.js';
   import { matchingLineId } from '$lib/global-search.js';
   import { getCachedPage } from '$lib/viewer/page-cache.js';
@@ -195,6 +195,12 @@
   $: canMark = !!(showInk && doc && strokes.length);
   $: marking = !!$sketchMark && $sketchMark.mode === 'create' && $sketchMark.book === String(record.book) && $sketchMark.pageId === pageId;
 
+  // Mark sketch ends with its page: its box is gone, so nothing else would take the Esc that stops it.
+  onDestroy(() => {
+    const m = $sketchMark;
+    if (m && m.book === String(record.book) && m.pageId === pageId) stopSketchMark();
+  });
+
   function hoverLine(line) {
     const list = line && lineInk ? lineInk.get(line.id) : null;
     lineHighlight = list && list.length ? { strokes: list } : null;
@@ -243,9 +249,6 @@
   {/if}
 
   <div class="pv-area" class:inktext={contentMode === 'inktext'} class:stack={layout === 'stack'} class:sheet>
-    {#if !showInk}
-    {/if}
-
     {#if showInk}
       <div class="pv-ink">
         {#if loadingDoc}
