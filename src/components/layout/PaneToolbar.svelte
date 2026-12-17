@@ -8,6 +8,7 @@
             A tag's pages, Untagged or the suggestions queue: Library › Tag: beam (v3.1.0).
             Tag order (v3.2.0): Library › Tag: beam › 3–4 of 9 ("Tag: beam" goes back to the
             grid the pages came from). The tag manager: Library › Manage tags.
+  With a page open: Ink + text | Ink | Text (in View ▾ instead when the pane is narrow) and Focus (F).
   Timeline: Timeline                       (the range is in the feed's Range ▾)
 
   The Editor has no pane toolbar: none of the View options apply to it, and its
@@ -16,6 +17,10 @@
 -->
 <script>
   import ViewMenu from './ViewMenu.svelte';
+  import Segmented from '../ui/Segmented.svelte';
+  import TextButton from '../ui/TextButton.svelte';
+  import { readerActions } from '$stores/focus-mode.js';
+  import { CONTENT_CHOICES } from '$lib/pane-toolbar.js';
   import {
     destination, viewerSelection, pagesByBook, bookAliases, backgroundsAvailable, libraryView,
     readingList, readingLabel
@@ -64,6 +69,7 @@
 </script>
 
 <div class="pane-toolbar">
+<div class="pt-row">
   <nav class="crumbs" aria-label="Location">
     {#if $destination === 'library'}
       {#if seqLabel}
@@ -82,7 +88,7 @@
         {/if}
         {#if pagesLabel}
           <span class="sep" aria-hidden="true">›</span>
-          <span class="crumb here">{pagesLabel.names}</span>
+          <span class="crumb here page">{pagesLabel.names}</span>
           <span class="crumb where" title="Position in this notebook">{pagesLabel.where}</span>
         {/if}
       {:else if viewLabel}
@@ -99,65 +105,44 @@
 
   <slot />
 
+  {#if options.includes('content')}
+    <span class="pt-content"><Segmented label="Show" items={CONTENT_CHOICES} value={contentMode} onChange={onContent} /></span>
+  {/if}
+  {#if open && hasSelection}
+    <TextButton title="Only the pages, as large as they fit (F)" on:click={() => $readerActions?.openFocus()}>Focus <kbd>F</kbd></TextButton>
+  {/if}
+
   <ViewMenu {options} {contentMode} {spread} onContent={onContent} onSpread={setSpread} />
+</div>
 </div>
 
 <style>
   .pane-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 16px;
+    /* A size container, for the choice below; it makes a stacking context, kept over the pages so View ▾ is too. */
+    container-type: inline-size;
+    position: relative;
+    z-index: 30;
+    flex: none;
+    padding: 8px 14px 8px 16px;
     min-width: 0;
+    border-bottom: 1px solid var(--rule);
   }
+  .pt-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  @container (max-width: 899px) { .pt-content { display: none; } }
+  /* In the toolbar when there is room, so not twice. */
+  @container (min-width: 900px) { .pane-toolbar :global(.vm-content) { display: none; } }
 
   .crumbs {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: baseline;
-    gap: 7px;
-    overflow: hidden;
-    white-space: nowrap;
-    font-size: 0.9rem;
+    flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 7px; overflow: hidden; white-space: nowrap; font-size: 14px;
   }
-
-  .crumb {
-    color: var(--text-secondary);
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .crumb.here {
-    color: var(--text-primary);
-    font-weight: 600;
-  }
-
-  .crumb.where {
-    margin-left: 8px;
-    font-size: 0.85em;
-    white-space: nowrap;
-  }
-
-  .crumb.link {
-    flex-shrink: 0;
-    padding: 0;
-    border: none;
-    background: none;
-    font: inherit;
-    cursor: pointer;
-  }
-
+  .crumb { color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; }
+  .crumb.here { color: var(--text); font-weight: 600; }
+  .crumb.page { font-family: var(--font-mono); }
+  .crumb.where { margin-left: 4px; font-size: 13px; }
+  .crumb.link { flex-shrink: 0; padding: 0; border: none; background: none; font: inherit; color: var(--link); cursor: pointer; }
   /* A long notebook name shrinks and ellipsises; "Library" never does. */
   .crumb.link.book { flex-shrink: 1; min-width: 0; }
-
-  .crumb.link:hover {
-    color: var(--text-primary);
-    text-decoration: underline;
-  }
-
-  .sep {
-    flex-shrink: 0;
-    color: var(--text-secondary);
-  }
+  .crumb.link:hover { text-decoration: underline; }
+  .sep { flex-shrink: 0; color: var(--text-soft); }
+  kbd { font-size: 12px; color: var(--text-soft); }
 </style>

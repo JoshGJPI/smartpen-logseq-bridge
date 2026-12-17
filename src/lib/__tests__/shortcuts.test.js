@@ -9,8 +9,8 @@ const key = (k, extra = {}) => ({ key: k, target: null, defaultPrevented: false,
 const input = { tagName: 'INPUT' };
 
 describe('SHORTCUT_GROUPS', () => {
-  it('has the four groups in order, none empty', () => {
-    expect(SHORTCUT_GROUPS.map((g) => g.title)).toEqual(['Everywhere', 'Library reader', 'Editor', 'Dialogs']);
+  it('has the five groups in order, none empty', () => {
+    expect(SHORTCUT_GROUPS.map((g) => g.title)).toEqual(['Everywhere', 'Library reader', 'Focus mode', 'Editor', 'Dialogs']);
     for (const g of SHORTCUT_GROUPS) expect(g.items.length).toBeGreaterThan(0);
   });
   it('every item has keys and a label; no combo listed twice in a group', () => {

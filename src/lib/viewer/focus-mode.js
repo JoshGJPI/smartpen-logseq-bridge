@@ -84,7 +84,7 @@ export function focusEscape(e, { menuOpen = false, marking = false, marked = fal
  */
 export function focusGivesWay(e, { editing = false } = {}) {
   if (isSearchShortcut(e, { editing })) return true;
-  return !!e && !editing && !e.defaultPrevented && !e.isComposing && (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey
+  return !!e && !editing && !e.defaultPrevented && !e.isComposing && !!(e.ctrlKey || e.metaKey) && !!e.shiftKey && !e.altKey
     && typeof e.key === 'string' && e.key.toLowerCase() === 'f' && !isTypingTarget(e.target);
 }
 

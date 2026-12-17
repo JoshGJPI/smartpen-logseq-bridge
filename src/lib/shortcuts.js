@@ -39,7 +39,19 @@ export const SHORTCUT_GROUPS = [
       { combos: [['+'], ['−']], label: 'Zoom in / out' },
       { combos: [['0']], label: 'Fit the page' },
       { combos: [['E']], label: 'Edit the transcript' },
+      { combos: [['F']], label: 'Focus mode: only the pages' },
       { combos: [['Esc']], label: 'Clear the marked line' }
+    ]
+  },
+  {
+    id: 'focus',
+    title: 'Focus mode',
+    items: [
+      { combos: [['P'], ['[']], label: 'Show or hide the other pages' },
+      { combos: [['T']], label: 'Show or hide the transcript' },
+      { combos: [['I']], label: 'Show or hide details: dates, project, tags' },
+      { combos: [['1']], label: 'One page or two' },
+      { combos: [['Esc'], ['F']], label: 'Leave (Esc clears a marked line first)' }
     ]
   },
   {
