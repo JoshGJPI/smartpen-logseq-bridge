@@ -72,6 +72,7 @@
     feedOrder, feedDayInView, feedJumpRequest, openPageInLibrary
   } from '$stores';
   import { dataFolderReady } from '$stores/settings.js';
+  import { openTaskLine } from '$stores/tasks.js';
   import { timelinePlace, timelinePickedRange, timelineFocus } from '$stores/timeline.js';
   import { pointedPanelOn } from '$stores/pointed-here.js';
   import { feedTranscriptOn } from '$stores/feed-transcript.js';
@@ -320,9 +321,11 @@
 
   // ---- actions --------------------------------------------------------------
   // Remember the card first: view history takes the place while the Timeline is still showing.
-  function openPage(p, session) {
+  // `task`: a task row, whose line is marked there.
+  function openPage(p, session, task = null) {
     if (session) savePlace({ card: { startTime: session.startTime, book: String(p.book), pageId: String(p.pageId) } });
-    openPageInLibrary(p.book, p.pageId);
+    if (task) openTaskLine(task);
+    else openPageInLibrary(p.book, p.pageId);
   }
 
 </script>

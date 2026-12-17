@@ -1,20 +1,23 @@
 <!--
   FeedPartMarks.svelte: a Timeline page's tags and open tasks, in its sitting's heading row (earlier review G15 / T15).
-  Reads the page's tags from `pageTags` and its open count (TODO + WAITING) from the scan record's task summary, so it
-  reads no page. The project number leads, with the project's name beside it; a chip opens that tag's page
-  (openLibraryView, v4.0.3). Shows nothing for an untagged page with no open task.
+  Reads the page's tags from `pageTags`. The project number leads, with the project's name beside it; a chip opens that
+  tag's page (openLibraryView, v4.0.3). "3 open" (TODO + WAITING, the page's) is a button that opens the tasks under
+  the heading (FeedTasks, shown by FeedPart). Shows nothing for an untagged page with no open task.
 -->
 <script>
   import { pageTags, tagInfo } from '$stores/tags.js';
-  import { savedPages } from '$stores/saved-pages.js';
   import { openLibraryView } from '$stores/viewer.js';
   import { tagKey, tagLabel, tagTypeOf, infoOf } from '$lib/tags.js';
-  import { recordOpenTasks } from '$lib/tasks.js';
   import TagChip from '../tags/TagChip.svelte';
   import TaskGlyph from '../tasks/TaskGlyph.svelte';
+  import Icon from '../ui/Icon.svelte';
 
   export let book;
   export let pageId;
+  /** lib/feed-tasks.js entryTasks(), and what opens and closes its list (`listId`, for aria-controls). */
+  export let tasks = { open: 0, expanded: false };
+  export let listId = '';
+  export let onToggleTasks = () => {};
 
   const MAX_TAGS = 3;
   let expanded = false;
@@ -26,8 +29,6 @@
   }
 
   $: tags = leadWithProjects($pageTags[tagKey(book, pageId)] || [], $tagInfo);
-  $: record = $savedPages.find((r) => String(r.book) === String(book) && String(r.pageId ?? r.page) === String(pageId));
-  $: open = recordOpenTasks(record);
   $: nameOf = (t) => (infoOf($tagInfo, t) || {}).name || '';
 </script>
 
@@ -39,8 +40,10 @@
     title={expanded ? 'Show fewer tags' : 'Show all ' + tags.length + ' tags on this page'}
     on:click={() => (expanded = !expanded)}>{expanded ? 'Show less' : '+' + (tags.length - MAX_TAGS)}</button>
 {/if}
-{#if open}
-  <span class="fpm-open" title="Open tasks on this page (TODO and WAITING)"><TaskGlyph state="todo" size={12} decorative /> {open} open</span>
+{#if tasks.open || tasks.expanded}
+  <button type="button" class="fpm-open" aria-expanded={tasks.expanded} aria-controls={tasks.expanded ? listId : null} on:click={onToggleTasks}
+    title={tasks.expanded ? 'Hide the tasks' : 'Show the open tasks on this page (TODO and WAITING), to check them off here'}
+    ><TaskGlyph state="todo" size={12} decorative /> {tasks.open || 'None'} open <Icon name={tasks.expanded ? 'down' : 'forward'} size={14} /></button>
 {/if}
 
 <style>
@@ -48,5 +51,9 @@
   .fpm-name { min-width: 0; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fpm-more { font: inherit; font-size: 12.5px; color: var(--link); background: none; border: none; border-radius: var(--radius); padding: 0 2px; cursor: pointer; }
   .fpm-more:hover { text-decoration: underline; }
-  .fpm-open { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-soft); white-space: nowrap; }
+  .fpm-open {
+    display: inline-flex; align-items: center; gap: 5px; margin: 0 -5px; padding: 3px 5px; border: none; border-radius: var(--radius);
+    background: none; font: inherit; font-size: 13px; color: var(--text); white-space: nowrap; cursor: pointer;
+  }
+  .fpm-open:hover { background: var(--hover); }
 </style>

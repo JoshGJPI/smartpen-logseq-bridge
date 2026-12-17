@@ -5,8 +5,9 @@
   out when grouped by project, where the group heading names it), the people whose blocks hold it (v3.23.0; left out
   when grouped by person) and the ⋯ menu that sets / clears WAITING and CANCELLED (shown on hover and keyboard focus).
 
-  `ruled` (Field Book): the Tasks view's row, the box left of the red line and the rest in columns. Without it, the
-  stacked row of a tag page's narrow panel.
+  `ruled` (Field Book): the Tasks view's row, the box left of the red line and the rest in columns.
+  `entry` (Field Book slice 7): one line of a Timeline entry's list, on FeedTasks' grid: the box, the task's project
+  number, its text; the page and day are the entry's own. Neither: the stacked row of a tag page's narrow panel.
 -->
 <script>
   import { viewerDirtyPages, bookAliases } from '$stores';
@@ -28,6 +29,8 @@
   export let hidePeople = false;
   /** The Tasks view's ruled row in columns. */
   export let ruled = false;
+  /** A Timeline entry's row. */
+  export let entry = false;
   /** (row) => void; default opens the reader on the line */
   export let onOpenPage = openTaskLine;
 
@@ -74,6 +77,18 @@
       ><span class="nb">{notebookName(row.book, $bookAliases)}</span><span class="p">P{row.pageId}</span></button>
     <span class="menu"><TaskMenu state={row.state} {lock} onSet={set} /></span>
   </div>
+{:else if entry}
+  <div class="entry" class:done={isClosedState(row.state)}>
+    <TaskBox state={row.state} {lock} onToggle={toggle} />
+    <span class="num">{#if row.project}<TagChip tag={row.project} />{/if}</span>
+    <span class="words">
+      <button type="button" class="tx" on:click={() => onOpenPage(row)} title={openTitle}>{row.text}</button>
+      {#if row.state !== 'todo'}<span class="mk" title={waitedTitle}>{stateLabel(row.state)}{#if waited}{" "}<span class="wait">{waited.text}</span>{/if}</span>{/if}
+      {#if pointsTo}<span class="pill" title={pointsTitle}>{pointsTo}</span>{/if}
+      {#each row.people || [] as p (p)}<TagChip tag={p} />{/each}
+    </span>
+    <span class="menu"><TaskMenu state={row.state} {lock} onSet={set} /></span>
+  </div>
 {:else}
   <div class="row" class:done={isClosedState(row.state)}>
     <TaskBox state={row.state} {lock} onToggle={toggle} />
@@ -101,6 +116,7 @@
   .menu { display: inline-flex; }
   .menu :global(.om-btn:not(.open)) { opacity: 0; }
   .line:hover .menu :global(.om-btn), .line:focus-within .menu :global(.om-btn),
+  .entry:hover .menu :global(.om-btn), .entry:focus-within .menu :global(.om-btn),
   .row:hover .menu :global(.om-btn), .row:focus-within .menu :global(.om-btn) { opacity: 1; }
 
   /* The rule starts right of the red line, as on a ruled page. */
@@ -128,6 +144,14 @@
   .nb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-soft); font-size: 12.5px; }
   .p { flex: none; font-family: var(--font-mono); font-size: 13px; }
 
+  .entry {
+    grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center;
+    min-height: 34px; padding: 4px 0; box-sizing: border-box; border-bottom: 1px solid var(--rule);
+  }
+  .entry:hover { background: var(--hover); }
+  .num { display: flex; padding-left: 10px; }
+  .words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; padding-left: 10px; }
+
   .row {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr) fit-content(50%);
@@ -140,7 +164,7 @@
   .row:hover { background: var(--hover); }
   .tx { padding: 0; border: none; background: none; font: inherit; font-size: 13.5px; color: var(--text); text-align: left; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
   .done .tx { color: var(--text-soft); text-decoration: line-through; }
-  .line .tx:hover, .row .tx:hover { color: var(--link); text-decoration-line: underline; text-underline-offset: 3px; }
+  .line .tx:hover, .entry .tx:hover, .row .tx:hover { color: var(--link); text-decoration-line: underline; text-underline-offset: 3px; }
   .meta { grid-row: 1; grid-column: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 6px; align-items: center; }
   .ctx {
     grid-column: 2 / 4;

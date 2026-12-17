@@ -7,7 +7,8 @@
  *
  *   - A row's block is the nearest ancestor line (a heading, like a task's `heads`), the ref line,
  *     and the ref line's deeper lines, capped at BLOCK_MAX lines in all, then "+N more".
- *   - Task state per line comes from the record's `tasks` summary, joined on `lineIndex` (v4.2.0).
+ *   - Each line's task (`{ id, state }`, for its tick box) comes from the record's `tasks` summary, joined on
+ *     `lineIndex` (v4.2.0), under a change still being written (`overrides`, stores/tasks.js).
  *   - A sketch line (the record's `sketches`, by `lineIndex`) shows as its label, is never a heading
  *     and never a task.
  *   - Groups: refs to the day written before it, "Sometime this week" (week refs written before),
@@ -19,6 +20,7 @@
 
 import { linesFromText, pageScopes } from './tag-scope.js';
 import { pageLinesOf } from './pointed-here.js';
+import { taskKey, taskStateOf, isTaskState } from './tasks.js';
 
 /** Lines shown in a row's block, the ancestor and the ref line included. */
 export const BLOCK_MAX = 4;
@@ -27,14 +29,18 @@ export const CHIPS_MAX = 4;
 
 const hasText = (l) => !!l && typeof l.text === 'string' && l.text.trim() !== '';
 
-/** The record's task summary by line index: `Map<lineIndex, { checked, marker }>`. */
-export function taskStateByLine(record) {
+/**
+ * The record's tasks by line index: `Map<lineIndex, { id, state }>`.
+ * @param {object|null} record
+ * @param {Map<string, string>|null} [overrides]  taskKey → a state set in the app that the record doesn't show yet
+ */
+export function taskStateByLine(record, overrides = null) {
   const out = new Map();
   for (const t of (record && Array.isArray(record.tasks) ? record.tasks : [])) {
-    if (!t || !Number.isInteger(t.lineIndex) || (t.checked !== true && t.checked !== false)) continue;
-    const marker = t.marker === 'WAITING' && t.checked === false ? 'WAITING'
-      : t.marker === 'CANCELLED' && t.checked === true ? 'CANCELLED' : null;
-    out.set(t.lineIndex, { checked: t.checked, marker });
+    if (!t || !Number.isInteger(t.lineIndex)) continue;
+    const pageId = record.pageId != null ? record.pageId : record.page;
+    const state = (overrides && overrides.get(taskKey(record.book, pageId, t.id))) || taskStateOf(t);
+    if (isTaskState(state)) out.set(t.lineIndex, { id: t.id, state });
   }
   return out;
 }
@@ -54,7 +60,7 @@ function sketchesByLine(record) {
  * @param {number} lineIndex  the ref line
  * @param {{ tasks?: Map<number, object>, sketches?: Map<number, string>, max?: number }} [opts]
  * @returns {{ lines: Array<{ lineIndex: number, text: string, role: 'head'|'ref'|'child', depth: number,
- *   task: {checked: boolean, marker: string|null}|null, sketch: boolean }>, more: number }}
+ *   task: {id: string, state: string}|null, sketch: boolean }>, more: number }}
  */
 export function refBlock(lines, lineIndex, { tasks = new Map(), sketches = new Map(), max = BLOCK_MAX } = {}) {
   const list = Array.isArray(lines) ? lines : [];
@@ -118,19 +124,20 @@ export function tagsOnLine(lines, lineIndex, tags, info = {}, corrections = {}) 
 /**
  * The panel's groups from a day's rows.
  * @param {{ days: Array<object>, weeks: Array<object> }} list  pointedHereRows()
- * @param {{ pageTags?: Record<string, string[]>, info?: object, blocks?: object, scopeLines?: Map|null, max?: number }} [ctx]
+ * @param {{ pageTags?: Record<string, string[]>, info?: object, blocks?: object, scopeLines?: Map|null, max?: number,
+ *   overrides?: Map<string, string>|null, whole?: Set<string> }} [ctx]  `whole`: keys of the rows shown with every line
  * @returns {{ groups: Array<{ id: 'days'|'weeks'|'later', title: string, rows: Array<object> }>, count: number }}
  *   each row is the pointedHereRows row plus `block` (refBlock) and `tags`
  */
 export function panelGroups(list, ctx = {}) {
-  const { pageTags = {}, info = {}, blocks = {}, scopeLines = null, max = BLOCK_MAX } = ctx;
+  const { pageTags = {}, info = {}, blocks = {}, scopeLines = null, max = BLOCK_MAX, overrides = null, whole = new Set() } = ctx;
   const pages = new Map();
   const pageOf = (row) => {
     if (pages.has(row.pageKey)) return pages.get(row.pageKey);
     const record = row.record || null;
     const text = linesFromText(record && record.transcriptionText);
     const scope = pageLinesOf(row.pageKey, record, { blocks, scopeLines });
-    const p = { text, scope, tasks: taskStateByLine(record), sketches: sketchesByLine(record) };
+    const p = { text, scope, tasks: taskStateByLine(record, overrides), sketches: sketchesByLine(record) };
     pages.set(row.pageKey, p);
     return p;
   };
@@ -138,7 +145,7 @@ export function panelGroups(list, ctx = {}) {
     const p = pageOf(row);
     return {
       ...row,
-      block: refBlock(p.text, row.lineIndex, { tasks: p.tasks, sketches: p.sketches, max }),
+      block: refBlock(p.text, row.lineIndex, { tasks: p.tasks, sketches: p.sketches, max: whole.has(row.key) ? Infinity : max }),
       tags: tagsOnLine(p.scope.lines, row.lineIndex, (pageTags && pageTags[row.pageKey]) || [], info, p.scope.corrections)
     };
   };

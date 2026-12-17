@@ -34,6 +34,7 @@
 
   // Open page with the sitting, so the feed can come back to this card.
   const openPart = (part) => onOpen(part, session);
+  const openTask = (row) => onOpen(row, session, row);
 
   $: answer($timelineFocus, shown.length > 0);
   function answer(f, drawn) {
@@ -93,6 +94,7 @@
       {outlined}
       {menuItems}
       onOpen={openPart}
+      onOpenTask={openTask}
     />
   {/each}
 </article>

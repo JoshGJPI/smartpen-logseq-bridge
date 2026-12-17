@@ -4,9 +4,13 @@
 
   The notes, written on other days, whose dates resolve to this day: the inline pill's rows
   (PointedHere.svelte), as ruled rows with their block. Each row: the block (nearest heading, the line
-  with its date words marked, its deeper lines, "+N more"), task boxes read-only, then the day it was
+  with its date words marked, its deeper lines, "+N more lines", a button), then the day it was
   written, how long before (or after) that is and the page, and the tags whose block holds the line.
   Groups: refs to the day, "Sometime this week", "Written later". A past-tense guess keeps its "?". A day nothing points at shows an empty column (no heading). A row opens the Timeline on the day it was written, at its page's sitting (openPointedSitting, v4.10.0).
+
+  A task's box, on any line of the block, completes it here (Field Book slice 7): the row stays, struck through, and
+  nothing moves. The row itself is not a button, because the boxes are: the line with the date is one (for the keyboard),
+  and a click anywhere else on the row does the same.
 
   Rows: lib/pointed-here.js pointedHereRows (every Timeline filter, tag filter by block) and
   lib/pointed-here-panel.js panelGroups (block, task state, tags), from scan records only: nothing
@@ -21,7 +25,10 @@
   import { pointedHereRows, phraseSegments } from '$lib/pointed-here.js';
   import { panelGroups, CHIPS_MAX } from '$lib/pointed-here-panel.js';
   import { dayShort } from '$lib/date-refs.js';
-  import TaskGlyph from '../tasks/TaskGlyph.svelte';
+  import { isClosedState, TASK_DRAFT_LOCK } from '$lib/tasks.js';
+  import { taskOverrides, toggleTask } from '$stores/tasks.js';
+  import { viewerDirtyPages } from '$stores';
+  import TaskBox from '../tasks/TaskBox.svelte';
   import { plural } from '$lib/plural.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
@@ -30,10 +37,17 @@
   /** Today's day key, so the heading can say "today". */
   export let today = null;
 
+  let whole = new Set(); // the rows showing every line
+  function showWhole(key) {
+    if (!whole.delete(key)) whole.add(key);
+    whole = whole;
+  }
+
   $: list = pointedHereRows($refsByDay.get(day), day, $pointedHereContext);
-  $: panel = panelGroups(list, $pointedHereContext);
+  $: panel = panelGroups(list, { ...$pointedHereContext, overrides: $taskOverrides, whole });
   $: short = dayShort(day);
 
+  const openTitle = (r, aliases) => `Open ${pageLabel(r.book, r.pageId, aliases)} on the Timeline, on the day this was written`;
   const GUESS = 'A guess: the line is in the past tense, so the day is read as the one before it was written';
 
   function agoTitle(r) {
@@ -41,8 +55,7 @@
     return r.guess ? `${when}. ${GUESS}` : when;
   }
 
-  /** A block line's task as a tasks.js state, for its box. */
-  const stateOf = (t) => (t.marker ? t.marker.toLowerCase() : t.checked ? 'done' : 'todo');
+  $: lockOf = (r) => ($viewerDirtyPages.has(`${r.book}:${r.pageId}`) ? TASK_DRAFT_LOCK : '');
 </script>
 
 {#if panel.count}
@@ -53,19 +66,27 @@
     {#each panel.groups as g (g.id)}
       {#if g.title}<div class="php-grp">{g.title}</div>{/if}
       {#each g.rows as r (r.key)}
-        <button type="button" class="ref" on:click={() => openPointedSitting(r)}
-          title="Open {pageLabel(r.book, r.pageId, $bookAliases)} on the Timeline, on the day this was written">
+        <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+        <div class="ref" on:click={() => openPointedSitting(r)} title={openTitle(r, $bookAliases)}>
           {#if r.block.lines.length}
             {#each r.block.lines as l (l.lineIndex)}
               <span class="ref-line d{l.depth}" class:head={l.role === 'head'} class:sketch={l.sketch}
-                class:closed={l.task && l.task.marker === 'CANCELLED'}>
-                {#if l.task}<TaskGlyph state={stateOf(l.task)} size={14} />{/if}
-                <span>{#if l.sketch}Sketch: {/if}{#if l.role === 'ref'}{#each phraseSegments(l.text, r.phrases) as s}{#if s.hit}<mark>{s.text}</mark>{:else}{s.text}{/if}{/each}{:else}{l.text}{/if}</span>
+                class:closed={l.task && isClosedState(l.task.state)}>
+                {#if l.task}
+                  <!-- The wrapper keeps a click that just misses, or a locked box's, off the row. -->
+                  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+                  <span class="box" on:click|stopPropagation><TaskBox state={l.task.state} lock={lockOf(r)} onToggle={() => toggleTask(r.book, r.pageId, l.task.id)} /></span>
+                {/if}
+                {#if l.role === 'ref'}<button type="button" class="words" title={openTitle(r, $bookAliases)}>{#each phraseSegments(l.text, r.phrases) as s}{#if s.hit}<mark>{s.text}</mark>{:else}{s.text}{/if}{/each}</button>
+                {:else}<span class="words">{#if l.sketch}Sketch: {/if}{l.text}</span>{/if}
               </span>
             {/each}
-            {#if r.block.more}<span class="ref-more">+{r.block.more} more {plural(r.block.more, 'line')}</span>{/if}
+            {#if r.block.more || whole.has(r.key)}
+              <button type="button" class="ref-more" aria-expanded={whole.has(r.key)} on:click|stopPropagation={() => showWhole(r.key)}
+                >{whole.has(r.key) ? 'Show fewer lines' : `+${r.block.more} more ${plural(r.block.more, 'line')}`}</button>
+            {/if}
           {:else}
-            <span class="ref-line"><span>{#each phraseSegments(r.text, r.phrases) as s}{#if s.hit}<mark>{s.text}</mark>{:else}{s.text}{/if}{/each}</span></span>
+            <span class="ref-line"><button type="button" class="words" title={openTitle(r, $bookAliases)}>{#each phraseSegments(r.text, r.phrases) as s}{#if s.hit}<mark>{s.text}</mark>{:else}{s.text}{/if}{/each}</button></span>
           {/if}
           <span class="ref-when" title={agoTitle(r)}>{dayShort(r.writtenDay)}, <span title={pageKeyLabel(r.book, r.pageId)}>P{r.pageId}</span>{#if r.ago}<span class="ago">{r.ago.n}{r.guess ? ' ?' : ''} {r.ago.side}</span>{/if}</span>
           {#if r.tags.length}
@@ -74,7 +95,7 @@
               {#if r.tags.length > CHIPS_MAX}<span class="more-tags">+{r.tags.length - CHIPS_MAX}</span>{/if}
             </span>
           {/if}
-        </button>
+        </div>
       {/each}
     {/each}
   </div>
@@ -96,20 +117,21 @@
   .php-grp { margin: 12px 0 2px; font-size: 12.5px; color: var(--text-soft); }
 
   .ref {
-    display: block; width: 100%; padding: 8px 0 9px; border: none; border-bottom: 1px solid var(--rule); background: none;
-    text-align: left; font: inherit; color: inherit; cursor: pointer;
+    padding: 8px 0 9px; border-bottom: 1px solid var(--rule); cursor: pointer;
   }
   .ref:hover { background: var(--hover); }
-  .ref:focus-visible { outline-offset: -2px; }
+  .ref button.words, .ref-more { border: none; background: none; font: inherit; text-align: left; cursor: pointer; }
 
   .ref-line { display: flex; align-items: baseline; gap: 8px; font-size: 13.5px; line-height: 20px; color: var(--text); }
-  .ref-line > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .words { min-width: 0; padding: 0; color: inherit; overflow-wrap: anywhere; }
+  .box { flex: none; align-self: flex-start; display: flex; margin: -4px -4px -4px -10px; padding: 4px 4px 4px 10px; cursor: default; }
   .ref-line.d1 { padding-left: 14px; }
   .ref-line.d2 { padding-left: 28px; }
   .ref-line.head, .ref-line.sketch { color: var(--text-soft); }
   .ref-line.closed { color: var(--text-soft); text-decoration: line-through; }
-  .ref-more { display: block; padding-left: 14px; font-size: 12.5px; color: var(--text-soft); }
-  mark { background: none; color: inherit; box-shadow: 0 2px 0 var(--link); }
+  .ref-more { display: block; padding: 0 0 0 14px; font-size: 12.5px; color: var(--link); }
+  .ref-more:hover { text-decoration: underline; }
+  mark { padding-bottom: 1px; background: linear-gradient(var(--link), var(--link)) 0 100% / 100% 2px no-repeat; color: inherit; }
 
   .ref-when { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-soft); }
   .ago { margin-left: 8px; }

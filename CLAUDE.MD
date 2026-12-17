@@ -563,7 +563,9 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   Edit via `saveTranscriptLines(…, { base })`, Editor Pages tab via `buildEditedTranscript`).
 - It refreshes its own copies instead of calling `refreshAfterSave()`: the scan record (`applyTaskStateToRecord`), the
   page cache (`invalidatePage`) and the open reader page (`noteTaskWritten` → `lastTaskWrite`). Keep that list in step
-  if another view starts showing task state from its own copy.
+  if another view starts showing task state from its own copy. The Timeline's open-task lists and its text's boxes read
+  `stores/feed-tasks.js` `pageTaskRows`, never the page the feed holds (`lib/feed-tasks.js`: an entry counts and lists
+  its PAGE's open tasks, and keeps a task completed there until the list is closed).
 - The scan's `tasks` summary is built in main (`electron/task-summary.cjs`) and mirrors `lib/tasks.js`
   `buildTaskSummary()`; change both (`task-summary.test.js` runs them over one fixture). Keep it scalar-small.
 
@@ -664,7 +666,8 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   **The column** (v4.8.0, `lib/pointed-here-panel.js`, `viewer/PointedHerePanel.svelte`, the head's Pointed here switch)
   shows the same rows with their block under "References <day>" (nothing at all on a day no ref points at; the empty
   column keeps its width), built from the scan record only (`transcriptionText`, `tasks` by `lineIndex`,
-  `sketches`), never a page read; task boxes are read-only. With it showing, FeedDay is a two-column grid and the
+  `sketches`), never a page read; a task's box there completes it in place through `toggleTask()` (a real button; the row is a
+  `div` so nothing nests, and the box's click never reaches it). With it showing, FeedDay is a two-column grid and the
   inline pill hides; under 1000 px of pane the pill stays. `pxPerUnit` subtracts the column so ink keeps its size.
   **Ink marks** (v4.4.0, `lib/viewer/date-ink.js`, `DateMarkLayer` / `DateMarkChip` in `ReaderInk`; on the Timeline's strips
   since v4.5.0, `lib/viewer/feed-date-marks.js` in FeedDay → `FeedStrip`, a collapsed strip only the sitting's) are display-only and

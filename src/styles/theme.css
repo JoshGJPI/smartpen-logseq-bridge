@@ -98,6 +98,7 @@
 
 /*
  * Softer grounds (Settings > Display, stores/theme.js): `data-theme` on <html>; White is the block above, with none.
+ * Oat is the default (lib/theme.js).
  * Every one keeps dark ink and dark text: the sheet gets dimmer, never black with white strokes. The same deeper text
  * and state colors read on all four; each fill is its color at a tenth over the sheet.
  */

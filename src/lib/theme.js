@@ -1,6 +1,7 @@
 /**
  * The app's background colors (Settings > Display). The colors themselves are in src/styles/theme.css, one
- * `:root[data-theme='…']` block each; White is the plain `:root`. Ink and text are dark on every one.
+ * `:root[data-theme='…']` block each; White is the plain `:root`. Ink and text are dark on every one. Nothing saved means
+ * Oat; White is saved by name like the rest, so a chosen White stays.
  */
 export const THEME_KEY = 'smartpen-theme';
 
@@ -10,6 +11,8 @@ export const THEME_KEY = 'smartpen-theme';
  */
 export const CONTEXT_INK = 'rgba(55, 68, 112, 0.3)';
 
+export const DEFAULT_THEME = 'oat';
+
 export const THEMES = [
   { id: 'white', label: 'White', hint: 'The brightest' },
   { id: 'grey', label: 'Grey', hint: 'Cool grey' },
@@ -18,9 +21,9 @@ export const THEMES = [
   { id: 'kraft', label: 'Kraft', hint: 'Warm, the dimmest' }
 ];
 
-/** A stored or requested theme id; anything unknown is White. */
+/** A stored or requested theme id; nothing saved, or anything unknown, is the default. */
 export function parseTheme(raw) {
-  return THEMES.some((t) => t.id === raw) ? raw : 'white';
+  return THEMES.some((t) => t.id === raw) ? raw : DEFAULT_THEME;
 }
 
 /** Put a theme on the page. White has no attribute, so nothing changes for it. */

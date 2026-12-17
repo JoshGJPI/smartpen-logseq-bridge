@@ -1,11 +1,11 @@
 <!--
   TimelineHead.svelte — the Timeline's head (Field Book look; docs/style-refresh/FIELD-BOOK-SPEC.md slice 2).
 
-  Left of the red line, down by the feed's day numbers: the month (and year) of the day at the top of the feed.
+  Left of the red line, down by the feed's day numbers: Today, then the month (and year) of the day at the top of the feed.
   The strip row: the date strip (ActivityStrip); then Month / Year / All (the strip's zoom, not the range), the
   dates shown with ‹ › (the one date control: RangeMenu picks a month, a year, days or a preset; lib/range-picker.js)
   and Filter. Under it one quiet row: the summary (days, pages, strokes, and the block
-  scope under a tag filter), then Today, the Transcript and Points-to columns' switches, View (line weight, date marks,
+  scope under a tag filter), then the Transcript and Points-to columns' switches, View (line weight, date marks,
   paper, order: the menu that sat in the pane toolbar) and Load. Then the active filters as chips and the
   notes on what the feed shows (TimelineHeadNotes).
 
@@ -76,6 +76,8 @@
 
 <div class="th">
   <div class="th-month">
+    <TextButton pressed={isToday} on:click={() => showTimelineToday()}
+      title="Show today. The Timeline opens on today when today has saved ink">Today</TextButton>
     {#if at}<span>{at.getFullYear()}</span><b>{at.toLocaleDateString(undefined, { month: 'long' })}</b>{/if}
   </div>
   <div class="th-strip">
@@ -99,8 +101,6 @@
   <div class="th-line">
     <span class="th-sub" class:scoped={!hint && tagNames.length > 0}>{hint || summaryLine}</span>
     <div class="th-acts">
-      <TextButton pressed={isToday} on:click={() => showTimelineToday()}
-        title="Show today. The Timeline opens on today when today has saved ink">Today</TextButton>
       <TextButton pressed={$feedTranscriptOn} on:click={toggleFeedTranscript}
         title={$feedTranscriptOn ? 'Hide the text beside the ink' : 'Show each sitting’s text beside its ink'}>Transcript</TextButton>
       <span class="th-points" class:narrow={$pointedPanelOn && !panelRoom}>
@@ -141,8 +141,9 @@
   /* At the foot of the head, right over the day numbers it names the month of. */
   .th-month {
     position: absolute; left: 0; bottom: 8px; width: var(--margin-col); box-sizing: border-box; padding-right: 16px;
-    display: flex; flex-direction: column; text-align: right; font-family: var(--font-head); white-space: nowrap;
+    display: flex; flex-direction: column; align-items: flex-end; font-family: var(--font-head); white-space: nowrap;
   }
+  .th-month > :global(.text-button) { margin: 0 -6px 2px 0; font-family: var(--font-body); }
   .th-month span { font-size: 14px; line-height: 20px; color: var(--text-soft); }
   .th-month b { font-size: 21px; font-weight: 700; line-height: 26px; color: var(--text); }
   .th-range > button {
