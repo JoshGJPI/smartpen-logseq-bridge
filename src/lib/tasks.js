@@ -571,7 +571,7 @@ export function searchTaskRows(rows, query, bookLabel = (b) => b, info = {}) {
 }
 
 export const TASK_GROUPS = [
-  { id: 'project', label: 'Project tag' },
+  { id: 'project', label: 'Project' },
   { id: 'person', label: 'Person' },
   { id: 'date', label: 'Date written' },
   { id: 'book', label: 'Notebook' }
@@ -579,10 +579,13 @@ export const TASK_GROUPS = [
 
 export const TASK_GROUP_KEY = 'smartpen-tasks-group';
 
-/** Within a group (v4.2.0): newest written first, or by When (soonest first, no When last). */
+/**
+ * Within a group (v4.2.0): newest written first, or by the date written in the task's own line (earliest first, tasks
+ * without one last). That date is where the words point ("by Fri"), never a deadline: tasks have none.
+ */
 export const TASK_SORTS = [
-  { id: 'written', label: 'Date written' },
-  { id: 'when', label: 'When' }
+  { id: 'written', label: 'Newest first' },
+  { id: 'when', label: 'Date in the task' }
 ];
 
 export const TASK_SORT_KEY = 'smartpen-tasks-sort';
@@ -684,6 +687,15 @@ export function groupTaskRows(rows, by, sort = 'written') {
     ...g,
     label: g.id || (mode === 'project' ? NO_PROJECT : mode === 'person' ? NO_PERSON : NO_DATE)
   }));
+}
+
+/**
+ * "4 TODO, 1 WAITING": a group's rows by state, in chip order, states with none left out.
+ * @param {Array<{state: string}>} rows
+ */
+export function stateCountText(rows) {
+  const c = taskCounts(rows);
+  return TASK_STATE_CHIPS.filter((s) => c[s.id]).map((s) => `${c[s.id]} ${s.label}`).join(', ');
 }
 
 /**

@@ -1,18 +1,21 @@
 <!--
-  TaskRow.svelte — one task in the Tasks view (v3.4.0): tick box, text, the
-  line it sits under, a link to its page (opens the reader on that line), the
-  date written, its When (v4.2.0: the first date written in the line, resolved
-  against the day the line was written; overdue on an open task), the project
-  chip (left out when grouped by project, where the group heading names it), the people whose blocks hold it (v3.23.0; left out
-  when grouped by person) and the ⋯ menu that sets / clears WAITING and CANCELLED.
+  TaskRow.svelte — one task (v3.4.0): tick box, text, its state in words when it isn't TODO, the date written in its line
+  (v4.2.0: the first one, resolved against the day the line was written; where the words point, never a deadline), the
+  line it sits under, a link to its page (opens the reader on that line), the day it was written, the project chip (left
+  out when grouped by project, where the group heading names it), the people whose blocks hold it (v3.23.0; left out
+  when grouped by person) and the ⋯ menu that sets / clears WAITING and CANCELLED (shown on hover and keyboard focus).
+
+  `ruled` (Field Book): the Tasks view's row, the box left of the red line and the rest in columns. Without it, the
+  stacked row of a tag page's narrow panel.
 -->
 <script>
   import { viewerDirtyPages, bookAliases } from '$stores';
   import { toggleTask, changeTask, openTaskLine } from '$stores/tasks.js';
-  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
+  import { pageLabel, pageKeyLabel, notebookName } from '$utils/formatting.js';
   import { dayStart, dayKey } from '$lib/timeline.js';
+  import { dayRangeText } from '$lib/task-strip.js';
   import { isClosedState, stateLabel, TASK_DRAFT_LOCK } from '$lib/tasks.js';
-  import { whenLabel, isOverdue, dayShort } from '$lib/date-refs.js';
+  import { whenLabel, dayShort } from '$lib/date-refs.js';
   import TaskBox from './TaskBox.svelte';
   import TaskMenu from './TaskMenu.svelte';
   import TagChip from '../tags/TagChip.svelte';
@@ -23,6 +26,8 @@
   export let hideProject = false;
   /** Hide the people chips (grouped by person). */
   export let hidePeople = false;
+  /** The Tasks view's ruled row in columns. */
+  export let ruled = false;
   /** (row) => void; default opens the reader on the line */
   export let onOpenPage = openTaskLine;
 
@@ -38,35 +43,83 @@
 
   $: lock = $viewerDirtyPages.has(`${row.book}:${row.pageId}`) ? TASK_DRAFT_LOCK : '';
   $: where = pageLabel(row.book, row.pageId, $bookAliases);
+  $: openTitle = `Open ${where} with the line marked (${pageKeyLabel(row.book, row.pageId)})`;
   $: when = dayLabel(row.day, row.lastDay);
-  $: due = row.when ? whenLabel(row.when) : '';
-  $: overdue = (row.state === 'todo' || row.state === 'waiting') && isOverdue(row.when, dayKey(Date.now()));
-  $: dueTitle = row.when ? `“${row.when.phrase}”, written ${dayShort(row.when.writtenDay)}` : '';
+  $: pointsTo = row.when ? whenLabel(row.when) : '';
+  $: pointsTitle = row.when ? `Date in the task: “${row.when.phrase}”, written ${dayShort(row.when.writtenDay)}` : '';
+
+  const toggle = () => toggleTask(row.book, row.pageId, row.lineId);
+  const set = (state) => changeTask(row.book, row.pageId, row.lineId, state);
 </script>
 
-<div class="row" class:done={isClosedState(row.state)}>
-  <TaskBox state={row.state} {lock} onToggle={() => toggleTask(row.book, row.pageId, row.lineId)} />
-  <span class="tx">{row.text}</span>
-  <span class="meta">
-    {#if due}<span class="pill" title={dueTitle}>{due}</span>{/if}
-    {#if overdue}<span class="pill warn" title="Open, and {due} has passed">overdue</span>{/if}
-    {#if row.state !== 'todo'}<span class="mk {row.state}">{stateLabel(row.state)}</span>{/if}
-    {#if !hideProject}
-      {#each row.projects as p (p)}<TagChip tag={p} />{/each}
-    {/if}
-    {#if !hidePeople}
-      {#each row.people || [] as p (p)}<TagChip tag={p} />{/each}
-    {/if}
-    <TaskMenu state={row.state} {lock} onSet={(s) => changeTask(row.book, row.pageId, row.lineId, s)} />
-  </span>
-  <span class="ctx">
-    {#if row.parentText}<span class="under" title={row.parentText}>under “{row.parentText}”</span>{/if}
-    <button type="button" class="pg" on:click={() => onOpenPage(row)} title="Open this page with the line marked ({pageKeyLabel(row.book, row.pageId)})">{where}</button>
-    {#if when}<span>{when}</span>{/if}
-  </span>
-</div>
+{#if ruled}
+  <div class="line" class:done={isClosedState(row.state)}>
+    <span class="box"><TaskBox state={row.state} {lock} onToggle={toggle} /></span>
+    <span class="what">
+      <span class="tx">{row.text}</span>
+      {#if row.state !== 'todo'}<span class="mk">{stateLabel(row.state)}</span>{/if}
+      {#if pointsTo}<span class="pill" title={pointsTitle}>{pointsTo}</span>{/if}
+      {#if !hideProject}
+        {#each row.projects as p (p)}<TagChip tag={p} />{/each}
+      {/if}
+      {#if !hidePeople}
+        {#each row.people || [] as p (p)}<TagChip tag={p} />{/each}
+      {/if}
+    </span>
+    <span class="under" title={row.parentText ? `Under “${row.parentText}”` : null}>{row.parentText || ''}</span>
+    <span class="day" title={when ? `Written ${when}` : null}>{row.day ? dayRangeText(row.day, row.lastDay, dayKey(Date.now())) : ''}</span>
+    <button type="button" class="pg" on:click={() => onOpenPage(row)} title={openTitle} aria-label={openTitle}
+      ><span class="nb">{notebookName(row.book, $bookAliases)}</span><span class="p">P{row.pageId}</span></button>
+    <span class="menu"><TaskMenu state={row.state} {lock} onSet={set} /></span>
+  </div>
+{:else}
+  <div class="row" class:done={isClosedState(row.state)}>
+    <TaskBox state={row.state} {lock} onToggle={toggle} />
+    <span class="tx">{row.text}</span>
+    <span class="meta">
+      {#if pointsTo}<span class="pill" title={pointsTitle}>{pointsTo}</span>{/if}
+      {#if row.state !== 'todo'}<span class="mk">{stateLabel(row.state)}</span>{/if}
+      {#if !hideProject}
+        {#each row.projects as p (p)}<TagChip tag={p} />{/each}
+      {/if}
+      {#if !hidePeople}
+        {#each row.people || [] as p (p)}<TagChip tag={p} />{/each}
+      {/if}
+      <span class="menu"><TaskMenu state={row.state} {lock} onSet={set} /></span>
+    </span>
+    <span class="ctx">
+      {#if row.parentText}<span class="under" title={row.parentText}>under “{row.parentText}”</span>{/if}
+      <button type="button" class="pg" on:click={() => onOpenPage(row)} title={openTitle}>{where}</button>
+      {#if when}<span title="Written {when}">{when}</span>{/if}
+    </span>
+  </div>
+{/if}
 
 <style>
+  .menu { display: inline-flex; opacity: 0; }
+  .line:hover .menu, .line:focus-within .menu, .row:hover .menu, .row:focus-within .menu, .menu:has(:global(.open)) { opacity: 1; }
+  @media (any-hover: none) { .menu { opacity: 1; } }
+
+  /* The rule starts right of the red line, as on a ruled page. */
+  .line {
+    display: grid;
+    grid-template-columns: var(--margin-col) minmax(0, 1fr) minmax(0, 25%) 112px minmax(90px, 170px) 24px;
+    column-gap: 14px;
+    align-items: center;
+    padding: 5px 18px 5px 0;
+    background: linear-gradient(var(--rule), var(--rule)) no-repeat calc(var(--margin-col) + 3px) 100% / 100% 1px;
+    font-size: 13.5px;
+  }
+  .line:hover { background-color: var(--hover); }
+  .box { display: flex; justify-content: flex-end; padding-right: 12px; }
+  .what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; padding-left: 10px; }
+  .line .tx { font-size: 15px; }
+  .line .under { max-width: none; color: var(--text-soft); }
+  .day { text-align: right; font-size: 14px; white-space: nowrap; }
+  .line .pg { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; min-width: 0; }
+  .nb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-soft); font-size: 12.5px; }
+  .p { flex: none; font-family: var(--font-mono); font-size: 13px; }
+
   .row {
     display: grid;
     grid-template-columns: 24px minmax(0, 1fr) fit-content(50%);
@@ -78,7 +131,7 @@
   .row:first-child { border-top: 0; }
   .row:hover { background: var(--hover); }
   .tx { font-size: 13.5px; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
-  .row.done .tx { color: var(--text-soft); text-decoration: line-through; }
+  .done .tx { color: var(--text-soft); text-decoration: line-through; }
   .meta { grid-row: 1; grid-column: 3; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 6px; align-items: center; }
   .ctx {
     grid-column: 2 / 4;
@@ -91,14 +144,7 @@
     min-width: 0;
   }
   .under { max-width: 46ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pg {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--link);
-    font: inherit;
-    cursor: pointer;
-  }
+  .pg { padding: 0; border: none; background: none; color: var(--link); font: inherit; cursor: pointer; }
   .pg:hover { text-decoration: underline; }
   .pill {
     font-size: 12px;
@@ -110,9 +156,5 @@
     background: var(--date-fill);
     color: var(--date);
   }
-  .pill.warn { background: transparent; border: 1px solid var(--attention); color: var(--attention); padding: 0 7px; }
-  .mk { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; padding: 0 6px; border-radius: var(--radius); }
-  .mk.waiting { background: var(--waiting-fill); color: var(--waiting); }
-  .mk.done { background: var(--success-fill); color: var(--success); }
-  .mk.cancelled { background: var(--hover); color: var(--text-soft); }
+  .mk { font-size: 12px; font-weight: 600; color: var(--text-soft); }
 </style>
