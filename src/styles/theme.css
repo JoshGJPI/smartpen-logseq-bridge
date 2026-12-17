@@ -1,7 +1,7 @@
 /*
  * Field Book: the app's design tokens (docs/style-refresh/FIELD-BOOK-SPEC.md). The one place a color, a font or a
  * shadow is written down; components use the variables. Names say what a color is for, not what it looks like, so a
- * dark theme can redefine them. Light only for now. Imported once, by main-svelte.js.
+ * theme can redefine them (the softer grounds below). Imported once, by main-svelte.js.
  * Contrast: every text token is at least 4.5:1 on --page, --paper, --select, --hover and its own -fill
  * (src/lib/__tests__/theme.test.js checks it).
  */
@@ -95,6 +95,54 @@
   --ok-solid: var(--link);
   --ok-solid-hover: var(--link-hover);
 }
+
+/*
+ * Softer grounds (Settings > Display, stores/theme.js): `data-theme` on <html>; White is the block above, with none.
+ * Every one keeps dark ink and dark text: the sheet gets dimmer, never black with white strokes. The same deeper text
+ * and state colors read on all four; each fill is its color at a tenth over the sheet.
+ */
+/* Cool grey */
+:root[data-theme='grey'] {
+  --page: #D3D8D7; --paper: #E0E4E2; --desk: #B7C0BE; --hover: #C8CFCE; --select: #BFCED8;
+  --rule: #A9B8BF; --rule-soft: #C2CCCF; --margin: #A52F27; --text: #1A2427; --text-soft: #3C4946;
+  --link: #174D77; --link-hover: #103B5C; --bar: #758A94; --cover: #C44A0C; --attention: #832C04;
+  --attention-fill: #D7D2CC; --success: #1C4F31; --success-hover: #143B24; --success-fill: #CCD5D0; --error: #861B13;
+  --error-fill: #D7D0CD; --destructive: #7F2119; --destructive-hover: #641811; --todo: #5C3700; --todo-fill: #D3D3CB;
+  --waiting: #472C86; --waiting-fill: #D1D2D9; --cancelled: #3F474A; --ink: #1A1A2E; --ink-context: #ACB2BA;
+  --date: #084750; --date-fill: #CAD4D3; --sketch: #4F2A84; --sketch-fill: #D2D1D9; --highlight: #F0DD8E;
+}
+/* Between grey and warm */
+:root[data-theme='stone'] {
+  --page: #D9D4CA; --paper: #E6E1D8; --desk: #BBB4A6; --hover: #CFC9BD; --select: #C6CDD0;
+  --rule: #B2B0A8; --rule-soft: #CBC6BA; --margin: #A52F27; --text: #231F1A; --text-soft: #484136;
+  --link: #1A4A72; --link-hover: #123854; --bar: #86817A; --cover: #C44A0C; --attention: #832C04;
+  --attention-fill: #DCCFC3; --success: #1C4F31; --success-hover: #143B24; --success-fill: #D2D2C7; --error: #861B13;
+  --error-fill: #DCCDC4; --destructive: #7F2119; --destructive-hover: #641811; --todo: #5C3700; --todo-fill: #D8D0C2;
+  --waiting: #472C86; --waiting-fill: #D6CFD0; --cancelled: #3F474A; --ink: #1A1A2E; --ink-context: #B4B0AC;
+  --date: #084750; --date-fill: #D0D2CA; --sketch: #4F2A84; --sketch-fill: #D7CFD0; --highlight: #F2DC88;
+}
+/* Warm and light */
+:root[data-theme='oat'] {
+  --page: #E8DDC7; --paper: #F1E9D8; --desk: #CBBB9B; --hover: #DDD0B6; --select: #D3D1C3;
+  --rule: #C9BA9B; --rule-soft: #DBCEB4; --margin: #A52F27; --text: #261B11; --text-soft: #53442E;
+  --link: #1C4670; --link-hover: #143555; --bar: #98896D; --cover: #C44A0C; --attention: #832C04;
+  --attention-fill: #E6D6C3; --success: #1C4F31; --success-hover: #143B24; --success-fill: #DCDAC7; --error: #861B13;
+  --error-fill: #E6D4C4; --destructive: #7F2119; --destructive-hover: #641811; --todo: #5C3700; --todo-fill: #E2D7C2;
+  --waiting: #472C86; --waiting-fill: #E0D6D0; --cancelled: #3F474A; --ink: #1A1A2E; --ink-context: #C3B8A6;
+  --date: #084750; --date-fill: #DAD9CA; --sketch: #4F2A84; --sketch-fill: #E1D6D0; --highlight: #F5D977;
+}
+/* Warm, the dimmest */
+:root[data-theme='kraft'] {
+  --page: #DCC7A2; --paper: #E6D5B5; --desk: #BCA379; --hover: #D0BA92; --select: #C9BF9F;
+  --rule: #BAA17A; --rule-soft: #CCB78F; --margin: #A52F27; --text: #261B11; --text-soft: #46351E;
+  --link: #1C4670; --link-hover: #143555; --bar: #8C7550; --cover: #C44A0C; --attention: #832C04;
+  --attention-fill: #DCC4A3; --success: #1C4F31; --success-hover: #143B24; --success-fill: #D2C8A8; --error: #861B13;
+  --error-fill: #DCC2A5; --destructive: #7F2119; --destructive-hover: #641811; --todo: #5C3700; --todo-fill: #D8C5A3;
+  --waiting: #472C86; --waiting-fill: #D6C4B0; --cancelled: #3F474A; --ink: #1A1A2E; --ink-context: #BCA988;
+  --date: #084750; --date-fill: #D0C7AB; --sketch: #4F2A84; --sketch-fill: #D7C4B0; --highlight: #F3D266;
+}
+/* A printed page's image is white paper: let the sheet's color through it. Its container isolates the blend. */
+:root[data-theme] image { mix-blend-mode: multiply; }
 
 * {
   box-sizing: border-box;

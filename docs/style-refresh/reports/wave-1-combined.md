@@ -32,3 +32,13 @@ backgrounds, a large data folder, printing.
 - **One date control**: the strip's own title and arrows are gone. The range button picks a month, a year, days or a preset, and ‹ › step by what was picked (`lib/range-picker.js`). Month / Year / All stay: they zoom the strip only. Panning the strip is sideways scroll or the bar at its foot.
 - **Month over the day numbers**, following the day at the top of the feed. The strip names the month on the 1st.
 - **Draggable edges** (`ui/Resizer.svelte`, `stores/panel-widths.js`, limits in `lib/panel-widths.js`): the left panel (the Editor's apart from the rest), the Timeline's transcript, ink and Points to, the reader's transcript (beside or under the ink) and tags, focus mode's two columns. Double-click resets. Fixed on purpose: the margin column (the red line and header line up with it), the Tasks columns, dialogs.
+
+## Round 3 (2026-12-17)
+
+- **Background color** (Settings → Display): White, Grey, Stone, Oat, Kraft. One `:root[data-theme]` block each in
+  `theme.css`, chosen in `stores/theme.js` (localStorage `smartpen-theme`), list in `lib/theme.js`. Ink and text stay dark
+  on all. The Editor's canvas is see-through, so it shows its element's `--paper`; printed page images multiply onto it.
+  `theme.test.js` checks contrast on every one.
+- **Tasks**: text opens the page; days waiting (from the day written); Sort Oldest first; Group by One list. A task in no
+  project's block no longer takes the page's first project tag (`pageProjectFallback`).
+- To do when the Editor slice is in: the canvas's yellow page outline is faint on Kraft.

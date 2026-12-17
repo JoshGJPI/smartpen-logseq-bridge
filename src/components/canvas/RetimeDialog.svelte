@@ -275,7 +275,6 @@
     border-radius: var(--radius);
     background: var(--bg-secondary);
     color: var(--text-primary);
-    color-scheme: dark;
   }
   .nudges { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0 0 120px; }
 

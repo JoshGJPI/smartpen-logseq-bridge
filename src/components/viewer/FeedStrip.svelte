@@ -126,6 +126,7 @@
     padding: 0;
     border: none;
     background: var(--paper);
+    isolation: isolate;
     cursor: zoom-in;
   }
 

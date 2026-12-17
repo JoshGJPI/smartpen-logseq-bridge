@@ -31,6 +31,7 @@ import {
   widthsForStrokeSeries
 } from './sketch-width.js';
 import { inkRoleColor } from './ink-roles.js';
+import { CONTEXT_INK } from './theme.js';
 import {
   BOOK_KEY_FRAGMENT, compareBookKeys
 } from './volumes.js';
@@ -115,7 +116,7 @@ export class CanvasRenderer {
     // drawn so the loaded strokes can be read in place. Halftone by COLOUR, at
     // the same width as live ink — thinning it as well would read as faint
     // handwriting rather than as background.
-    this.contextInkColor = '#c3c7d4';
+    this.contextInkColor = CONTEXT_INK;
     
     this.viewWidth = 0;
     this.viewHeight = 0;
@@ -315,8 +316,8 @@ export class CanvasRenderer {
    * @param {boolean} resetBounds - Whether to reset bounds tracking (default: true)
    */
   clear(resetBounds = true) {
-    this.ctx.fillStyle = 'white';
-    this.ctx.fillRect(0, 0, this.viewWidth || this.canvas.width, this.viewHeight || this.canvas.height);
+    // See-through: the element's own background is the sheet, so it follows the app's background color.
+    this.ctx.clearRect(0, 0, this.viewWidth || this.canvas.width, this.viewHeight || this.canvas.height);
     this.strokes = [];
     this.currentStroke = null;
     
@@ -567,8 +568,8 @@ export class CanvasRenderer {
    * Clear canvas without resetting zoom/pan/bounds (for redraws)
    */
   clearForRedraw() {
-    this.ctx.fillStyle = 'white';
-    this.ctx.fillRect(0, 0, this.viewWidth || this.canvas.width, this.viewHeight || this.canvas.height);
+    // See-through: the element's own background is the sheet, so it follows the app's background color.
+    this.ctx.clearRect(0, 0, this.viewWidth || this.canvas.width, this.viewHeight || this.canvas.height);
   }
   
   /**

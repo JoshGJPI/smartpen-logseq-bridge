@@ -1,11 +1,15 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { THEMES, parseTheme, applyTheme } from '$lib/theme.js';
 
 // Vitest runs from the repo root.
 const css = readFileSync(resolve('src/styles/theme.css'), 'utf8');
+// `theme` null = White (`:root`); the others override some of its tokens.
+const block = (id) => css.slice(css.indexOf(`:root[data-theme='${id}']`)).split('}')[0];
+let theme = null;
 const token = (name) => {
-  const m = css.match(new RegExp(`--${name}:\\s*([^;]+);`));
+  const m = (theme && block(theme).match(new RegExp(`--${name}:\\s*([^;]+);`))) || css.match(new RegExp(`--${name}:\\s*([^;]+);`));
   if (!m) throw new Error(`no token --${name}`);
   const alias = m[1].match(/^var\(--([a-z-]+)\)$/);
   return alias ? token(alias[1]) : m[1].trim();
@@ -19,7 +23,8 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-describe('theme tokens', () => {
+describe.each(THEMES.map((t) => t.id))('theme tokens: %s', (id) => {
+  beforeEach(() => { theme = id === 'white' ? null : id; });
   const texts = ['text', 'text-soft', 'link', 'attention', 'success', 'error', 'todo', 'waiting', 'done', 'cancelled', 'date', 'sketch'];
   it('text tokens read at 4.5:1 or better on every ground', () => {
     const low = [];
@@ -35,8 +40,34 @@ describe('theme tokens', () => {
     }
   });
 
+  it('ink is dark and strong on the sheet, and text is dark', () => {
+    expect(contrast('ink', 'paper')).toBeGreaterThanOrEqual(11);
+    expect(lum(token('paper'))).toBeGreaterThan(lum(token('page')));
+    expect(lum(token('text'))).toBeLessThan(0.05);
+  });
+
+  it('the Settings sample shows its own colors', () => {
+    const picker = readFileSync(resolve('src/components/settings/ThemePicker.svelte'), 'utf8');
+    expect(picker).toContain(`.${id} { --sw-page: ${token('page')}; --sw-paper: ${token('paper')}; --sw-ink: ${token('ink')}; }`);
+  });
+
   it('loads nothing from the web', () => {
     const all = css + readFileSync(resolve('src/styles/fonts.css'), 'utf8');
     expect(all).not.toMatch(/https?:|url\(['"]?\/\//);
+  });
+});
+
+describe('choosing a theme', () => {
+  it('reads anything unknown as White', () => {
+    expect(parseTheme('stone')).toBe('stone');
+    for (const x of [null, '', 'dark', undefined]) expect(parseTheme(x)).toBe('white');
+  });
+
+  it('marks the page, and White leaves no mark', () => {
+    const el = document.createElement('div');
+    applyTheme('oat', el);
+    expect(el.getAttribute('data-theme')).toBe('oat');
+    applyTheme('white', el);
+    expect(el.hasAttribute('data-theme')).toBe(false);
   });
 });

@@ -19,6 +19,7 @@
   import MyScriptSettings from './MyScriptSettings.svelte';
   import MaintenanceSettings from './MaintenanceSettings.svelte';
   import SketchStyleSettings from './SketchStyleSettings.svelte';
+  import ThemePicker from './ThemePicker.svelte';
   import PenSettings from './PenSettings.svelte';
   import ClaudeSettings from './ClaudeSettings.svelte';
   import ActivityLogSection from './ActivityLogSection.svelte';
@@ -34,6 +35,8 @@
   import { dataRoot, dataFolderReady, graphFolderReady, graphRoot, allowClaudeEdits, allowClaudeProjectDetails } from '$stores/settings.js';
   import { pagesWithDuplicateStrokes } from '$stores/duplicate-strokes.js';
   import { confirmDiscard } from '$stores/confirm.js';
+  import { theme } from '$stores/theme.js';
+  import { THEMES } from '$lib/theme.js';
   import { rescanLibrary } from '$lib/storage/rescan.js';
   import { ncodeBookOf } from '$lib/volumes.js';
   import { SETTINGS_SECTIONS, sectionStatuses } from '$lib/settings-sections.js';
@@ -55,6 +58,7 @@
     claudeEdits: $allowClaudeEdits,
     claudeProjects: $allowClaudeProjectDetails,
     pressureInk: $sketchProfileSummary,
+    theme: THEMES.find((t) => t.id === $theme)?.label,
     duplicates: $pagesWithDuplicateStrokes.reduce((n, p) => n + p.duplicateStrokes, 0),
     problems: problemCount($logMessages),
     unread: $unreadLogErrors
@@ -112,6 +116,7 @@
       <div hidden={current.id !== 'logseq'}><GraphFolderSettings bind:pending={graphPending} /></div>
       <div hidden={current.id !== 'claude'}><ClaudeSettings /></div>
       <div hidden={current.id !== 'display'}>
+        <ThemePicker />
         <p class="lead">How Pressure ink is drawn in every view (the Library, the Timeline and the Editor). Never changes what is saved.</p>
         <SketchStyleSettings />
       </div>

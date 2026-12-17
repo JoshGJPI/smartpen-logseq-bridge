@@ -11,6 +11,7 @@
  */
 
 import { widthsForStrokeSeries, normalizeProfile } from '../sketch-width.js';
+import { CONTEXT_INK } from '../theme.js';
 import { isQuarterTurn, svgRotationTransform } from '../page-orientation.js';
 
 /** Ncode mm → screen-pixel scale factor (matches canvas-renderer.js). */
@@ -180,7 +181,7 @@ export function generatePickSVG(strokes, roleOf, maxWidth = 260, maxHeight = 320
   const STYLE = { taken: { color: '#e8590c', width: 0.9 }, offered: { color: '#3b82f6', width: 0.8 } };
   const rank = (s) => (roleOf(s) === 'taken' ? 2 : roleOf(s) === 'offered' ? 1 : 0);
   const ordered = [...(strokes || [])].sort((a, b) => rank(a) - rank(b));
-  return thumbnailSVG(ordered, maxWidth, maxHeight, rotation, (s) => STYLE[roleOf(s)] || { color: '#c3c7d4', width: 0.4 }, frame);
+  return thumbnailSVG(ordered, maxWidth, maxHeight, rotation, (s) => STYLE[roleOf(s)] || { color: CONTEXT_INK, width: 0.4 }, frame);
 }
 
 /**

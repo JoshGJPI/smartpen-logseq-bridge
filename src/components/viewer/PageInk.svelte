@@ -299,7 +299,7 @@
   .pi-transform { transform-origin: 0 0; position: absolute; top: 0; left: 0; }
   .pi-transform :global(svg) { display: block; }
   /* The printed sheet stands off the pane like a page on a desk. */
-  .pi-transform :global(svg.paper) { background: var(--paper); outline: 1px solid var(--rule); }
+  .pi-transform :global(svg.paper) { background: var(--paper); outline: 1px solid var(--rule); isolation: isolate; }
   /* Something is highlighted: the page's own ink goes context grey (FeedPart's
      CONTEXT) and SittingInk redraws the highlighted strokes in ink on top. */
   svg.dimmed path { stroke: var(--ink-context); }

@@ -18,7 +18,7 @@ function makeRenderer() {
   const ctx = {
     fillStyle: '', strokeStyle: '', lineWidth: 0, globalAlpha: 1, lineCap: '', lineJoin: '', font: '',
     beginPath: noop, moveTo: noop, lineTo: noop, stroke: noop, closePath: noop, setLineDash: noop,
-    scale: noop, fillRect: noop, strokeRect: noop, fill: noop, arc: noop, fillText: noop,
+    scale: noop, fillRect: noop, clearRect: noop, strokeRect: noop, fill: noop, arc: noop, fillText: noop,
     measureText: () => ({ width: 10 }), save: noop, restore: noop
   };
   const canvas = { getContext: () => ctx, parentElement: null, width: 0, height: 0, style: {} };

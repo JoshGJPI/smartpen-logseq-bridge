@@ -43,7 +43,7 @@ function makeContext() {
     // everything else the renderer may touch
     _dash: [],
     setLineDash(d) { this._dash = d; },
-    scale() {}, fillRect() {}, strokeRect() {}, fill() {}, arc() {},
+    scale() {}, fillRect() {}, clearRect() {}, strokeRect() {}, fill() {}, arc() {},
     fillText() {}, measureText() { return { width: 10 }; },
     save() {}, restore() {},
   };
