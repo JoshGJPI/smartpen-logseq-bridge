@@ -201,7 +201,7 @@
   .out i.wait { border-color: var(--bar); background: var(--paper); }
   .num { display: block; height: 20px; font-family: var(--font-head); font-size: 15px; line-height: 18px; }
   .has .num { color: var(--text); font-weight: 700; }
-  .today .num { min-width: min(18px, 100%); text-align: center; box-shadow: inset 0 -2px 0 var(--cover); }
+  .today .num { min-width: min(18px, 100%); text-align: center; border-bottom: 2px solid var(--cover); }
   .tick { position: absolute; bottom: 4px; font-size: 12px; line-height: 16px; color: var(--text-soft); white-space: nowrap; pointer-events: none; }
 
   .right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 0 24px 0 20px; }

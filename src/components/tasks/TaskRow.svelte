@@ -96,9 +96,10 @@
 {/if}
 
 <style>
-  .menu { display: inline-flex; opacity: 0; }
-  .line:hover .menu, .line:focus-within .menu, .row:hover .menu, .row:focus-within .menu, .menu:has(:global(.open)) { opacity: 1; }
-  @media (any-hover: none) { .menu { opacity: 1; } }
+  .menu { display: inline-flex; }
+  .menu :global(.om-btn:not(.open)) { opacity: 0; }
+  .line:hover .menu :global(.om-btn), .line:focus-within .menu :global(.om-btn),
+  .row:hover .menu :global(.om-btn), .row:focus-within .menu :global(.om-btn) { opacity: 1; }
 
   /* The rule starts right of the red line, as on a ruled page. */
   .line {

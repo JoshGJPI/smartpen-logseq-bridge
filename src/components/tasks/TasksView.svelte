@@ -74,6 +74,13 @@
       ? 'Every status is turned off. Pick one above to see its tasks.'
       : `No ${shownWords} tasks.`;
 
+  // Other groups or other days are another list: start it at the top.
+  let listEl;
+  $: toTop($taskGroupBy, $taskDays);
+  function toTop() {
+    if (listEl) listEl.scrollTo(0, 0);
+  }
+
   onMount(() => {
     if ($dataFolderReady && $savedPages.length === 0 && !$isScanning) scanLocalPages();
     ensureTimelineLoaded();
@@ -125,7 +132,7 @@
     </div>
   </MarginPage></div>
 
-  <div class="tv-list"><MarginPage>
+  <div class="tv-list" bind:this={listEl}><MarginPage>
     {#if !$dataFolderReady}
       <div class="empty">Choose the folder your pages are saved in (Settings → Data Folder) to see their tasks.</div>
     {:else if $isScanning && !$taskRows.length}
@@ -181,7 +188,7 @@
   .sel.first { margin-left: auto; }
   /* Always there, so picking a day or a filter that leaves one group doesn't move the list. */
   .go-row { display: flex; align-items: flex-start; gap: 18px; min-height: 26px; }
-  .find { display: flex; align-items: center; gap: 6px; flex: 1 1 130px; max-width: 220px; color: var(--text-soft); border-bottom: 1px solid var(--text-soft); }
+  .find { display: flex; align-items: center; gap: 6px; flex: 1 1 130px; min-width: 130px; max-width: 220px; color: var(--text-soft); border-bottom: 1px solid var(--text-soft); }
   .find:focus-within { border-bottom-color: var(--link); box-shadow: 0 1px 0 var(--link); }
   .find input { flex: 1; min-width: 0; padding: 4px 0; border: none; background: none; color: var(--text); font-size: 13.5px; }
   .find input:focus { outline: none; }
@@ -196,8 +203,8 @@
   .notice { display: flex; align-items: center; gap: 10px; align-self: flex-start; padding: 4px 10px; border-radius: var(--radius); background: var(--attention-fill); color: var(--attention); font-size: 12.5px; }
   .notice button { padding: 0; border: none; background: none; color: var(--attention); font-size: 12.5px; font-weight: 600; text-decoration: underline; cursor: pointer; }
 
-  .grp { position: relative; padding-top: 18px; }
-  .count { font-family: var(--font-head); font-size: 23px; font-weight: 700; font-variant-numeric: lining-nums; }
+  .grp { padding-top: 18px; }
+  .count { position: relative; font-family: var(--font-head); font-size: 23px; font-weight: 700; font-variant-numeric: lining-nums; }
   .gh { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; padding: 2px 18px 5px 0; }
   .gh h3 { min-width: 0; font-size: 21px; font-weight: 600; line-height: 36px; }
   .name { font-size: 15px; }
