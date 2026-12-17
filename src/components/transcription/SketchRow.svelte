@@ -1,7 +1,7 @@
 <!--
   SketchRow.svelte — a sketch line in the reader's transcript (v3.24.0, the
   approved mockup's "Show"): a thumbnail cropped to its ink (PageThumb with the
-  line id, thumbs.js, only when on screen), a SKETCH badge, the label, its stroke
+  line id, thumbs.js, only when on screen), the label, the word Sketch, its stroke
   count and the block it is in. Hovering it outlines its ink on the page
   (`onHover`; a sketch's links are exact, so on any page).
 
@@ -98,12 +98,12 @@
   {/if}
   <div class="sk-main">
     <div class="sk-title">
-      <span class="sk-badge">SKETCH</span>
-      {#if renaming}
+            {#if renaming}
         <input class="sk-input" bind:this={field} bind:value={draft} on:keydown={onKey} on:blur={commitRename}
           placeholder="Sketch" aria-label="Sketch label" />
       {:else}
         <span class="sk-label">{line.text}</span>
+        <span class="sk-badge">Sketch</span>
       {/if}
     </div>
     <div class="sk-sub">
@@ -121,21 +121,18 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 3px 0;
-    padding-top: 4px;
-    padding-bottom: 4px;
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--attention) 7%, transparent);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--attention) 25%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--attention) 25%, transparent);
+    min-width: 0;
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
-  .sk-row.hot { background: color-mix(in srgb, var(--attention) 18%, transparent); }
-  .sk-row.focus { box-shadow: inset 3px 0 0 var(--attention); background: var(--attention-fill); }
+  .sk-row.hot { background: var(--select); }
+  .sk-row.focus { background: var(--highlight); }
   .sk-thumb { flex: 0 0 88px; border: 1px solid var(--rule-soft); border-radius: var(--radius); overflow: hidden; background: var(--paper); }
   .sk-thumb :global(.thumb) { padding: 3px; }
   .sk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .sk-title { display: flex; align-items: center; gap: 8px; }
-  .sk-badge { flex-shrink: 0; padding: 0 6px; border-radius: var(--radius); background: var(--attention); color: var(--paper); font-size: 12px; font-weight: 700; letter-spacing: 0.05em; }
-  .sk-label { font-weight: 600; overflow-wrap: anywhere; }
+  .sk-title { display: flex; align-items: baseline; gap: 8px; }
+  .sk-badge { flex-shrink: 0; color: var(--text-soft); font-size: 13px; }
+  .sk-label { overflow-wrap: anywhere; }
   .sk-input { flex: 1; min-width: 0; padding: 2px 6px; border: 1px solid var(--link); border-radius: var(--radius); font: inherit; }
   .sk-sub { font-size: 12px; color: var(--text-soft); }
   .sk-n { margin-left: 6px; color: var(--text-soft); }

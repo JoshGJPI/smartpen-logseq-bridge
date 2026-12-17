@@ -4,11 +4,13 @@
   "P101–P102 of N") and View ▾: Book | Tag order (v3.2.0, only when the page
   was opened from a tag's pages or a filtered grid), Go to page while the pages
   panel isn't showing its own, and zoom
-  − % + Fit for both pages at once. Rotation is per page (each page's corner);
+  − % + Fit for both pages at once, then ‹ › to turn pages (they were strips over the ink). Rotation is per page (each page's corner);
   Load into Editor is per page (each page's header).
 -->
 <script>
-  import { leftPanelCollapsed, panelTab } from '$stores';
+  import { leftPanelCollapsed, panelTab, viewerSelection } from '$stores';
+  import { readerActions } from '$stores/focus-mode.js';
+  import Icon from '../ui/Icon.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import GoToPage from './GoToPage.svelte';
   /** "62%" / "62% · 58%", or '' when no page shows ink (zoom hidden). */
@@ -49,6 +51,12 @@
       <button type="button" on:click={() => onZoom('fit')} title="Fit each page">Fit</button>
     </div>
   {/if}
+  {#if $readerActions && $viewerSelection}
+    <div class="st-zoom" role="group" aria-label="Turn the page">
+      <button type="button" disabled={!$readerActions.hasPrev} on:click={() => $readerActions.turn('prev')} title="Previous page (←)" aria-label="Previous page"><Icon name="back" /></button>
+      <button type="button" disabled={!$readerActions.hasNext} on:click={() => $readerActions.turn('next')} title="Next page (→)" aria-label="Next page"><Icon name="forward" /></button>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -58,7 +66,8 @@
     min-width: 26px; padding: 4px 6px; border: none; border-radius: var(--radius); background: none;
     color: var(--text); font-size: 13.5px; line-height: 1.5; cursor: pointer;
   }
-  .st-zoom button:hover { background: var(--hover); }
+  .st-zoom button:disabled { opacity: 0.35; cursor: default; }
+  .st-zoom button:hover:not(:disabled) { background: var(--hover); }
   .st-pct {
     min-width: 42px; text-align: center; font-size: 13px; color: var(--text-soft); font-variant-numeric: tabular-nums; white-space: nowrap;
   }

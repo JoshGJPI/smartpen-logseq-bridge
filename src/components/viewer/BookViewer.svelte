@@ -25,7 +25,7 @@
 -->
 <script>
   import { readerModeRequest } from '$stores/sketch-lines.js';
-  import { onDestroy, onMount, tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { get } from 'svelte/store';
   import {
     pagesByBook, recordRecentView, viewerDirty, clearAllViewerDirty, viewerSelection, setViewerSelection,
@@ -98,7 +98,8 @@
     focusMode.set(false);
     readerActions.set(null);
   });
-  onMount(() => readerActions.set({ goToPage, openFocus: () => setFocus(true) }));
+  // For the toolbar and the pages panel, which are not this pane's children.
+  $: readerActions.set({ goToPage, openFocus, turn, hasPrev: !!leftRecord && canTurn && hasPrev, hasNext: !!leftRecord && canTurn && hasNext });
 
   // A task's page link (v3.4.0) points at a transcript line: on Strokes the
   // line wouldn't show, so the reader moves to Ink + text, once per request.
@@ -229,6 +230,8 @@
       if (editingSide == null) tick().then(() => viewerEl?.focus({ preventScroll: true }));
     });
   }
+
+  const openFocus = () => setFocus(true);
 
   function togglePart(id) {
     const next = { ...$focusParts, [id]: !$focusParts[id] };

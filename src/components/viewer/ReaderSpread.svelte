@@ -120,10 +120,6 @@
         sheet={focus}
         headHost={focus && parts.details ? hosts.headA : null}
         textHost={focus && parts.text ? hosts.textA : null}
-        hasPrev={canTurn && hasPrev}
-        hasNext={canTurn && !twoPageMode && hasNext}
-        onPrev={canTurn ? () => onTurn('prev') : null}
-        onNext={canTurn && !twoPageMode ? () => onTurn('next') : null}
         onTranscriptSaved={applyTranscriptToRecord}
         onLoadIntoEditor={() => loadPageIntoEditor(slotA.record)}
         onEditingChange={(e) => onEditingChange('left', e)}
@@ -148,10 +144,6 @@
             sheet={focus}
             headHost={focus && parts.details ? hosts.headB : null}
             textHost={focus && parts.text ? hosts.textB : null}
-            hasPrev={false}
-            hasNext={canTurn && hasNext}
-            onPrev={null}
-            onNext={canTurn ? () => onTurn('next') : null}
             onTranscriptSaved={applyTranscriptToRecord}
             onLoadIntoEditor={() => loadPageIntoEditor(slotB.record)}
             onEditingChange={(e) => onEditingChange('right', e)}

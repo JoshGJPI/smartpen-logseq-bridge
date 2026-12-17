@@ -44,7 +44,7 @@
     background: var(--page); border-bottom: 1px solid var(--rule); white-space: nowrap;
   }
   .fb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-head); font-size: 18px; font-weight: 600; }
-  .fb-pages { font-family: var(--font-mono); font-size: 14px; }
+  .fb-pages { word-spacing: -0.3em; font-family: var(--font-mono); font-size: 14px; }
   .fb-where { margin-left: -6px; font-size: 13px; color: var(--text-soft); }
   .fb-end { margin-left: auto; display: flex; gap: 4px; }
   .fb :global(.text-button) { padding: 6px 10px; }

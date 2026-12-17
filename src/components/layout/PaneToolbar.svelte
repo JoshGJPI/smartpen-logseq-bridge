@@ -137,7 +137,7 @@
   }
   .crumb { color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; }
   .crumb.here { color: var(--text); font-weight: 600; }
-  .crumb.page { font-family: var(--font-mono); }
+  .crumb.page { word-spacing: -0.3em; font-family: var(--font-mono); }
   .crumb.where { margin-left: 4px; font-size: 13px; }
   .crumb.link { flex-shrink: 0; padding: 0; border: none; background: none; font: inherit; color: var(--link); cursor: pointer; }
   /* A long notebook name shrinks and ellipsises; "Library" never does. */

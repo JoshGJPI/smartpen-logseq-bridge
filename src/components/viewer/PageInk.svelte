@@ -286,9 +286,8 @@
     display: flex;
     min-width: 0;
     min-height: 0;
-    background: var(--page);
+    background: var(--paper);
   }
-  .pi.sheet { background: var(--paper); }
   .pi.sheet .pi-transform :global(svg.paper) { outline: none; }
   .pi-canvas {
     flex: 1;

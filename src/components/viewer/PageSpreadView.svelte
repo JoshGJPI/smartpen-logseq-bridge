@@ -44,7 +44,6 @@
   import PageHeader from './PageHeader.svelte';
   import ReaderInk from './ReaderInk.svelte';
   import TranscriptPane from './TranscriptPane.svelte';
-  import PageTurnButtons from './PageTurnButtons.svelte';
   import { openRelink } from '$stores/relink.js';
   import { openTimelineAt } from '$stores/timeline.js';
   import { hasMyScriptCredentials } from '$stores';
@@ -60,10 +59,6 @@
   /** Ink + text arrangement: 'side' (single page) or 'stack' (spread). */
   export let layout = 'side';
 
-  export let hasPrev = false;
-  export let hasNext = false;
-  export let onPrev = null;
-  export let onNext = null;
   export let onTranscriptSaved = () => {};
   export let onLoadIntoEditor = () => {};
   export let onEditingChange = () => {};
@@ -249,12 +244,10 @@
 
   <div class="pv-area" class:inktext={contentMode === 'inktext'} class:stack={layout === 'stack'} class:sheet>
     {#if !showInk}
-      <PageTurnButtons {hasPrev} {hasNext} {onPrev} {onNext} belowToolbar />
     {/if}
 
     {#if showInk}
       <div class="pv-ink">
-        {#if !sheet}<PageTurnButtons {hasPrev} {hasNext} {onPrev} {onNext} />{/if}
         {#if loadingDoc}
           <div class="pv-empty">Loading…</div>
         {:else if doc}

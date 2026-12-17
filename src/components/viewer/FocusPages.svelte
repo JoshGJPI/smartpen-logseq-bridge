@@ -70,6 +70,6 @@
   .here .fp-thumbs { outline: 2px solid var(--cover); outline-offset: 1px; }
   .here { color: var(--text); }
   .here .fp-name { font-weight: 600; }
-  .fp-name { display: block; padding-top: 4px; font-family: var(--font-mono); font-size: 12.5px; line-height: 18px; }
+  .fp-name { word-spacing: -0.3em; display: block; padding-top: 4px; font-family: var(--font-mono); font-size: 12.5px; line-height: 18px; }
   .fp-all { flex: none; padding: 6px 10px; border-top: 1px solid var(--rule); }
 </style>

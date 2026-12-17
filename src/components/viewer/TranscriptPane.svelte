@@ -145,7 +145,7 @@
     background: var(--page);
   }
   /* In focus mode's column both pages' transcripts follow each other and the column scrolls. */
-  .transcript-pane.column { flex: none; }
+  .transcript-pane.column { flex: 1 1 100%; min-width: 0; }
   .transcript-pane.column :global(.tp-body) { flex: none; overflow: visible; }
 
   .transcript-pane :global(.tp-toolbar) {
