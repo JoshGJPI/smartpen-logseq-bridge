@@ -112,7 +112,7 @@ export const taskQuery = writable('');
 /** The days picked on the Tasks view's strip, `{ from, to }` (inclusive), or null for every day. Session-only. */
 export const taskDays = writable(null);
 
-/** Group by 'project' | 'person' | 'date' | 'book'. A per-viewer convenience. */
+/** Group by 'project' | 'person' | 'date' | 'book' | 'none' (one list). A per-viewer convenience. */
 export const taskGroupBy = writable(parseTaskGroup(readString(TASK_GROUP_KEY)));
 
 export function setTaskGroupBy(id) {
@@ -121,7 +121,7 @@ export function setTaskGroupBy(id) {
   taskGroupBy.set(next);
 }
 
-/** The order inside each group: 'written' (newest first) | 'when' (v4.1.0). A per-viewer convenience. */
+/** The order inside each group: 'written' (newest first) | 'oldest' | 'when' (v4.1.0). A per-viewer convenience. */
 export const taskSort = writable(parseTaskSort(readString(TASK_SORT_KEY)));
 
 export function setTaskSort(id) {

@@ -600,17 +600,19 @@ export const TASK_GROUPS = [
   { id: 'project', label: 'Project' },
   { id: 'person', label: 'Person' },
   { id: 'date', label: 'Date written' },
-  { id: 'book', label: 'Notebook' }
+  { id: 'book', label: 'Notebook' },
+  { id: 'none', label: 'One list' }
 ];
 
 export const TASK_GROUP_KEY = 'smartpen-tasks-group';
 
 /**
- * Within a group (v4.2.0): newest written first, or by the date written in the task's own line (earliest first, tasks
+ * Within a group (v4.2.0): by the day written, newest or oldest first, or by the date written in the task's own line (earliest first, tasks
  * without one last). That date is where the words point ("by Fri"), never a deadline: tasks have none.
  */
 export const TASK_SORTS = [
   { id: 'written', label: 'Newest first' },
+  { id: 'oldest', label: 'Oldest first' },
   { id: 'when', label: 'Date in the task' }
 ];
 
@@ -629,6 +631,15 @@ export function compareTaskRowsByWhen(a, b) {
     return wa < wb ? -1 : 1;
   }
   return compareTaskRows(a, b);
+}
+
+/** Oldest written first, undated last; within a day as compareTaskRows. */
+export function compareTaskRowsOldest(a, b) {
+  const da = a.day || '';
+  const db = b.day || '';
+  if (da === db) return compareTaskRows(a, b);
+  if (!da || !db) return da ? -1 : 1;
+  return da < db ? -1 : 1;
 }
 
 export function parseTaskGroup(raw) {
@@ -668,6 +679,7 @@ export function latestTaskRows(rows, filter = 'open', n = 3) {
 export const NO_PROJECT = 'No project tag';
 export const NO_DATE = 'No date';
 export const NO_PERSON = 'No person';
+export const ALL_TASKS = 'All tasks';
 
 /**
  * Rows in groups: `[{ id, label, kind, rows }]`.
@@ -675,11 +687,12 @@ export const NO_PERSON = 'No person';
  *            numbers first, then A to Z; untagged last)
  *   person   by the row's `people` (v3.23.0): a task in two people's blocks is listed
  *            under both; A to Z by tag; "No person" last
- *   date     by the page's first written day (newest first; undated last)
+ *   date     by the first written day (newest first, or oldest first with that sort; undated last)
  *   book     by notebook (book order)
+ *   none     one group with every row, so the sort runs across projects
  * @param {Array<object>} rows
- * @param {'project'|'person'|'date'|'book'} by
- * @param {'written'|'when'} [sort]  the order inside each group (v4.2.0)
+ * @param {'project'|'person'|'date'|'book'|'none'} by
+ * @param {'written'|'oldest'|'when'} [sort]  the order inside each group (v4.2.0)
  */
 export function groupTaskRows(rows, by, sort = 'written') {
   const mode = parseTaskGroup(by);
@@ -688,7 +701,8 @@ export function groupTaskRows(rows, by, sort = 'written') {
     if (!groups.has(id)) groups.set(id, { id, kind: mode, rows: [] });
     groups.get(id).rows.push(r);
   };
-  const order = parseTaskSort(sort) === 'when' ? compareTaskRowsByWhen : compareTaskRows;
+  const sorted = parseTaskSort(sort);
+  const order = sorted === 'when' ? compareTaskRowsByWhen : sorted === 'oldest' ? compareTaskRowsOldest : compareTaskRows;
   for (const r of [...(rows || [])].sort(order)) {
     if (mode === 'person') {
       const people = r.people || [];
@@ -699,6 +713,7 @@ export function groupTaskRows(rows, by, sort = 'written') {
     let id;
     if (mode === 'project') id = r.project || '';
     else if (mode === 'date') id = r.day || '';
+    else if (mode === 'none') id = 'all';
     else id = r.book;
     put(id, r);
   }
@@ -706,12 +721,12 @@ export function groupTaskRows(rows, by, sort = 'written') {
   list.sort((a, b) => {
     if (!a.id !== !b.id) return a.id ? -1 : 1; // the "none" group last
     if (mode === 'book') return compareBookKeys(a.id, b.id);
-    if (mode === 'date') return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+    if (mode === 'date') return (a.id < b.id ? 1 : a.id > b.id ? -1 : 0) * (sorted === 'oldest' ? -1 : 1);
     return compareTags(a.id, b.id);
   });
   return list.map((g) => ({
     ...g,
-    label: g.id || (mode === 'project' ? NO_PROJECT : mode === 'person' ? NO_PERSON : NO_DATE)
+    label: mode === 'none' ? ALL_TASKS : g.id || (mode === 'project' ? NO_PROJECT : mode === 'person' ? NO_PERSON : NO_DATE)
   }));
 }
 

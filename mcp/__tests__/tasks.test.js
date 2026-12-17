@@ -208,7 +208,8 @@ describe('parity with the app Tasks view', () => {
     expect(app.length).toBeGreaterThan(0);
     expect(call({ state: STATE_FOR[f], limit: 200 }).body.map(mcpShape)).toEqual(app);
   });
-  it.each(TASK_GROUPS.map((g) => g.id))('group by %s', (by) => {
+  // 'none' is the app's one list: here that is leaving group_by out.
+  it.each(TASK_GROUPS.map((g) => g.id).filter((id) => id !== 'none'))('group by %s', (by) => {
     const app = groupTaskRows(filterTaskRows(appRows(), 'all'), by).map((g) => [g.id, g.rows.map(appShape)]);
     const mcp = call({ state: 'all', group_by: by, limit: 200 }).body.map((g) => g.rows.map(mcpShape));
     expect(mcp).toEqual(app.map(([, rows]) => rows));

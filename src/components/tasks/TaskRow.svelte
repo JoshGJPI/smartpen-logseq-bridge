@@ -1,5 +1,5 @@
 <!--
-  TaskRow.svelte — one task (v3.4.0): tick box, text, its state in words when it isn't TODO, the date written in its line
+  TaskRow.svelte — one task (v3.4.0): tick box, text, its state in words when it isn't TODO (WAITING with the days since it was written), the date written in its line
   (v4.2.0: the first one, resolved against the day the line was written; where the words point, never a deadline), the
   line it sits under, a link to its page (it and the task's own text open the reader on that line), the day it was written, the project chip (left
   out when grouped by project, where the group heading names it), the people whose blocks hold it (v3.23.0; left out
@@ -13,7 +13,7 @@
   import { toggleTask, changeTask, openTaskLine } from '$stores/tasks.js';
   import { pageLabel, pageKeyLabel, notebookName } from '$utils/formatting.js';
   import { dayStart, dayKey } from '$lib/timeline.js';
-  import { dayRangeText } from '$lib/task-strip.js';
+  import { dayRangeText, waitingFor } from '$lib/task-strip.js';
   import { isClosedState, stateLabel, TASK_DRAFT_LOCK } from '$lib/tasks.js';
   import { whenLabel, dayShort } from '$lib/date-refs.js';
   import TaskBox from './TaskBox.svelte';
@@ -45,6 +45,8 @@
   $: where = pageLabel(row.book, row.pageId, $bookAliases);
   $: openTitle = `Open ${where} with the line marked (${pageKeyLabel(row.book, row.pageId)})`;
   $: when = dayLabel(row.day, row.lastDay);
+  $: waited = waitingFor(row, dayKey(Date.now()));
+  $: waitedTitle = waited ? `Written ${when}${waited.atLeast ? ', so at least this long' : ''}. Counted from the day it was written; when it was marked WAITING isn’t recorded.` : null;
   $: pointsTo = row.when ? whenLabel(row.when) : '';
   $: pointsTitle = row.when ? `Date in the task: “${row.when.phrase}”, written ${dayShort(row.when.writtenDay)}` : '';
 
@@ -57,7 +59,7 @@
     <span class="box"><TaskBox state={row.state} {lock} onToggle={toggle} /></span>
     <span class="what">
       <button type="button" class="tx" on:click={() => onOpenPage(row)} title={openTitle}>{row.text}</button>
-      {#if row.state !== 'todo'}<span class="mk">{stateLabel(row.state)}</span>{/if}
+      {#if row.state !== 'todo'}<span class="mk" title={waitedTitle}>{stateLabel(row.state)}{#if waited}<span class="wait"> {waited.text}</span>{/if}</span>{/if}
       {#if pointsTo}<span class="pill" title={pointsTitle}>{pointsTo}</span>{/if}
       {#if !hideProject}
         {#each row.projects as p (p)}<TagChip tag={p} />{/each}
@@ -78,7 +80,7 @@
     <button type="button" class="tx" on:click={() => onOpenPage(row)} title={openTitle}>{row.text}</button>
     <span class="meta">
       {#if pointsTo}<span class="pill" title={pointsTitle}>{pointsTo}</span>{/if}
-      {#if row.state !== 'todo'}<span class="mk">{stateLabel(row.state)}</span>{/if}
+      {#if row.state !== 'todo'}<span class="mk" title={waitedTitle}>{stateLabel(row.state)}{#if waited}<span class="wait"> {waited.text}</span>{/if}</span>{/if}
       {#if !hideProject}
         {#each row.projects as p (p)}<TagChip tag={p} />{/each}
       {/if}
@@ -158,5 +160,6 @@
     background: var(--date-fill);
     color: var(--date);
   }
-  .mk { font-size: 12px; font-weight: 600; color: var(--text-soft); }
+  .mk { font-size: 12px; font-weight: 600; color: var(--text-soft); white-space: nowrap; }
+  .wait { color: var(--waiting); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 </style>

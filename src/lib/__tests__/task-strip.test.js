@@ -1,10 +1,11 @@
 /** lib/task-strip.js: the Tasks view's strip of open tasks by the day they were written. */
 import { describe, it, expect } from 'vitest';
+import { waitingFor } from '$lib/task-strip.js';
 import {
   withWrittenDays, countByDay, oldestOpenDay, taskStripExtent, modeView, viewWithDay, keepView, viewAtEnd, outsideView, stepView,
   taskStripColumns, columnMarks, rowsOnDays, shortDate, dayRangeText, columnTitle, monthStarts
 } from '$lib/task-strip.js';
-import { stateCountText } from '$lib/tasks.js';
+import { stateCountText, groupTaskRows } from '$lib/tasks.js';
 
 const TODAY = '2026-12-16';
 const row = (day, state = 'todo', extra = {}) => ({ day, lastDay: day, state, ...extra });
@@ -159,5 +160,33 @@ describe('picking and words', () => {
   it('says what a column holds', () => {
     expect(columnTitle({ from: TODAY, to: TODAY, todo: 2, waiting: 1, closed: 0 }, TODAY)).toBe('Dec 16: 2 TODO, 1 WAITING');
     expect(columnTitle({ from: TODAY, to: TODAY, todo: 0, waiting: 0, closed: 0 }, TODAY)).toBe('Dec 16: no open tasks');
+  });
+});
+
+describe('days waiting and the order by day written', () => {
+  const w = (day, lastDay = day, state = 'waiting') => waitingFor({ state, day, lastDay }, '2026-12-17');
+
+  it('counts from the day written, only for WAITING', () => {
+    expect(w('2026-12-17')).toEqual({ days: 0, atLeast: false, text: 'today' });
+    expect(w('2026-12-16').text).toBe('1 day');
+    expect(w('2026-10-31').text).toBe('47 days');
+    expect(w('2026-12-01', '2026-12-04')).toEqual({ days: 13, atLeast: true, text: '13+ days' });
+    expect(w('2026-12-01', '2026-12-16').text).toBe('1+ days');
+    expect(w(null)).toBe(null);
+    expect(w('2026-12-18')).toBe(null);
+    expect(w('2026-12-01', '2026-12-01', 'todo')).toBe(null);
+  });
+
+  const rows = [['a', '2026-12-03', '9021-014'], ['b', null, '9021-014'], ['c', '2026-11-01', '9108-002'], ['d', '2026-12-10', '9108-002']]
+    .map(([lineId, day, project], order) => ({ lineId, day, project, order, book: '9', pageId: '1', people: [] }));
+  const ids = (by, sort) => groupTaskRows(rows, by, sort).map((g) => g.rows.map((r) => r.lineId).join(''));
+
+  it('oldest first inside groups, and across projects in one list', () => {
+    expect(ids('project', 'oldest')).toEqual(['ab', 'cd']);
+    expect(ids('none', 'oldest')).toEqual(['cadb']);
+    expect(ids('none', 'written')).toEqual(['dacb']);
+    expect(groupTaskRows(rows, 'none')[0].label).toBe('All tasks');
+    expect(ids('date', 'oldest')).toEqual(['c', 'a', 'd', 'b']);
+    expect(ids('date', 'written')).toEqual(['d', 'a', 'c', 'b']);
   });
 });

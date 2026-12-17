@@ -6,6 +6,7 @@
  * a task; only about the day its ink was written.
  */
 import { addDays, dayStart } from './timeline.js';
+import { daysBetween } from './pointed-here.js';
 import { lineAnchors } from './date-refs.js';
 import { clampView, columnUnit, dayOffset, panView, rebaseView, stripExtent, stripLayout } from './timeline-range.js';
 
@@ -45,6 +46,23 @@ export function withWrittenDays(rows, records, entries) {
     const day = anchors.get(key)[at];
     return day ? { ...row, day, lastDay: day } : row;
   });
+}
+
+/**
+ * How long a WAITING task has waited, counted from the day it was written: nothing records when it was marked WAITING.
+ * On a page written over several days whose task day isn't known, it counts from the last of them, so it is "at least".
+ * @param {{state: string, day: string|null, lastDay?: string|null}} row
+ * @param {string} today  day key
+ * @returns {null | { days: number, atLeast: boolean, text: string }}  null when not waiting, undated or in the future
+ */
+export function waitingFor(row, today) {
+  if (!row || row.state !== 'waiting' || !row.day) return null;
+  const from = row.lastDay || row.day;
+  const days = daysBetween(from, today);
+  if (days == null || days < 0) return null;
+  const atLeast = from !== row.day;
+  if (!days) return { days, atLeast, text: 'today' };
+  return { days, atLeast, text: `${days}${atLeast ? '+' : ''} ${days === 1 && !atLeast ? 'day' : 'days'}` };
 }
 
 /**
