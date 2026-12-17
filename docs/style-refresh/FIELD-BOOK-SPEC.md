@@ -200,17 +200,47 @@ relink. Built from scan records only, no page reads; long notebooks stay quick. 
   Editing a transcript asks about unsaved changes the same way.
 - The keys stand down while typing and under dialogs, and go in the `?` sheet.
 
-## Wave 2, after the first test
+## Wave 2
 
-Not started until Josh has used wave 1.
+Josh used wave 1 and likes it (2026-12-17). Slices 5 and 6 run side by side, each on its own branch cut from
+`claude/field-book`. "Rules for every slice" above still hold.
 
-- **Slice 5: Editor.** Panel closed by default with three icons; one tool row; view controls in one thin bar at the bottom.
-  `StrokeCanvas.svelte`'s drawing and mouse code isn't touched.
-- **Slice 6: Library home**, tag pages, then Settings and dialogs in detail. Number first on every project heading.
-- Dark theme. A Wall view (all pages by project over time), Tasks in ink, and days waiting on WAITING tasks: ideas from
-  Round 4, not agreed yet.
+### Slice 5: Editor
 
-In wave 1 the Editor and Library home get the new colors and header from slice 1 and keep their layout.
+Mockups `R3Editor.html` (closed) and `R3EditorOpen.html` (open). The canvas gets as much room as possible, to manage many
+imported sheets at once.
+
+- Left panel closed by default, as a narrow rail with three icons (On canvas, Transcripts, Review); a click opens that tab.
+  Open or closed is remembered, apart from the other screens' panel. Its dragged width still works (`ui/Resizer.svelte`).
+- One row of tools on top. View controls (zoom, fit, pages, layout) in one thin bar at the bottom.
+- `StrokeCanvas.svelte`'s drawing, mouse and repaint code isn't touched; only the markup around it moves.
+- Every action, shortcut and menu item of today's Editor is still there. Tab ids keep their names.
+- Opening or closing the panel keeps the same ink in view and doesn't mark anything unsaved.
+
+Owns: `src/components/canvas/`, `header/ActionBar.svelte`, `layout/LeftPanel.svelte` and `lib/left-panel.js` (Editor cases
+only), the panel tabs the Editor uses.
+
+### Slice 6: Library home and tag pages
+
+Mockup `R3Library.html`, but **closer to today's layout than the mockup**: Josh said the mockup "isn't quite there" and
+asked to lean on the current one and improve it.
+
+- Library home: today's sections stay, in today's order unless moving one clearly helps. Better hierarchy, ruled rows,
+  covers and cards that say what's in a notebook at a glance, less empty space.
+- Tag pages: the same treatment. On a project's page the number leads, at heading size, as in Tasks.
+- The notebook grid and Contents, where they still look like 4.14.
+
+Owns: `src/components/books/`, `tags/` (pages, sidebar), the Library home in `viewer/`. Not the reader, focus mode or
+`TaskRow`.
+
+### Built in the parent session
+
+- Tasks: days waiting on WAITING tasks, sort by day written. Owns `src/components/tasks/`, `lib/tasks.js`.
+- Softer theme. Owns `src/styles/theme.css`. Slices use its tokens only, and don't assume `--paper` is white or that text
+  on a filled button is `--paper` colored by accident.
+- Settings and dialogs in detail, a Wall view and Tasks in ink are not agreed yet.
+
+After both: one test build, then a performance review of heavy pages (Library, tags).
 
 ## Order and branches
 
