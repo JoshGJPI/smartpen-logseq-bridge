@@ -42,6 +42,7 @@
   import { isShortcutsKey, destinationKey } from '$lib/shortcuts.js';
   import { leftPanelCollapsed, toggleLeftPanel } from '$stores';
   import { isPanelToggleKey, modalOpen } from '$lib/left-panel.js';
+  import { focusMode, focusParts, setFocusPart } from '$stores/focus-mode.js';
   import { refreshBackgrounds } from '$stores';
   import { isAvailable as folderIsAvailable } from '$lib/storage/local-store.js';
   import { scanLocalPages } from '$lib/storage/scan.js';
@@ -143,7 +144,9 @@
     if (modalOpen()) return;
     if (isPanelToggleKey(e)) {
       e.preventDefault();
-      toggleLeftPanel();
+      // Focus mode hides the left panel: there the keys show and hide its own Pages column.
+      if ($focusMode) setFocusPart('pages', !$focusParts.pages);
+      else toggleLeftPanel();
       return;
     }
     if (isShortcutsKey(e)) {
@@ -237,7 +240,7 @@
 <!-- Full window width in every destination (v3.0.0): the Library, the Timeline
      and the Editor all use a big monitor, and switching between them no longer
      changes the frame's width. The canvas follows its pane (ResizeObserver). -->
-<div class="app">
+<div class="app" class:focus-mode={$focusMode}>
   <Header>
     <!-- Primary navigation: the three destinations. navigateTo (stores/viewer.js)
          asks before dropping unsaved transcript edits, for this and every other
@@ -325,6 +328,14 @@
     width: 6px;
     background: var(--cover);
   }
+
+  /* Focus mode: only the open pages (BookViewer), which stay mounted, so a draft survives going in and out. */
+  .app.focus-mode { padding-left: 0; }
+  .app.focus-mode::before { display: none; }
+  .app.focus-mode > :global(.header),
+  .app.focus-mode :global(.left-panel),
+  .app.focus-mode :global(.pane-toolbar) { display: none; }
+  .app.focus-mode .main-grid { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 
   .main-grid {
     display: grid;
