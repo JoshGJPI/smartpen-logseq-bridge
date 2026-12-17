@@ -42,7 +42,7 @@
 
   import {
     activeTab, setActiveTab, pageTranscriptionCount, destination,
-    leftPanelCollapsed, toggleLeftPanel, revealLeftPanel, libraryView, viewerSelection, panelSearch
+    leftPanelCollapsed, toggleLeftPanel, revealLeftPanel, libraryView, libraryNotebook, viewerSelection, panelSearch
   } from '$stores';
 
   // `icon` is an SVG path set (24×24, stroked) for the collapsed rail.
@@ -56,7 +56,8 @@
   };
 
   // The Library's tab follows its view (v3.14.0): Contents or Tags.
-  $: contentsLabel = LIBRARY_NAV_LABELS[libraryNavKind($libraryView, !!$viewerSelection)];
+  $: navKind = libraryNavKind($libraryView, !!$viewerSelection);
+  $: contentsLabel = navKind === 'contents' && ($viewerSelection || $libraryNotebook) ? 'Pages' : LIBRARY_NAV_LABELS[navKind];
   $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open, activeTab: $activeTab });
   $: shownTab = frame.tab;
   $: tabs = frame.tabs.map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}) }));

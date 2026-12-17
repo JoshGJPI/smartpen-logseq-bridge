@@ -257,7 +257,7 @@
     <DestinationSwitch slot="nav" onHome={() => bookViewer?.goHome()} />
   </Header>
   
-  <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed} class:no-panel={!frame.panel}>
+  <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed} class:no-panel={!frame.panel} class:reading={$destination !== 'editor' && !$focusMode}>
     {#if frame.panel}<LeftPanel />{/if}
     
     <!-- Right: Canvas or Book View -->
@@ -357,6 +357,11 @@
      rail stays 48 px at every window width. */
   .main-grid.panel-collapsed {
     grid-template-columns: 48px 1fr;
+  }
+
+  /* Beside reading, the panel is a list: narrower than the Editor's, and the pages get the room. */
+  .main-grid.reading:not(.panel-collapsed):not(.no-panel) {
+    grid-template-columns: 340px 1fr;
   }
 
   .main-grid.no-panel {
