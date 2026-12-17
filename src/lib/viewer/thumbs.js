@@ -9,7 +9,7 @@
  *   - a doc the page cache already holds is used without bumping it (`peek`);
  *   - otherwise the page is read directly, the small SVG string is built, and
  *     the doc is dropped at once;
- *   - only the SVG strings are kept (about 15 KB each, page-svg.js), in a bounded LRU keyed by book key, page
+ *   - only the SVG strings are kept (about 40 KB each, page-svg.js), in a bounded LRU keyed by book key, page
  *     id (P151 and P151b don't collide) and rotation;
  *   - at most `concurrency` reads run at once, so scrolling a grid does not
  *     queue dozens of IPC reads ahead of a page you click.
