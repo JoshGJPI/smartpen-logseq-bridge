@@ -13,6 +13,8 @@
   import { focusGroups } from '$lib/viewer/focus-mode.js';
   import { pageLabel } from '$utils/formatting.js';
   import PageThumb from './PageThumb.svelte';
+  import Resizer from '../ui/Resizer.svelte';
+  import { panelWidths } from '$stores/panel-widths.js';
   import TextButton from '../ui/TextButton.svelte';
 
   export let pages = [];
@@ -23,7 +25,10 @@
   export let onOpen = () => {};
   export let onAll = () => {};
 
-  let listEl;
+  let listEl, el;
+  // The thumbnails are as tall as the column's width makes a page.
+  $: width = $panelWidths['focus-pages'] || 176;
+  $: thumbHeight = `${Math.round(((width - (spread ? 32 : 42)) / 2) * 1.31)}px`;
   $: groups = focusGroups(pages.length, index, spread);
   $: namesOf = (g) => g.map((i) => pageLabel(pages[i].book, pageIdOf(pages[i]), $bookAliases)).join(' and ');
 
@@ -39,7 +44,8 @@
   });
 </script>
 
-<aside class="fp" aria-label="Pages">
+<aside class="fp" aria-label="Pages" bind:this={el} style:flex-basis="{width}px">
+  <Resizer id="focus-pages" label="the pages" at="top:0; bottom:0; right:0;" measure={() => el.offsetWidth} room={() => window.innerWidth * 0.4} />
   <div class="fp-list" class:single={!spread} bind:this={listEl}>
     {#each groups as g (`${pages[g[0]].book}/${pageIdOf(pages[g[0]])}`)}
       {@const here = g.includes(index)}
@@ -47,7 +53,7 @@
         on:click={() => { if (!here) onOpen(pages[g[0]]); }}>
         <span class="fp-thumbs">
           {#each g as i (`${pages[i].book}/${pageIdOf(pages[i])}`)}
-            <PageThumb book={pages[i].book} pageId={pageIdOf(pages[i])} height={spread ? '94px' : '88px'} />
+            <PageThumb book={pages[i].book} pageId={pageIdOf(pages[i])} height={thumbHeight} />
           {/each}
           {#if spread && g.length === 1}<span class="fp-blank"></span>{/if}
         </span>
@@ -59,7 +65,7 @@
 </aside>
 
 <style>
-  .fp { flex: 0 0 176px; min-height: 0; display: flex; flex-direction: column; background: var(--page); border-right: 1px solid var(--rule); }
+  .fp { position: relative; flex: 0 0 176px; min-height: 0; display: flex; flex-direction: column; background: var(--page); border-right: 1px solid var(--rule); }
   .fp-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; scrollbar-width: thin; }
   .fp-list.single { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px 10px; }
   .fp-pair { flex: none; min-width: 0; padding: 0; border: none; background: none; color: var(--text-soft); text-align: left; cursor: pointer; }

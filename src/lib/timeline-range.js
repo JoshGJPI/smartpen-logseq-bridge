@@ -264,16 +264,6 @@ export function zoomTo(zoom, view, range, extent) {
   return clampView({ start: Math.round(mid - 365 / 2), span: 365 }, extent);
 }
 
-/** The arrows beside the month: a month back or on, or most of the view when it shows more than that. */
-export function stepView(view, dir, extent) {
-  if (!view || !extent) return view;
-  if (view.span <= STRIP_MONTH_MAX) {
-    const m = monthOf(middleDay(view));
-    return monthView(dir < 0 ? addDays(m.from, -1) : addDays(m.to, 1), extent);
-  }
-  return panView(view, dir * view.span * 0.9, extent);
-}
-
 /**
  * keepInView(), but a view of one whole month goes to another whole month: when a range that fits one
  * month is picked elsewhere (Today, Range, ‹ ›), the strip turns to that month rather than sliding.
@@ -291,20 +281,6 @@ export function turnToDay(view, day, extent) {
   const at = dayOffset(day, extent.first);
   if (at == null || (at >= view.start - 0.01 && at < view.start + view.span)) return view;
   return monthView(day, extent) || view;
-}
-
-/** The strip's title: the month in the middle of a month's view (with its year when not `today`'s), else the year or years. */
-export function viewTitle(view, extent, today) {
-  if (!view || !extent) return '';
-  if (view.span <= STRIP_MONTH_MAX) {
-    const mid = dayStart(middleDay(view));
-    return today && String(mid.getFullYear()) === String(today).slice(0, 4)
-      ? mid.toLocaleDateString(undefined, { month: 'long' })
-      : mid.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
-  }
-  const a = addDays(view.first, Math.floor(view.start)).slice(0, 4);
-  const b = addDays(view.first, Math.ceil(view.start + view.span) - 1).slice(0, 4);
-  return a === b ? a : `${a} to ${b}`;
 }
 
 /** Offset of the first day of the unit holding offset `off`, and of the next one. */
@@ -359,8 +335,8 @@ export function stripLayout(days, view, widthPx, bounds = stripExtent(days), uni
 
 /**
  * The days in view, for a strip wide enough to show each one (STRIP_DAY_CELL_PX): `off` from the
- * first, the day of the month and the weekday's letter.
- * @returns {Array<{day: string, off: number, n: number, letter: string}>}
+ * first, the day of the month, the weekday's letter, and on the 1st the month's name.
+ * @returns {Array<{day: string, off: number, n: number, letter: string, month: string}>}
  */
 export function stripDayCells(layout) {
   if (!layout) return [];
@@ -369,7 +345,8 @@ export function stripDayCells(layout) {
   for (let off = Math.max(0, Math.floor(layout.start)); off < end; off++) {
     const day = addDays(layout.first, off);
     const d = dayStart(day);
-    out.push({ day, off, n: d.getDate(), letter: 'SMTWTFS'[d.getDay()] });
+    const n = d.getDate();
+    out.push({ day, off, n, letter: 'SMTWTFS'[d.getDay()], month: n === 1 ? d.toLocaleDateString(undefined, { month: 'short' }) : '' });
   }
   return out;
 }

@@ -42,6 +42,8 @@
   import { pageDayGroups } from '$lib/viewer/page-sittings.js';
   import { isTrustworthyTranscript, strokesByLine } from '$lib/viewer/ink-text.js';
   import PageHeader from './PageHeader.svelte';
+  import Resizer from '../ui/Resizer.svelte';
+  import { panelWidths } from '$stores/panel-widths.js';
   import ReaderInk from './ReaderInk.svelte';
   import TranscriptPane from './TranscriptPane.svelte';
   import { openRelink } from '$stores/relink.js';
@@ -75,6 +77,7 @@
   export let marked = false;
 
   let ink = null;
+  let areaEl, textEl;
   let inkZoom = 1;
   let dayHighlight = null;
   let lineHighlight = null;
@@ -171,6 +174,8 @@
 
   $: showInk = contentMode !== 'transcript';
   $: showText = contentMode !== 'strokes';
+  // The share of the area the transcript takes, once its edge was dragged.
+  $: textShare = contentMode === 'inktext' && !sheet ? $panelWidths[layout === 'stack' ? 'reader-under' : 'reader-text'] : null;
   $: zoom = showInk && doc && strokes.length ? inkZoom : null;
 
   // Ink + text linking, decided per page load.
@@ -248,7 +253,7 @@
     </div></div>
   {/if}
 
-  <div class="pv-area" class:inktext={contentMode === 'inktext'} class:stack={layout === 'stack'} class:sheet>
+  <div class="pv-area" class:inktext={contentMode === 'inktext'} class:stack={layout === 'stack'} class:sheet bind:this={areaEl}>
     {#if showInk}
       <div class="pv-ink">
         {#if loadingDoc}
@@ -272,8 +277,15 @@
         {/if}
       </div>
     {/if}
+    {#if contentMode === 'inktext' && !sheet}
+      {#if layout === 'stack'}
+        <Resizer id="reader-under" label="the transcript" axis="y" before={false} measure={() => textEl.offsetHeight} area={() => areaEl.clientHeight} />
+      {:else}
+        <Resizer id="reader-text" label="the transcript" measure={() => textEl.offsetWidth} area={() => areaEl.clientWidth} />
+      {/if}
+    {/if}
     {#if showText}
-      <div class="pv-home"><div class="pv-text" use:portal={textHost}>
+      <div class="pv-home"><div class="pv-text" bind:this={textEl} style:flex={textShare ? `0 0 ${textShare * 100}%` : null} use:portal={textHost}>
         <TranscriptPane
           heading={sheet ? { page: `P${pageId}`, title: title || (record.transcribed ? '' : 'Not transcribed') } : null}
           {lines}

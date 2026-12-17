@@ -11,7 +11,7 @@ import {
   RANGE_PRESETS, rangePreset, dayOffset, stripLayout, dayAtFraction,
   windowFraction, moveWindow, resizeWindow, stripExtent, clampView, rebaseView, fitView,
   keepInView, zoomView, panView, monthOf, columnUnit, stripTicks, stripLabels, STRIP_MIN_SPAN,
-  stripMonths, monthView, viewZoom, zoomTo, stepView, followView, turnToDay, viewTitle, stripDayCells
+  stripMonths, monthView, viewZoom, zoomTo, followView, turnToDay, stripDayCells
 } from '$lib/timeline-range.js';
 import { addDays } from '$lib/timeline.js';
 
@@ -264,13 +264,6 @@ describe('the strip by months (Field Book)', () => {
     expect(viewZoom(monthView('2026-12-02', one), one)).toBe('month');
   });
 
-  it('stepView turns whole months, and stops at the ends', () => {
-    expect(of(stepView(dec, -1, ext))).toEqual({ from: '2026-11-01', to: '2026-11-30' });
-    expect(of(stepView(dec, 1, ext))).toEqual(of(dec));
-    expect(stepView(monthView('2024-11-10', ext), -1, ext).start).toBe(0);
-    expect(stepView({ first: ext.first, start: 400, span: 200 }, -1, ext).start).toBe(220);
-  });
-
   it('followView turns a whole month to the month of a range picked elsewhere', () => {
     expect(followView(dec, '2026-12-01', '2026-12-02', ext)).toEqual(dec);
     expect(of(followView(dec, '2025-10-14', '2025-10-14', ext))).toEqual({ from: '2025-10-01', to: '2025-10-31' });
@@ -280,18 +273,11 @@ describe('the strip by months (Field Book)', () => {
     expect(followView(zoomed, '2025-10-14', '2025-10-14', ext)).toEqual(keepInView(zoomed, '2025-10-14', '2025-10-14', ext));
   });
 
-  it('titles', () => {
-    expect(viewTitle(dec, ext, today)).toBe('December');
-    expect(viewTitle(monthView('2025-10-14', ext), ext, today)).toBe('Oct 2025');
-    expect(viewTitle(zoomTo('year', dec, { to: today }, ext), ext, today)).toBe('2026');
-    expect(viewTitle(zoomTo('all', dec, {}, ext), ext, today)).toBe('2024 to 2026');
-  });
-
   it('day cells: number and weekday letter, nothing outside the view', () => {
     const cells = stripDayCells(stripLayout(days, dec, 800, ext));
     expect(cells).toHaveLength(31);
-    expect(cells[0]).toMatchObject({ day: '2026-12-01', n: 1, letter: 'T' });
-    expect(cells[15]).toMatchObject({ day: today, n: 16, letter: 'W' });
+    expect(cells[0]).toMatchObject({ day: '2026-12-01', n: 1, letter: 'T', month: 'Dec' });
+    expect(cells[15]).toMatchObject({ day: today, n: 16, letter: 'W', month: '' });
     expect(stripDayCells(null)).toEqual([]);
   });
 

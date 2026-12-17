@@ -98,7 +98,7 @@
 
 <style>
   .pts {
-    flex: 0 0 270px;
+    flex: 0 0 var(--tags-w, 270px);
     display: flex;
     flex-direction: column;
     gap: 14px;

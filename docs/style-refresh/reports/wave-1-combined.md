@@ -24,3 +24,11 @@ backgrounds, a large data folder, printing.
 - Editor and Library home layouts, tag pages, Settings in detail, dark theme (wave 2).
 - `CLAUDE.md`, `ARCHITECTURE.md` and `CHANGELOG.md` still describe 4.14: update them before anything goes to `main`.
 - Unused now: `isOverdue()`, `panelTab`, the panel form of `TaskGroupNav`.
+
+## Round 2, after Josh's first test (2026-12-17)
+
+- **Transcript switch** in the Timeline's head (`stores/feed-transcript.js`, off at first): each sitting's text beside its ink. Off, the ink is 820 px wide at most until dragged.
+- **Sitting heading**: always the notebook and page. It was the sitting's first line when that was short (60 characters), unindented and not a task, else the notebook, so it changed from entry to entry. The first line now stays in the text. With the transcript off, a page without text says "Not transcribed".
+- **One date control**: the strip's own title and arrows are gone. The range button picks a month, a year, days or a preset, and ‹ › step by what was picked (`lib/range-picker.js`). Month / Year / All stay: they zoom the strip only. Panning the strip is sideways scroll or the bar at its foot.
+- **Month over the day numbers**, following the day at the top of the feed. The strip names the month on the 1st.
+- **Draggable edges** (`ui/Resizer.svelte`, `stores/panel-widths.js`, limits in `lib/panel-widths.js`): the left panel (the Editor's apart from the rest), the Timeline's transcript, ink and Points to, the reader's transcript (beside or under the ink) and tags, focus mode's two columns. Double-click resets. Fixed on purpose: the margin column (the red line and header line up with it), the Tasks columns, dialogs.

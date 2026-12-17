@@ -8,9 +8,6 @@
 import { isKindLine, isSketchLine } from '../line-kinds.js';
 import { taskStateOf } from '../tasks.js';
 
-/** A first line longer than this is a note, not a title. */
-export const TITLE_MAX = 60;
-
 /** Rows always shown before "N more lines", and a row's height (FeedLines.svelte). */
 export const MIN_ROWS = 6;
 export const ROW_PX = 34;
@@ -61,7 +58,7 @@ function outdented(rows) {
  * @param {object} doc  the PageDoc
  * @param {Set<object>} mine  the sitting's strokes on this page (the doc's own objects)
  * @param {{ trusted: boolean, scoped?: boolean }} opts
- * @returns {{ kind: 'lines'|'page'|'none'|'unread'|'not-text', title: string, lines: Array<{index: number, id: string,
+ * @returns {{ kind: 'lines'|'page'|'none'|'unread'|'not-text', lines: Array<{index: number, id: string,
  *   text: string, depth: number, task: string|null, sketch: boolean}> }}
  *   'page': the whole page's text, since its lines aren't linked to ink; 'none': the page isn't transcribed;
  *   'unread': the page has text but this ink isn't in it; 'not-text': all of it is marked Not text.
@@ -72,7 +69,7 @@ export function sittingText(doc, mine, { trusted, scoped = false }) {
   const strokes = [...(mine || [])];
   const hasText = lines.some((l) => l && String(l.text || '').trim());
   const none = {
-    kind: strokes.length && strokes.every((s) => s.textless) ? 'not-text' : hasText ? 'unread' : 'none', title: '', lines: []
+    kind: strokes.length && strokes.every((s) => s.textless) ? 'not-text' : hasText ? 'unread' : 'none', lines: []
   };
   if (!lines.length) return none;
 
@@ -87,11 +84,7 @@ export function sittingText(doc, mine, { trusted, scoped = false }) {
   rows = rows.filter((r) => r.text);
   if (!rows.length) return none;
 
-  const [head] = rows;
-  if (head.depth === 0 && !head.task && !head.sketch && head.text.length <= TITLE_MAX) {
-    return { kind, title: head.text, lines: outdented(rows.slice(1)) };
-  }
-  return { kind, title: '', lines: outdented(rows) };
+  return { kind, lines: outdented(rows) };
 }
 
 /** How many rows fit beside the ink; a list that would hide only one line shows it instead of "1 more line". */

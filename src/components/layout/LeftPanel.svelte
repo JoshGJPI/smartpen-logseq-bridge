@@ -38,12 +38,15 @@
   import PanelSearch from '../search/PanelSearch.svelte';
   import PanelCollapseButton from './PanelCollapseButton.svelte';
   import TextTabs from '../ui/TextTabs.svelte';
+  import Resizer from '../ui/Resizer.svelte';
   import { frameFor, libraryNavKind, LIBRARY_NAV_LABELS, panelUsesHeading } from '$lib/left-panel.js';
 
   import {
     activeTab, setActiveTab, pageTranscriptionCount, destination,
     leftPanelCollapsed, toggleLeftPanel, revealLeftPanel, libraryView, libraryNotebook, viewerSelection, panelSearch
   } from '$stores';
+
+  let asideEl;
 
   // `icon` is an SVG path set (24×24, stroked) for the collapsed rail.
   const TAB_META = {
@@ -64,7 +67,7 @@
   $: heading = panelUsesHeading(tabs.map((t) => t.id)) ? tabs[0] : null;
 </script>
 
-<aside class="left-panel panel" class:collapsed={$leftPanelCollapsed}>
+<aside class="left-panel panel" class:collapsed={$leftPanelCollapsed} bind:this={asideEl}>
   {#if $leftPanelCollapsed}
     <div class="rail" role="tablist" aria-label="Panel tabs (collapsed)" aria-orientation="vertical">
       <button
@@ -95,6 +98,8 @@
       {/each}
     </div>
   {:else}
+    <Resizer id={$destination === 'editor' ? 'left-editor' : 'left-reading'} label="the panel" at="top:0; bottom:0; right:2px;"
+      measure={() => asideEl.offsetWidth} room={() => window.innerWidth * 0.6} />
     {#if heading}
       <div class="panel-heading">
         <h2>{heading.label}</h2>
@@ -126,6 +131,7 @@
 </aside>
 <style>
   .left-panel {
+    position: relative;
     display: flex;
     flex-direction: column;
     /* Fills the grid row (App.svelte pins it to minmax(0, 1fr)) instead of

@@ -1,9 +1,9 @@
 <!--
   RangeMenu.svelte — the Timeline's "Range ▾" (reading-first package C).
 
-  One place in the feed to set the range: From / To and the presets
-  (Latest day, 1, 7, 30 days). Replaces "Change range", which only
-  opened the left panel. The button's own text is the range, so the feed head
+  One place in the feed to set the range: a month (‹ year › over the twelve; a month
+  with no ink is grey) or the whole year, From / To, and the presets
+  (Latest day, 1, 7, 30 days). The button's own text is the range, so the feed head
   says it once. Writes go through `setTimelineRange`, the same store the
   strip uses.
 
@@ -13,6 +13,9 @@
 <script>
   import TextButton from '../ui/TextButton.svelte';
   import { timelineRange, timelineRangeExtent, setTimelineRange } from '$stores';
+  import Icon from '../ui/Icon.svelte';
+  import { timelineDays } from '$stores';
+  import { monthChoices, yearRange } from '$lib/range-picker.js';
   import { RANGE_PRESETS, rangePreset, presetText } from '$lib/timeline-range.js';
 
   /** The range, short: "Dec 10 to 16". */
@@ -20,11 +23,28 @@
   /** Tooltip: the range in full. */
   export let title = '';
 
+  /** The days a range may take, { firstPick, lastPick } (stripMonths). */
+  export let bounds = null;
+
   let open = false;
   let rootEl;
 
   $: range = $timelineRange;
   $: extent = $timelineRangeExtent;
+
+  // The year the months are of: the range's own each time the menu opens.
+  let year = 0;
+  $: if (open) year = Number(($timelineRange.to || bounds?.lastPick || '').slice(0, 4)) || new Date().getFullYear();
+  $: firstYear = bounds ? Number(bounds.firstPick.slice(0, 4)) : year;
+  $: lastYear = bounds ? Number(bounds.lastPick.slice(0, 4)) : year;
+  $: months = open ? monthChoices(year, $timelineDays, bounds) : [];
+  $: allYear = open ? yearRange(String(year), bounds) : null;
+  const same = (a, b) => !!a && a.from === b.from && a.to === b.to;
+
+  function pick(r) {
+    if (r) setTimelineRange(r.from, r.to);
+    open = false;
+  }
 
   // Handlers read $timelineRange, not `range`: a `$:` value only catches up at
   // the next flush, so From then To in quick succession would see a stale end.
@@ -59,7 +79,19 @@
   </TextButton>
 
   {#if open}
-    <div class="rm-pop" role="dialog" aria-label="Range">
+    <div class="rm-pop" role="dialog" aria-label="Dates to show">
+      <div class="rm-year">
+        <button type="button" class="rm-step" disabled={year <= firstYear} aria-label="Year before" on:click={() => (year -= 1)}><Icon name="back" size={16} /></button>
+        <b>{year}</b>
+        <button type="button" class="rm-step" disabled={year >= lastYear} aria-label="Year after" on:click={() => (year += 1)}><Icon name="forward" size={16} /></button>
+        <button type="button" class="rm-all" class:on={same(allYear, range)} disabled={!allYear} on:click={() => pick(allYear)}>All of {year}</button>
+      </div>
+      <div class="rm-months">
+        {#each months as m (m.key)}
+          <button type="button" class:on={same(m.range, range)} disabled={!m.ink || !m.range} title={m.ink ? null : 'Nothing written'}
+            on:click={() => pick(m.range)}>{m.label}</button>
+        {/each}
+      </div>
       <div class="rm-fields">
         <label>
           <span>From</span>
@@ -101,6 +133,17 @@
     border-radius: 0;
     box-shadow: var(--shadow-menu);
   }
+
+  .rm-year { display: flex; align-items: center; gap: 4px; }
+  .rm-year b { min-width: 44px; text-align: center; font-family: var(--font-head); font-size: 17px; font-weight: 700; }
+  .rm-year button, .rm-months button { border: none; border-radius: var(--radius); background: none; color: var(--text); font-size: 13.5px; cursor: pointer; }
+  .rm-step { display: inline-flex; padding: 6px; }
+  .rm-all { margin-left: auto; padding: 5px 8px; }
+  .rm-months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+  .rm-months button { padding: 7px 0; }
+  .rm-year button:hover:not(:disabled), .rm-months button:hover:not(:disabled) { background: var(--hover); }
+  .rm-year button.on, .rm-months button.on { background: var(--select); font-weight: 700; }
+  .rm-year button:disabled, .rm-months button:disabled { color: var(--text-soft); opacity: 0.5; cursor: default; }
 
   .rm-fields { display: flex; gap: 8px; }
 

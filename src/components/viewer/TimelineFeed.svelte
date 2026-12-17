@@ -60,7 +60,7 @@
   import { spanLabel } from '$lib/timeline-span-label.js';
   import { createDayWatcher } from '$lib/viewer/feed-watch.js';
   import { createStartPin, firstRangeDay } from '$lib/viewer/feed-start-pin.js';
-  import { feedSkeleton, nextFeedRange, extendFeedRange } from '$lib/timeline-feed.js';
+  import { feedSkeleton, extendFeedRange } from '$lib/timeline-feed.js';
   import { feedColumns, PANEL_MIN_PANE } from '$lib/viewer/feed-columns.js';
   import { feedEmptyDays } from '$stores/feed-empty-days.js';
   import { dayTotals, dayLabel, dayStart } from '$lib/timeline.js';
@@ -74,6 +74,8 @@
   import { dataFolderReady } from '$stores/settings.js';
   import { timelinePlace, timelinePickedRange, timelineFocus } from '$stores/timeline.js';
   import { pointedPanelOn } from '$stores/pointed-here.js';
+  import { feedTranscriptOn } from '$stores/feed-transcript.js';
+  import { panelWidths } from '$stores/panel-widths.js';
   import {
     timelineLoadBusy, loadTimelineSession, loadTimelineDay, loadTimelineRange
   } from '$stores/timeline-actions.js';
@@ -95,8 +97,8 @@
   $: skeleton = feedSkeleton($timelineIndexFiltered, $timelineDays, range.from, range.to, order, marks);
   $: inkDays = skeleton.filter((e) => e.kind === 'day' && !e.empty).length;
   $: panel = $pointedPanelOn && paneWidth >= PANEL_MIN_PANE;
-  $: columns = feedColumns(paneWidth, panel);
-  $: holdPlace(panel);
+  $: columns = feedColumns(paneWidth, panel, { text: $feedTranscriptOn, widths: $panelWidths });
+  $: holdPlace(panel, columns);
   $: more = extendFeedRange($timelineDays, range.from, range.to, order, EXTEND_DAYS);
   $: filtering = $timelineFiltering;
   // What shows instead of days: no folder, an error, the first read, or no ink at all (V4-25 d).
@@ -207,13 +209,19 @@
     }
   }
 
-  // Turning the "Points to" column on or off changes every day's width and height, where the browser's own scroll
-  // anchoring gives up: the day in view is put back where it was. Runs before the change is drawn.
+  // The Transcript and "Points to" switches, and dragging a column, change every day's width and height, where the
+  // browser's own scroll anchoring gives up: the sitting at the top of the view (else its day) is put back where it
+  // was. Runs before the change is drawn.
   function holdPlace() {
     if (!scrollEl) return;
     const day = $feedDayInView;
-    const el = [...elements].find(([, d]) => d === day)?.[0];
-    if (!el) return;
+    const dayEl = [...elements].find(([, d]) => d === day)?.[0];
+    if (!dayEl) return;
+    const top = scrollEl.getBoundingClientRect().top + 70; // below the sticky day heading
+    const el = [...dayEl.querySelectorAll('[data-part]')].find((p) => {
+      const r = p.getBoundingClientRect();
+      return r.top <= top && r.bottom > top;
+    }) || dayEl;
     const before = el.getBoundingClientRect().top;
     tick().then(() => el.isConnected && scrollEl?.scrollBy(0, el.getBoundingClientRect().top - before));
   }
@@ -317,19 +325,15 @@
     openPageInLibrary(p.book, p.pageId);
   }
 
-  function shiftRange(direction) {
-    const n = nextFeedRange(range.from, range.to, direction > 0 ? 'oldest' : 'newest');
-    if (n) setTimelineRange(n.from, n.to);
-  }
 </script>
 
 <div class="tf">
   <i class="tf-line" aria-hidden="true"></i>
-  <TimelineHead {busy} panelRoom={paneWidth >= PANEL_MIN_PANE} onLoadRange={loadTimelineRange} onShift={shiftRange} />
+  <TimelineHead {busy} panelRoom={paneWidth >= PANEL_MIN_PANE} onLoadRange={loadTimelineRange} />
 
   <div class="tf-scroll" bind:this={scrollEl} bind:clientWidth={paneWidth} bind:clientHeight={viewHeight}
     on:scroll={onScroll} on:wheel|passive={onWheel} on:pointerdown={release} on:keydown={release}>
-    <div class="tf-col" style:max-width="{columns.max}px" style:--tf-aside="{columns.aside}px" style:--tf-view-h={viewHeight ? `${viewHeight}px` : null}>
+    <div class="tf-col" style:max-width="{columns.max}px" style:--tf-aside="{columns.aside}px" style:--tf-text="{columns.text}px" style:--tf-view-h={viewHeight ? `${viewHeight}px` : null}>
       {#if status}
         {#if $liveWindow.shown}<div class="tf-live"><LiveInkWindow /></div>{/if}
         <FeedStatus kind={status} />

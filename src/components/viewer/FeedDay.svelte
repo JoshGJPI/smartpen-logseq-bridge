@@ -33,6 +33,7 @@
   import FeedCard from './FeedCard.svelte';
   import OverflowMenu from './OverflowMenu.svelte';
   import MarginRow from '../ui/MarginRow.svelte';
+  import Resizer from '../ui/Resizer.svelte';
   import TextButton from '../ui/TextButton.svelte';
   import PointedHere from './PointedHere.svelte';
   import PointedHerePanel from './PointedHerePanel.svelte';
@@ -236,14 +237,18 @@
     {/if}
     {#if live}<LiveInkWindow />{/if}
   </div>
-  {#if panel}<PointedHerePanel day={item.day} {today} />{/if}
+  {#if panel}
+    <Resizer id="feed-points" label="the Points to column" before={false} tab={false} at="top:0; bottom:0; right:calc(var(--tf-aside, 208px) + 13px);"
+      measure={() => el.lastElementChild.offsetWidth} />
+    <PointedHerePanel day={item.day} {today} />
+  {/if}
 </section>
 
 <style>
   .fd { padding-bottom: 12px; }
   /* v4.8.0: the feed and the "Points to" column; the column stretches the day's height so its
      sticky box follows you through the day and hands over at the next. */
-  .fd.with-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--tf-aside, 208px); gap: 26px; }
+  .fd.with-panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--tf-aside, 208px); gap: 26px; }
   .fd-main { min-width: 0; }
 
   .fd-head { position: sticky; top: 0; z-index: 3; padding: 14px 0 8px; margin-right: -1px; background: var(--page); }

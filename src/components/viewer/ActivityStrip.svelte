@@ -14,8 +14,8 @@
   the calendar (days, Monday weeks, months); every calendar day is counted (gaps are
   information). The view opens on the range's month, then follows the range only when the
   range leaves it (‹ ›, Today, Range ▾, the feed growing it); it is kept for the session.
-  TimelineHead drives it too: go('month' | 'year' | 'all') and step(±1) change the view,
-  never the range; `title` and `zoom` say what it shows.
+  TimelineHead drives it too: go('month' | 'year' | 'all') changes the view, never the range;
+  `zoom` says which it is.
 
   Drag the window to slide the range (its length kept), drag either edge to
   resize it, or drag across the strip to pick a new range; dragging near
@@ -38,16 +38,13 @@
   import { feedEmptyDays } from '$stores/feed-empty-days.js';
   import {
     stripMonths, stripLayout, stripLabels, stripDayCells, STRIP_DAY_CELL_PX, monthView, followView, turnToDay, isWholeMonth, rebaseView, keepInView,
-    zoomView, panView, zoomTo, stepView, viewZoom, viewTitle, columnTitle,
+    zoomView, panView, zoomTo, viewZoom, columnTitle,
     monthOf, dayAtFraction, windowFraction, moveWindow, resizeWindow, dayOffset
   } from '$lib/timeline-range.js';
   import { addDays } from '$lib/timeline.js';
 
-  /** Out: what the view shows ("December", "2026"), and 'month' | 'year' | 'all' | null. */
-  export let title = '';
+  /** Out: what the view shows, 'month' | 'year' | 'all' | null. */
   export let zoom = null;
-  /** Out: can the view step earlier / later. */
-  export let ends = { earlier: false, later: false };
   /** Out: the hint for a first visit, or ''. */
   export let hint = '';
 
@@ -82,18 +79,11 @@
   $: hoverBox = !drag && hover && layout ? monthBox(hover, layout) : null;
   $: hoverShown = hoverBox && hoverBox.w < layout.span * 0.9;
 
-  $: title = viewTitle(view, extent, today);
   $: zoom = viewZoom(view, extent);
-  $: ends = { earlier: !!view && view.start > 0.01, later: !!view && view.start + view.span < extent.totalDays - 0.01 };
 
   /** Month / Year / All: the view only. */
   export function go(to) {
     if (view && extent) setView(zoomTo(to, view, $timelineRange, extent));
-  }
-
-  /** The arrows beside the month. */
-  export function step(dir) {
-    if (view && extent) setView(stepView(view, dir, extent));
   }
 
   function setView(v) {
@@ -281,7 +271,7 @@
       {#if cells}
         {#each cells as c (c.day)}
           <span class="as-day" class:ink={inkDays.has(c.day)} class:today={c.day === today} aria-hidden="true"
-            style:left={`${(c.off - layout.start) * pxPerDay}px`} style:width={`${pxPerDay}px`}><i>{c.letter}</i><b>{c.n}</b></span>
+            style:left={`${(c.off - layout.start) * pxPerDay}px`} style:width={`${pxPerDay}px`}><i class:month={!!c.month}>{c.month || c.letter}</i><b>{c.n}</b></span>
         {/each}
       {:else}
         {#each labels as l (l.x)}
@@ -311,6 +301,7 @@
 
   .as-day { top: 0; bottom: 0; text-align: center; color: var(--text-soft); }
   .as-day i { position: absolute; top: 6px; left: 0; right: 0; font-size: 12px; font-style: normal; line-height: 14px; }
+  .as-day i.month { font-family: var(--font-head); font-weight: 700; color: var(--text); white-space: nowrap; }
   .as-day b {
     position: absolute; bottom: 10px; left: 0; right: 0;
     font-family: var(--font-head); font-size: 15.5px; font-weight: 400; line-height: 22px;

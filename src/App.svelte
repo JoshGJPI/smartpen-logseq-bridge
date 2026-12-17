@@ -22,6 +22,7 @@
   import AppToast from './components/layout/AppToast.svelte';
   import ReviewRequestHost from './components/transcription/ReviewRequestHost.svelte';
   import { initMcpEdits } from '$stores/mcp-edits.js';
+  import { panelWidths } from '$stores/panel-widths.js';
 
   // Canvas components
   import StrokeCanvas from './components/canvas/StrokeCanvas.svelte';
@@ -140,6 +141,9 @@
   // The Timeline and Tasks use the full width: no left panel (but while the Search tab is open), no pane toolbar.
   $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open });
 
+  // A left panel you dragged to a size (ui/Resizer.svelte), the Editor's apart from the reading views'.
+  $: panelW = $panelWidths[$destination === 'editor' ? 'left-editor' : 'left-reading'];
+
   // Window keys the shell owns: Ctrl L and `[` fold the left panel to its rail and back (isPanelToggleKey keeps
   // it out of text fields and modifier chords), `?` opens the Keyboard shortcuts sheet and Ctrl 1 / 2 / 3
   // go to Library / Timeline / Editor (v4.0.0, V4-24, lib/shortcuts.js). Ctrl Shift F opens the Search tab
@@ -257,7 +261,8 @@
     <DestinationSwitch slot="nav" onHome={() => bookViewer?.goHome()} />
   </Header>
   
-  <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed} class:no-panel={!frame.panel} class:reading={$destination !== 'editor' && !$focusMode}>
+  <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed} class:no-panel={!frame.panel} class:reading={$destination !== 'editor' && !$focusMode}
+    style:--panel-w={panelW ? `min(${panelW}px, 60vw)` : null}>
     {#if frame.panel}<LeftPanel />{/if}
     
     <!-- Right: Canvas or Book View -->
@@ -347,7 +352,7 @@
 
   .main-grid {
     display: grid;
-    grid-template-columns: 450px 1fr;
+    grid-template-columns: var(--panel-w, 450px) 1fr;
     grid-template-rows: minmax(0, 1fr);
     flex: 1;
     min-height: 0;
@@ -361,7 +366,7 @@
 
   /* Beside reading, the panel is a list: narrower than the Editor's, and the pages get the room. */
   .main-grid.reading:not(.panel-collapsed):not(.no-panel) {
-    grid-template-columns: 340px 1fr;
+    grid-template-columns: var(--panel-w, 340px) 1fr;
   }
 
   .main-grid.no-panel {
@@ -383,7 +388,7 @@
   /* Responsive adjustments */
   @media (max-width: 1400px) {
     .main-grid {
-      grid-template-columns: 380px 1fr;
+      grid-template-columns: var(--panel-w, 380px) 1fr;
     }
   }
 

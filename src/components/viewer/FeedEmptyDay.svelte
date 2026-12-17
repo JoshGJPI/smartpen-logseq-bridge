@@ -16,6 +16,7 @@
   import LiveInkWindow from './LiveInkWindow.svelte';
   import { liveWindow } from '$stores/live-ink.js';
   import MarginRow from '../ui/MarginRow.svelte';
+  import Resizer from '../ui/Resizer.svelte';
   import { dayLabel } from '$lib/timeline.js';
   import { dayNumber, dayWords } from '$lib/timeline-span-label.js';
 
@@ -50,12 +51,16 @@
     {#if !panel}<PointedHere day={item.day} {today} startOpen />{/if}
     {#if live}<LiveInkWindow />{/if}
   </div>
-  {#if panel}<PointedHerePanel day={item.day} {today} />{/if}
+  {#if panel}
+    <Resizer id="feed-points" label="the Points to column" before={false} tab={false} at="top:0; bottom:0; right:calc(var(--tf-aside, 208px) + 13px);"
+      measure={() => el.lastElementChild.offsetWidth} />
+    <PointedHerePanel day={item.day} {today} />
+  {/if}
 </section>
 
 <style>
   .fe { padding-bottom: 18px; }
-  .fe.with-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--tf-aside, 208px); gap: 26px; }
+  .fe.with-panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--tf-aside, 208px); gap: 26px; }
   .fe-main { min-width: 0; }
   .fe-head { position: sticky; top: 0; z-index: 3; padding: 14px 0 8px; margin-right: -1px; background: var(--page); }
   .fe-num { font-family: var(--font-head); font-size: 38px; font-weight: 500; line-height: 44px; color: var(--text-soft); }

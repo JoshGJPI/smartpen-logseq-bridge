@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sittingText, rowsShown, TITLE_MAX, MIN_ROWS, ROW_PX } from '../viewer/feed-lines.js';
+import { sittingText, rowsShown, MIN_ROWS, ROW_PX } from '../viewer/feed-lines.js';
 
 const line = (id, text, more = {}) => ({ id, text, indentLevel: 0, checked: null, ...more });
 const stroke = (id, lineId = null, more = {}) => ({ id, lineId, ...more });
@@ -18,24 +18,23 @@ describe('sittingText', () => {
   it('gives a trusted page only the lines of the sitting, a no-ink line with the line above', () => {
     const t = sittingText(doc, new Set([s[0], s[1]]), { trusted: true });
     expect(t.kind).toBe('lines');
-    expect(t.title).toBe('Canopy call');
-    expect(t.lines.map((l) => l.text)).toEqual(['Recheck plate', 'added by hand']);
-    expect(t.lines[0]).toMatchObject({ index: 1, task: 'todo', depth: 0 });
-    expect(sittingText(doc, new Set([s[2]]), { trusted: true })).toMatchObject({ title: 'Later note', lines: [] });
+    expect(t.lines.map((l) => l.text)).toEqual(['Canopy call', 'Recheck plate', 'added by hand']);
+    expect(t.lines[1]).toMatchObject({ index: 1, task: 'todo', depth: 0 });
+    expect(sittingText(doc, new Set([s[2]]), { trusted: true })).toMatchObject({ lines: [{ text: 'Later note' }] });
   });
 
   it('leaves no-ink lines out under a tag filter', () => {
     const t = sittingText(doc, new Set([s[0], s[1]]), { trusted: true, scoped: true });
-    expect(t.lines.map((l) => l.id)).toEqual(['l2']);
+    expect(t.lines.map((l) => l.id)).toEqual(['l1', 'l2']);
   });
 
   it('a no-ink line before any inked one goes with the first inked one', () => {
     const d = page([line('t', 'Typed'), line('l1', 'Inked')], [s[0]]);
-    expect(sittingText(d, new Set([s[0]]), { trusted: true }).title).toBe('Typed');
+    expect(sittingText(d, new Set([s[0]]), { trusted: true }).lines.map((l) => l.text)).toEqual(['Typed', 'Inked']);
   });
 
   it('gives an untrusted page all its text, and says so unless the sitting is the whole page', () => {
-    expect(sittingText(doc, new Set([s[0]]), { trusted: false })).toMatchObject({ kind: 'page', title: 'Canopy call' });
+    expect(sittingText(doc, new Set([s[0]]), { trusted: false })).toMatchObject({ kind: 'page', lines: [{ text: 'Canopy call' }, {}, {}, {}] });
     expect(sittingText(doc, new Set(s), { trusted: false }).kind).toBe('lines');
   });
 
@@ -51,12 +50,10 @@ describe('sittingText', () => {
     expect(sittingText(page([line('l1', ' ')], [s[0]]), new Set([s[0]]), { trusted: true }).kind).toBe('none');
   });
 
-  it('never titles with a task, a sketch, an indented or a long line', () => {
+  it('keeps task state and marks a sketch', () => {
     const one = (l) => sittingText(page([l], [s[0]]), new Set([s[0]]), { trusted: true });
-    expect(one(line('l1', 'Do it', { checked: true }))).toMatchObject({ title: '', lines: [{ task: 'done' }] });
-    expect(one(line('l1', 'Plan', { kind: 'sketch' }))).toMatchObject({ title: '', lines: [{ sketch: true, task: null }] });
-    expect(one(line('l1', 'Deep', { indentLevel: 2 })).title).toBe('');
-    expect(one(line('l1', 'x'.repeat(TITLE_MAX + 1))).title).toBe('');
+    expect(one(line('l1', 'Do it', { checked: true }))).toMatchObject({ lines: [{ task: 'done' }] });
+    expect(one(line('l1', 'Plan', { kind: 'sketch' }))).toMatchObject({ lines: [{ sketch: true, task: null }] });
   });
 });
 
@@ -64,7 +61,11 @@ describe('indents', () => {
   it('start at the margin and keep their steps', () => {
     const s = stroke('a', 'l1');
     const d = page([line('l1', 'Title'), line('l2', 'one', { indentLevel: 1 }), line('l3', 'two', { indentLevel: 3 })], [s]);
-    expect(sittingText(d, new Set([s]), { trusted: true }).lines.map((l) => l.depth)).toEqual([0, 2]);
+    expect(sittingText(d, new Set([s]), { trusted: true }).lines.map((l) => l.depth)).toEqual([0, 1, 3]);
+    // A sitting that starts indented.
+    const t = stroke('b', 'l2');
+    const e = page(d.transcript.lines, [s, t]);
+    expect(sittingText(e, new Set([t]), { trusted: true }).lines.map((l) => l.depth)).toEqual([0, 2]);
   });
 });
 

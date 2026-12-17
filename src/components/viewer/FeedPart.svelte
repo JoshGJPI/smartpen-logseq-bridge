@@ -1,6 +1,7 @@
 <!--
-  FeedPart.svelte: one page's share of a sitting: its times in the margin, its first line as the heading with the page
-  and the project beside it, then its text (FeedLines) next to its ink.
+  FeedPart.svelte: one page's share of a sitting: its times in the margin, its notebook and page as the heading with the
+  project beside it, then its ink, and its text (FeedLines) to the left of it while the head's Transcript switch is on.
+  The edges of both can be dragged (ui/Resizer.svelte).
 
   Collapsed the ink is a STRIP: the page's full width, cropped to the band the sitting's ink covers. Every part shares
   one frame width (PAGE_MIN_WIDTH), so handwriting reads the same size sitting to sitting and a part is only as tall as
@@ -26,7 +27,9 @@
   import OverflowMenu from './OverflowMenu.svelte';
   import FeedLines from './FeedLines.svelte';
   import { sittingText } from '$lib/viewer/feed-lines.js';
+  import { feedTranscriptOn } from '$stores/feed-transcript.js';
   import { bookAliases } from '$stores';
+  import Resizer from '../ui/Resizer.svelte';
   import { notebookName, pageKeyLabel } from '$utils/formatting.js';
   import FeedPartMarks from './FeedPartMarks.svelte';
   import ScopeNote from './ScopeNote.svelte';
@@ -54,11 +57,12 @@
 
   let expanded = false;
   let inkHeight = 0;
+  let colsEl, textEl;
 
   // The sitting's lines beside the ink; a filter that narrowed the page (`scoped`) leaves unlinked lines out.
   $: alone = !page.doc;
   $: text = sittingText(page.doc, part.strokes, { trusted: page.trusted, scoped: page.scopeWhy === 'scoped' });
-  $: heading = alone ? title : text.title || (text.kind === 'none' ? 'Not transcribed yet' : text.kind === 'unread' ? 'Not in the text yet' : notebookName(part.book, $bookAliases));
+  $: withText = !alone && $feedTranscriptOn;
 
   // The printed page behind this part ({ frame, url }), when its book has one and
   // backgrounds are on. Resolution never throws: no paper is simply null, and the
@@ -148,17 +152,23 @@
   ];
 </script>
 
-<div class="fp" class:alone>
+<div class="fp" class:alone data-part>
   {#if !alone}
     <div class="fp-times" title={timesTitle}><b>{start}</b>{#if end && end !== start}<span>{end}</span>{/if}</div>
   {/if}
 
   <div class="fp-in" class:outlined>
     <div class="fp-head">
-      <h3 class:quiet={!alone && !text.title}>{heading}</h3>
-      <button type="button" class="fp-page" on:click={() => onOpen(part)}
-        title="Open {title} in the Library ({pageKeyLabel(part.book, part.pageId)})">{#if alone}Open page{:else}{#if heading !== notebookName(part.book, $bookAliases)}{notebookName(part.book, $bookAliases)}&nbsp;{/if}<span>P{part.pageId}</span>{/if}</button>
-      {#if alone && meta}<span class="fp-meta">{meta}</span>{/if}
+      {#if alone}
+        <h3>{title}</h3>
+        <button type="button" class="fp-page" on:click={() => onOpen(part)}
+          title="Open {title} in the Library ({pageKeyLabel(part.book, part.pageId)})">Open page</button>
+        {#if meta}<span class="fp-meta">{meta}</span>{/if}
+      {:else}
+        <h3><button type="button" class="fp-name" on:click={() => onOpen(part)}
+          title="Open {title} in the Library ({pageKeyLabel(part.book, part.pageId)})">{notebookName(part.book, $bookAliases)} <span>P{part.pageId}</span></button></h3>
+        {#if !withText && text.kind === 'none'}<span class="fp-meta" title="No text yet. Load it into the Editor (⋯) to transcribe it">Not transcribed</span>{/if}
+      {/if}
       <FeedPartMarks book={part.book} pageId={part.pageId} />
       <span class="fp-end">
         <svg class="fp-loc" viewBox="{shown.x0} {shown.y0} {fw} {fh}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Where this sits on the page">
@@ -172,9 +182,11 @@
       </span>
     </div>
 
-    <div class="fp-cols">
-      {#if !alone}
-        <div class="fp-text">
+    <div class="fp-cols" class:with-text={withText} bind:this={colsEl}>
+      {#if withText}
+        <Resizer id="feed-text" label="the transcript" tab={false} at="top:0; bottom:0; left:calc(var(--tf-text) + 12px);"
+          measure={() => textEl.offsetWidth} />
+        <div class="fp-text" bind:this={textEl}>
           <FeedLines {text} book={part.book} pageId={part.pageId} marks={page.dateMarks} {inkHeight} noteElsewhere={page.scopeWhy === 'untrusted'} />
         </div>
       {/if}
@@ -183,6 +195,10 @@
         <!-- Under a tag filter: why this page wasn't narrowed, with Relink… where that is the fix (V4-25). -->
         <ScopeNote why={page.scopeWhy} book={part.book} pageId={part.pageId} />
       </div>
+      {#if !alone}
+        <Resizer id={withText ? 'feed-both' : 'feed-ink'} label={withText ? 'the transcript and ink' : 'the ink'} tab={false} at="top:0; bottom:0; right:0;"
+          measure={() => colsEl.offsetWidth} />
+      {/if}
     </div>
   </div>
 </div>
@@ -193,7 +209,6 @@
   .fp-in { min-width: 0; margin-left: 24px; }
   .fp.alone { display: block; padding: 8px 12px 12px; }
   .alone .fp-in { margin-left: 0; }
-  .alone .fp-cols { display: block; }
   .alone .fp-head h3 { font-size: 15px; line-height: 22px; }
   .fp-meta { font-size: 12.5px; color: var(--text-soft); }
 
@@ -204,14 +219,15 @@
 
   .fp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 28px; margin-bottom: 10px; }
   .fp-head h3 { margin: 0; min-width: 0; font-family: var(--font-head); font-size: 19px; font-weight: 600; line-height: 26px; color: var(--text); overflow-wrap: anywhere; }
-  .fp-head h3.quiet { color: var(--text-soft); }
+  .fp-name { padding: 0; border: none; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .fp-name:hover { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
   .fp-page { padding: 0; border: none; background: none; font: inherit; font-size: 13px; color: var(--link); white-space: nowrap; cursor: pointer; }
   .fp-page:hover { text-decoration: underline; }
-  .fp-page span { font-family: var(--font-mono); }
   .fp-end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   .fp-loc { width: 16px; height: 23px; flex-shrink: 0; }
 
-  .fp-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 24px; align-items: start; }
+  .fp-cols { position: relative; }
+  .fp-cols.with-text { display: grid; grid-template-columns: var(--tf-text, 38%) minmax(0, 1fr); gap: 24px; align-items: start; }
   .fp-text { min-width: 0; }
   .fp-ink { min-width: 0; border: 1px solid var(--rule); }
 </style>

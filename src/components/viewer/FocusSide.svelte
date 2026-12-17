@@ -8,6 +8,8 @@
 <script>
   import { tick } from 'svelte';
   import { transcriptEditing } from '$stores';
+  import Resizer from '../ui/Resizer.svelte';
+  import { panelWidths } from '$stores/panel-widths.js';
   import PageTagsStrip from '../tags/PageTagsStrip.svelte';
 
   /** `{ details, text }` */
@@ -16,6 +18,9 @@
   export let records = [];
   /** Out: `{ headA, headB, textA, textB }` */
   export let hosts = {};
+
+  let el;
+  $: width = Math.max($panelWidths['focus-side'] || 330, $transcriptEditing ? 460 : 0);
 
   let headA, headB, textA, textB;
   $: hosts = { headA, headB, textA, textB };
@@ -30,7 +35,8 @@
   }
 </script>
 
-<aside class="fs" class:editing={$transcriptEditing} aria-label="Beside the pages">
+<Resizer id="focus-side" label="this column" before={false} measure={() => el.offsetWidth} room={() => window.innerWidth * 0.5} />
+<aside class="fs" bind:this={el} style:flex-basis="{width}px" aria-label="Beside the pages">
   {#if parts.details}
     <section class="fs-details" aria-label="Details">
       <h2>Details</h2>
@@ -52,7 +58,6 @@
     flex: 0 0 330px; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
     background: var(--page); border-left: 1px solid var(--rule);
   }
-  .fs.editing { flex-basis: 460px; }
   .fs-details { flex: none; padding: 14px 18px 16px; }
   .fs-details + .fs-text { border-top: 1px solid var(--rule); }
   h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 1.3; }
