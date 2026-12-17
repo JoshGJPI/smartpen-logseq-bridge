@@ -180,11 +180,32 @@ Added in v4.0.0 (Wave 3). Last counted run (2026-11-30, v4.0.0): 143 files, 2,70
 | `selection-actions.test.js` | The Editor's one selection menu: order, enabling, Pressure ink tri-state, ⤓ marks |
 | `save-summary.test.js` | The save dialog's sentence and row words (non-zero kinds only) |
 | `canvas-pages.test.js` | `shownPages` show / hide rules |
+| `theme.test.js` | Field Book tokens (v4.15.0): text tokens at 4.5:1 or better on every ground of every background color, text on filled buttons and badges, dark ink; nothing loaded from the web; Oat when nothing is saved, a chosen White kept by name, the window opening in the default color, `data-theme` set (none for White) |
+| `profile.test.js` | `electron/profile.cjs`: off when `SMARTPEN_PROFILE` is unset or empty, letters / digits / `-` only, a bad name refused (never the normal profile), the sibling folder, the window title |
+| `panel-widths.test.js` | `clampPanel` (limits and the room there is, shares kept as fractions, non-sizes refused), `readPanelWidths` |
+| `range-picker.test.js` | The Timeline's date control: `monthChoices` (cut to the ink, no ink), `wholeUnit`, `stepRange` (month to month, year to year, days by their count, stops at the ends), `rangeName` |
+| `feed-lines.test.js`, `feed-columns.test.js` | A sitting's lines beside its ink (trusted page: its own lines, a no-ink line with the line above; tag filter; untrusted page: all its text and a note; empty / unread / not text; task state, sketches; indents; rows shown) and the feed's widths (Points to column limits, ink alone capped, text and ink shared, a dragged size in a narrower window, minimum scale) |
+| `feed-tasks.test.js` | A Timeline entry's tasks: rows by page in line order, `entryTasks` (TODO + WAITING; a row completed while open stays), `withOpenSeen` (the same set when nothing is new), `withLiveTasks`; a tick changes the row, count and badge, Undo puts WAITING back; **a list with nothing new announces nothing** (the two-list freeze) |
+| `task-strip.test.js` | The Tasks strip: `withWrittenDays` (a task's own line day; the page's days when links aren't trusted or the index is missing), counts by day and state, oldest open day, the view (a month at least, ends today, counts outside, steps to the next open task), `waitingFor` (days waiting, "N+" from the page's last day) |
+| `focus-mode.test.js` | Focus mode: the stored parts (missing or damaged = all off), `focusView`, when a view change would drop a Library edit, `focusKey` (F in and out, P / T / I / 1 only in focus mode, stands down while typing, mid-IME, handled, modified, under a menu; no key shared with the reader; every key in the `?` sheet) |
+| `pages-panel.test.js` | The pages panel: titles (first line with words; a sketch label only with no words), tags by type with PRELIMINARY last, open task and sketch counts, rows newest first, missing index or tags, 600 pages well within a frame |
+| `library-facts.test.js` | Library cards: project numbers per notebook by last written then pages, open tasks and sketches per notebook (volumes apart), open tasks per tag (project and each person), `openTaskText` |
+| `left-panel-editor.test.js` | The Editor's own panel flag: closed unless opened; two remembered panels, the one on screen changes |
+| `canvas-keep-view.test.js` | `viewForWidth` (all in view and fits: centred; no longer fits: refit; part in view: moved only as needed; nothing in view: stays) and `createViewKeeper` (closing puts back the exact view, a view changed meanwhile is the new start, never below the smallest zoom, a hidden canvas ignored) |
+| `canvas-labels.test.js` | Canvas page names: a readable size at any zoom, the fullest form that fits the sheet or none |
+| `local-store-read.test.js` | `getPage()` over `getPageText` (parses the text; null for no page; throws on a damaged or unreadable one; falls back to the object API), Rescan asks for every file (`fresh`) |
+| `scan-cache.test.js` | `electron/scan-cache.cjs`: nothing read the second time, in the same order; a file changed by size or time alone read again; a gone file dropped, a new one read, a failing one skipped; records from other code, another folder or a corrupt cache ignored |
 
 Extended in v4.0.0: `pen-memory`, `convert-task-boxes`, `left-panel`, `print-selection`, `tasks-store`, `mcp-edits-store`,
 `menu-keys`, `page-reader` (reader keys), `relink`, `sketch-lines`, `tasks`, `transcript-draft` (Split),
 `view-history` (Timeline place), `page-changes` / `pending-changes` (Pressure ink / Not text sub-lists),
 `canvas-save-plan`, `point-edit`.
+
+Extended in v4.15.0 (Field Book): `print-html` (the app's background color never reaches a print: white page, no
+token, no `data-theme`, no multiply), `page-svg` (thumbnails as one path, `simplifyLine`), `task-project-p187`
+(`pageProjectFallback`: a task in no project's block never takes the first of several numbers), `contextual-panel`
+(`frameFor`), `timeline-range` (the strip by months), `timeline-span-label` (day number and words for the margin),
+`pointed-here-panel` (boxes), `shortcuts` (five groups).
 
 When writing new tests follow the patterns in the existing files:
 - Mock Svelte stores (`vi.mock()`) before imports if needed
@@ -192,6 +213,41 @@ When writing new tests follow the patterns in the existing files:
 - Test boundary conditions explicitly (empty input, zero bounds, null values)
 
 ## Manual testing scenarios
+
+### Field Book (v4.15.0)
+
+The slice reports in `docs/style-refresh/reports/` have the full check lists. Before the merge, on a **copy** of the
+data folder with the test profile (`npm run dev:fieldbook`, pick the copy in Settings → Data folder), at 1500 and 1200 px:
+
+- **Header and colors.** Click the four tabs, then Ctrl 1 / 2 / 3; the current tab is clear. Settings → Display: each of
+  White, Grey, Stone, Oat, Kraft; text, chips, the Editor's page outlines and ink read on each. A fresh profile opens in
+  Oat. Print preview stays white on Kraft.
+- **Timeline.** The wheel over the strip zooms from days out to all ink and back, as quickly as 4.14. Scroll the feed
+  back two or three months in Month view: the strip turns month by month. Drag a range, move it, pull an edge; click a
+  day in it. On a busy day with the Transcript switch on, the lines beside the ink belong to that sitting. Points to
+  today on and off; click a row; tick a box there. Filter by a project, then Clear filters. Click a page name, then
+  Back: the same sitting, outlined.
+- **Timeline tasks.** Open "N open" on one entry, then a second on another (this froze the app before the fix). Tick,
+  untick, WAITING to DONE, Undo and Ctrl Z; the counts and the Tasks badge follow. Text opens the page with the line
+  marked; Back returns with the list still open. A task with no project shows its person on the left.
+- **Tasks.** Can you tell what each project needs from the number and counts? Click "oldest …" on the strip, clear the
+  chip; Year, then All. Click a day, tick a task, Undo. Sort Oldest first; Group by One list. A WAITING task shows days
+  waiting. On a page written over two days, each task shows its own day. No "overdue" anywhere.
+- **Reader and focus mode.** Press F on a page; turn with ← →; P, T, I and 1, alone and together. Point at a transcript
+  line: its ink lights. E, change a word, hide the transcript from the bar: it asks; keep editing, then Save. From a
+  task's page link, F, then Esc twice: the mark goes first, then focus mode. The pages panel: titles and newest first.
+- **Editor.** Opens with the panel closed as a rail. Load a dozen sheets, Fit, open and close the panel: the sheets stay
+  put and nothing reads unsaved. Zoom in, open On canvas and box-select a word: the box lands where dragged. Drag the
+  panel wider, go to the Library and back: each as left. Page names fit their sheets. Export, Pages and Layout are in the
+  bottom bar. Transcribe with the panel closed: it opens on Transcripts.
+- **Library.** Notebook cards say what is inside; a project number on a card opens its page. Tick a task on the home,
+  Undo. Tags as Cards and List. A project with and without a name: the number leads. PRELIMINARY: assign a block, Undo.
+  Select pages, add a tag: the result line reads. Type filter Work, open a project: "N pages hidden".
+- **Speed.** Start with the real-sized copy twice: the second start is quick (scan cache). Rescan reads everything.
+  The Library home, a long notebook and a project page fill in without a pause.
+- **Not yet tried in the new look**: a real pen (pen menu while connected, device picker, Manage pen memory, import
+  progress, the live pen window), MyScript (transcribe progress, review cards, Relink review results), printed Neo page
+  backgrounds behind the ink, real notes with long names, and printing to a printer.
 
 For v4.0.0's UI changes, the per-item manual check list is in `docs/v4-review/wave-3-report.md`.
 

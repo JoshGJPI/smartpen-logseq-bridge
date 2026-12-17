@@ -73,10 +73,12 @@ The left panel follows the destination and folds to a rail with the chevron or `
 
 ### Timeline: read by date
 The writing in a date range as one scrolling feed, a card per sitting (writing with
-no pause longer than 20 minutes). **Range ▾** picks the span (Latest day, 1, 7 or 30
-days, or From / To); the activity strip under it shows the days with ink and lets
-you drag the range; the mouse wheel zooms it around the month under the pointer and the thin scroll bar under it pans. **All books ▾** filters notebooks. **Open page** opens a card's
-page in the Library; ⋯ loads a sitting, a day or the whole range into the Editor.
+no pause longer than 20 minutes). The date strip at the top shows the days with ink: **Month / Year / All** zoom it
+(so does the mouse wheel), drag on it to pick a range, and the date button beside it picks a month, a year or a span.
+**Today** sits above the month at the left. **Filter** narrows by notebook, type or tag. **Transcript** shows each
+sitting's text beside its ink, and **Points to today** lists notes written on other days that point at this one. A
+card's page name opens it in the Library; ⋯ loads a sitting, a day or the whole range into the Editor. **N open** on a
+card lists that page's open tasks, to tick or set WAITING / CANCELLED in place.
 
 **Writing with the pen connected** shows a live window below today's cards, with each line as you write it. **Transcribe**
 sends that ink to MyScript without underlines, boxes and circles, then opens the transcript for you to correct;
@@ -84,7 +86,7 @@ sends that ink to MyScript without underlines, boxes and circles, then opens the
 
 ### Editor: capture and edit
 The live canvas. Strokes from the pen, Fetch Notes (pen memory), pages loaded from
-the **Pages** or **Dates** tab, or a Library / Timeline load all land here.
+the **Pages** panel (the Editor's left rail; closed until opened), or a Library / Timeline load all land here.
 - Select: drag a box (Ctrl adds, Shift removes), Ctrl/Shift+click single strokes,
   Ctrl+A for everything visible.
 - Duplicate (Ctrl+D), drag duplicates, and **Create page** from them.
@@ -217,7 +219,8 @@ show fewer pages.
 
 ## Version history
 
-- **4.14.0** (Current) - Live pen window on the Timeline, with Transcribe; lines with a saved line's words are no longer dropped
+- **4.15.0** (Current) - Field Book look: Timeline month strip, Tasks by project number, focus mode in the reader, Editor rail; background colors; tasks ticked on the Timeline; faster Library and start
+- **4.14.0** - Live pen window on the Timeline, with Transcribe; lines with a saved line's words are no longer dropped
 - **4.13.0** - Tasks follow the notebook type filter
 - **4.12.0** - Sketches exported as SVG for reports, through Claude
 - **4.11.0** - Editor toolbars fit a laptop; Claude fills in project details

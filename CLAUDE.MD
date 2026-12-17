@@ -17,7 +17,12 @@ npm test               # Vitest, single pass (happy-dom)
 npm run test:watch
 npm run electron:build # Windows installer
 node scripts/fetch-neo-backgrounds.mjs <data-root> 3_27_388   # cache Neo page images (section_owner_book)
+npm run dev:fieldbook  # dev build on its own profile "fieldbook" and port 3100, beside the installed app (v4.15.0)
+node scripts/make-demo-data.mjs <new-or-empty-folder>   # invented data folder for test builds and screenshots
 ```
+
+`SMARTPEN_PROFILE=<name>` (`electron/profile.cjs`, letters, digits and `-`) moves settings, the single-instance lock, the
+MCP endpoint file and caches to `<userData>-<name>`; a bad name stops the app rather than open the real profile.
 
 ## Code map
 
@@ -31,7 +36,10 @@ src/stores/        one store per concern (strokes, selection, pending-changes, v
                    toast, AppToast), myscript-status (the last MyScript failure and the monthly request count);
                    v4.0.0: edit-history (the Editor's one undo / redo stack) + editor-edits (the edits that use it),
                    canvas-pages (`shownPages`, the On canvas ticks and Pages ▾), tag-ink (v4.10.0: `tagBlocksView`, a tag page's Blocks as text or ink), save-request (`requestCanvasSave()`:
-                   open the header's Save dialog from anywhere), timeline-actions (the feed's loads into the Editor));
+                   open the header's Save dialog from anywhere), timeline-actions (the feed's loads into the Editor);
+                   v4.15.0: theme (the background color), panel-widths (dragged sizes), focus-mode, feed-transcript (the
+                   Timeline's Transcript switch), feed-tasks (a Timeline entry's open task list), left-panel (two collapsed
+                   flags: reading views and the Editor), tasks `taskDays` / `foundTaskRows`);
                    the Editor's Save and Transcribe run in canvas-save.js / canvas-transcribe.js (ActionBar only wires them)
 src/lib/           pure logic, no UI, testable without DOM (tags: also tag types and `info`, v3.22.0; tag-details: the
                    Manage tags Details form; tag-scope: block scope of a Person / Project tag (v3.23.0);
@@ -55,8 +63,19 @@ src/lib/           pure logic, no UI, testable without DOM (tags: also tag types
                    stores/preliminary.js, UI tags/PreliminaryAssignList + ProjectPicker); v4.7.0: tag-merge (the tag page's
                    Merge into… targets and what it asks), tag-details `detailsSummary` (the page's read-only details, UI
                    tags/TagPageDetails + TagMergeButton); v4.7.1: book-types `inTypeFilter`, tags `isClosedProject` /
-                   `withoutClosedProjects`; one line each in
+                   `withoutClosedProjects`; v4.15.0 (Field Book): theme (the five colors), panel-widths (drag limits),
+                   range-picker (the Timeline's one date control), task-strip (Tasks' strip by day written, `waitingFor`
+                   days waiting, `withWrittenDays`), feed-tasks (a Timeline entry's tasks), library-facts (what a Library
+                   card says, from memory), canvas-labels (page names that fit their sheet), canvas-keep-view (the same
+                   ink in view when the Editor's panel opens), left-panel `frameFor` (full width on Timeline / Tasks) and
+                   `parseEditorCollapsed`, viewer/feed-lines + feed-columns (a sitting's lines; the feed's widths),
+                   viewer/focus-mode, viewer/pages-panel, viewer/portal; one line each in
                    docs/ARCHITECTURE.md "Key Libraries")
+src/styles/        theme.css (every color, font, radius and shadow as tokens; one `:root[data-theme]` block per
+                   background color), fonts.css (bundled Zilla Slab, Public Sans, Overpass Mono; licenses in
+                   public/licenses/), editor-bars.css (the Editor's tool row and view bar). components/ui/: TextTabs,
+                   Segmented, TextButton, SolidButton, MarginPage / MarginRow (the red margin line), Icon, Resizer
+electron/scan-cache.cjs   the scan's records kept in <userData>/scan-cache/ between starts (tested from Vitest)
 src/components/dialog/Dialog.svelte   the one dialog shell (v4.0.0): title, ✕, body, footer; Escape (topmost only, never
                    defaultPrevented / IME / busy) and ✕ ask the host to close; the backdrop closes only when not `dirty`.
                    SelectAllBar beside it. settings/SettingsModal.svelte is Settings (sections in lib/settings-sections.js)
@@ -101,10 +120,15 @@ prompt is asked: since v3.31.0 the in-app `confirmDiscard()` (`stores/confirm.js
 result `await`s it; tests still inject a synchronous `confirm`. Escape, the backdrop and ✕ of an editing dialog ask
 the same way once something changed; Cancel closes at once. Back / Forward (v3.13.0, `stores/view-history.js`) records from those stores rather than from each
 route and restores them itself (same prompt); a reader page turn calls `replaceNextView()` first. The app opens on the Timeline, and live pen ink switches to the Editor, except ink dated today written on the Timeline, which shows there in the live pen window (Invariants, "Live pen window"). The Library reader opens on Ink + text (v3.15.0). Since v4.0.0 the header reads where (‹ › Library · Timeline · Editor ·
-Tasks, `layout/DestinationSwitch.svelte`, Ctrl 1/2/3) · find (search) · do (Unsaved, Save, Print, pen, ⚙); Back /
+Tasks, `layout/DestinationSwitch.svelte`, text tabs since v4.15.0, Ctrl 1/2/3) · find (search) · do (Unsaved, Save, Print, pen, ⚙).
+Since v4.15.0 (Field Book) the Timeline and the Tasks view use the full width, with the left panel only while Search
+is open (`lib/left-panel.js` `frameFor`, the one place it is decided; the Days tab is gone), and the Editor's panel is
+a rail of three icons, closed until opened, remembered apart from the reading views'. Back /
 Forward also restore the Timeline's place (`timelinePlace` rides on Timeline entries, `restoreTimelinePlace`), and the
 Library opens a sitting with `openTimelineAt({ day, startTime, book, pageId })`. Reader keys G / + − 0 / E
-(`lib/viewer/page-reader.js` `readerKey`). Tab ids (`'strokes'` (labelled On canvas since v4.0.0),
+(`lib/viewer/page-reader.js` `readerKey`), and F for focus mode (v4.15.0: two pages fill the window; P / T / I / 1 add
+pages, transcript, details, one page; `lib/viewer/focus-mode.js`; the same reader moved with `viewer/portal.js`, never a
+second one, so a draft and its editor hold survive; each launch starts out of it). Tab ids (`'strokes'` (labelled On canvas since v4.0.0),
 `'transcription'`, `'saved-pages'`, `'books'`, `'dates'`, `'contents'`) predate the labels, so don't rename them
 (`stores/canvas-transcribe.js` calls `setActiveTab('transcription')`). The open page, reading order and grid filters are session-only:
 each launch opens the Library on its home. Left panel tabs, Library views, the reader, search and Tasks:
@@ -242,7 +266,8 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   rename) in main (`electron/page-store.cjs` `writeFileAtomic`, one write per path at a time). The renderer never touches
   `fs`; `requireBookKey()`/`requirePageId()` (page-store.cjs) keep paths inside the data root.
 - **Scans are metadata-only.** After a save `refreshAfterSave(pages)` re-reads only those pages' records
-  (`scan.js` `refreshScanPages`, main's `listNamedPages`, v4.0.2); the full scan is startup, Rescan and a folder change.
+  (`scan.js` `refreshScanPages`, main's `listNamedPages`, v4.0.2); the full scan is startup, Rescan and a folder change
+  (since v4.15.0 only Rescan re-reads unchanged files; the others take them from the scan cache, below).
   `savedPages` records hold summary fields, never strokes; load strokes lazily via
   `getPage()` / `viewer/page-cache.js`. Thumbnails go through `viewer/thumbs.js`, never the page cache (a screen
   of them would evict the reader's spread), and only when on screen. `onDiskStrokeIds` (canvas pages only) holds scalar-sized records, so keep
@@ -663,8 +688,8 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   **"Pointed here"** (v4.3.0, `lib/pointed-here.js` over `refsByDay`, `viewer/PointedHere.svelte` under each FeedDay
   heading) never lists a ref written on the day itself or a month ref (D6), keeps a D3 guess marked "?", and under a tag
   filter counts only lines in the chosen tags' blocks (`scopedLineSet`, by line, from scan text; no page reads).
-  **The column** (v4.8.0, `lib/pointed-here-panel.js`, `viewer/PointedHerePanel.svelte`, the head's Pointed here switch)
-  shows the same rows with their block under "References <day>" (nothing at all on a day no ref points at; the empty
+  **The column** (v4.8.0, `lib/pointed-here-panel.js`, `viewer/PointedHerePanel.svelte`, the head's switch; labelled
+  **Points to today** / Points to <day> since v4.15.0) shows the same rows with their block (nothing at all on a day no ref points at; the empty
   column keeps its width), built from the scan record only (`transcriptionText`, `tasks` by `lineIndex`,
   `sketches`), never a page read; a task's box there completes it in place through `toggleTask()` (a real button; the row is a
   `div` so nothing nests, and the box's click never reaches it). With it showing, FeedDay is a two-column grid and the
@@ -747,6 +772,37 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   page bounds come from ink. `resolvePageBackground()` never throws: any failure means "no background". They are keyed
   by NCode book number (a volume shares its book's paper) and a suffixed page uses its integer page's image.
 
+### Look, colors and speed (v4.15.0, Field Book; docs/style-refresh/)
+
+- **Colors, fonts, radii and shadows only from `src/styles/theme.css` tokens** (`var(--text)`, `--paper`, …). No hex or
+  `rgba()` in a component; the exceptions are code a variable can't reach (canvas drawing in `canvas-renderer.js`, ink
+  role colors, page SVG strings, `lib/theme.js` `CONTEXT_INK`, the print document). Text tokens are at least 4.5:1 on
+  every ground in every theme (`theme.test.js`); a new token or theme goes through that test. Don't assume `--paper` is
+  white or that text on a filled button is `--paper` by accident.
+- **Background colors** (`lib/theme.js`, `stores/theme.js`, localStorage `smartpen-theme`): White is the plain `:root`,
+  Grey, Stone, Oat (the default when nothing is saved) and Kraft a `:root[data-theme]` block each. Ink and text stay
+  dark on all; never a dark sheet with white ink. Ink always sits on `--paper`: the Editor's canvas is transparent and
+  shows its element's `--paper`, and a printed page image is drawn with `mix-blend-mode: multiply` so the sheet shows
+  through. **Prints stay white**: `print-html.js` is self-contained and never reads a token or `data-theme`
+  (`print-html.test.js` sets Kraft and checks).
+- **The scan cache** (`electron/scan-cache.cjs`): records in `<userData>/scan-cache/`, one file per data folder, **never
+  in the data folder**; an entry is reused only while the file's mtime AND size match; its stamp hashes the builders'
+  code (`scanCodeStamp`: app version, `task-summary.cjs`, `readPageMeta`, `extractPageMeta`, `buildTranscriptionText`,
+  `countStrokeLines`), so a change to what a record holds discards it. A new record builder must join that stamp. Rescan
+  passes `fresh` and reads every file. Failing to read or write it only means a full scan.
+- **A page crosses to the window as text** (`storage:getPageText` → `local-store.js` `getPage()`, which parses it):
+  as an object it is copied point by point through the context bridge (45 ms against 8 for 1,000 strokes). Keep it
+  that way; saving still sends an object.
+- **Thumbnails are one simplified path** (`page-svg.js` `simplifyLine`, 0.2 px tolerance, about 40 KB a page), so
+  `thumbs.js` keeps 1,000. Never draw a thumbnail stroke by stroke again.
+- **A store set from a `$:` must not be set when nothing changed.** A Svelte store announces every `set`, even of the
+  same object, so two components that each update one store from a `$:` wake each other forever (the v4.15.0 freeze
+  with two Timeline task lists: `stores/feed-tasks.js` `noteTaskList` now sets only when a row was added, and
+  `withOpenSeen` returns the same set when there is nothing to add). Return the old value from `update()` too.
+- The PageDoc format is unchanged by the restyle (`PAGE_DOC_VERSION` stays 2.0); the new state is all localStorage
+  (`smartpen-theme`, `smartpen-panel-widths`, `smartpen-focus-parts`, `smartpen-timeline-transcript`,
+  `smartpen-left-panel-editor-collapsed`) or session-only (focus mode itself, the Timeline's open task lists, `taskDays`).
+
 ## Conventions
 
 - Svelte 4: `$:` for reactive statements; import stores directly (never pass them as props); derived stores for
@@ -807,8 +863,9 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 - **Never open OS print dialogs or print jobs from test processes or on Josh's desktop** (it stalled his other Electron
   apps). Print to a printer is `print:toPrinter` through the Windows dialog, never silent. Verify print output by
   rendering the job's HTML with `printToPDF` from a scratch process.
-- Components still over the ~300-line guideline after the v4.0.0 splits: StrokeCanvas ~1,740 (mouse handlers and repaint order left
-  in on purpose), TranscriptionEditorModal ~410, TimelineFeed ~340, ReviewPageCard ~320; don't grow them, split when touching.
+- Components still over the ~300-line guideline (counted at v4.15.0): StrokeCanvas ~1,700 (mouse handlers and repaint order left
+  in on purpose), TimelineFeed ~420, TranscriptionEditorModal ~410, PageSpreadView ~360, BookViewer ~350, ActionBar and
+  PageInk ~340, ActivityStrip ~330, RetimeDialog ~320; don't grow them, split when touching.
 - Main-process and renderer tracing is behind `lib/debug.js` (`localStorage['smartpen-debug'] = '1'`, or the dev
   server). Never log MyScript keys or the HMAC, not even fragments.
 - Neo page backgrounds are a spike (see [docs/CHANGELOG.md](docs/CHANGELOG.md), "Neo page backgrounds"): images are
@@ -833,6 +890,7 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 | [docs/TRANSCRIPT-STRUCTURE-SPEC.md](docs/TRANSCRIPT-STRUCTURE-SPEC.md) | Delete lines + Not text (A, v3.20.0), Relink (B, v3.21.0), tag types (C, v3.22.0), block scope and people (D, v3.23.0), sketch lines (E, v3.24.0) built |
 | [docs/DATE-REFS-SPEC.md](docs/DATE-REFS-SPEC.md) | Relative dates in the ink ("tomorrow", "Friday") resolved against when the line was written: **Phases 1–3 built (v4.2.0–v4.4.0)**, parser, `lineDays`, Tasks When, Timeline "Pointed here", reader ink marks; Phase 4 (word-exact ink) not started; with [mockup](docs/DATE-REFS-MOCKUP.html) |
 | [docs/TIMELINE-LIVE-PEN-SPEC.md](docs/TIMELINE-LIVE-PEN-SPEC.md) | The Timeline's live pen window and its Transcribe (built Dec 2026): rules, measurements, decisions, pen checklist; with [mockup](docs/TIMELINE-LIVE-PEN-MOCKUP.html) |
+| [docs/style-refresh/](docs/style-refresh/) | **v4.15.0** Field Book look: FIELD-BOOK-SPEC.md (decisions, tokens, slices), mockups, and `reports/` (each slice's changes, what moved where, check lists; performance.md) |
 | [docs/NEOSMARTPEN-SDK-USAGE.md](docs/NEOSMARTPEN-SDK-USAGE.md) | Pen SDK usage |
 | [docs/EDITOR-IMPORT-SPEC.md](docs/EDITOR-IMPORT-SPEC.md) | The handwriting editor's import formats, which the JSON / Markdown exports follow |
 | [docs/v4-review/](docs/v4-review/) | **v4.0** wave reports and deferred-items report: what changed, manual check lists, what is left after 4.0 (the review itself is archived in `docs/Archive/2026-12-v4-ui-review/`) |
