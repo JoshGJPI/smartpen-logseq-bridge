@@ -114,6 +114,11 @@
     font-size: 13.5px;
   }
   .line:hover { background-color: var(--hover); }
+  /* A narrow host that names itself (the Library home): the words keep the room, the line above goes. */
+  @container task-rows (max-width: 940px) {
+    .line { grid-template-columns: var(--margin-col) minmax(0, 1fr) 84px minmax(80px, 130px) 24px; }
+    .line .under { display: none; }
+  }
   .box { display: flex; justify-content: flex-end; padding-right: 12px; }
   .what { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; padding-left: 10px; }
   .line .tx { font-size: 15px; }

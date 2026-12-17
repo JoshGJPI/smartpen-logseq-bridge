@@ -4,7 +4,8 @@
 <script>
   import Icon from '../ui/Icon.svelte';
   import { debug } from '$lib/debug.js';
-  import { bookAliases, log } from '$stores';
+  import { get } from 'svelte/store';
+  import { bookAliases, log, batchMode, startBatchMode, endBatchMode } from '$stores';
   import { getBookColor, notebookName } from '$utils/formatting.js';
   import { importStrokesFromFolder } from '$lib/storage/load-page.js';
   import PageCard from './PageCard.svelte';
@@ -35,6 +36,9 @@
     
     let successCount = 0;
     let failCount = 0;
+    // The canvas waits for the last page, then draws and fits them all once (not while a pen import has it waiting).
+    const batch = !get(batchMode);
+    if (batch) startBatchMode();
     
     for (let i = 0; i < pages.length; i++) {
       const page = pages[i];
@@ -61,6 +65,7 @@
       }
     }
     
+    if (batch) endBatchMode();
     importingAll = false;
     importProgress = { current: 0, total: 0, currentPage: 0, totalPages: 0 };
     

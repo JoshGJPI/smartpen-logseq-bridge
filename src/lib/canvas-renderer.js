@@ -32,6 +32,7 @@ import {
 } from './sketch-width.js';
 import { inkRoleColor } from './ink-roles.js';
 import { CONTEXT_INK } from './theme.js';
+import { labelFontPx, fitLabel } from './canvas-labels.js';
 import {
   BOOK_KEY_FRAGMENT, compareBookKeys
 } from './volumes.js';
@@ -1598,8 +1599,9 @@ export class CanvasRenderer {
         const r = match[1].trim();
         const g = match[2].trim();
         const b = match[3].trim();
-        // Use color at full opacity for border
-        borderColor = `rgba(${r},${g},${b},0.8)`;
+        // A shade deeper than the hue, so the light ones (yellow) still show on every background color.
+        const [br, bg, bb] = [r, g, b].map((v) => Math.round(Number(v) * 0.72));
+        borderColor = `rgba(${br},${bg},${bb},0.9)`;
         // The label is text, so the same hue at half strength: readable on white.
         const [dr, dg, db] = [r, g, b].map((v) => Math.round(Number(v) * 0.5));
         labelColor = `rgb(${dr},${dg},${db})`;
@@ -1611,7 +1613,7 @@ export class CanvasRenderer {
       this.ctx.strokeRect(left, top, width, height);
       
       // Draw page label ABOVE the border
-      const fontSize = Math.max(11, 13 * this.zoom);
+      const fontSize = labelFontPx(this.zoom);
       this.ctx.font = `600 ${fontSize}px 'Public Sans', 'Segoe UI', sans-serif`;
       this.ctx.fillStyle = labelColor;
       
@@ -1624,7 +1626,8 @@ export class CanvasRenderer {
         // names (the renderer has no aliases). Volume 2+ shows its volume, or two
         // same-numbered pages from different physical notebooks are
         // indistinguishable side by side; Vol 1 shows when there is a Vol 2.
-        let label = pageLabel(book, page, this.bookAliases || {});
+        // Fullest first; the first that fits over its own sheet is drawn (lib/canvas-labels.js).
+        let forms = [pageLabel(book, page, this.bookAliases || {}), `P${page}`];
 
         // In date order the notebook is no longer what places a page, so the
         // label has to say which day put it here — rows break on a change of
@@ -1634,7 +1637,8 @@ export class CanvasRenderer {
           if (captured !== undefined) {
             const d = new Date(captured);
             if (!Number.isNaN(d.getTime())) {
-              label = `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · ${label}`;
+              const day = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+              forms = [`${day} · ${forms[0]}`, `${day} · P${page}`, `P${page}`];
             }
           }
         }
@@ -1657,18 +1661,19 @@ export class CanvasRenderer {
         );
 
         if (hasUnsavedStrokeWork) {
-          label = `* ${label} *`;
+          forms = forms.map((f) => `* ${f} *`);
         }
         
         // Add scale percentage if not 1.0
         if (pageScale !== 1.0) {
           const scalePercent = Math.round(pageScale * 100);
-          label += ` (${scalePercent}%)`;
+          forms = [...forms.slice(0, -1).map((f) => `${f} (${scalePercent}%)`), ...forms.slice(-1)];
         }
         
         // Position label above the top border with some padding
         const labelY = top - 6;
-        this.ctx.fillText(label, left + 4, labelY);
+        const label = fitLabel(forms, width - 4, (f) => this.ctx.measureText(f).width);
+        if (label) this.ctx.fillText(label, left + 4, labelY);
       }
       
     });

@@ -42,6 +42,7 @@
 {/if}
 
 <style>
+  section { container: task-rows / inline-size; }
   .head {
     display: flex; align-items: center; flex-wrap: wrap; gap: 2px 14px; margin-left: calc(var(--margin-col) + 3px);
     padding: 12px 18px 4px 21px; border-bottom: 1px solid var(--rule);
