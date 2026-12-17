@@ -14,6 +14,9 @@
   import { onMount } from 'svelte';
   import LiveInkSheet from './LiveInkSheet.svelte';
   import LiveInkResult from './LiveInkResult.svelte';
+  import MarginRow from '../ui/MarginRow.svelte';
+  import TextButton from '../ui/TextButton.svelte';
+  import SolidButton from '../ui/SolidButton.svelte';
   import { liveWindow, liveWhole, liveUnsaved, livePicked, liveView, liveReveal, firstSight } from '$stores/live-ink.js';
   import { transcribeLivePage, liveRunning } from '$stores/live-transcribe.js';
   import { pageTranscriptions, isTranscribing } from '$stores/transcription.js';
@@ -95,8 +98,8 @@
 
 <div class="lw-at" bind:this={el}>
 {#if page}
-  <div class="lw-row">
-    <div class="lw-rail" aria-hidden="true"><i class="line"></i><i class="dot"></i><span>Now</span></div>
+  <MarginRow>
+    <b slot="margin" class="lw-now" aria-hidden="true">Now</b>
     <section class="lw" class:quiet={!writing} aria-label="What the pen is writing">
       <header class="lw-head">
         <span class="lw-state"><i></i>{writing ? 'Writing' : 'Paused'}</span>
@@ -130,46 +133,31 @@
           </div>
         {/if}
         <div class="lw-acts">
+          <TextButton on:click={() => ($liveWhole = !$liveWhole)}>{$liveWhole ? 'Follow the pen' : 'Whole page'}</TextButton>
+          <TextButton on:click={() => navigateTo('editor')} title="To select, delete or flag ink">Open in Editor</TextButton>
           {#if $hasMyScriptCredentials}
-            <button type="button" class="lw-btn main" disabled={$isTranscribing || !count} on:click={transcribeLivePage}
+            <SolidButton small disabled={$isTranscribing || !count} on:click={transcribeLivePage}
               title="Send this page's new ink to MyScript, without underlines, boxes and circles. Nothing is saved yet">
               {running ? 'Transcribing…' : 'Transcribe'}
-            </button>
+            </SolidButton>
           {:else}
-            <button type="button" class="lw-link" on:click={() => openSettings('handwriting')}>Add MyScript keys</button>
-            <button type="button" class="lw-btn main" disabled title="Transcribing needs MyScript keys (Settings)">Transcribe</button>
+            <TextButton tone="link" on:click={() => openSettings('handwriting')}>Add MyScript keys</TextButton>
+            <SolidButton small disabled title="Transcribing needs MyScript keys (Settings)">Transcribe</SolidButton>
           {/if}
-          <button type="button" class="lw-btn" on:click={() => ($liveWhole = !$liveWhole)}>{$liveWhole ? 'Follow the pen' : 'Whole page'}</button>
-          <button type="button" class="lw-btn" on:click={() => navigateTo('editor')} title="To select, delete or flag ink">Open in Editor</button>
         </div>
       </footer>
       <LiveInkResult {page} />
     </section>
-  </div>
+  </MarginRow>
 {/if}
 </div>
 
 <style>
-  .lw-at { scroll-margin: 64px 0 16px; } /* clear of the day's sticky heading */
-  .lw-row { display: flex; align-items: stretch; }
+  .lw-at { scroll-margin: 76px 0 16px; padding-bottom: 24px; } /* clear of the day's sticky heading */
+  .lw-now { font-family: var(--font-mono); font-size: 13px; line-height: 40px; color: var(--link); }
 
-  .lw-rail { position: relative; width: 84px; flex-shrink: 0; }
-  .lw-rail .line { position: absolute; top: 0; bottom: 0; right: 15px; width: 2px; background: var(--rule-soft); }
-  .lw-rail .dot {
-    position: absolute; top: 17px; right: 10px; width: 12px; height: 12px; border-radius: 50%; background: var(--link);
-  }
-  .lw-rail span { position: absolute; top: 14px; right: 30px; font-size: 12px; font-weight: 600; color: var(--link); }
-
-  .lw {
-    flex: 1;
-    min-width: 0;
-    background: var(--paper);
-    border: 1px solid var(--rule);
-    border-radius: 0;
-    overflow: hidden;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 10%, transparent);
-  }
-  .lw.quiet { border-color: var(--rule); box-shadow: none; }
+  .lw { background: var(--paper); border: 1px solid var(--link); overflow: hidden; }
+  .lw.quiet { border-color: var(--rule); }
 
   .lw-head {
     display: flex;
@@ -194,17 +182,17 @@
   .quiet .lw-state i { animation: none; }
   @keyframes lw-pulse { 50% { opacity: 0.35; } }
 
-  .lw-loc { position: relative; width: 20px; height: 27px; flex-shrink: 0; background: var(--paper); border: 1.5px solid var(--rule); border-radius: 2px; }
+  .lw-loc { position: relative; width: 20px; height: 27px; flex-shrink: 0; background: var(--paper); border: 1.5px solid var(--rule); }
   .lw-loc i { position: absolute; left: 1px; right: 1px; box-sizing: border-box; background: color-mix(in srgb, var(--link) 22%, transparent); border: 1px solid var(--link); }
 
   .lw-id { flex: 1; min-width: 0; line-height: 1.35; }
   .lw-id div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lw-title { font-size: 13.5px; font-weight: 650; color: var(--text); }
+  .lw-title { font-size: 14px; font-weight: 600; color: var(--text); }
   .lw-meta { font-size: 12px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
   .lw-meta b { color: var(--attention); font-weight: 600; }
 
   .lw-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; border-top: 1px solid var(--rule-soft); }
-  .lw-acts { display: flex; gap: 6px; margin-left: auto; }
+  .lw-acts { display: flex; align-items: center; gap: 8px; margin-left: auto; }
   .lw-pages { display: flex; flex-wrap: wrap; gap: 4px; }
   .lw-chip {
     height: 26px;
@@ -220,22 +208,5 @@
   }
   .lw-chip:hover { background: var(--hover); }
   .lw-chip.on { color: var(--link); font-weight: 600; background: var(--select); border-color: var(--rule); }
-  .lw-btn {
-    height: 28px;
-    padding: 0 10px;
-    font: inherit;
-    font-size: 12px;
-    color: var(--text);
-    background: var(--paper);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .lw-btn:hover { background: var(--hover); }
-  .lw-btn.main { color: var(--paper); background: var(--link); border-color: var(--link); }
-  .lw-btn.main:hover:not(:disabled) { background: var(--link-hover); }
-  .lw-btn:disabled { opacity: 0.5; cursor: default; }
-  .lw-link { padding: 0 4px; font: inherit; font-size: 12px; color: var(--link); background: none; border: none; text-decoration: underline; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .lw-state i { animation: none; } }
 </style>

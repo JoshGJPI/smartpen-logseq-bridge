@@ -4,7 +4,7 @@
   lib/timeline-feed.js emptyDayMarks (notes point at it, today, a one-day range's day); every other
   run of empty days stays one FeedGap line.
 
-  A compact sticky heading ("Nothing written"; TODAY on today), then the day's "Pointed here":
+  A compact sticky heading (its number in the margin, softer than a day with ink; "Today, nothing written yet"), then the day's "Pointed here":
   the inline list, open, or the column beside it when the feed's `panel` is on. No pages, so
   nothing to load; it registers with the feed only for the scroll-spy and jumps. Today hosts the live
   pen window (docs/TIMELINE-LIVE-PEN-SPEC.md) until its first save makes it a FeedDay.
@@ -15,7 +15,9 @@
   import PointedHerePanel from './PointedHerePanel.svelte';
   import LiveInkWindow from './LiveInkWindow.svelte';
   import { liveWindow } from '$stores/live-ink.js';
+  import MarginRow from '../ui/MarginRow.svelte';
   import { dayLabel } from '$lib/timeline.js';
+  import { dayNumber, dayWords } from '$lib/timeline-span-label.js';
 
   /** An `empty: true` day entry from feedSkeleton(). */
   export let item;
@@ -30,46 +32,34 @@
   onDestroy(() => unregister());
 
   $: isToday = item.day === today;
+  $: words = dayWords(item.day, today);
   $: live = $liveWindow.shown && $liveWindow.today === item.day;
 </script>
 
 <section class="fe" class:with-panel={panel} bind:this={el} data-day={item.day}>
   <div class="fe-main">
     <div class="fe-head">
-      <h2>{dayLabel(item.day)}</h2>
-      {#if isToday}<span class="fe-today">Today</span>{/if}
-      <span class="fe-none">{live ? 'Nothing saved yet' : isToday ? 'Nothing written yet' : 'Nothing written'}</span>
+      <MarginRow align="baseline">
+        <span slot="margin" class="fe-num" aria-hidden="true">{dayNumber(item.day)}</span>
+        <div class="fe-title">
+          <h2 aria-label={dayLabel(item.day)} title={dayLabel(item.day)}>{words.weekday}</h2>
+          <span>{words.when}, {live ? 'nothing saved yet' : isToday ? 'nothing written yet' : 'nothing written'}</span>
+        </div>
+      </MarginRow>
     </div>
-    {#if !panel}<PointedHere day={item.day} startOpen />{/if}
+    {#if !panel}<PointedHere day={item.day} {today} startOpen />{/if}
     {#if live}<LiveInkWindow />{/if}
   </div>
-  {#if panel}<PointedHerePanel day={item.day} />{/if}
+  {#if panel}<PointedHerePanel day={item.day} {today} />{/if}
 </section>
 
 <style>
   .fe { padding-bottom: 18px; }
-  .fe.with-panel { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; }
+  .fe.with-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--tf-aside, 208px); gap: 26px; }
   .fe-main { min-width: 0; }
-  .fe-head {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    padding: 12px 0 8px;
-    margin-bottom: 8px;
-    background: var(--page);
-    border-bottom: 1px dashed var(--rule);
-  }
-  .fe-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--text-soft); }
-  .fe-none { font-size: 12.5px; font-style: italic; color: var(--text-soft); }
-  .fe-today {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--link);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    padding: 1px 5px;
-  }
+  .fe-head { position: sticky; top: 0; z-index: 3; padding: 14px 0 8px; background: var(--page); }
+  .fe-num { font-family: var(--font-head); font-size: 38px; font-weight: 500; line-height: 44px; color: var(--text-soft); }
+  .fe-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; }
+  .fe-title h2 { margin: 0; font-family: var(--font-head); font-size: 23px; font-weight: 500; line-height: 32px; color: var(--text-soft); }
+  .fe-title span { font-size: 13.5px; color: var(--text-soft); }
 </style>

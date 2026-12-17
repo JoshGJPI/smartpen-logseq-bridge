@@ -1,5 +1,5 @@
 <!--
-  PointedHere.svelte — a Timeline day's "N notes pointed here" (v4.3.0, docs/DATE-REFS-SPEC.md Phase 2).
+  PointedHere.svelte: a Timeline day's "N notes point to today" (v4.3.0, docs/DATE-REFS-SPEC.md Phase 2).
 
   The lines, written on other days, whose dates resolve to this day ("Roof Trusses come tomorrow",
   written Wed Nov 4, under Thu Nov 5). Collapsed to the count; open, one row per line: how long before
@@ -16,10 +16,15 @@
   import { pointedHereContext, openPointedSitting } from '$stores/pointed-here.js';
   import { pointedHereRows, phraseSegments } from '$lib/pointed-here.js';
   import { dayShort } from '$lib/date-refs.js';
+  import Icon from '../ui/Icon.svelte';
+  import MarginRow from '../ui/MarginRow.svelte';
+  import { plural } from '$lib/plural.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   /** The day key this list is for. */
   export let day;
+  /** Today's day key, so the heading can say "today". */
+  export let today = null;
   /** Open at first (v4.10.0: an empty day's header, where the list is the point). */
   export let startOpen = false;
 
@@ -40,11 +45,11 @@
 </script>
 
 {#if list.count}
-  <div class="ph">
+  <MarginRow><div class="ph">
     <button type="button" class="ph-pill" aria-expanded={open} on:click={() => (open = !open)}
       title={open ? 'Hide the notes that named this day' : 'Show the notes, written on other days, that named this day'}>
-      <span class="ph-caret" class:open aria-hidden="true">▸</span>
-      {list.count} {list.count === 1 ? 'note' : 'notes'} pointed here
+      <Icon name={open ? 'down' : 'forward'} size={14} />
+      {list.count} {plural(list.count, 'note points', 'notes point')} to {day === today ? 'today' : dayShort(day)}
     </button>
     {#if open}
       {#each groups as g (g.id)}
@@ -70,54 +75,30 @@
         </ul>
       {/each}
     {/if}
-  </div>
+  </div></MarginRow>
 {/if}
 
 <style>
-  .ph { margin: -4px 0 14px 84px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .ph { margin: -2px 0 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 
   .ph-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 10px;
-    border: none;
-    border-radius: var(--radius);
-    background: var(--select);
-    color: var(--link);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; margin-left: -4px; padding: 2px 4px; border: none;
+    border-radius: var(--radius); background: none; color: var(--link); font: inherit; font-size: 13.5px; cursor: pointer;
   }
-  .ph-pill:hover { background: var(--select); }
-  .ph-caret { display: inline-block; font-size: 12px; transition: transform 0.12s; }
-  .ph-caret.open { transform: rotate(90deg); }
+  .ph-pill:hover { text-decoration: underline; }
 
-  .ph-group { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--text-soft); }
-
-  .ph-rows { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+  .ph-group { margin-top: 4px; font-size: 12.5px; color: var(--text-soft); }
+  .ph-rows { list-style: none; margin: 0; padding: 0; width: 100%; border-top: 1px solid var(--rule); }
 
   .ph-row {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 3.4rem minmax(0, 1fr) auto;
-    gap: 12px;
-    align-items: center;
-    padding: 7px 10px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--paper);
-    text-align: left;
-    cursor: pointer;
-    font: inherit;
+    width: 100%; display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; gap: 14px; align-items: baseline;
+    padding: 7px 0; border: none; border-bottom: 1px solid var(--rule); background: none; text-align: left; font: inherit; cursor: pointer;
   }
-  .ph-row:hover { border-color: var(--rule); background: var(--paper); }
+  .ph-row:hover { background: var(--hover); }
 
-  .ph-ago { display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-  .ph-ago b { font-size: 14px; color: var(--text); }
-
+  .ph-ago { font-size: 12.5px; color: var(--text-soft); white-space: nowrap; }
+  .ph-ago b { margin-right: 3px; color: var(--text); }
   .ph-text { font-size: 13.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ph-text mark { background: none; color: var(--link); font-weight: 600; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
-
-  .ph-meta { display: flex; flex-direction: column; align-items: flex-end; font-size: 12px; color: var(--text-soft); white-space: nowrap; }
+  .ph-text mark { background: none; color: inherit; box-shadow: 0 2px 0 var(--link); }
+  .ph-meta { display: flex; gap: 14px; font-size: 12.5px; color: var(--text-soft); white-space: nowrap; }
 </style>

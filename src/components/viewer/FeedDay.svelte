@@ -12,8 +12,10 @@
   height as a placeholder, so the scroll position doesn't jump.
 
   Under a tag filter (v3.26.0) the sittings are built from the tagged blocks'
-  strokes only (narrowDayPages); the rest of each page stays grey context, and a
-  page that couldn't be narrowed says so on its strip.
+  strokes only (narrowDayPages); the rest of each page stays grey context, page that couldn't be narrowed says so under its strip.
+
+  Field Book (slice 2): the day's number is in the margin, its weekday heads the content. Each page rides to FeedPart
+  with its doc and whether its links can be trusted, for the text beside the ink (lib/viewer/feed-lines.js).
 
   Date marks (v4.5.0, docs/DATE-REFS-SPEC.md D7): each page's are computed once
   here from the doc already read (feedPageMarks, anchored on the RAW index entry,
@@ -30,6 +32,8 @@
   import { onMount, onDestroy } from 'svelte';
   import FeedCard from './FeedCard.svelte';
   import OverflowMenu from './OverflowMenu.svelte';
+  import MarginRow from '../ui/MarginRow.svelte';
+  import TextButton from '../ui/TextButton.svelte';
   import PointedHere from './PointedHere.svelte';
   import PointedHerePanel from './PointedHerePanel.svelte';
   import FeedDayStatus from './FeedDayStatus.svelte';
@@ -37,8 +41,10 @@
   import { liveWindow } from '$stores/live-ink.js';
   import { isCoveredByLive } from '$lib/live-ink.js';
   import { addToPrintList } from '$stores/print.js';
-  import { daySessions, indexPageStrokes, estimateDayHeight, formatDuration, SITTING_TITLE, SESSION_GAP_MS } from '$lib/timeline-feed.js';
+  import { daySessions, indexPageStrokes, estimateDayHeight, SITTING_TITLE } from '$lib/timeline-feed.js';
   import { dayLabel } from '$lib/timeline.js';
+  import { dayNumber, dayWords } from '$lib/timeline-span-label.js';
+  import { plural } from '$lib/plural.js';
   import { debug } from '$lib/debug.js';
   import { timelineTagFilter, timelineIndex, loadTimeline } from '$stores/timeline.js';
   import { pageOrientations } from '$stores/orientation.js';
@@ -56,6 +62,8 @@
   export let loader;
   export let pxPerUnit = 10;
   export let busy = false;
+  /** Today's day key. */
+  export let today = null;
   /** (el, day) => unregister — the parent observes this day's element. */
   export let register = () => () => {};
   export let onOpenPage = () => {};
@@ -138,7 +146,7 @@
       const map = new Map();
       for (const p of present) {
         const why = narrowed.why.get(`${p.book}/${p.pageId}`) || null;
-        map.set(`${p.book}/${p.pageId}`, { book: p.book, pageId: p.pageId, scopeWhy: why, ...indexPageStrokes(p.doc) });
+        map.set(`${p.book}/${p.pageId}`, { book: p.book, pageId: p.pageId, scopeWhy: why, doc: p.doc, trusted: isTrustworthyTranscript(p.doc), ...indexPageStrokes(p.doc) });
       }
       pagesByKey = map;
       docs = present;
@@ -187,158 +195,64 @@
   $: live = $liveWindow.shown && $liveWindow.today === item.day;
   $: cards = live && $liveWindow.sitting ? sessions.filter((s) => !isCoveredByLive(s, $liveWindow.sitting.starts)) : sessions;
 
-  $: span = status === 'ready' && sessions.length
-    ? ` · ${clock(sessions[0].startTime)} – ${clock(sessions[sessions.length - 1].endTime)}`
-    : '';
-
-  // The window is the day's last sitting. Cards it doesn't cover can be of this same sitting (begun before
-  // the app started): no gap to name then.
-  $: liveGap = cards.length && $liveWindow.sitting
-    && $liveWindow.sitting.startTime - cards[cards.length - 1].endTime > SESSION_GAP_MS
-    ? gapLabel(cards[cards.length - 1], $liveWindow.sitting) : '';
-
-  // Within a day the cards always read oldest to newest (a meeting's notes stay
-  // in the order they were written); only the days themselves follow `order`.
-  // Sittings are more than the session gap apart by definition, so this is
-  // never tiny.
-  function gapLabel(a, b) {
-    return `${formatDuration(b.startTime - a.endTime)} later`;
-  }
+  $: words = dayWords(item.day, today);
+  $: sittings = status === 'ready' && cards.length ? `${cards.length} ${plural(cards.length, 'sitting')}` : '';
+  $: tally = [words.when, sittings, `${item.pages} ${plural(item.pages, 'page')}`].filter(Boolean).join(', ');
+  $: tallyTitle = `${fmt(item.strokes)} strokes${status === 'ready' && sessions.length
+    ? `, ${clock(sessions[0].startTime)} to ${clock(sessions[sessions.length - 1].endTime)}` : ''}.\n${SITTING_TITLE}`;
+  // Within a day the sittings always read oldest to newest (a meeting's notes stay in the order they were
+  // written); only the days themselves follow `order`.
 </script>
 
 <section class="fd" class:with-panel={panel} bind:this={el} data-day={item.day}
   style:min-height={status === 'ready' ? null : `${placeholder}px`}>
   <div class="fd-main">
     <div class="fd-head">
-      <div class="fd-title">
-        <h2>{heading}</h2>
-        <span>{fmt(item.strokes)} strokes · {item.pages} page{item.pages === 1 ? '' : 's'}{span}</span>
-      </div>
-      <!-- Day-level load, in an overflow like the cards' (package C). -->
-      <OverflowMenu label="More for this day" items={[{
-        label: busy ? 'Loading…' : 'Load day into Editor',
-        disabled: busy,
-        onSelect: () => onLoadDay(item.day)
-      }, {
-        label: `Add the day's ${item.entries.length === 1 ? 'page' : `${item.entries.length} pages`} to print list`,
-        onSelect: () => addToPrintList(item.entries)
-      }]} />
+      <MarginRow align="baseline">
+        <span slot="margin" class="fd-num" aria-hidden="true">{dayNumber(item.day)}</span>
+        <div class="fd-title">
+          <h2 aria-label={heading} title={heading}>{words.weekday}</h2>
+          <span title={tallyTitle}>{tally}</span>
+          <TextButton tone="link" disabled={busy} on:click={() => onLoadDay(item.day)}
+            title="The rest of each page comes along as grey context">{busy ? 'Loading…' : 'Load day into Editor'}</TextButton>
+          <OverflowMenu quiet label="More for this day" items={[{
+            label: `Add the day's ${item.entries.length === 1 ? 'page' : `${item.entries.length} pages`} to print list`,
+            onSelect: () => addToPrintList(item.entries)
+          }]} />
+        </div>
+      </MarginRow>
     </div>
-    {#if !panel}<PointedHere day={item.day} />{/if}
+    {#if !panel}<PointedHere day={item.day} {today} />{/if}
 
     {#if status === 'ready'}
-      {#each cards as s, i (s.id)}
-        {#if i > 0}
-          <div class="fd-gap"><div class="fd-rail"><i class="line"></i></div><span>{gapLabel(cards[i - 1], s)}</span></div>
-        {/if}
-        <div class="fd-row">
-          <div class="fd-rail">
-            <i class="line"></i><i class="dot"></i>
-            <span class="fd-time" title={SITTING_TITLE}>{clock(s.startTime)}</span>
-          </div>
-          <FeedCard
-            session={s}
-            pages={shownPages}
-            onOpen={onOpenPage}
-            onLoad={onLoadSession}
-          />
-        </div>
+      {#each cards as s (s.id)}
+        <FeedCard session={s} pages={shownPages} onOpen={onOpenPage} onLoad={onLoadSession} />
       {:else}
-        {#if !sessions.length}<p class="fd-note">This day's ink isn't on disk any more. <button type="button" class="fd-link" on:click={() => loadTimeline({ force: true })}>Refresh dates</button></p>{/if}
+        {#if !sessions.length}<MarginRow><p class="fd-note">This day's ink isn't on disk any more.
+          <TextButton tone="link" on:click={() => loadTimeline({ force: true })}>Refresh dates</TextButton></p></MarginRow>{/if}
       {/each}
     {:else}
-      <FeedDayStatus {status} entries={item.entries} {loadedCount} {error} onRetry={retry} />
+      <MarginRow><FeedDayStatus {status} entries={item.entries} {loadedCount} {error} onRetry={retry} /></MarginRow>
     {/if}
-    {#if live}
-      {#if status === 'ready' && cards.length}
-        <div class="fd-gap"><div class="fd-rail"><i class="line"></i></div><span>{liveGap}</span></div>
-      {/if}
-      <LiveInkWindow />
-    {/if}
+    {#if live}<LiveInkWindow />{/if}
   </div>
-  {#if panel}<PointedHerePanel day={item.day} />{/if}
+  {#if panel}<PointedHerePanel day={item.day} {today} />{/if}
 </section>
 
 <style>
-  .fd { padding-bottom: 26px; }
-  /* v4.8.0: the feed and the "Pointed here" column; the column stretches the day's height so its
+  .fd { padding-bottom: 12px; }
+  /* v4.8.0: the feed and the "Points to" column; the column stretches the day's height so its
      sticky box follows you through the day and hands over at the next. */
-  .fd.with-panel { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; }
+  .fd.with-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--tf-aside, 208px); gap: 26px; }
   .fd-main { min-width: 0; }
 
-  .fd-head {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 16px 0 10px;
-    margin-bottom: 12px;
-    background: var(--page);
-    border-bottom: 1px solid var(--rule);
-  }
+  .fd-head { position: sticky; top: 0; z-index: 3; padding: 14px 0 8px; background: var(--page); }
+  .fd-num { font-family: var(--font-head); font-size: 38px; font-weight: 800; line-height: 44px; color: var(--text); }
 
-  .fd-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
-  .fd-title h2 { margin: 0; font-size: 17px; font-weight: 650; color: var(--text); }
-  .fd-title span { font-size: 12.5px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+  .fd-title { display: flex; align-items: baseline; gap: 2px 14px; flex-wrap: wrap; min-width: 0; }
+  .fd-title h2 { margin: 0; font-family: var(--font-head); font-size: 23px; font-weight: 600; line-height: 32px; color: var(--text); }
+  .fd-title > span { font-size: 13.5px; color: var(--text-soft); }
+  .fd-title :global(.om-btn) { align-self: center; }
 
-  .fd-link {
-    background: none;
-    border: none;
-    color: var(--link);
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    padding: 4px 2px;
-  }
-  .fd-link:hover { text-decoration: underline; }
-
-  .fd-row { display: flex; align-items: stretch; }
-  .fd-gap { display: flex; height: 32px; }
-  .fd-gap span {
-    display: flex;
-    align-items: center;
-    padding-left: 12px;
-    font-size: 12px;
-    font-style: italic;
-    color: var(--text-soft);
-  }
-
-  /* The timeline rail: a line down the left with a dot and the start time at
-     each card. */
-  .fd-rail { position: relative; width: 84px; flex-shrink: 0; }
-  .fd-rail .line {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 15px;
-    width: 2px;
-    background: var(--rule-soft);
-  }
-  .fd-rail .dot {
-    position: absolute;
-    top: 19px;
-    right: 10px;
-    width: 12px;
-    height: 12px;
-    box-sizing: border-box;
-    border-radius: 50%;
-    background: var(--paper);
-    border: 2px solid var(--text);
-  }
-  .fd-time {
-    position: absolute;
-    top: 14px;
-    right: 30px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .fd-note { margin: 0 0 0 84px; font-size: 12.5px; color: var(--text-soft); }
+  .fd-note { margin: 0; font-size: 13.5px; color: var(--text-soft); }
 </style>

@@ -153,25 +153,8 @@
   }
 
   .fp-legend {
-    position: absolute;
-    top: 8px;
-    right: 10px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: color-mix(in srgb, var(--paper) 92%, transparent);
-    border: 1px solid var(--rule);
-    border-radius: 0;
-    padding: 2px 8px;
-    font-size: 12px;
-    color: var(--text-soft);
-    pointer-events: none;
+    position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 6px; padding: 1px 8px;
+    background: color-mix(in srgb, var(--paper) 92%, transparent); font-size: 12px; color: var(--text-soft); pointer-events: none;
   }
-
-  .fp-legend i {
-    width: 14px;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--bar);
-  }
+  .fp-legend i { width: 14px; height: 3px; background: var(--ink-context); }
 </style>

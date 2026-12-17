@@ -404,7 +404,7 @@ export function extendFeedRange(days, from, to, order = 'newest', count = 3) {
  * @param {number} pxPerUnit  the feed's render scale
  */
 export function estimateDayHeight(entries, pxPerUnit) {
-  const HEADER = 62, CARD_CHROME = 58, GAP = 34;
+  const HEADER = 66, CARD_CHROME = 68, GAP = 0; // the day's heading; a sitting's own and the space under it
   let h = HEADER;
   for (const e of entries || []) {
     const units = Math.min(PAGE_MIN_HEIGHT, Math.max(BAND_MIN_HEIGHT, (e.strokes || 0) / 11));

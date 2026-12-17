@@ -7,6 +7,8 @@
 <script>
   import { dayStart } from '$lib/timeline.js';
   import { clearTimelineFilters } from '$stores/timeline.js';
+  import SolidButton from '../ui/SolidButton.svelte';
+  import TextButton from '../ui/TextButton.svelte';
 
   /** The range has no ink at all. */
   export let empty = false;
@@ -32,17 +34,17 @@
   <div class="fe-title">No ink in {rangeLabel}{filtering ? ' for this filter' : ''}</div>
   {#if filtering}
     <!-- The one reset, here too (V4-11): a filter kept from last time can empty a day. -->
-    <div class="fe-actions"><button type="button" class="fe-btn" on:click={clearTimelineFilters}>Clear filters</button></div>
+    <div class="fe-actions"><SolidButton small kind="outline" on:click={clearTimelineFilters}>Clear filters</SolidButton></div>
   {/if}
 {/if}
 {#if hasMore}
   <div class="fe-sub">{order === 'oldest' ? 'Later' : 'Earlier'} days load as you scroll</div>
   <div class="fe-actions">
-    <button type="button" class="fe-btn load" on:click={onMore}>
+    <SolidButton small kind="outline" on:click={onMore}>
       {order === 'oldest' ? 'Show later days' : 'Show earlier days'}
-    </button>
+    </SolidButton>
     {#if !empty}
-      <button type="button" class="fe-btn" on:click={onTop}>Back to top</button>
+      <TextButton tone="link" on:click={onTop}>Back to top</TextButton>
     {/if}
   </div>
 {:else}
@@ -50,41 +52,20 @@
     {#if !farDay}
       Nothing written{filtering ? ' matching this filter' : ''} yet
     {:else if order === 'oldest'}
-      You're up to date — the last ink{filtering ? ' matching this filter' : ''} is from {longDay(farDay)}
+      You're up to date. The last ink{filtering ? ' matching this filter' : ''} is from {longDay(farDay)}
     {:else}
-      That's everything — the first ink{filtering ? ' matching this filter' : ''} is from {longDay(farDay)}
+      That's everything. The first ink{filtering ? ' matching this filter' : ''} is from {longDay(farDay)}
     {/if}
   </div>
   {#if !empty}
     <div class="fe-actions">
-      <button type="button" class="fe-btn" on:click={onTop}>Back to top</button>
+      <TextButton tone="link" on:click={onTop}>Back to top</TextButton>
     </div>
   {/if}
 {/if}
 
 <style>
-  .fe-title { font-size: 14px; font-weight: 650; color: var(--text); }
-  .fe-sub { font-size: 12px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
-  .fe-actions { display: flex; gap: 8px; }
-
-  .fe-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 11px;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--paper);
-    color: var(--text-soft);
-    font-size: 12.5px;
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background-color 0.15s;
-  }
-  .fe-btn:hover { background: var(--hover); border-color: var(--rule); }
-  .fe-btn.load { color: var(--link); border-color: var(--rule); font-weight: 600; }
-  .fe-btn.load:hover { background: var(--select); border-color: var(--link); }
+  .fe-title { font-family: var(--font-head); font-size: 17px; font-weight: 600; color: var(--text); }
+  .fe-sub { font-size: 13px; color: var(--text-soft); }
+  .fe-actions { display: flex; align-items: center; gap: 8px; }
 </style>

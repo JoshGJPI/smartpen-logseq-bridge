@@ -5,6 +5,7 @@
 -->
 <script>
   import { bookAliases } from '$stores';
+  import TextButton from '../ui/TextButton.svelte';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   /** 'loading' | 'error' | 'idle' */
@@ -26,7 +27,7 @@
   </div>
 {:else if status === 'error'}
   <p class="fd-note">Couldn't read this day's pages: {error}
-    <button type="button" class="fd-link" on:click={onRetry}>Retry</button></p>
+    <TextButton tone="link" on:click={onRetry}>Retry</TextButton></p>
 {:else}
   <div class="fd-placeholder">
     <div class="fd-chips">
@@ -39,56 +40,14 @@
 {/if}
 
 <style>
-  .fd-status {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-left: 84px;
-    font-size: 12px;
-    color: var(--text-soft);
-    font-variant-numeric: tabular-nums;
-  }
-  .fd-bar { width: 140px; height: 4px; border-radius: 2px; background: var(--hover); overflow: hidden; }
+  .fd-status { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-soft); }
+  .fd-bar { width: 140px; height: 3px; background: var(--rule-soft); overflow: hidden; }
   .fd-bar i { display: block; height: 100%; background: var(--link); transition: width 0.2s; }
 
-  .fd-placeholder {
-    margin-left: 84px;
-    min-height: 120px;
-    box-sizing: border-box;
-    border: 1.5px dashed var(--rule);
-    border-radius: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 16px;
-    font-size: 12px;
-    color: var(--text-soft);
-  }
-  .fd-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .fd-chip {
-    display: inline-flex;
-    gap: 6px;
-    background: var(--paper);
-    border: 1px solid var(--rule);
-    border-radius: 0;
-    padding: 3px 10px;
-    color: var(--text-soft);
-  }
-  .fd-chip em { font-style: normal; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+  .fd-placeholder { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 16px; font-size: 13px; color: var(--text-soft); }
+  .fd-chips { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .fd-chip em { font-style: normal; font-family: var(--font-mono); font-size: 12.5px; }
 
-  .fd-note { margin: 0 0 0 84px; font-size: 12.5px; color: var(--text-soft); }
-
-  .fd-link {
-    background: none;
-    border: none;
-    color: var(--link);
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    padding: 4px 2px;
-  }
-  .fd-link:hover { text-decoration: underline; }
+  .fd-note { margin: 0; font-size: 13.5px; color: var(--text-soft); }
+  @media (prefers-reduced-motion: reduce) { .fd-bar i { transition: none; } }
 </style>
