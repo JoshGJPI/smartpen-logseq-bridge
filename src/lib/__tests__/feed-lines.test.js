@@ -39,12 +39,12 @@ describe('sittingText', () => {
     expect(sittingText(doc, new Set(s), { trusted: false }).kind).toBe('lines');
   });
 
-  it('says none for ink with no text, not-text when all of it is marked so', () => {
+  it('says none on a page with no text, unread for ink its text leaves out, not-text when all of it is marked so', () => {
     const raw = stroke('x');
     const mark = stroke('y', null, { textless: true });
     const d = page(doc.transcript.lines, [...s, raw, mark]);
-    expect(sittingText(d, new Set([raw]), { trusted: true }).kind).toBe('none');
-    expect(sittingText(d, new Set([raw, mark]), { trusted: true }).kind).toBe('none');
+    expect(sittingText(d, new Set([raw]), { trusted: true }).kind).toBe('unread');
+    expect(sittingText(d, new Set([raw, mark]), { trusted: true }).kind).toBe('unread');
     expect(sittingText(d, new Set([mark]), { trusted: true }).kind).toBe('not-text');
     expect(sittingText(page([], [raw]), new Set([raw]), { trusted: false }).kind).toBe('none');
     expect(sittingText(null, new Set(), { trusted: false }).kind).toBe('none');

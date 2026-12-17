@@ -47,9 +47,9 @@
   }
 </script>
 
-{#if text.kind === 'none'}
+{#if text.kind === 'none' || text.kind === 'unread'}
   <div class="fl-none">
-    <p>Open this page in the Editor to read its ink as text.</p>
+    <p>{text.kind === 'unread' ? 'The page has text, but this ink isn’t in it. Transcribe it in the Editor.' : 'Open this page in the Editor to read its ink as text.'}</p>
     <SolidButton small kind="outline" disabled={opening} on:click={openInEditor}
       title="Loads the page. Transcribe is in the Editor">Open in Editor</SolidButton>
   </div>

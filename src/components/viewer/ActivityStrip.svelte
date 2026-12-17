@@ -67,6 +67,8 @@
   $: today = $feedEmptyDays.today;
   $: extent = stripMonths($timelineDays, today);
   $: followRange(extent, $timelineRange);
+  // Above `layout`: Svelte can't see that this sets `view`, so what reads `view` must come after it.
+  $: turnWithFeed($feedDayInView);
   $: layout = view && width ? stripLayout($timelineDays, view, width, extent) : null;
   $: pxPerDay = layout ? width / layout.span : 0;
   $: cells = pxPerDay >= STRIP_DAY_CELL_PX ? stripDayCells(layout) : null;
@@ -111,7 +113,6 @@
     else setView(keepInView(monthView(range.to || ext.lastPick, ext), range.from, range.to, ext));
   }
 
-  $: turnWithFeed($feedDayInView);
   function turnWithFeed(day) {
     if (!view || !extent) return;
     const next = turnToDay(view, day, extent);

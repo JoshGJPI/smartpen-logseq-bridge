@@ -12,6 +12,9 @@
   The sitting's strokes draw in ink and everything else on the page in the canvas's context-ink grey, the same
   convention as a date load in the Editor. The page's name opens it in the Library; the ⋯ holds Whole page / Only this
   sitting and whatever the card adds (`menuItems`: the sitting's Load and Print).
+
+  A host that shows only ink (a tag page's Blocks as ink, tags/TagBlockInk.svelte) passes no `page.doc`: then there is no
+  margin and no text, just the title, its `meta` and the strip.
 -->
 <script>
   import { NCODE_SCALE } from '$lib/viewer/page-svg.js';
@@ -21,7 +24,6 @@
   import { pageOrientations } from '$stores/orientation.js';
   import { rotationFor, rotateFrame, rotateBox, svgRotationTransform } from '$lib/page-orientation.js';
   import OverflowMenu from './OverflowMenu.svelte';
-  import MarginRow from '../ui/MarginRow.svelte';
   import FeedLines from './FeedLines.svelte';
   import { sittingText } from '$lib/viewer/feed-lines.js';
   import { bookAliases } from '$stores';
@@ -37,6 +39,8 @@
   export let page;
   /** The page's full name ("JPI Dotted · P42"). */
   export let title = '';
+  /** Beside the title when there is no text column. */
+  export let meta = '';
   /** The margin's times: when this page's ink began, and when the sitting ended ('' for a later page). */
   export let start = '';
   export let end = '';
@@ -52,8 +56,9 @@
   let inkHeight = 0;
 
   // The sitting's lines beside the ink; a filter that narrowed the page (`scoped`) leaves unlinked lines out.
+  $: alone = !page.doc;
   $: text = sittingText(page.doc, part.strokes, { trusted: page.trusted, scoped: page.scopeWhy === 'scoped' });
-  $: heading = text.title || (text.kind === 'none' ? 'Not transcribed yet' : notebookName(part.book, $bookAliases));
+  $: heading = alone ? title : text.title || (text.kind === 'none' ? 'Not transcribed yet' : text.kind === 'unread' ? 'Not in the text yet' : notebookName(part.book, $bookAliases));
 
   // The printed page behind this part ({ frame, url }), when its book has one and
   // backgrounds are on. Resolution never throws: no paper is simply null, and the
@@ -143,48 +148,56 @@
   ];
 </script>
 
-<div class="fp">
-  <MarginRow>
-    <div slot="margin" class="fp-times" title={timesTitle}>
-      <b>{start}</b>{#if end && end !== start}<span>{end}</span>{/if}
+<div class="fp" class:alone>
+  {#if !alone}
+    <div class="fp-times" title={timesTitle}><b>{start}</b>{#if end && end !== start}<span>{end}</span>{/if}</div>
+  {/if}
+
+  <div class="fp-in" class:outlined>
+    <div class="fp-head">
+      <h3 class:quiet={!alone && !text.title}>{heading}</h3>
+      <button type="button" class="fp-page" on:click={() => onOpen(part)}
+        title="Open {title} in the Library ({pageKeyLabel(part.book, part.pageId)})">{#if alone}Open page{:else}{#if heading !== notebookName(part.book, $bookAliases)}{notebookName(part.book, $bookAliases)}&nbsp;{/if}<span>P{part.pageId}</span>{/if}</button>
+      {#if alone && meta}<span class="fp-meta">{meta}</span>{/if}
+      <FeedPartMarks book={part.book} pageId={part.pageId} />
+      <span class="fp-end">
+        <svg class="fp-loc" viewBox="{shown.x0} {shown.y0} {fw} {fh}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Where this sits on the page">
+          <title>Where this sits on the page</title>
+          <rect x={shown.x0} y={shown.y0} width={fw} height={fh} fill="var(--paper)" stroke="var(--bar)" stroke-width="1.2" vector-effect="non-scaling-stroke" />
+          {#each bands as b}
+            <rect x={shown.x0 + 1} y={b.y0} width={fw - 2} height={b.y1 - b.y0} fill="var(--link)" fill-opacity="0.35" />
+          {/each}
+        </svg>
+        <OverflowMenu quiet items={overflowItems} label={alone ? 'More for this page' : 'More for this sitting'} />
+      </span>
     </div>
 
-    <div class="fp-in" class:outlined>
-      <div class="fp-head">
-        <h3 class:quiet={!text.title}>{heading}</h3>
-        <button type="button" class="fp-page" on:click={() => onOpen(part)}
-          title="Open {title} in the Library ({pageKeyLabel(part.book, part.pageId)})">{#if text.title || text.kind === 'none'}{notebookName(part.book, $bookAliases)}&nbsp;{/if}<span>P{part.pageId}</span></button>
-        <FeedPartMarks book={part.book} pageId={part.pageId} />
-        <span class="fp-end">
-          <svg class="fp-loc" viewBox="{shown.x0} {shown.y0} {fw} {fh}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Where this sits on the page">
-            <title>Where this sits on the page</title>
-            <rect x={shown.x0} y={shown.y0} width={fw} height={fh} fill="var(--paper)" stroke="var(--bar)" stroke-width="1.2" vector-effect="non-scaling-stroke" />
-            {#each bands as b}
-              <rect x={shown.x0 + 1} y={b.y0} width={fw - 2} height={b.y1 - b.y0} fill="var(--link)" fill-opacity="0.35" />
-            {/each}
-          </svg>
-          <OverflowMenu quiet items={overflowItems} label="More for this sitting" />
-        </span>
-      </div>
-
-      <div class="fp-cols">
+    <div class="fp-cols">
+      {#if !alone}
         <div class="fp-text">
           <FeedLines {text} book={part.book} pageId={part.pageId} marks={page.dateMarks} {inkHeight} noteElsewhere={page.scopeWhy === 'untrusted'} />
         </div>
-        <div class="fp-ink" bind:clientHeight={inkHeight}>
-          <FeedStrip {views} {bands} {expanded} {shown} {frame} {bg} {turn} {greyNote} marks={dateMarks} onToggle={toggle} />
-          <!-- Under a tag filter: why this page wasn't narrowed, with Relink… where that is the fix (V4-25). -->
-          <ScopeNote why={page.scopeWhy} book={part.book} pageId={part.pageId} />
-        </div>
+      {/if}
+      <div class="fp-ink" bind:clientHeight={inkHeight}>
+        <FeedStrip {views} {bands} {expanded} {shown} {frame} {bg} {turn} {greyNote} marks={dateMarks} onToggle={toggle} />
+        <!-- Under a tag filter: why this page wasn't narrowed, with Relink… where that is the fix (V4-25). -->
+        <ScopeNote why={page.scopeWhy} book={part.book} pageId={part.pageId} />
       </div>
     </div>
-  </MarginRow>
+  </div>
 </div>
 
 <style>
-  .fp { padding-bottom: 30px; }
+  /* MarginRow's columns, written out because the margin is left off when the ink stands alone. */
+  .fp { display: grid; grid-template-columns: var(--margin-col) minmax(0, 1fr); padding-bottom: 30px; }
+  .fp-in { min-width: 0; margin-left: 24px; }
+  .fp.alone { display: block; padding: 8px 12px 12px; }
+  .alone .fp-in { margin-left: 0; }
+  .alone .fp-cols { display: block; }
+  .alone .fp-head h3 { font-size: 15px; line-height: 22px; }
+  .fp-meta { font-size: 12.5px; color: var(--text-soft); }
 
-  .fp-times { display: flex; flex-direction: column; padding-top: 3px; font-family: var(--font-mono); font-size: 13px; line-height: 19px; color: var(--text-soft); white-space: nowrap; }
+  .fp-times { display: flex; flex-direction: column; min-width: 0; padding: 3px 16px 0 0; text-align: right; font-family: var(--font-mono); font-size: 13px; line-height: 19px; color: var(--text-soft); white-space: nowrap; }
   .fp-times b { font-weight: 700; color: var(--text); }
 
   .fp-in.outlined { outline: 2px solid var(--link); outline-offset: 8px; }

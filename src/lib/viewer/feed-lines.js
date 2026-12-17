@@ -61,16 +61,19 @@ function outdented(rows) {
  * @param {object} doc  the PageDoc
  * @param {Set<object>} mine  the sitting's strokes on this page (the doc's own objects)
  * @param {{ trusted: boolean, scoped?: boolean }} opts
- * @returns {{ kind: 'lines'|'page'|'none'|'not-text', title: string, lines: Array<{index: number, id: string,
+ * @returns {{ kind: 'lines'|'page'|'none'|'unread'|'not-text', title: string, lines: Array<{index: number, id: string,
  *   text: string, depth: number, task: string|null, sketch: boolean}> }}
- *   'page': the whole page's text, since its lines aren't linked to ink; 'none': this ink isn't transcribed;
- *   'not-text': all of it is marked Not text.
+ *   'page': the whole page's text, since its lines aren't linked to ink; 'none': the page isn't transcribed;
+ *   'unread': the page has text but this ink isn't in it; 'not-text': all of it is marked Not text.
  */
 export function sittingText(doc, mine, { trusted, scoped = false }) {
   const lines = (doc && doc.transcript && doc.transcript.lines) || [];
   const pageStrokes = (doc && doc.strokes) || [];
   const strokes = [...(mine || [])];
-  const none = { kind: strokes.length && strokes.every((s) => s.textless) ? 'not-text' : 'none', title: '', lines: [] };
+  const hasText = lines.some((l) => l && String(l.text || '').trim());
+  const none = {
+    kind: strokes.length && strokes.every((s) => s.textless) ? 'not-text' : hasText ? 'unread' : 'none', title: '', lines: []
+  };
   if (!lines.length) return none;
 
   let kind = 'lines';

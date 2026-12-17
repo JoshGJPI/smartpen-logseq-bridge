@@ -51,6 +51,7 @@ transcription, pen or MCP code, and no new page reads in the feed.
 
 - A page whose lines are linked to ink: only the lines written in that sitting. A line with no ink goes with the one above.
 - A page whose links can't be trusted, written in several sittings: the whole page's text, a note that says so, and Relink….
+- A page with text that leaves this ink out: "Not in the text yet".
 - Not transcribed: "Not transcribed yet" and Open in Editor. Nothing on the Timeline can transcribe a saved page today, so
   there is no Transcribe button as in the mockup.
 - Under a tag filter, lines with no ink are left out, since nothing says they are in the tag's block.
@@ -63,7 +64,10 @@ transcription, pen or MCP code, and no new page reads in the feed.
 
 ## Checked
 
-- `npm test` and `npm run build`: see the end of this file.
+- `npm test`: 183 files, all tests pass. `vite build` (the first half of the installer build) passes.
+- A reviewer read the whole diff for lost behavior. It found three things, all fixed: a tag page's Blocks as ink showed
+  "Not transcribed yet" (it shares `FeedPart`), the strip could lag a month behind the feed, and ink added after a
+  transcript was called untranscribed.
 - In the running app with invented data, at 1440 and 1200 px: strip at month, year and all, an empty day, a tag filter,
   the points column, Tasks, search open on the Timeline. Real wheel zoom, drag to pick, move and resize, arrow key,
   scrolling until the range grows, Back to a sitting (outlined), whole page, Open in Editor.
@@ -77,6 +81,9 @@ transcription, pen or MCP code, and no new page reads in the feed.
 
 ## For the other slices
 
+- **Slice 3:** the Task groups list in the left panel can't be reached any more, since the panel is gone on Tasks. Its jump
+  list must be in the Tasks view before this is merged to anything Josh uses (the spec already gives it to slice 3).
+- **Tag pages:** `tags/TagBlockInk.svelte` passes `FeedPart` no `page.doc`, which keeps it ink only, with no margin.
 - **Slice 4 / `lib/shortcuts.js`:** list Ctrl Shift F as "Open Search" for the whole app; it works outside the Editor too.
 - **Slice 4 / `layout/ViewMenu`:** the Timeline's head restyles its button from outside (`:global`). A `TextButton` trigger
   there would remove that.
