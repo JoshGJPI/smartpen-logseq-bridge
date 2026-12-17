@@ -95,6 +95,7 @@ describe('the view', () => {
     expect(keepView(shrunk, 'year', extent, true)).toMatchObject({ start: 365, span: 365 });
     expect(keepView(modeView('all', small), 'all', extent)).toMatchObject({ start: 0, span: 730 });
     expect(keepView({ first: extent.first, start: 100, span: 38 }, 'month', taskStripExtent([row('2024-12-27')], TODAY))).toMatchObject({ start: 90, span: 38 });
+    expect(keepView({ first: small.first, start: 8, span: 30 }, null, extent, true)).toMatchObject({ start: 700, span: 30 });
     expect(viewAtEnd(modeView('month', extent), extent)).toBe(true);
     expect(viewAtEnd({ start: 0, span: 38 }, extent)).toBe(false);
   });

@@ -107,6 +107,7 @@ export function viewWithDay(view, day, extent) {
  */
 export function keepView(view, mode, extent, atEnd = false) {
   if (!view || mode === 'all' || (mode && atEnd)) return modeView(mode || 'month', extent);
+  if (atEnd) return clampView({ start: extent.totalDays, span: view.span }, extent);
   return rebaseView({ ...view, span: TASK_STRIP_SPANS[mode] || view.span }, extent);
 }
 

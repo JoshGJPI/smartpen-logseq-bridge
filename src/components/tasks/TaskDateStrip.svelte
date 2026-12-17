@@ -38,7 +38,8 @@
   let atEnd = saved.atEnd;
   let focusDay = null; // the column the arrow keys are on
 
-  const today = dayKey(Date.now());
+  let today = dayKey(Date.now());
+  $: $visibleTaskRows, (today = dayKey(Date.now())); // read again as tasks change, so it moves on after midnight
 
   // The days covered come from the rows before the find box, so typing in it never moves the strip.
   $: extent = taskStripExtent(rowsInStates($visibleTaskRows, $taskStatesShown), today);
@@ -79,7 +80,8 @@
   function pick(c) {
     focusDay = c.from;
     const now = $taskDays;
-    taskDays.set(now && now.from === c.from && now.to === c.to ? null : { from: c.from, to: c.to });
+    // Clears when the column holds the whole pick, also a day picked before the strip went to weeks.
+    taskDays.set(now && now.from >= c.from && now.to <= c.to ? null : { from: c.from, to: c.to });
   }
 
   /** The oldest open task's day: in view, and only its tasks. */
@@ -97,14 +99,14 @@
       setView(panView(view, (dx / Math.max(1, width)) * view.span, extent), mode);
       return;
     }
-    if (!dy) return;
+    if (!dy || !strip) return;
     const r = trackEl.getBoundingClientRect();
     const f = Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
-    const next = zoomView(view, view.start + f * view.span, f, Math.exp(dy * ZOOM_PER_PX), extent);
+    const next = zoomView(view, strip.layout.start + f * strip.layout.span, f, Math.exp(dy * ZOOM_PER_PX), extent);
     setView(next, next.span >= extent.totalDays ? 'all' : null);
   }
 
-  /** ← → move between columns that have tasks, on to the next screen at an end. */
+  /** ← → move between columns that have tasks, on to the next day with one past an end. */
   async function key(e, c) {
     const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
     if (!dir || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -113,8 +115,12 @@
       ? [...columns].reverse().find((x) => enabled(x) && x.from < c.from)
       : columns.find((x) => enabled(x) && x.from > c.from));
     let to = next();
-    if (!to && (dir < 0 ? outside.earlier : outside.later)) {
-      step(dir);
+    if (!to) {
+      const beyond = dir < 0
+        ? [...counts].reverse().find((d) => d.day < columns[0].from)
+        : counts.find((d) => d.day > columns[columns.length - 1].to);
+      if (!beyond) return;
+      setView(viewWithDay(view, beyond.day, extent), mode);
       await tick();
       to = next();
     }
@@ -167,7 +173,8 @@
   </div>
 
   <div class="right">
-    <Segmented items={TASK_STRIP_MODES} value={mode} label="Days shown on the strip" onChange={(m) => setView(modeView(m, extent), m)} />
+    <!-- Month and Year are the newest ones: moved away from today none is chosen, so a click goes back. -->
+    <Segmented items={TASK_STRIP_MODES} value={atEnd ? mode : null} label="Days shown on the strip" onChange={(m) => setView(modeView(m, extent), m)} />
     <div class="more">
       <TextButton tone="soft" disabled={!outside.earlier} title="Open tasks written before the days shown" on:click={() => step(-1)}>‹ {outside.earlier} earlier</TextButton>
       <TextButton tone="soft" disabled={!outside.later} title="Open tasks written after the days shown" on:click={() => step(1)}>{outside.later} later ›</TextButton>
