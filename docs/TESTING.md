@@ -180,7 +180,7 @@ Added in v4.0.0 (Wave 3). Last counted run (2026-11-30, v4.0.0): 143 files, 2,70
 | `selection-actions.test.js` | The Editor's one selection menu: order, enabling, Pressure ink tri-state, ⤓ marks |
 | `save-summary.test.js` | The save dialog's sentence and row words (non-zero kinds only) |
 | `canvas-pages.test.js` | `shownPages` show / hide rules |
-| `theme.test.js` | Field Book tokens (v4.15.0): text tokens at 4.5:1 or better on every ground of every background color, text on filled buttons and badges, dark ink; nothing loaded from the web; Oat when nothing is saved, a chosen White kept by name, the window opening in the default color, `data-theme` set (none for White) |
+| `theme.test.js` | Field Book tokens (v5.0.0): text tokens at 4.5:1 or better on every ground of every background color, text on filled buttons and badges, dark ink; nothing loaded from the web; Oat when nothing is saved, a chosen White kept by name, the window opening in the default color, `data-theme` set (none for White) |
 | `profile.test.js` | `electron/profile.cjs`: off when `SMARTPEN_PROFILE` is unset or empty, letters / digits / `-` only, a bad name refused (never the normal profile), the sibling folder, the window title |
 | `panel-widths.test.js` | `clampPanel` (limits and the room there is, shares kept as fractions, non-sizes refused), `readPanelWidths` |
 | `range-picker.test.js` | The Timeline's date control: `monthChoices` (cut to the ink, no ink), `wholeUnit`, `stepRange` (month to month, year to year, days by their count, stops at the ends), `rangeName` |
@@ -201,7 +201,7 @@ Extended in v4.0.0: `pen-memory`, `convert-task-boxes`, `left-panel`, `print-sel
 `view-history` (Timeline place), `page-changes` / `pending-changes` (Pressure ink / Not text sub-lists),
 `canvas-save-plan`, `point-edit`.
 
-Extended in v4.15.0 (Field Book): `print-html` (the app's background color never reaches a print: white page, no
+Extended in v5.0.0 (Field Book): `print-html` (the app's background color never reaches a print: white page, no
 token, no `data-theme`, no multiply), `page-svg` (thumbnails as one path, `simplifyLine`), `task-project-p187`
 (`pageProjectFallback`: a task in no project's block never takes the first of several numbers), `contextual-panel`
 (`frameFor`), `timeline-range` (the strip by months), `timeline-span-label` (day number and words for the margin),
@@ -214,7 +214,7 @@ When writing new tests follow the patterns in the existing files:
 
 ## Manual testing scenarios
 
-### Field Book (v4.15.0)
+### Field Book (v5.0.0)
 
 The slice reports in `docs/style-refresh/reports/` have the full check lists. Before the merge, on a **copy** of the
 data folder with the test profile (`npm run dev:fieldbook`, pick the copy in Settings → Data folder), at 1500 and 1200 px:

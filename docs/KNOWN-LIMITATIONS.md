@@ -87,7 +87,7 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   unlinks its ink. Unverified with a real
   MyScript run: deleting a line of a run not saved yet (unit-tested only).
 - **Tasks (v3.4.0).** A task's date is its page's capture days (stored `lineId`s are unreliable before Aug 2026);
-  since v4.15.0 its own line's day where the page's links are trusted and the capture-date index has `lineDays`. Its project is the project number nearest it in the transcript (`projectHint`, v3.6.1: its own
+  since v5.0.0 its own line's day where the page's links are trusted and the capture-date index has `lineDays`. Its project is the project number nearest it in the transcript (`projectHint`, v3.6.1: its own
   text, then the lines it sits under, then any earlier line) when the page is tagged with that number, else a
   project tag whose number is written nowhere on the page, else the page's only one (not under a line naming a person);
   otherwise none. An untagged number never counts (OCR misreads digits). Only transcribed pages have tasks. A tick in
@@ -173,13 +173,10 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   with Show only these pages; there is no "Clear canvas first").
 - Over-300-line components remain (CLAUDE.md "Known limitations").
 
-## v4.15.0 (Field Book)
+## v5.0.0 (Field Book)
 
-- **A page written in two sittings lists the same tasks under both Timeline entries.** "N open" and its list are the
-  whole page's, as the count always was. Counting only the sitting's own lines (where they are linked to the ink) is
-  possible; untrusted pages would stay as now.
-- **Some task boxes on the Timeline only show the state**: the Transcript column's boxes (they follow ticks, but can't
-  be clicked) and the one-line Points to under a day (the switch off, or a pane under 1000 px), which has no boxes.
+- **A page whose lines aren't linked to its ink lists its whole page's tasks under each of its sittings** on the Timeline;
+  linked pages list each sitting's own (`sittingTaskRows`). A task typed later, with no ink, shows under every sitting.
 - **Slider tracks stay native white** on every background color (Pressure ink style and calibration, Print and SVG
   export options, View ▾).
 - **Thin ink in thumbnails is faint on the dimmer colors** (Stone, Oat, Kraft): thumbnails are one simplified path at a
@@ -196,4 +193,4 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   number of sheets can't all fit.
 - A notebook with no cached page image is drawn in focus mode on a standard sheet, grown where ink runs past it.
 - The home's tag cards and list ignore the notebook type filter, while tag pages and the Tags sidebar follow it.
-- Not tried in the new look with a real pen or MyScript; the manual list is in TESTING.md, "Field Book (v4.15.0)".
+- Not tried in the new look with a real pen or MyScript; the manual list is in TESTING.md, "Field Book (v5.0.0)".

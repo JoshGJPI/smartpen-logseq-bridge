@@ -52,6 +52,24 @@ export function withOpenSeen(seen, rows) {
   return new Set([...(seen || []), ...fresh.map((r) => r.key)]);
 }
 
+/**
+ * The rows an entry stands for: on a page whose lines are linked to its ink (`trusted`), only the tasks written in
+ * this sitting (a stroke of it links to the task's line), plus tasks with no ink at all on the page (typed later), which
+ * no sitting can claim. Otherwise, or with no ink to go by, the whole page's: a page in two sittings then lists its
+ * tasks under both, as before.
+ * @param {Array<object>|undefined} rows  the page's task rows
+ * @param {{trusted?: boolean, sitting?: Iterable<object>, page?: Array<object>}} ink  the sitting's strokes and the page's
+ */
+export function sittingTaskRows(rows, { trusted = false, sitting = null, page = null } = {}) {
+  if (!rows || !trusted || !sitting || !page) return rows;
+  const mine = new Set(), inked = new Set();
+  for (const s of sitting) if (s && s.lineId) mine.add(s.lineId);
+  if (!mine.size) return rows;
+  for (const s of page) if (s && s.lineId) inked.add(s.lineId);
+  const out = rows.filter((r) => mine.has(r.lineId) || !inked.has(r.lineId));
+  return out.length === rows.length ? rows : out;
+}
+
 /** One entry: its page, and when its ink there began. */
 export const entryKey = (part) => `${pageKeyOf(part)}@${part.firstStart}`;
 

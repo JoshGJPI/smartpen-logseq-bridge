@@ -1,5 +1,6 @@
 <!--
-  FeedLines.svelte: a sitting's text beside its ink (Field Book slice 2): one ruled row per line, task boxes read-only,
+  FeedLines.svelte: a sitting's text beside its ink (Field Book slice 2): one ruled row per line, task boxes that tick the task
+  in place (v5.0.0, through stores/tasks.js toggleTask, the one write path),
   the date words underlined where the ink has a date mark. As many rows as the ink is tall, then "N more lines".
   With no text: what to do about it. The rows come from lib/viewer/feed-lines.js; nothing here reads a page.
 -->
@@ -10,7 +11,10 @@
   import { phraseSegments } from '$lib/pointed-here.js';
   import { rowsShown } from '$lib/viewer/feed-lines.js';
   import { plural } from '$lib/plural.js';
-  import TaskGlyph from '../tasks/TaskGlyph.svelte';
+  import TaskBox from '../tasks/TaskBox.svelte';
+  import { toggleTask } from '$stores/tasks.js';
+  import { viewerDirtyPages } from '$stores';
+  import { TASK_DRAFT_LOCK } from '$lib/tasks.js';
   import TextButton from '../ui/TextButton.svelte';
   import SolidButton from '../ui/SolidButton.svelte';
 
@@ -32,6 +36,7 @@
   $: fit = rowsShown(rows.length, inkHeight);
   $: shown = all ? rows : rows.slice(0, fit);
   $: phrases = phrasesByLine(marks);
+  $: lock = $viewerDirtyPages.has(`${book}:${pageId}`) ? TASK_DRAFT_LOCK : '';
 
   function phrasesByLine(list) {
     const out = new Map();
@@ -65,7 +70,7 @@
     <ul class="fl">
       {#each shown as r (r.index)}
         <li style:padding-left={r.depth ? `${r.depth * 18}px` : null} class:closed={r.task === 'cancelled'} class:sketch={r.sketch}>
-          {#if r.task}<TaskGlyph state={r.task} size={14} />{/if}
+          {#if r.task}<span class="box"><TaskBox state={r.task} {lock} onToggle={() => toggleTask(book, pageId, r.id)} /></span>{/if}
           <span>{#if r.sketch}Sketch: {/if}{#each phraseSegments(r.text, phrases.get(r.index)) as s}{#if s.hit}<u>{s.text}</u>{:else}{s.text}{/if}{/each}</span>
         </li>
       {/each}
@@ -83,7 +88,8 @@
     border-bottom: 1px solid var(--rule); font-size: 13.5px; line-height: 20px; color: var(--text);
   }
   .fl li span { min-width: 0; overflow-wrap: anywhere; }
-  .fl li.closed span { color: var(--text-soft); text-decoration: line-through; }
+  .fl li .box { flex: none; align-self: flex-start; display: flex; margin: -4px 0; }
+  .fl li.closed span:not(.box) { color: var(--text-soft); text-decoration: line-through; }
   .fl li.sketch span { color: var(--text-soft); }
   .fl u { text-decoration: none; box-shadow: 0 2px 0 var(--link); }
   .fl + :global(.text-button) { margin: 4px 0 0 -6px; }

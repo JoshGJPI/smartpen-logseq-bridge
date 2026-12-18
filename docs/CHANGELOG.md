@@ -6,7 +6,7 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## v4.15.0 — Field Book: the new look, background colors and a faster Library (December 2026)
+## v5.0.0 — Field Book: the new look, background colors and a faster Library (December 2026)
 
 Josh liked how the app worked and found its look generic. Five rounds of mockups settled on a "field book": ruled rows,
 a red double margin line, slab headings, plain text tabs with an orange underline. It was built on a branch as a test
@@ -77,8 +77,12 @@ forever. It now sets the store only when a row was added.
 **Rejected:** the drawing-set look (title blocks, sheet frames), heavy filled selected tabs, a black or dark theme with
 white ink (the colors stop at Kraft), and deadlines on tasks (no due dates, no "overdue", no grouping by due date).
 
-**Limitations:** a page written in two sittings lists the same tasks under both Timeline entries; the Transcript
-column's task boxes and the narrow Points to line have no checkboxes; slider tracks stay native white; thin ink in
+**After the final test** (Josh, 2026-12-18; pen linking, live and offline import and Save PDF confirmed): every task box on
+the Timeline ticks in place, the Transcript column's and the narrow Points to list's too, and an entry lists only the
+tasks written in that sitting (`lib/feed-tasks.js` `sittingTaskRows`) when the page's lines are linked to its ink, plus
+any task with no ink on the page; an unlinked page still lists its whole page under each sitting.
+
+**Limitations:** slider tracks stay native white; thin ink in
 thumbnails is faint on the dimmer colors; the Tasks view draws every row (slow with thousands); saving still sends the
 page as an object. Not yet tried with a real pen or MyScript in the new look. Details in KNOWN-LIMITATIONS.md.
 

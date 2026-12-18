@@ -12,7 +12,7 @@ import { savedPages, markViewerDirtyPage, clearAllViewerDirty } from '$stores';
 import { toast } from '$stores/toast.js';
 import { changeTask, toggleTask, undoTaskChange, clearTasks, openTaskCount } from '$stores/tasks.js';
 import { pageTaskRows, openTaskLists, toggleTaskList, noteTaskList, clearTaskLists } from '$stores/feed-tasks.js';
-import { taskRowsByPage, entryTasks, withOpenSeen, entryKey, withLiveTasks } from '$lib/feed-tasks.js';
+import { sittingTaskRows, taskRowsByPage, entryTasks, withOpenSeen, entryKey, withLiveTasks } from '$lib/feed-tasks.js';
 import { buildTaskSummary } from '$lib/tasks.js';
 
 const row = (id, state, order = 0, page = '7') => ({ key: `901/${page}#${id}`, book: '901', pageId: page, lineId: id, state, order });
@@ -71,6 +71,24 @@ describe('withLiveTasks', () => {
 
   it('a page not scanned yet keeps what it said', () => {
     expect(withLiveTasks(lines, undefined)).toBe(lines);
+  });
+});
+
+describe('sittingTaskRows', () => {
+  const rows = ['a', 'b', 'c'].map((id) => ({ key: id, lineId: id }));
+  const ink = (...ids) => ids.map((lineId) => ({ lineId }));
+  const page = [...ink('a', 'a', 'b'), { lineId: null }];
+
+  it('keeps only the tasks written in this sitting, and those with no ink anywhere', () => {
+    expect(sittingTaskRows(rows, { trusted: true, sitting: new Set(ink('a')), page }).map((r) => r.key)).toEqual(['a', 'c']);
+    expect(sittingTaskRows(rows, { trusted: true, sitting: ink('b', 'a'), page }).map((r) => r.key)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('is the whole page when the links cannot be trusted or say nothing', () => {
+    expect(sittingTaskRows(rows, { trusted: false, sitting: ink('a'), page })).toBe(rows);
+    expect(sittingTaskRows(rows, { trusted: true, sitting: [{ lineId: null }], page })).toBe(rows);
+    expect(sittingTaskRows(rows, { trusted: true, sitting: ink('a'), page: null })).toBe(rows);
+    expect(sittingTaskRows(undefined, { trusted: true, sitting: ink('a'), page })).toBeUndefined();
   });
 });
 

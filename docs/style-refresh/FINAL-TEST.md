@@ -1,4 +1,4 @@
-# Final test before merging Field Book (v4.15.0)
+# Final test before merging Field Book (v5.0.0)
 
 Run it in the test copy with your real data folder: `npm run dev:fieldbook` from the `field-book` folder. The page
 format is unchanged, so 4.14.0 still reads everything this version writes, and going back is safe.

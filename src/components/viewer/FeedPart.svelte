@@ -36,7 +36,7 @@
   import { notebookName, pageKeyLabel } from '$utils/formatting.js';
   import FeedPartMarks from './FeedPartMarks.svelte';
   import FeedTasks from './FeedTasks.svelte';
-  import { entryKey, entryTasks, withLiveTasks } from '$lib/feed-tasks.js';
+  import { entryKey, entryTasks, withLiveTasks, sittingTaskRows } from '$lib/feed-tasks.js';
   import { pageTaskRows, openTaskLists, toggleTaskList, noteTaskList } from '$stores/feed-tasks.js';
   import { openTaskLine } from '$stores/tasks.js';
   import ScopeNote from './ScopeNote.svelte';
@@ -71,11 +71,12 @@
   // The sitting's lines beside the ink; a filter that narrowed the page (`scoped`) leaves unlinked lines out.
   $: alone = !page.doc;
   $: ownText = sittingText(page.doc, part.strokes, { trusted: page.trusted, scoped: page.scopeWhy === 'scoped' });
-  $: text = { ...ownText, lines: withLiveTasks(ownText.lines, taskRows) };
+  $: text = { ...ownText, lines: withLiveTasks(ownText.lines, pageRows) };
   $: withText = !alone && $feedTranscriptOn;
 
-  // Its page's open tasks, and whether their list is open.
-  $: taskRows = $pageTaskRows.get(`${part.book}/${part.pageId}`);
+  // Its page's open tasks (only the sitting's own where the lines are linked to the ink), and whether their list is open.
+  $: pageRows = $pageTaskRows.get(`${part.book}/${part.pageId}`);
+  $: taskRows = sittingTaskRows(pageRows, { trusted: page.trusted, sitting: part.strokes, page: page.doc && page.doc.strokes });
   $: listKey = entryKey(part);
   $: tasks = entryTasks(taskRows, $openTaskLists.get(listKey));
   $: if (tasks.expanded) noteTaskList(listKey, taskRows);
