@@ -6,6 +6,29 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v5.1.0 (December 2026)
+
+### Timeline: project by number or by name; Points to pills open the tag page
+
+From Josh's screenshots of v5.0.0: a Timeline entry's heading showed each project twice, the boxed number and then its
+name ("2206-017 Port Lavaca & Gonzales"), which crowded the row when a page had two projects.
+
+- **View ▾ → Projects: Number | Name** (`lib/project-label.js`, `stores/project-label.js`, localStorage
+  `smartpen-timeline-project-label`, Number at first because the number is what Josh reads by). A project shows its
+  number OR its name, never both; the other is in the chip's tooltip ("2206-017 · Port Lavaca & Gonzales"). A project
+  with no name shows its number under Name. The name sits in the same outline as the number, in the body face (a name
+  in bold mono read like a code). PRELIMINARY, people and topics are unchanged.
+- **Where it applies**: the Timeline only, everywhere it shows a project: an entry's heading (`FeedPartMarks`, whose
+  name beside the number is gone in both modes), the entry's open task list (`FeedTasks` → `TaskRow` `entry`), and the
+  Points to today column. `TagChip` takes a `projectLabel` prop that defaults to Number, so the Tasks view, tag pages
+  and the Library read as before; the one change there is the tooltip of a project chip, which now names the project
+  too. The narrow "N notes point to today" list shows no chips, so it has nothing to change.
+- **Points to today's tag pills open the tag's page**, as an entry's do since v4.0.3 (`openLibraryView({ kind: 'tag' })`,
+  Back returns). Every tag chip there, not only projects, for one rule across the Timeline. The chip is a real button in
+  a wrapper that stops its click, so the row (which opens the sitting it was written in) never fires and nothing nests.
+- Rejected: a separate setting for the Tasks view and tag pages. Their group headings already pair number and name, and
+  one switch on the Timeline is what was asked; the prop is there if they ever want it.
+
 ## v5.0.0 — Field Book: the new look, background colors and a faster Library (December 2026)
 
 Josh liked how the app worked and found its look generic. Five rounds of mockups settled on a "field book": ruled rows,

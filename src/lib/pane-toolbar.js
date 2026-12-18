@@ -19,12 +19,13 @@ export const CONTENT_MODES = ['strokes', 'transcript', 'inktext'];
  *   dates    date marks on the ink   (same, and the Timeline since v4.5.0; docs/DATE-REFS-SPEC.md D7: never the Editor)
  *   paper    printed page behind ink (Library page or Timeline, when any book has paper)
  *   order    Newest | Oldest first   (Timeline)
+ *   projects Number | Name           (Timeline, v5.1.0: how project chips read, lib/project-label.js)
  *
  * The Editor gets none: it never draws paper, and its canvas has its own toolbar.
  * The Library's home grid gets none either; its thumbnails draw no paper.
  *
  * @param {{destination: string, hasSelection?: boolean, contentMode?: string, backgroundsAvailable?: boolean}} s
- * @returns {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'>}
+ * @returns {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'|'projects'>}
  */
 export function viewOptionsFor({ destination, hasSelection = false, contentMode = 'strokes', backgroundsAvailable = false }) {
   if (destination === 'library') {
@@ -35,7 +36,7 @@ export function viewOptionsFor({ destination, hasSelection = false, contentMode 
     return opts;
   }
   if (destination === 'timeline') {
-    return backgroundsAvailable ? ['dates', 'paper', 'order'] : ['dates', 'order'];
+    return backgroundsAvailable ? ['dates', 'paper', 'order', 'projects'] : ['dates', 'order', 'projects'];
   }
   return [];
 }

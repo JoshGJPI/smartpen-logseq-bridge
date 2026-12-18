@@ -7,7 +7,7 @@
 
   `ruled` (Field Book): the Tasks view's row, the box left of the red line and the rest in columns.
   `entry` (Field Book slice 7): one line of a Timeline entry's list, on FeedTasks' grid: the box, the task's project
-  number, its text; the page and day are the entry's own. Neither: the stacked row of a tag page's narrow panel.
+  number (or its name: `projectLabel`, the Timeline's View ▾ choice, v5.1.0), its text; the page and day are the entry's own. Neither: the stacked row of a tag page's narrow panel.
 -->
 <script>
   import { viewerDirtyPages, bookAliases } from '$stores';
@@ -31,6 +31,8 @@
   export let ruled = false;
   /** A Timeline entry's row. */
   export let entry = false;
+  /** 'number' | 'name': how an entry row's project reads (the Timeline's choice). */
+  export let projectLabel = 'number';
 
   // An entry row's left column: the project, or the first person when there is none.
   $: lead = entry ? row.project || (row.people || [])[0] || null : null;
@@ -84,7 +86,7 @@
   <div class="entry" class:done={isClosedState(row.state)}>
     <TaskBox state={row.state} {lock} onToggle={toggle} />
     <!-- The left column says whose task it is: its project, else (no project) its first person. -->
-    <span class="num">{#if lead}<TagChip tag={lead} />{/if}</span>
+    <span class="num">{#if lead}<TagChip tag={lead} {projectLabel} />{/if}</span>
     <span class="words">
       <button type="button" class="tx" on:click={() => onOpenPage(row)} title={openTitle}>{row.text}</button>
       {#if row.state !== 'todo'}<span class="mk" title={waitedTitle}>{stateLabel(row.state)}{#if waited}{" "}<span class="wait">{waited.text}</span>{/if}</span>{/if}
@@ -153,7 +155,7 @@
     min-height: 34px; padding: 4px 0; box-sizing: border-box; border-bottom: 1px solid var(--rule);
   }
   .entry:hover { background: var(--hover); }
-  .num { display: flex; padding-left: 10px; }
+  .num { display: flex; min-width: 0; max-width: 16rem; padding-left: 10px; }
   .words { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; padding-left: 10px; }
 
   .row {

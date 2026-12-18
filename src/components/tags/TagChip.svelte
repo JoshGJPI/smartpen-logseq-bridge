@@ -10,10 +10,13 @@
   number is light and dashed, with a tick (add as a tag) and a cross (dismiss for
   this page). `size="heading"` (23 px) is for the head of a group or a page. `onRemove` adds a × ; `onClick` makes the whole chip a toggle
   (filters), with `on` for a chosen filter and `count` for a small number after
-  the name.
+  the name. `projectLabel="name"` (v5.1.0, the Timeline's View ▾ choice, lib/project-label.js) shows a
+  project number's name instead of the number, in the same outline (the number when it has no name; both in
+  the tooltip).
 -->
 <script>
   import { tagTypeOf, tagLabel, isPlaceholderProject } from '$lib/tags.js';
+  import { projectChipText } from '$lib/project-label.js';
   import { tagInfo } from '$stores/tags.js';
   import Icon from '../ui/Icon.svelte';
 
@@ -35,11 +38,15 @@
   export let size = 'normal';
   /** Tooltip; defaults to the label (and the tag, when they differ). */
   export let title = '';
+  /** 'number' | 'name': how a project number reads (the Timeline's choice). */
+  export let projectLabel = 'number';
 
   $: type = tagTypeOf(tag, $tagInfo);
-  $: label = tagLabel(tag, $tagInfo);
+  $: proj = projectChipText(tag, $tagInfo, projectLabel);
+  $: label = proj ? proj.text : tagLabel(tag, $tagInfo);
+  $: named = !!(proj && proj.named);
   $: pre = isPlaceholderProject(tag);
-  $: tip = title || (label !== tag ? `${label} (${tag})` : tag);
+  $: tip = title || (proj ? proj.title : label !== tag ? `${label} (${tag})` : tag);
 </script>
 
 {#if onClick || onOpen}
@@ -49,6 +56,7 @@
     class:p={type === 'project'}
     class:pp={type === 'person'}
     class:pre
+    class:named
     class:on
     class:link={!!onOpen}
     class:head={size === 'heading'}
@@ -58,7 +66,7 @@
     on:click={onOpen || onClick}
   >{label}{#if count != null}<small>{count}</small>{/if}{#if on}<span class="x" aria-hidden="true"><Icon name="close" size={12} /></span>{/if}</button>
 {:else}
-  <span class="tg" class:p={type === 'project'} class:pp={type === 'person'} class:pre class:s={suggested} class:head={size === 'heading'} title={tip}>
+  <span class="tg" class:p={type === 'project'} class:pp={type === 'person'} class:pre class:named class:s={suggested} class:head={size === 'heading'} title={tip}>
     {#if onOpenName}
       <button type="button" class="nm" {disabled} title="Open {label}'s page" on:click|stopPropagation={onOpenName}>{label}</button>
     {:else}{label}{/if}{#if count != null}<small>{count}</small>{/if}
@@ -99,6 +107,8 @@
     padding: 1px 6px 0; border: 1.5px solid var(--text); border-radius: 0; background: none; color: var(--text);
     font-family: var(--font-mono); font-size: 13px; font-weight: 700; line-height: 17px; letter-spacing: -0.01em;
   }
+  /* A project shown by its name: the number's outline, in the body face (a name in mono bold reads as a code). */
+  .tg.p.named { font-family: var(--font-body); font-size: 12.5px; font-weight: 600; letter-spacing: 0; padding: 0 6px; line-height: 18px; }
   .tg.pre { border: 1.5px dashed var(--attention); color: var(--attention); }
   .tg.s { border: 1.5px dashed var(--bar); color: var(--text-soft); font-weight: 600; padding-right: 2px; }
 
