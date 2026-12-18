@@ -17,6 +17,10 @@
   (the header's Print has already added them). They print from memory, so
   unsaved ink prints too, always as ink (Strokes) whatever the content choice.
 
+  Project blocks (v5.1.0): Print… on a project tag's page opens it with one item
+  per page holding only that project's blocks (lib/print/print-project.js);
+  PrintOptions' Project blocks row prints them as Ink, Text or Whole pages.
+
   Preview (v3.9.0, PrintPreview): the job's own PDF in a third column, redrawn
   as pages and options change; Enlarge gives it the whole dialog body.
 -->
@@ -32,6 +36,7 @@
     printDocTitle, setDialogPages, addToPrintList, clearPrintList, savedPdfToast
   } from '$stores/print.js';
   import { addRefs, removeRefs, isSelectionItem } from '$lib/print/print-list.js';
+  import { isProjectItem } from '$lib/print/print-project.js';
   import { plural } from '$lib/plural.js';
   import PrintPageList from './PrintPageList.svelte';
   import PrintPagePicker from './PrintPagePicker.svelte';
@@ -52,14 +57,15 @@
   $: opts = $printOptions;
   $: if (open) updateSheet(refs, opts);
   $: if (!open) expanded = false;
-  $: pageRefs = refs.filter((r) => !isSelectionItem(r));
+  $: pageRefs = refs.filter((r) => !isSelectionItem(r) && !isProjectItem(r));
+  $: projectCount = refs.filter(isProjectItem).length;
   $: untranscribed = open ? countUntranscribed(pageRefs, $savedPages) : 0;
   // The Editor's selection, offered in the left panel (copied while the dialog is up).
   $: canvasItems = open && $destination === 'editor' && $selectedStrokes.length
     ? selectionItems($selectedStrokes).items : [];
 
   async function updateSheet(r, o) {
-    const key = JSON.stringify([r.map((x) => (isSelectionItem(x) ? x.key : `${x.book}/${x.pageId}`)), o.paper, o.layout, o.labels]);
+    const key = JSON.stringify([r.map((x) => (isSelectionItem(x) ? x.key : `${x.book}/${x.pageId}`)), o.paper, o.layout, o.labels, o.projectContent]);
     sheetFor = key;
     try {
       const s = await previewSheet(r, o);
@@ -155,8 +161,8 @@
             <p class="hint-empty">Pick pages from the notebooks on the left.</p>
           {/if}
 
-        <PrintOptions {opts} {sheet} {untranscribed} pageCount={pageRefs.length}
-          selectionCount={refs.length - pageRefs.length} />
+        <PrintOptions {opts} {sheet} {untranscribed} pageCount={pageRefs.length} {projectCount}
+          selectionCount={refs.length - pageRefs.length - projectCount} />
       </div>
 
       <PrintPreview items={refs} {opts} {expanded} onToggleExpand={() => (expanded = !expanded)} />

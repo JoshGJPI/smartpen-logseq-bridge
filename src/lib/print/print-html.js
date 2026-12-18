@@ -178,7 +178,18 @@ export function transcriptHtml(lines) {
 
 function label(page) {
   return `<span class="lb-t">${escapeHtml(page.title)}</span>` +
-    (page.subtitle ? `<span class="lb-s">${escapeHtml(page.subtitle)}</span>` : '');
+    (page.subtitle ? `<span class="lb-s">${escapeHtml(page.subtitle)}</span>` : '') +
+    (page.note ? `<span class="lb-n">${escapeHtml(page.note)}</span>` : '');
+}
+
+/**
+ * A page's text: a project page's blocks (v5.1.0, print-project.js), each its own
+ * group with a rule between, else its transcript lines.
+ */
+function pageTextHtml(page) {
+  if (!Array.isArray(page.blocks)) return transcriptHtml(page.lines);
+  return page.blocks.map((b) => transcriptHtml(b)).filter(Boolean)
+    .map((h) => `<div class="blk">${h}</div>`).join('');
 }
 
 /**
@@ -197,9 +208,10 @@ export function buildPrintHtml(pages, opts) {
 
   let items = '';
   for (const page of pages || []) {
-    // A selected-strokes page prints its ink whatever the content choice.
-    const ink = withInk || !!page.inkOnly;
-    const text = withText && !page.inkOnly;
+    // A selected-strokes page prints its ink whatever the content choice; a project
+    // page (print-project.js) its ink or its text, as the Project blocks choice says.
+    const ink = page.textOnly ? false : withInk || !!page.inkOnly;
+    const text = page.textOnly ? true : withText && !page.inkOnly;
     if (ink) {
       const scale = inkScale(page, sheet, opts.inkScale);
       const svg = inkSvg(page, scale, opts);
@@ -208,11 +220,11 @@ export function buildPrintHtml(pages, opts) {
         `<div class="ink-box">${svg || '<span class="none">No strokes</span>'}</div></figure>`;
     }
     if (text) {
-      const body = transcriptHtml(page.lines);
+      const body = pageTextHtml(page);
       if (body) {
         items += `<section class="page-tx">${ink ? '' : `<h2 class="lb">${label(page)}</h2>`}${body}</section>`;
       } else if (!ink) {
-        items += `<section class="page-tx"><h2 class="lb">${label(page)}</h2><p class="none">Not transcribed</p></section>`;
+        items += `<section class="page-tx"><h2 class="lb">${label(page)}</h2><p class="none">${escapeHtml(page.emptyText || 'Not transcribed')}</p></section>`;
       }
     }
   }
@@ -233,6 +245,8 @@ body { font: ${fontPt}pt/1.35 "Segoe UI", system-ui, sans-serif; }
   white-space: nowrap; overflow: hidden; }
 figcaption.lb { height: 0.3in; flex: none; }
 .lb-s { font-weight: 400; color: #777; }
+.lb-n { font-weight: 400; font-style: italic; color: #777; }
+.blk + .blk { margin-top: 0.5em; padding-top: 0.4em; border-top: 1px dotted #bbb; }
 h2.lb { font-size: 10.5pt; margin: 0 0 0.4em; padding-bottom: 0.2em; border-bottom: 1px solid #ccc; break-after: avoid; }
 .page-tx { margin: 0 0 1.4em; }
 .ln { margin: 0 0 0.25em; break-inside: avoid; }

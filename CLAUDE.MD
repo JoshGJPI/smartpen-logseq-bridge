@@ -105,7 +105,9 @@ electron/*-sidecar.cjs   pure parse / patch of pages/_tags.json, _retimed.json, 
 electron/task-summary.cjs   the scan's per-page task summary; mirrors lib/tasks.js buildTaskSummary (tested together)
 src/lib/print/     Print to PDF (v3.8.0): print-layout.js (sheets, 2-up columns, Auto, ink scale), print-html.js (the
                    self-contained document), print-list.js (cross-notebook print order), print-selection.js (the Editor's
-                   selected strokes by page, print-list items printed from memory); stores/print.js holds the session
+                   selected strokes by page, print-list items printed from memory), print-project.js (v5.1.0: a project
+                   tag page's Print…, one item per page with only the project's blocks, by tagScope + strokesInBlocks;
+                   option `projectContent` Ink | Text | Whole pages, remembered); stores/print.js holds the session
                    print list (pages and selections) and runs a job, main's print:savePdf renders it with printToPDF; the dialog's preview
                    (v3.9.0) is that same PDF (print:previewPdf) drawn with pdf.js (components/dialog/pdf-sheets.js)
 ```
