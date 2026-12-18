@@ -61,11 +61,10 @@
 </span>
 
 <style>
-  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-  .seg button { padding: 2px 7px; font-size: 0.72rem; border: none; background: transparent; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
-  .seg > button + button, .seg > .join, .join + button { border-left: 1px solid var(--border); }
+  .seg { display: inline-flex; flex-wrap: wrap; }
+  .seg button { padding: 2px 7px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; background: none; border: none; border-bottom: 2px solid var(--rule); }
   .seg button:hover:not(:disabled) { color: var(--text-primary); }
   .seg button:disabled { opacity: 0.5; cursor: default; }
   .join { display: inline-flex; }
-  .seg button.on, .join.on > button:first-child { background: var(--selected-bg); color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--selected-line); }
+  .seg button.on, .join.on > button:first-child { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
 </style>

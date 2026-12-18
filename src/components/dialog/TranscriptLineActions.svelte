@@ -81,10 +81,10 @@
     background: var(--bg-tertiary);
     color: var(--text-secondary);
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: var(--radius);
     font-size: 0.8rem;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: background-color 0.15s;
     padding: 0;
   }
 
@@ -114,30 +114,27 @@
     width: 100%;
     box-sizing: border-box;
     text-align: center;
-    font-size: 0.6rem;
+    font-size: 12px;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
     padding: 2px 6px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     flex-shrink: 0;
-    opacity: 0.7;
   }
 
   .status-badge.synced {
-    background: rgba(107, 114, 128, 0.15);
-    color: #9ca3af;
+    background: var(--hover);
+    color: var(--text-soft);
   }
 
   .status-badge.modified {
-    background: rgba(245, 158, 11, 0.15);
-    color: #fbbf24;
+    background: color-mix(in srgb, var(--attention) 15%, transparent);
+    color: var(--attention);
     opacity: 1;
   }
 
   .status-badge.new {
-    background: rgba(59, 130, 246, 0.15);
-    color: #60a5fa;
+    background: color-mix(in srgb, var(--link) 15%, transparent);
+    color: var(--link);
     opacity: 1;
   }
 </style>

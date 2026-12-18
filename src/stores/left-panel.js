@@ -1,29 +1,30 @@
 /**
  * Left Panel Store — whether the data explorer is collapsed to its rail
- * (reading-first package B).
+ * (reading-first package B), remembered for the Editor apart from the other views (Field Book).
  *
  * A per-viewer convenience, so localStorage and never the data folder. Every
  * storage access is guarded: a blocked or corrupt store must leave the panel
- * expanded and working, not throw during module load.
+ * at its default and working, not throw during module load.
  *
  * Revealing the panel for a caller that wants the user to see it
  * (`revealLeftPanel`) lives in `ui.js` next to `activeTab`, since it also
  * selects a tab; it builds on `expandLeftPanel` here.
  */
-import { writable, get } from 'svelte/store';
-import { LEFT_PANEL_KEY, parseCollapsed, serializeCollapsed } from '../lib/left-panel.js';
+import { writable, derived, get } from 'svelte/store';
+import { LEFT_PANEL_KEY, EDITOR_PANEL_KEY, parseCollapsed, parseEditorCollapsed, serializeCollapsed } from '../lib/left-panel.js';
+import { viewerMode } from './viewer.js';
 
-function load() {
+function load(key, parse) {
   try {
-    return parseCollapsed(localStorage.getItem(LEFT_PANEL_KEY));
+    return parse(localStorage.getItem(key));
   } catch {
-    return false;
+    return parse(null);
   }
 }
 
-function persist(collapsed) {
+function persist(key, collapsed) {
   try {
-    localStorage.setItem(LEFT_PANEL_KEY, serializeCollapsed(collapsed));
+    localStorage.setItem(key, serializeCollapsed(collapsed));
   } catch {
     /* per-viewer convenience: not being able to remember is fine */
   }
@@ -45,14 +46,22 @@ export function setContentsBookOpen(book, open) {
   });
 }
 
-/** True when the panel is the ~48 px rail. */
-export const leftPanelCollapsed = writable(load());
+// Two flags: beside the reading views (open until closed) and beside the Editor's canvas (closed until opened).
+const readingCollapsed = writable(load(LEFT_PANEL_KEY, parseCollapsed));
+const editorCollapsed = writable(load(EDITOR_PANEL_KEY, parseEditorCollapsed));
 
-/** @param {boolean} collapsed */
+/** True when the panel of the view on screen is only its ~48 px rail. */
+export const leftPanelCollapsed = derived(
+  [viewerMode, readingCollapsed, editorCollapsed],
+  ([mode, reading, editor]) => (mode === 'editor' ? editor : reading)
+);
+
+/** Of the view on screen. @param {boolean} collapsed */
 export function setLeftPanelCollapsed(collapsed) {
   const next = !!collapsed;
-  persist(next);
-  leftPanelCollapsed.set(next);
+  const inEditor = get(viewerMode) === 'editor';
+  persist(inEditor ? EDITOR_PANEL_KEY : LEFT_PANEL_KEY, next);
+  (inEditor ? editorCollapsed : readingCollapsed).set(next);
 }
 
 export function toggleLeftPanel() {

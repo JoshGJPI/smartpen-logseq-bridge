@@ -40,7 +40,7 @@
   .where .check { margin-top: 5px; }
   .hint { margin: 8px 0 12px; font-size: 0.78rem; line-height: 1.45; color: var(--text-secondary); }
   .s-btn {
-    padding: 7px 14px; border-radius: 6px; font: inherit; font-size: 0.85rem; cursor: pointer;
+    padding: 7px 14px; border-radius: var(--radius); font: inherit; font-size: 0.85rem; cursor: pointer;
     background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border);
   }
   .s-btn:hover { background: var(--border); }

@@ -16,6 +16,13 @@
   import { compareTags, tagNames, FILTER_CHIPS_SHOWN } from '$lib/tags.js';
   import { tagInfo } from '$stores/tags.js';
   import TagChip from './TagChip.svelte';
+  import TextButton from '../ui/TextButton.svelte';
+  import Segmented from '../ui/Segmented.svelte';
+
+  const MODES = [
+    { id: 'any', label: 'Any', title: 'Pages with at least one chosen tag' },
+    { id: 'all', label: 'All', title: 'Pages with every chosen tag' }
+  ];
 
   /** `[{ tag, count }]`, most recent first (rankFilterChoices) */
   export let choices = [];
@@ -78,14 +85,14 @@
   {#each chosen as t (t)}
     <TagChip tag={t} on onClick={() => onToggle(t)} title="Stop filtering by {t}" />
   {/each}
-  {#if chosen.length && choices.length}<span class="sep" aria-hidden="true">|</span>{/if}
+  {#if chosen.length && choices.length}<span class="sep" aria-hidden="true"></span>{/if}
   {#each visible as c (c.tag)}
     <TagChip tag={c.tag} count={c.count} onClick={() => onToggle(c.tag)} title="Show pages tagged {c.tag}" />
   {/each}
   {#if rest.length}
     <span class="more" bind:this={wrap}>
-      <button type="button" class="more-btn" class:on={moreOpen} aria-haspopup="true" aria-expanded={moreOpen}
-        title="The other tags on these pages, A to Z" on:click={openMore}>+{rest.length} tags ▾</button>
+      <TextButton tone="link" caret aria-haspopup="true" aria-expanded={moreOpen}
+        title="The other tags on these pages, A to Z" on:click={openMore}>+{rest.length} tags</TextButton>
       {#if moreOpen}
         <div class="pop" role="dialog" aria-label="More tags">
           <input bind:this={findInput} bind:value={find} type="search" placeholder="Find a tag…" aria-label="Find a tag" on:keydown={onKey} />
@@ -104,53 +111,22 @@
   <span class="grow"></span>
   {#if chosen.length > 1}
     <span class="seg-label" aria-hidden="true">Match</span>
-    <span class="seg" role="group" aria-label="How chosen tags combine">
-      <button type="button" class:on={mode === 'any'} aria-pressed={mode === 'any'} title="Pages with at least one chosen tag" on:click={() => onMode('any')}>Any</button>
-      <button type="button" class:on={mode === 'all'} aria-pressed={mode === 'all'} title="Pages with every chosen tag" on:click={() => onMode('all')}>All</button>
-    </span>
+    <Segmented label="How chosen tags combine" items={MODES} value={mode} onChange={onMode} />
   {/if}
-  {#if chosen.length}<button type="button" class="clear" on:click={onClear}>Clear</button>{/if}
+  {#if chosen.length}<TextButton tone="link" on:click={onClear}>Clear</TextButton>{/if}
 </div>
 
 <style>
-  .seg-label { font-size: 12px; color: #888; margin-right: -2px; }
-  .tfr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 10px;
-    border: 1px solid #e6e6e6;
-    border-radius: 8px;
-    background: #fff;
-    min-width: 0;
-  }
-  .lb { margin-right: 2px; font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: #999; }
-  .sep { margin: 0 2px; color: #ccc; }
-  .none { font-size: 12px; color: #aaa; }
+.tfr { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; min-width: 0; min-height: 30px; }
+  .lb, .seg-label { margin-right: 2px; font-size: 13px; color: var(--text-soft); }
+  .sep { align-self: stretch; width: 1px; margin: 3px 3px; background: var(--rule); }
+  .none { font-size: 13px; color: var(--text-soft); }
   .grow { flex: 1; }
   .more { position: relative; }
-  .more-btn { padding: 2px 9px; border: 1px solid #ddd; border-radius: 99px; background: #fff; color: #555; font-size: 12px; cursor: pointer; white-space: nowrap; }
-  .more-btn:hover, .more-btn.on { border-color: #4a7cf7; color: #2c56c4; }
   .pop {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 20;
-    width: 300px;
-    padding: 8px;
-    border: 1px solid #d8d8de;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+    position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; width: 300px; padding: 8px; border: 1px solid var(--rule);
+    border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-menu);
   }
-  .pop input { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 1px solid #ddd; border-radius: 6px; font: inherit; font-size: 12px; }
-  .pop input:focus { outline: none; border-color: #4a7cf7; }
+  .pop input { width: 100%; padding: 5px 8px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text); font: inherit; font-size: 13px; }
   .list { display: flex; flex-wrap: wrap; gap: 5px; max-height: 220px; overflow-y: auto; margin-top: 8px; }
-  .seg { display: inline-flex; border: 1px solid #ddd; border-radius: 7px; overflow: hidden; }
-  .seg button { padding: 2px 10px; border: none; background: #fff; color: #666; font-size: 12px; cursor: pointer; }
-  .seg button + button { border-left: 1px solid #ddd; }
-  .seg button.on { background: #262650; color: #fff; box-shadow: inset 0 -2px 0 #4a7cf7; }
-  .clear { padding: 2px 9px; border: 1px solid #ddd; border-radius: 6px; background: #fff; color: #555; font-size: 11px; cursor: pointer; }
-  .clear:hover { background: #f0f0f0; }
 </style>

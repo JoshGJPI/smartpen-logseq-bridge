@@ -114,7 +114,7 @@
   .devices { display: flex; flex-direction: column; gap: 6px; }
   .device {
     display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer;
-    border: 1px solid var(--border); border-radius: 6px; background: var(--bg-tertiary);
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-tertiary);
   }
   .device:hover:not(.disabled), .device.selected { border-color: var(--accent); }
   .device.disabled { opacity: 0.6; cursor: not-allowed; }

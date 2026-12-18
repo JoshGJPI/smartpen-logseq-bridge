@@ -37,6 +37,7 @@
   capture bar's Transcribe does the rest); otherwise it says where to add a key.
 -->
 <script>
+  import { onDestroy } from 'svelte';
   import { hasMyScriptCredentials } from '$stores';
   import { taskOverrides, toggleTask, changeTask } from '$stores/tasks.js';
   import { taskStateOf, taskKey, isClosedState, NOT_A_TASK } from '$lib/tasks.js';
@@ -58,6 +59,8 @@
   const COPY_LEVELS = 1;
   /** (line|null) => void, or null when lines can't be linked to ink. */
   export let onHoverLine = null;
+  // Gone while a line is pointed at (focus mode hides the transcript): no mouseleave comes.
+  onDestroy(() => onHoverLine && onHoverLine(null));
   /** Ink + text when linking is off: the note's detail (its tooltip); any text turns the note on. */
   export let linkNote = '';
   /** () => void: the note's Relink… button; null hides the button. */
@@ -123,6 +126,7 @@
   }
 
   let hotId = null;
+  const indentOf = (line) => `${14 + (line.indentLevel || 0) * 18}px`;
 
   $: hasContent = lines.some((l) => (l.text || '').trim() !== '');
 
@@ -145,12 +149,15 @@
   <div class="tl" class:linked={!!onHoverLine} role="list" on:mouseleave={() => hover(null)}>
     {#each lines as line, i (line.id)}
       {#if isSketchLine(line)}
+        <div class="tl-sketch">
         <SketchRow {line} n={i + 1} book={taskBook} pageId={taskPageId} count={inkHere ? inkHere.counts.get(line.id) || 0 : null}
           context={contextOf(i)} {interactive} lock={taskLock} boxable={!!(inkHere && inkHere.boxable)} hot={!!$sketchHover && $sketchHover.lineId === line.id} focus={focusId === line.id}
           onHover={interactive ? (l) => sketchHover.set(l ? { key: `${taskBook}:${taskPageId}`, lineId: l.id } : null) : null} />
+        </div>
       {:else if isKindLine(line)}
-        <div role="listitem" class="tl-line" style="padding-left: {(line.indentLevel || 0) * 1.5}rem">
-          <span class="tl-marker">▣</span><span class="tl-text tl-kind">{lineScanText(line)}</span>
+        <div role="listitem" class="tl-line">
+          <span class="tl-margin">{i + 1}</span>
+          <div class="tl-body" style="padding-left: {indentOf(line)}"><span class="tl-text tl-kind">{lineScanText(line)}</span></div>
         </div>
       {:else}
       <div
@@ -162,16 +169,17 @@
         class:sp={barType === 'person'}
         class:st={barType === 'topic'}
         use:scrollTo={focusId === line.id}
-        style="padding-left: {(line.indentLevel || 0) * 1.5}rem"
         on:mouseenter={() => hover(line)}
       >
-        {#if interactive && stateOf(line)}
+        <!-- Left of the red line: the task's box, else the line's number. -->
+        <span class="tl-margin">{#if interactive && stateOf(line)}
           <TaskBox variant="glyph" state={stateOf(line)} lock={taskLock}
             onToggle={() => toggleTask(taskBook, taskPageId, line.id, { from: stateOf(line) })} />
         {:else}
-          <span class="tl-marker">{#if stateOf(line)}<TaskGlyph state={stateOf(line)} size={14} />{:else}•{/if}</span>
-        {/if}
-        <span class="tl-text" class:done={isClosedState(stateOf(line))}>{#if stateOf(line) === 'waiting'}<span class="tl-wait">WAITING</span> {:else if stateOf(line) === 'cancelled'}<span class="tl-cancel">CANCELLED</span> {/if}{line.text}</span>
+          {#if stateOf(line)}<TaskGlyph state={stateOf(line)} size={14} />{:else}{i + 1}{/if}
+        {/if}</span>
+        <div class="tl-body" style="padding-left: {indentOf(line)}">
+        <span class="tl-text" class:top={!(line.indentLevel || 0)} class:done={isClosedState(stateOf(line))}>{#if stateOf(line) === 'waiting'}<span class="tl-wait">WAITING</span> {:else if stateOf(line) === 'cancelled'}<span class="tl-cancel">CANCELLED</span> {/if}{line.text}</span>
         {#if interactive && (stateOf(line) || (line.text || '').trim())}
           <!-- A plain line's menu offers Make task. -->
           <span class="tl-task-menu">
@@ -191,6 +199,7 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
           </button>
         {/if}
+        </div>
       </div>
       {/if}
     {/each}
@@ -214,37 +223,32 @@
 {/if}
 
 <style>
-  .tl-line {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding-top: 1px;
-    border-radius: 4px;
+  /* A ruled row of the field book page: the margin column (MarginPage's --margin-col), then the text. */
+  .tl-line { display: flex; align-items: stretch; min-height: 33px; border-bottom: 1px solid var(--rule); }
+  .tl-margin {
+    flex: 0 0 var(--margin-col, 44px); display: flex; justify-content: flex-end; align-items: flex-start;
+    padding: 7px 8px 0 0; color: var(--text-soft); font-family: var(--font-mono); font-size: 12px; line-height: 18px;
   }
+  .tl-body { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; padding: 5px 8px 5px 14px; }
+  .tl-text.top { font-weight: 600; }
+  .tl-sketch { padding-left: calc(var(--margin-col, 44px) + 3px); border-bottom: 1px solid var(--rule); }
   .linked .tl-line { cursor: default; }
-  .linked .tl-line.hot { background: #eef3ff; }
-  .tl-line.focus { background: #fff6d6; box-shadow: inset 3px 0 0 #e0b400; }
+  .linked .tl-line.hot { background: var(--select); }
+  .tl-line.focus { background: var(--highlight); }
   /* Block scope (v3.23.0): a faint bar in the tag's colour (project teal, person violet). */
-  .tl-line.scoped { background-image: linear-gradient(to right, rgba(15, 118, 110, 0.35) 3px, transparent 3px); }
-  .tl-line.scoped.sp { background-image: linear-gradient(to right, rgba(106, 63, 168, 0.35) 3px, transparent 3px); }
-  .tl-line.scoped.st { background-image: linear-gradient(to right, rgba(98, 98, 110, 0.35) 3px, transparent 3px); }
-  .tl-marker {
-    flex-shrink: 0;
-    color: #bbb;
-    font-size: 13px;
-    width: 1.1em;
-    text-align: center;
-  }
-  .tl-wait { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; padding: 0 5px; border-radius: 4px; background: #f1eafe; color: #6d28d9; }
+  .tl-line.scoped { background-image: linear-gradient(to right, color-mix(in srgb, var(--date) 35%, transparent) 3px, transparent 3px); }
+  .tl-line.scoped.sp { background-image: linear-gradient(to right, color-mix(in srgb, var(--sketch) 35%, transparent) 3px, transparent 3px); }
+  .tl-line.scoped.st { background-image: linear-gradient(to right, var(--bar) 3px, transparent 3px); }
+  .tl-wait { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; padding: 0 5px; border-radius: var(--radius); background: var(--sketch-fill); color: var(--sketch); }
   /* The chip sits inside the struck-through text; keep it legible. */
-  .tl-cancel { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; padding: 0 5px; border-radius: 4px; background: #eef0f3; color: #5f6368; }
+  .tl-cancel { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; padding: 0 5px; border-radius: var(--radius); background: var(--hover); color: var(--text-soft); }
   /* The task menu, like the copy button, stays out of the way until hovered. */
   .tl-task-menu { flex-shrink: 0; align-self: center; opacity: 0; }
   .tl-line:hover .tl-task-menu,
   .tl-task-menu:focus-within { opacity: 1; }
   .tl-text { min-width: 0; }
-  .tl-kind { color: #888; font-style: italic; }
-  .tl-text.done { color: #999; text-decoration: line-through; }
+  .tl-kind { color: var(--text-soft); font-style: italic; }
+  .tl-text.done { color: var(--text-soft); text-decoration: line-through; }
   /* Per-node copy: out of the way until the line is hovered or the button focused. */
   .tl-copy {
     flex-shrink: 0;
@@ -252,33 +256,32 @@
     display: flex;
     padding: 3px;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: var(--radius);
     background: transparent;
-    color: #8a8fa3;
+    color: var(--text-soft);
     cursor: pointer;
     opacity: 0;
   }
   .tl-line:hover .tl-copy,
   .tl-copy:focus-visible { opacity: 1; }
-  .tl-copy:hover { background: #eef3ff; border-color: #c7d6fb; color: #4a7cf7; }
+  .tl-copy:hover { background: var(--select); border-color: var(--rule); color: var(--link); }
   .tl-note {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-    margin: 0 0 10px; padding: 5px 9px; border-radius: 6px;
-    background: #f4f6fb; color: #4a5068; font-size: 12px; line-height: 1.4;
+    margin: 0; padding: 6px 10px 6px calc(var(--margin-col, 44px) + 14px); border-bottom: 1px solid var(--rule); color: var(--text-soft); font-size: 12px; line-height: 1.4;
   }
   .tl-relink {
     padding: 1px 8px; font-size: 12px; cursor: pointer;
-    border: 1px solid #c7d6fb; border-radius: 10px; background: #eef3ff; color: #3a5bd0;
+    border: 1px solid var(--rule); border-radius: 0; background: var(--select); color: var(--link);
   }
-  .tl-relink:hover { border-color: #4a7cf7; }
+  .tl-relink:hover { border-color: var(--link); }
 
   .tl-empty {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 12px;
-    color: #999;
-    padding: 32px 12px;
+    color: var(--text-soft);
+    padding: 32px 12px 32px calc(var(--margin-col, 44px) + 14px);
     text-align: center;
   }
   .tl-empty p { margin: 0; font-size: 14px; }
@@ -286,14 +289,14 @@
   .tl-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .tl-btn {
     padding: 4px 12px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--paper);
     cursor: pointer;
     font-size: 12px;
-    color: #555;
+    color: var(--text-soft);
   }
-  .tl-btn:hover { background: #f2f2f2; border-color: #ccc; }
-  .tl-btn.primary { background: #4a7cf7; border-color: #4a7cf7; color: #fff; }
-  .tl-btn.primary:hover { background: #3a6ce7; }
+  .tl-btn:hover { background: var(--hover); border-color: var(--rule); }
+  .tl-btn.primary { background: var(--link); border-color: var(--link); color: var(--paper); }
+  .tl-btn.primary:hover { background: var(--link-hover); }
 </style>

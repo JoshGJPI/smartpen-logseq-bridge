@@ -1,12 +1,13 @@
 {
   "name": "smartpen-logseq-bridge",
-  "version": "4.14.0",
+  "version": "5.0.0",
   "description": "Desktop application for capturing NeoSmartpen strokes into a local JSON folder",
   "type": "module",
   "main": "electron/main.cjs",
   "author": "Josh Gannon",
   "scripts": {
     "dev": "vite",
+    "dev:fieldbook": "node scripts/dev-profile.mjs fieldbook 3100",
     "dev:web": "vite --open",
     "build": "vite build",
     "preview": "vite preview",

@@ -282,34 +282,59 @@ const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
  * its innermost root, searching the task's own line, then its `heads` nearest first. A line is a
  * root by naming the number or an alias (a number merged in), or by a hand add, unless removed by
  * hand. Sibling and earlier non-ancestor lines never decide. No root: the text hint when it is a
- * page tag, else the page's first project tag.
+ * page tag, else `fallback` (pageProjectFallback), what the page itself says.
  */
-export function projectOfTask(task, projects, info, corrections) {
+export function projectOfTask(task, projects, info, corrections, fallback = null) {
   const chain = [task, ...[...(task.heads || [])].reverse()];
   let best = null;
   let bestPos = Infinity;
   for (const p of projects) {
-    const match = rootMatcher(p, info);
-    if (!match) continue;
-    const c = (corrections || {})[p] || {};
-    const add = new Set(c.add || []);
-    const remove = new Set(c.remove || []);
-    const pos = chain.findIndex((n) => {
-      const id = n && typeof n.id === 'string' ? n.id : null;
-      if (id && add.has(id)) return true;
-      return match(n && n.text) && !(id && remove.has(id));
-    });
+    const pos = rootPosition(chain, p, info, corrections);
     if (pos >= 0 && pos < bestPos) { best = p; bestPos = pos; }
   }
   if (best) return best;
-  return (task.projectHint && projects.includes(task.projectHint) ? task.projectHint : projects[0]) || null;
+  if (task.projectHint && projects.includes(task.projectHint)) return task.projectHint;
+  return fallback ? fallback(task) : null;
+}
+
+/** The first of `chain` (a task's own line, its heads nearest first) that is a root of `tag`, or -1. */
+function rootPosition(chain, tag, info, corrections) {
+  const match = rootMatcher(tag, info);
+  if (!match) return -1;
+  const c = (corrections || {})[tag] || {};
+  const add = new Set(c.add || []);
+  const remove = new Set(c.remove || []);
+  return chain.findIndex((n) => {
+    const id = n && typeof n.id === 'string' ? n.id : null;
+    if (id && add.has(id)) return true;
+    return match(n && n.text) && !(id && remove.has(id));
+  });
+}
+
+/**
+ * The project of a task in no project's block, `(task) => tag | null`. A project whose number is written nowhere on the
+ * page covers the whole page (lib/tag-scope.js): the first such tag. Every number written somewhere covers its own
+ * blocks only, so the task is none of theirs; but a page with ONE number is taken to be about it ("Webinar cont." over
+ * a later block that names it), unless the task sits under a line that names a person on the page ("12:00 Lunch with
+ * Rich").
+ */
+function pageProjectFallback(lines, projects, people, info, corrections) {
+  const whole = projects.find((p) => {
+    const s = tagScope(lines, p, { info, correction: (corrections || {})[p] || null });
+    return !s || s.wholePage;
+  });
+  if (whole) return () => whole;
+  const numbers = projects.filter(isProjectTag);
+  const only = numbers.length === 1 ? numbers[0] : projects.length === 1 ? projects[0] : null; // PRELIMINARY alone
+  if (!only) return () => null;
+  return (task) => (people.some((p) => rootPosition(task.heads || [], p, info, corrections) >= 0) ? null : only);
 }
 
 /**
  * One row per task in the library, from the scan records, page tags and the
  * capture-date index. A task's project is its `projectHint` (the project number
  * nearest it in the transcript) when that is one of the page's project tags,
- * else the page's first project tag. `overrides` (taskKey → state) are changes made in the
+ * else what the page says (pageProjectFallback). `overrides` (taskKey → state) are changes made in the
  * app that the scan doesn't know about yet: they win.
  *
  * `people` (v3.23.0): the Person tags ON the page whose block scope
@@ -340,11 +365,12 @@ export function buildTaskRows(records, { tags = {}, dates = null, overrides = nu
     // number is on the page; a task in its block still gets it (projectOfTask: nearest root).
     const projects = [...pageTagList.filter(isProjectTag), ...pageTagList.filter(isPlaceholderProject)];
     const when = dates ? dates.get(pageKey) : null;
-    const hasPeople = pageTagList.some((t) => tagTypeOf(t, info) === 'person');
-    const people = hasPeople
-      ? peopleForTasks(r.tasks, (scopeLines && scopeLines.get(pageKey)) || linesFromText(r.transcriptionText),
-        pageTagList, info, (blocks && blocks[pageKey]) || {})
-      : null;
+    const corrections = (blocks && blocks[pageKey]) || {};
+    const personTags = pageTagList.filter((t) => tagTypeOf(t, info) === 'person');
+    const lines = projects.length || personTags.length
+      ? (scopeLines && scopeLines.get(pageKey)) || linesFromText(r.transcriptionText) : [];
+    const people = personTags.length ? peopleForTasks(r.tasks, lines, pageTagList, info, corrections) : null;
+    const fallback = projects.length ? pageProjectFallback(lines, projects, personTags, info, corrections) : null;
     r.tasks.forEach((t, order) => {
       const key = taskKey(r.book, pageId, t.id);
       const state = (overrides && overrides.get(key)) || taskStateOf(t);
@@ -360,7 +386,7 @@ export function buildTaskRows(records, { tags = {}, dates = null, overrides = nu
         parentText: t.parentText || null,
         state,
         projects,
-        project: projectOfTask(t, projects, info, (blocks && blocks[pageKey]) || {}) || null,
+        project: projectOfTask(t, projects, info, corrections, fallback),
         people: (people && people.get(t.id)) || [],
         heads: t.heads || [],
         day: when ? when.first : null,
@@ -422,14 +448,6 @@ export const TASK_STATE_CHIPS = [
 /** Open = TODO + WAITING, everywhere it is said (v3.31.0, V4-12): the header badge, the card, a tag page. */
 export function openTasks(counts) {
   return ((counts && counts.open) || 0) + ((counts && counts.waiting) || 0);
-}
-
-/**
- * A scan record's open tasks (TODO + WAITING: `checked: false`, whatever the marker), from its task
- * summary; no page read. The Timeline cards' "N open" (deferred past Wave 3).
- */
-export function recordOpenTasks(record) {
-  return (record?.tasks || []).filter((t) => t && t.checked === false).length;
 }
 
 /** "15 open: 12 TODO · 3 WAITING" (the header's Tasks tooltip); "Tasks" with none open. */
@@ -571,18 +589,23 @@ export function searchTaskRows(rows, query, bookLabel = (b) => b, info = {}) {
 }
 
 export const TASK_GROUPS = [
-  { id: 'project', label: 'Project tag' },
+  { id: 'project', label: 'Project' },
   { id: 'person', label: 'Person' },
   { id: 'date', label: 'Date written' },
-  { id: 'book', label: 'Notebook' }
+  { id: 'book', label: 'Notebook' },
+  { id: 'none', label: 'One list' }
 ];
 
 export const TASK_GROUP_KEY = 'smartpen-tasks-group';
 
-/** Within a group (v4.2.0): newest written first, or by When (soonest first, no When last). */
+/**
+ * Within a group (v4.2.0): by the day written, newest or oldest first, or by the date written in the task's own line (earliest first, tasks
+ * without one last). That date is where the words point ("by Fri"), never a deadline: tasks have none.
+ */
 export const TASK_SORTS = [
-  { id: 'written', label: 'Date written' },
-  { id: 'when', label: 'When' }
+  { id: 'written', label: 'Newest first' },
+  { id: 'oldest', label: 'Oldest first' },
+  { id: 'when', label: 'Date in the task' }
 ];
 
 export const TASK_SORT_KEY = 'smartpen-tasks-sort';
@@ -600,6 +623,15 @@ export function compareTaskRowsByWhen(a, b) {
     return wa < wb ? -1 : 1;
   }
   return compareTaskRows(a, b);
+}
+
+/** Oldest written first, undated last; within a day as compareTaskRows. */
+export function compareTaskRowsOldest(a, b) {
+  const da = a.day || '';
+  const db = b.day || '';
+  if (da === db) return compareTaskRows(a, b);
+  if (!da || !db) return da ? -1 : 1;
+  return da < db ? -1 : 1;
 }
 
 export function parseTaskGroup(raw) {
@@ -639,18 +671,20 @@ export function latestTaskRows(rows, filter = 'open', n = 3) {
 export const NO_PROJECT = 'No project tag';
 export const NO_DATE = 'No date';
 export const NO_PERSON = 'No person';
+export const ALL_TASKS = 'All tasks';
 
 /**
  * Rows in groups: `[{ id, label, kind, rows }]`.
- *   project  by the row's project (its nearest tagged project number, else the page's
- *            first project tag; numbers first, then A to Z; untagged last)
+ *   project  by the row's project (projectOfTask;
+ *            numbers first, then A to Z; untagged last)
  *   person   by the row's `people` (v3.23.0): a task in two people's blocks is listed
  *            under both; A to Z by tag; "No person" last
- *   date     by the page's first written day (newest first; undated last)
+ *   date     by the first written day (newest first, or oldest first with that sort; undated last)
  *   book     by notebook (book order)
+ *   none     one group with every row, so the sort runs across projects
  * @param {Array<object>} rows
- * @param {'project'|'person'|'date'|'book'} by
- * @param {'written'|'when'} [sort]  the order inside each group (v4.2.0)
+ * @param {'project'|'person'|'date'|'book'|'none'} by
+ * @param {'written'|'oldest'|'when'} [sort]  the order inside each group (v4.2.0)
  */
 export function groupTaskRows(rows, by, sort = 'written') {
   const mode = parseTaskGroup(by);
@@ -659,7 +693,8 @@ export function groupTaskRows(rows, by, sort = 'written') {
     if (!groups.has(id)) groups.set(id, { id, kind: mode, rows: [] });
     groups.get(id).rows.push(r);
   };
-  const order = parseTaskSort(sort) === 'when' ? compareTaskRowsByWhen : compareTaskRows;
+  const sorted = parseTaskSort(sort);
+  const order = sorted === 'when' ? compareTaskRowsByWhen : sorted === 'oldest' ? compareTaskRowsOldest : compareTaskRows;
   for (const r of [...(rows || [])].sort(order)) {
     if (mode === 'person') {
       const people = r.people || [];
@@ -670,6 +705,7 @@ export function groupTaskRows(rows, by, sort = 'written') {
     let id;
     if (mode === 'project') id = r.project || '';
     else if (mode === 'date') id = r.day || '';
+    else if (mode === 'none') id = 'all';
     else id = r.book;
     put(id, r);
   }
@@ -677,13 +713,22 @@ export function groupTaskRows(rows, by, sort = 'written') {
   list.sort((a, b) => {
     if (!a.id !== !b.id) return a.id ? -1 : 1; // the "none" group last
     if (mode === 'book') return compareBookKeys(a.id, b.id);
-    if (mode === 'date') return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+    if (mode === 'date') return (a.id < b.id ? 1 : a.id > b.id ? -1 : 0) * (sorted === 'oldest' ? -1 : 1);
     return compareTags(a.id, b.id);
   });
   return list.map((g) => ({
     ...g,
-    label: g.id || (mode === 'project' ? NO_PROJECT : mode === 'person' ? NO_PERSON : NO_DATE)
+    label: mode === 'none' ? ALL_TASKS : g.id || (mode === 'project' ? NO_PROJECT : mode === 'person' ? NO_PERSON : NO_DATE)
   }));
+}
+
+/**
+ * "4 TODO, 1 WAITING": a group's rows by state, in chip order, states with none left out.
+ * @param {Array<{state: string}>} rows
+ */
+export function stateCountText(rows) {
+  const c = taskCounts(rows);
+  return TASK_STATE_CHIPS.filter((s) => c[s.id]).map((s) => `${c[s.id]} ${s.label}`).join(', ');
 }
 
 /**

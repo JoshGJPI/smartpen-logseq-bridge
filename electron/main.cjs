@@ -3,7 +3,9 @@ const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron')
 const path = require('path');
 const crypto = require('crypto');
 const https = require('https');
-const fsp = require('fs').promises;
+const fs = require('fs');
+const fsp = fs.promises;
+const { profileName, profileUserDataDir, profileTitle } = require('./profile.cjs');
 const tagsSidecar = require('./tags-sidecar.cjs');
 const bookTypesSidecar = require('./book-types-sidecar.cjs');
 const retimedSidecar = require('./retimed-sidecar.cjs');
@@ -16,17 +18,28 @@ const mcpEndpoint = require('./mcp-endpoint.cjs');
 const mcpEditLog = require('./mcp-edit-log.cjs');
 const relinkCache = require('./relink-cache.cjs');
 const timelinePages = require('./timeline-pages.cjs');
+const scanCache = require('./scan-cache.cjs');
 
 const {
   parseBookKey, requireBookKey, requirePageId, pagesDir, writeFileAtomic, createLock, readSidecarJson,
   walkPageFiles, readPageDoc, writePageDoc, deletePageDoc,
 } = pageStore;
 
+// A test build's own profile (SMARTPEN_PROFILE, electron/profile.cjs): before the single-instance lock and before
+// anything reads userData, so its settings, lock, endpoint file and caches never touch the normal ones.
+const PROFILE = profileName(process.env);
+if (PROFILE) {
+  const dir = profileUserDataDir(app.getPath('userData'), PROFILE);
+  fs.mkdirSync(dir, { recursive: true });
+  app.setPath('userData', dir);
+  app.setPath('sessionData', dir);
+}
+
 // Must be set before 'ready' so Windows links the running process to the
 // installed shortcut and shows the correct taskbar icon (rather than grouping
 // the app under a generic electron.exe entry).
 if (process.platform === 'win32') {
-  app.setAppUserModelId('com.jpi.smartpen-logseq-bridge');
+  app.setAppUserModelId(`com.jpi.smartpen-logseq-bridge${PROFILE ? `.${PROFILE}` : ''}`);
 }
 
 let mainWindow;
@@ -87,18 +100,25 @@ function createWindow() {
       // Preload script for IPC bridge
       preload: path.join(__dirname, 'preload.cjs')
     },
-    backgroundColor: '#1a1a1a',
+    backgroundColor: '#E8DDC7', // the default theme's page (src/lib/theme.js, Oat)
     show: false
   });
 
   // Development: Load from Vite dev server (vite-plugin-electron sets VITE_DEV_SERVER_URL)
   if (process.env.VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
-    mainWindow.webContents.openDevTools();
+    if (!PROFILE) mainWindow.webContents.openDevTools(); // a profile is for using the app, not debugging it
   }
   // Production: Load built files
   else {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+  }
+
+  if (PROFILE) {
+    mainWindow.on('page-title-updated', (event, title) => {
+      event.preventDefault();
+      mainWindow.setTitle(profileTitle(title, PROFILE));
+    });
   }
 
   // Show when ready
@@ -412,20 +432,31 @@ async function readPageMeta(f) {
   };
 }
 
-/** Walk pages/B*\/P*.json and return lightweight PageMeta entries. */
-async function listAllPages(root) {
-  const files = await walkPageFiles(root);
-  const pages = [];
-
-  for (const f of files) {
-    try {
-      pages.push(await readPageMeta(f));
-    } catch (err) {
-      console.warn(`[storage] skipping unreadable ${f.path}:`, err.message);
-    }
+// The code that turns a page file into its scan record: a change in any of it empties the scan cache by itself.
+let scanStamp = null;
+function scanCodeStamp() {
+  if (!scanStamp) {
+    let builders = '';
+    try { builders = fs.readFileSync(path.join(__dirname, 'task-summary.cjs'), 'utf8'); } catch { builders = app.getVersion(); }
+    scanStamp = scanCache.codeStamp([app.getVersion(), builders, readPageMeta, extractPageMeta, buildTranscriptionText, countStrokeLines]);
   }
+  return scanStamp;
+}
 
-  return pages;
+/**
+ * Walk pages/B*\/P*.json and return lightweight PageMeta entries. Only files changed since the last scan are read
+ * (scan-cache.cjs, in userData); `fresh` (Rescan) reads every one.
+ */
+async function listAllPages(root, { fresh = false } = {}) {
+  const files = (await walkPageFiles(root)).map((f) => ({ ...f, key: `${f.book}/${f.pageId}` }));
+  const userData = app.getPath('userData');
+  const cache = fresh ? new Map() : await scanCache.readScanCache(userData, root, scanCodeStamp());
+  const { metas, entries, read } = await scanCache.scanWithCache(files, cache, readPageMeta, {
+    onError: (f, err) => console.warn(`[storage] skipping unreadable ${f.path}:`, err.message)
+  });
+  // Not awaited: the window has its records, the cache is for the next start.
+  if (read > 0 || entries.size !== cache.size) scanCache.writeScanCache(userData, root, scanCodeStamp(), entries);
+  return metas.map((m) => m.meta);
 }
 
 /**
@@ -810,9 +841,11 @@ ipcMain.handle('storage:openInExplorer', ipcSafe(async (root) => {
   return true;
 }));
 
-ipcMain.handle('storage:listPages',   ipcSafe(async (root)              => listAllPages(root)));
+ipcMain.handle('storage:listPages',   ipcSafe(async (root, opts)        => listAllPages(root, { fresh: !!(opts && opts.fresh) })));
 ipcMain.handle('storage:listNamedPages', ipcSafe(async (root, pages)    => listNamedPages(root, pages)));
 ipcMain.handle('storage:getPage',     ipcSafe(async (root, book, page)  => readPageDoc(root, book, page)));
+// What the window reads pages with: see lib/storage/local-store.js getPage().
+ipcMain.handle('storage:getPageText', ipcSafe(async (root, book, page)  => pageStore.readPageText(root, book, page)));
 ipcMain.handle('storage:savePage',    ipcSafe(async (root, book, page, doc) => {
   const fp = await writePageDoc(root, book, page, doc);
   return {

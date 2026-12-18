@@ -166,7 +166,7 @@
   .warn { color: var(--warning); }
   .rows {
     list-style: none; margin: 0 0 14px; padding: 0; font-size: 12px;
-    border: 1px solid var(--border); border-radius: 6px;
+    border: 1px solid var(--border); border-radius: var(--radius);
   }
   .rows li {
     display: grid; grid-template-columns: minmax(90px, 140px) 48px minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px;
@@ -178,7 +178,7 @@
   .new { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .arrow { color: var(--text-secondary); }
   .tag {
-    font-size: 11px; font-weight: 600; text-align: center; padding: 1px 4px; border-radius: 4px;
+    font-size: 12px; font-weight: 600; text-align: center; padding: 1px 4px; border-radius: var(--radius);
     background: var(--bg-secondary); color: var(--text-primary);
   }
   .tag.done { color: var(--success); }

@@ -42,7 +42,7 @@
   .grow { flex: 1; }
   .check { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; cursor: pointer; }
   .s-btn {
-    padding: 4px 10px; border-radius: 6px; font: inherit; font-size: 0.8rem; cursor: pointer;
+    padding: 4px 10px; border-radius: var(--radius); font: inherit; font-size: 0.8rem; cursor: pointer;
     background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border);
   }
   .s-btn:hover:not(:disabled) { background: var(--border); }
@@ -55,5 +55,5 @@
   .lv-error { border-left-color: var(--error) !important; }
   .lv-warning { border-left-color: var(--warning) !important; }
   .lv-success .m { color: var(--success); }
-  .note { margin: 10px 0 0; font-size: 0.72rem; color: var(--text-secondary); }
+  .note { margin: 10px 0 0; font-size: 12px; color: var(--text-secondary); }
 </style>

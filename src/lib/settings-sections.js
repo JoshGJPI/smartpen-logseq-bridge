@@ -45,6 +45,7 @@ export function folderName(path) {
  * @param {boolean} [s.claudeEdits]  "Allow Claude to edit transcripts"
  * @param {boolean} [s.claudeProjects]  "Allow Claude to fill in project details" (v4.11.0)
  * @param {string} [s.pressureInk]  the Pressure ink preset's name, '' when custom
+ * @param {string} [s.theme]  the background color's name
  * @param {number} [s.duplicates]  duplicate strokes found
  * @param {number} [s.problems]  errors + warnings in the log
  * @param {number} [s.unread]  errors since the log was last opened
@@ -73,7 +74,7 @@ export function sectionStatuses(s = {}) {
     handwriting: s.keysSet ? { text: '✓ keys set', warn: false } : { text: 'keys needed', warn: true },
     logseq: { text: s.graphReady && graph ? graph : 'not set', warn: false },
     claude: { text: claudeStatus(s), warn: false },
-    display: { text: s.pressureInk ? `Pressure ink: ${s.pressureInk}` : 'Pressure ink: custom', warn: false },
+    display: { text: `${s.theme ? `${s.theme} · ` : ''}Pressure ink: ${s.pressureInk || 'custom'}`, warn: false },
     maintenance: dup ? { text: `${dup} duplicate ${plural(dup, 'stroke')}`, warn: true } : { text: '', warn: false },
     log: unread
       ? { text: `${unread} new ${plural(unread, 'error')}`, warn: true }

@@ -55,7 +55,6 @@
     </span>
 
     <div class="page-header-actions">
-      <span class="stroke-count">{pageData.strokeCount} strokes</span>
       <button
         class="btn-icon"
         on:click={() => copyPage()}
@@ -115,6 +114,10 @@
       <span class="stat-value">{stats.words}</span>
       <span class="stat-label">words</span>
     </div>
+    <div class="stat-item">
+      <span class="stat-value">{pageData.strokeCount}</span>
+      <span class="stat-label">strokes</span>
+    </div>
   </div>
 
   <!-- Page tags: tag the page right after transcribing (saved at once, not by Save) -->
@@ -152,22 +155,17 @@
 
 <style>
   .btn {
-    width: 100%;
-    padding: 12px 20px;
+    padding: 5px 14px;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius);
     font-size: 0.9rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-  }
-
-  .btn:hover:not(:disabled) {
-    transform: translateY(-1px);
   }
 
   .btn:disabled {
@@ -176,9 +174,8 @@
   }
 
   .btn-edit {
-    width: 100%;
     background: var(--accent);
-    color: white;
+    color: var(--paper);
     border: 1px solid var(--accent);
   }
 
@@ -187,50 +184,25 @@
     border-color: var(--accent-hover);
   }
 
-  .page-card {
-    background: var(--bg-tertiary);
-    border-radius: 8px;
-    padding: 12px;
-    border: 2px solid transparent;
-    transition: all 0.2s;
-  }
+  .page-card { padding: 12px 0; border-top: 1px solid var(--rule); }
 
   .page-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    gap: 8px;
+    margin-bottom: 4px;
   }
 
-  .page-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 600;
-    font-size: 0.9rem;
-  }
-
-  .book-name {
-    color: var(--text-primary);
-    font-weight: 600;
-    font-size: 0.85rem;
-  }
-
-  .page-number {
-    color: var(--text-secondary);
-    font-weight: 500;
-    font-size: 0.85rem;
-  }
+  .page-title { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .book-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .page-number { flex-shrink: 0; }
 
   .page-header-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
-  }
-
-  .stroke-count {
-    font-size: 0.75rem;
-    color: var(--text-secondary);
+    gap: 2px;
+    flex-shrink: 0;
   }
 
   .btn-icon {
@@ -242,8 +214,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
-    transition: all 0.2s;
+    border-radius: var(--radius);
+    transition: background-color 0.2s;
   }
 
   .btn-icon:hover {
@@ -260,7 +232,7 @@
   }
 
   .reset-btn:hover {
-    color: var(--warning, #f59e0b);
+    color: var(--warning);
   }
 
   .delete-btn:hover {
@@ -268,29 +240,15 @@
   }
 
   /* Page Stats */
-  .page-stats {
-    display: flex;
-    gap: 15px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border);
-  }
+  .page-stats { display: flex; gap: 14px; }
 
-  .stat-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
+  .stat-item { display: flex; align-items: baseline; gap: 4px; }
 
-  .stat-value {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--accent);
-  }
+  .stat-value { font-size: 13px; font-weight: 600; }
 
   .stat-label {
-    font-size: 0.7rem;
-    color: var(--text-secondary);
-    text-transform: uppercase;
+    font-size: 13px;
+    color: var(--text-soft);
   }
 
   /* Page Details (expanded) */
@@ -301,18 +259,10 @@
     gap: 12px;
   }
 
-  .detail-section {
-    background: var(--bg-primary);
-    border-radius: 6px;
-    padding: 10px;
-  }
-
   .detail-section h4 {
-    font-size: 0.85rem;
+    font-family: var(--font-head); font-size: 16px;
     margin-bottom: 8px;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+    color: var(--text);
   }
 
   .page-tags {

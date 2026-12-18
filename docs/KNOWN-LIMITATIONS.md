@@ -24,7 +24,6 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   (`mergeGraphStrokes()` lets the published copy win); the JPI Tools plugin's SVG generator needs matching
   pressure/sketch support.
 - `openTranscriptReview()` has no UI caller (kept: it reveals the panel, and is tested).
-- Some `.active` accents outside the reading surfaces (Transcripts Review | Search) still use the red accent.
 - Several components are over the ~300-line guideline (StrokeCanvas, ActionBar, TranscriptionEditorModal,
   SaveConfirmDialog, TranscriptPane, …); don't grow them, split when touching.
 - Global search covers transcribed text only; untranscribed pages are found by date or notebook (or by tag).
@@ -87,10 +86,11 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   reloaded). A deleted line of an unsaved run whose batch is unknown (a result from before v3.20.0 in memory) only
   unlinks its ink. Unverified with a real
   MyScript run: deleting a line of a run not saved yet (unit-tested only).
-- **Tasks (v3.4.0).** A task's date is its page's capture days (no per-line date; stored `lineId`s are unreliable
-  before Aug 2026). Its project is the project number nearest it in the transcript (`projectHint`, v3.6.1: its own
-  text, then the lines it sits under, then any earlier line) when the page is tagged with that number, else the page's
-  first project tag; an untagged number never counts (OCR misreads digits). Only transcribed pages have tasks. A tick in
+- **Tasks (v3.4.0).** A task's date is its page's capture days (stored `lineId`s are unreliable before Aug 2026);
+  since v5.0.0 its own line's day where the page's links are trusted and the capture-date index has `lineDays`. Its project is the project number nearest it in the transcript (`projectHint`, v3.6.1: its own
+  text, then the lines it sits under, then any earlier line) when the page is tagged with that number, else a
+  project tag whose number is written nowhere on the page, else the page's only one (not under a line naming a person);
+  otherwise none. An untagged number never counts (OCR misreads digits). Only transcribed pages have tasks. A tick in
   the app doesn't change the ink. No ink snippet on hover, no LogSeq copy or sync of tasks.
 - **Print (v3.8.0).** To a printer through the Windows print dialog (`print:toPrinter`, preset to the sheet; never
   silent: print-to-file drivers hang). Don't test it by opening print dialogs on Josh's desktop (it stalled his other
@@ -172,3 +172,25 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - **Timeline loads** still merge into the canvas without asking first (TL-08 is answered by the toast after the load,
   with Show only these pages; there is no "Clear canvas first").
 - Over-300-line components remain (CLAUDE.md "Known limitations").
+
+## v5.0.0 (Field Book)
+
+- **A page whose lines aren't linked to its ink lists its whole page's tasks under each of its sittings** on the Timeline;
+  linked pages list each sitting's own (`sittingTaskRows`). A task typed later, with no ink, shows under every sitting.
+- **Slider tracks stay native white** on every background color (Pressure ink style and calibration, Print and SVG
+  export options, View ▾).
+- **Thin ink in thumbnails is faint on the dimmer colors** (Stone, Oat, Kraft): thumbnails are one simplified path at a
+  fixed width.
+- **Editor page labels** keep 11 to 15 px at any zoom and never run past their sheet, so on very small sheets they show
+  only the page number, or nothing.
+- **The Tasks view draws every row**: about 110 ms with 447 tasks, about 1.5 s with several thousand.
+- **Saving still sends the page to main as an object** (about 45 ms for 1,000 strokes); only reads cross as text.
+  Thumbnails are drawn again after each start (about 10 ms each, only those on screen).
+- **The scan cache trusts file time and size.** A page file changed by another program that keeps both (a copy with
+  times preserved and an identical size) isn't read again until Rescan.
+- At 1200 px with the Editor's panel open, the tool row hides Decorative (in Select ▾), Delete (in More) and the rotate
+  control, which has no other place in the Editor: close the panel to reach it. Zoom stops at 25 %, so a very large
+  number of sheets can't all fit.
+- A notebook with no cached page image is drawn in focus mode on a standard sheet, grown where ink runs past it.
+- The home's tag cards and list ignore the notebook type filter, while tag pages and the Tags sidebar follow it.
+- Not tried in the new look with a real pen or MyScript; the manual list is in TESTING.md, "Field Book (v5.0.0)".

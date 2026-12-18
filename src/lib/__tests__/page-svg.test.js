@@ -16,6 +16,7 @@ import {
   strokeToWidthRuns,
   strokePointPressures,
   generateThumbnailSVG,
+  simplifyLine,
 } from '../viewer/page-svg.js';
 import { normalizeProfile, profileFromPreset } from '../sketch-width.js';
 
@@ -83,6 +84,22 @@ describe('generateThumbnailSVG', () => {
     expect(svg).toContain('<path');
     expect(svg).toContain('width="240"');
     expect(svg).toContain('height="180"');
+  });
+
+  it('is one path whatever the page holds, with a start per stroke', () => {
+    const many = Array.from({ length: 300 }, (_, i) => stroke([[i, 0], [i, 5], [i, 10]]));
+    const svg = generateThumbnailSVG(many, 240, 180);
+    expect(svg.match(/<path/g)).toHaveLength(1);
+    expect(svg.match(/M\d/g)).toHaveLength(300);
+  });
+
+  it('drops only points that lie on the line, and keeps a tap', () => {
+    const straight = [[0, 0], [5, 0.05], [10, 0]], corner = [[0, 0], [5, 4], [10, 0]], tap = [[1, 1], [1, 1], [1, 1]];
+    expect(simplifyLine(straight, 0.2)).toEqual([[0, 0], [10, 0]]);
+    expect(simplifyLine(corner, 0.2)).toEqual(corner);
+    expect(simplifyLine(tap, 0.2)).toHaveLength(2);
+    // Out and back along one line: the far end must stay.
+    expect(simplifyLine([[0, 0], [8, 0], [0, 0]], 0.2)).toHaveLength(3);
   });
 
   it('exposes the Ncode scale constant', () => {

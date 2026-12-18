@@ -1,17 +1,20 @@
 <!--
-  PointedHerePanel.svelte — the Timeline's "Pointed here" column beside one day (v4.8.0,
-  docs/TIMELINE-REFS-PANEL-MOCKUP.html).
+  PointedHerePanel.svelte: the Timeline's "Points to today" column beside one day (v4.8.0,
+  docs/TIMELINE-REFS-PANEL-MOCKUP.html; Field Book look, slice 2).
 
   The notes, written on other days, whose dates resolve to this day: the inline pill's rows
-  (PointedHere.svelte), laid out as cards with their block. Each card: how long before (or after) it
-  was written and the day, the page, the block (nearest heading, the line with its date words marked,
-  its deeper lines, "+N more"), task boxes read-only, and the tags whose block holds the line. Groups:
-  refs to the day, "Sometime this week", "Written later". A past-tense guess keeps "?" and a dashed
-  edge. A day nothing points at shows an empty column (no heading). A card opens the Timeline on the day it was written, at its page's sitting (openPointedSitting, v4.10.0).
+  (PointedHere.svelte), as ruled rows with their block. Each row: the block (nearest heading, the line
+  with its date words marked, its deeper lines, "+N more lines", a button), then the day it was
+  written, how long before (or after) that is and the page, and the tags whose block holds the line.
+  Groups: refs to the day, "Sometime this week", "Written later". A past-tense guess keeps its "?". A day nothing points at shows an empty column (no heading). A row opens the Timeline on the day it was written, at its page's sitting (openPointedSitting, v4.10.0).
+
+  A task's box, on any line of the block, completes it here (Field Book slice 7): the row stays, struck through, and
+  nothing moves. The row itself is not a button, because the boxes are: the line with the date is one (for the keyboard),
+  and a click anywhere else on the row does the same.
 
   Rows: lib/pointed-here.js pointedHereRows (every Timeline filter, tag filter by block) and
   lib/pointed-here-panel.js panelGroups (block, task state, tags), from scan records only: nothing
-  here reads a page. The inner box is sticky below the day heading and scrolls if taller than the
+  here reads a page. The inner box is sticky beside the day heading and scrolls if taller than the
   feed (`--tf-view-h`, set by TimelineFeed).
 -->
 <script>
@@ -22,15 +25,29 @@
   import { pointedHereRows, phraseSegments } from '$lib/pointed-here.js';
   import { panelGroups, CHIPS_MAX } from '$lib/pointed-here-panel.js';
   import { dayShort } from '$lib/date-refs.js';
+  import { isClosedState, TASK_DRAFT_LOCK } from '$lib/tasks.js';
+  import { taskOverrides, toggleTask } from '$stores/tasks.js';
+  import { viewerDirtyPages } from '$stores';
+  import TaskBox from '../tasks/TaskBox.svelte';
+  import { plural } from '$lib/plural.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   /** The day key this column is for. */
   export let day;
+  /** Today's day key, so the heading can say "today". */
+  export let today = null;
+
+  let whole = new Set(); // the rows showing every line
+  function showWhole(key) {
+    if (!whole.delete(key)) whole.add(key);
+    whole = whole;
+  }
 
   $: list = pointedHereRows($refsByDay.get(day), day, $pointedHereContext);
-  $: panel = panelGroups(list, $pointedHereContext);
+  $: panel = panelGroups(list, { ...$pointedHereContext, overrides: $taskOverrides, whole });
   $: short = dayShort(day);
 
+  const openTitle = (r, aliases) => `Open ${pageLabel(r.book, r.pageId, aliases)} on the Timeline, on the day this was written`;
   const GUESS = 'A guess: the line is in the past tense, so the day is read as the one before it was written';
 
   function agoTitle(r) {
@@ -38,51 +55,47 @@
     return r.guess ? `${when}. ${GUESS}` : when;
   }
 
-  function taskTitle(t) {
-    if (t.marker) return t.marker;
-    return t.checked ? 'DONE' : 'TODO';
-  }
+  $: lockOf = (r) => ($viewerDirtyPages.has(`${r.book}:${r.pageId}`) ? TASK_DRAFT_LOCK : '');
 </script>
 
 {#if panel.count}
 <aside class="php" aria-label="Notes written on other days that point at {short}">
   <div class="php-in">
-    <h3 class="php-h">References {short}
-      <small>{panel.count} {panel.count === 1 ? 'note' : 'notes'}</small>
-    </h3>
+    <h3 class="php-h" title="{panel.count} {plural(panel.count, 'note')} written on other days">Points to {day === today ? 'today' : short}</h3>
 
     {#each panel.groups as g (g.id)}
       {#if g.title}<div class="php-grp">{g.title}</div>{/if}
       {#each g.rows as r (r.key)}
-        <button type="button" class="ref" class:guess={r.guess} on:click={() => openPointedSitting(r)}
-          title="Open {pageLabel(r.book, r.pageId, $bookAliases)} on the Timeline, on the day this was written">
-          <span class="ref-top">
-            <span title={agoTitle(r)}><b>{r.ago ? r.ago.n : ''}{r.guess ? ' ?' : ''}</b> {r.ago ? r.ago.side : ''} · {dayShort(r.writtenDay)}</span>
-            <span class="ref-page" title={pageKeyLabel(r.book, r.pageId)}>{pageLabel(r.book, r.pageId, $bookAliases)}</span>
-          </span>
+        <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+        <div class="ref" on:click={() => openPointedSitting(r)} title={openTitle(r, $bookAliases)}>
           {#if r.block.lines.length}
             {#each r.block.lines as l (l.lineIndex)}
               <span class="ref-line d{l.depth}" class:head={l.role === 'head'} class:sketch={l.sketch}
-                class:closed={l.task && l.task.marker === 'CANCELLED'}>
-                {#if l.task}<span class="box" class:done={l.task.checked} class:cancelled={l.task.marker === 'CANCELLED'}
-                  title={taskTitle(l.task)} aria-hidden="true"></span>{#if l.task.marker === 'WAITING'}<span class="waiting">WAITING</span>{:else}<span class="sr-only">{taskTitle(l.task)}:</span>{/if}{/if}
-                {#if l.sketch}<span aria-hidden="true">✎ </span>{/if}
-                {#if l.role === 'ref'}
-                  {#each phraseSegments(l.text, r.phrases) as s}{#if s.hit}<mark>{s.text}</mark>{:else}{s.text}{/if}{/each}
-                {:else}{l.text}{/if}
+                class:closed={l.task && isClosedState(l.task.state)}>
+                {#if l.task}
+                  <!-- The wrapper keeps a click that just misses, or a locked box's, off the row. -->
+                  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+                  <span class="box" on:click|stopPropagation><TaskBox state={l.task.state} lock={lockOf(r)} onToggle={() => toggleTask(r.book, r.pageId, l.task.id)} /></span>
+                {/if}
+                {#if l.role === 'ref'}<button type="button" class="words" title={openTitle(r, $bookAliases)}>{#each phraseSegments(l.text, r.phrases) as s}{#if s.hit}<mark>{s.text}</mark>{:else}{s.text}{/if}{/each}</button>
+                {:else}<span class="words">{#if l.sketch}Sketch: {/if}{l.text}</span>{/if}
               </span>
             {/each}
-            {#if r.block.more}<span class="ref-line more">+{r.block.more} more {r.block.more === 1 ? 'line' : 'lines'}</span>{/if}
+            {#if r.block.more || whole.has(r.key)}
+              <button type="button" class="ref-more" aria-expanded={whole.has(r.key)} on:click|stopPropagation={() => showWhole(r.key)}
+                >{whole.has(r.key) ? 'Show fewer lines' : `+${r.block.more} more ${plural(r.block.more, 'line')}`}</button>
+            {/if}
           {:else}
-            <span class="ref-line">{#each phraseSegments(r.text, r.phrases) as s}{#if s.hit}<mark>{s.text}</mark>{:else}{s.text}{/if}{/each}</span>
+            <span class="ref-line"><button type="button" class="words" title={openTitle(r, $bookAliases)}>{#each phraseSegments(r.text, r.phrases) as s}{#if s.hit}<mark>{s.text}</mark>{:else}{s.text}{/if}{/each}</button></span>
           {/if}
+          <span class="ref-when" title={agoTitle(r)}>{dayShort(r.writtenDay)}, <span title={pageKeyLabel(r.book, r.pageId)}>P{r.pageId}</span>{#if r.ago}<span class="ago">{r.ago.n}{r.guess ? ' ?' : ''} {r.ago.side}</span>{/if}</span>
           {#if r.tags.length}
             <span class="ref-foot">
               {#each r.tags.slice(0, CHIPS_MAX) as t (t)}<TagChip tag={t} />{/each}
               {#if r.tags.length > CHIPS_MAX}<span class="more-tags">+{r.tags.length - CHIPS_MAX}</span>{/if}
             </span>
           {/if}
-        </button>
+        </div>
       {/each}
     {/each}
   </div>
@@ -96,89 +109,32 @@
   .php { min-width: 0; }
 
   .php-in {
-    position: sticky;
-    /* Below the day heading (FeedDay .fd-head), which is sticky at the top. */
-    top: 62px;
-    max-height: calc(var(--tf-view-h, 80vh) - 78px);
-    overflow-y: auto;
-    padding: 16px 2px 4px 0;
-    box-sizing: border-box;
+    position: sticky; top: 0; max-height: calc(var(--tf-view-h, 80vh) - 16px); overflow-y: auto; box-sizing: border-box;
+    padding: 20px 4px 4px 0;
   }
 
-  .php-h {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    margin: 0 0 8px;
-    font-size: 12px;
-    font-weight: 700;
-    color: #2f5fd8;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .php-h small { font-weight: 500; text-transform: none; letter-spacing: 0; color: #62626e; font-size: 12px; }
-
-  .php-grp { margin: 12px 0 6px; font-size: 11.5px; font-weight: 600; color: #62626e; }
+  .php-h { margin: 0 0 6px; font-family: var(--font-head); font-size: 17px; font-weight: 600; line-height: 26px; color: var(--text); }
+  .php-grp { margin: 12px 0 2px; font-size: 12.5px; color: var(--text-soft); }
 
   .ref {
-    display: block;
-    width: 100%;
-    margin-bottom: 8px;
-    padding: 8px 10px;
-    border: 1px solid #e0e0e6;
-    border-left: 3px solid #2f5fd8;
-    border-radius: 8px;
-    background: #fff;
-    text-align: left;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
+    padding: 8px 0 9px; border-bottom: 1px solid var(--rule); cursor: pointer;
   }
-  .ref:hover { border-color: #c4cfe9; border-left-color: #2f5fd8; background: #fafbff; }
-  .ref:focus-visible { outline: 2px solid #2f5fd8; outline-offset: -2px; }
-  .ref.guess, .ref.guess:hover { border-left-color: #b9b9c6; border-left-style: dashed; }
+  .ref:hover { background: var(--hover); }
+  .ref button.words, .ref-more { border: none; background: none; font: inherit; text-align: left; cursor: pointer; }
 
-  .ref-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 11.5px; color: #62626e; }
-  .ref-top b { color: #2b2b33; font-variant-numeric: tabular-nums; }
-  .ref-page { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  .ref-line { display: block; font-size: 13px; line-height: 1.4; color: #3d3d48; overflow-wrap: anywhere; }
+  .ref-line { display: flex; align-items: baseline; gap: 8px; font-size: 13.5px; line-height: 20px; color: var(--text); }
+  .words { min-width: 0; padding: 0; color: inherit; overflow-wrap: anywhere; }
+  .box { flex: none; align-self: flex-start; display: flex; margin: -4px -4px -4px -10px; padding: 4px 4px 4px 10px; cursor: default; }
   .ref-line.d1 { padding-left: 14px; }
   .ref-line.d2 { padding-left: 28px; }
-  .ref-line.head { color: #1f1f28; font-weight: 500; }
-  .ref-line.sketch { font-style: italic; color: #62626e; }
-  .ref-line.closed { color: #6b6b76; text-decoration: line-through; }
-  .ref-line.more { padding-left: 14px; font-size: 12px; color: #6b6b76; }
+  .ref-line.head, .ref-line.sketch { color: var(--text-soft); }
+  .ref-line.closed { color: var(--text-soft); text-decoration: line-through; }
+  .ref-more { display: block; padding: 0 0 0 14px; font-size: 12.5px; color: var(--link); }
+  .ref-more:hover { text-decoration: underline; }
+  mark { padding-bottom: 1px; background: linear-gradient(var(--link), var(--link)) 0 100% / 100% 2px no-repeat; color: inherit; }
 
-  .ref-line mark { background: none; color: #2f5fd8; font-weight: 600; text-decoration: underline; text-decoration-color: #b8c8ee; text-underline-offset: 3px; }
-
-  .box {
-    display: inline-block;
-    width: 11px;
-    height: 11px;
-    margin-right: 5px;
-    border: 1.5px solid #666;
-    border-radius: 2px;
-    vertical-align: -1px;
-    box-sizing: border-box;
-  }
-  .box.done { background: #3a8a5c; border-color: #3a8a5c; }
-  .box.cancelled { background: #b9b9c6; border-color: #b9b9c6; }
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-  .waiting { margin-right: 4px; font-size: 10.5px; font-weight: 700; color: #a66a00; }
-
-  .ref-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }
-  .more-tags { font-size: 11px; color: #62626e; }
-
+  .ref-when { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-soft); }
+  .ago { margin-left: 8px; }
+  .ref-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 5px; }
+  .more-tags { font-size: 12px; color: var(--text-soft); }
 </style>

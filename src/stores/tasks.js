@@ -23,6 +23,7 @@ import { refsByPage } from './date-refs.js';
 import { bookAliases, pageNameNow } from './book-aliases.js';
 import { formatBookName } from '$utils/formatting.js';
 import { libraryPageDates } from './library.js';
+import { timelineIndex } from './timeline.js';
 import { bookTypes, bookTypeFilter } from './book-types.js';
 import { inTypeFilter, effectiveTypeFilter } from '$lib/book-types.js';
 import { isViewerPageDirty, openPageInLibrary, focusReaderLineId } from './viewer.js';
@@ -32,6 +33,7 @@ import {
   buildTaskRows, taskCounts, taskKey, parseTaskGroup, isLineState, toggledState, TASK_GROUP_KEY, parseTaskSort, TASK_SORT_KEY,
   DEFAULT_SHOWN_STATES, toggleShownState, rowsInStates, searchTaskRows, groupTaskRows, openTasks, nextTaskBatch, taskBatchText
 } from '$lib/tasks.js';
+import { withWrittenDays, rowsOnDays } from '$lib/task-strip.js';
 import { setTaskState, taskChangeLabel } from '$lib/viewer/task-state.js';
 import { readString, write } from '$lib/safe-storage.js';
 import { debug } from '$lib/debug.js';
@@ -44,11 +46,15 @@ export const taskOverrides = writable(new Map());
  * v3.23.0: each row's `people` from block scope (tag info, hand corrections,
  * and lines read only for pages with corrections: stores/tag-scope.js).
  * v4.1.0: each row's `when` from the dates written in its line (stores/date-refs.js).
+ * Field Book: on a page written over several days, `day` and `lastDay` are the task's own day where the index knows it
+ * (lib/task-strip.js withWrittenDays), so the strip, the date shown, Date written groups and the order agree.
  */
 export const taskRows = derived(
-  [savedPages, pageTags, libraryPageDates, taskOverrides, tagInfo, tagBlocks, scopeLines, refsByPage],
-  ([$pages, $tags, $dates, $over, $info, $blocks, $lines, $refs]) =>
-    buildTaskRows($pages, { tags: $tags, dates: $dates, overrides: $over, info: $info, blocks: $blocks, scopeLines: $lines, dateRefs: $refs })
+  [savedPages, pageTags, libraryPageDates, taskOverrides, tagInfo, tagBlocks, scopeLines, refsByPage, timelineIndex],
+  ([$pages, $tags, $dates, $over, $info, $blocks, $lines, $refs, $index]) =>
+    withWrittenDays(
+      buildTaskRows($pages, { tags: $tags, dates: $dates, overrides: $over, info: $info, blocks: $blocks, scopeLines: $lines, dateRefs: $refs }),
+      $pages, $index && $index.pages)
 );
 
 /**
@@ -103,7 +109,10 @@ export function resetTaskStates() {
 /** The Tasks view's find box (session-only; shared with the left panel's group list, v3.14.0). */
 export const taskQuery = writable('');
 
-/** Group by 'project' | 'person' | 'date' | 'book'. A per-viewer convenience. */
+/** The days picked on the Tasks view's strip, `{ from, to }` (inclusive), or null for every day. Session-only. */
+export const taskDays = writable(null);
+
+/** Group by 'project' | 'person' | 'date' | 'book' | 'none' (one list). A per-viewer convenience. */
 export const taskGroupBy = writable(parseTaskGroup(readString(TASK_GROUP_KEY)));
 
 export function setTaskGroupBy(id) {
@@ -112,7 +121,7 @@ export function setTaskGroupBy(id) {
   taskGroupBy.set(next);
 }
 
-/** The order inside each group: 'written' (newest first) | 'when' (v4.1.0). A per-viewer convenience. */
+/** The order inside each group: 'written' (newest first) | 'oldest' | 'when' (v4.1.0). A per-viewer convenience. */
 export const taskSort = writable(parseTaskSort(readString(TASK_SORT_KEY)));
 
 export function setTaskSort(id) {
@@ -323,14 +332,21 @@ export function clearTasks() {
   taskOverrides.set(new Map());
   taskUndo.set(null);
   taskUndoBatch.set([]);
+  taskDays.set(null);
 }
 
+/** The tasks the chips' states and the find box leave in, on any day: what the Tasks view's strip counts. */
+export const foundTaskRows = derived(
+  [visibleTaskRows, taskStatesShown, taskQuery, bookAliases, tagInfo],
+  ([$rows, $shown, $q, $aliases, $info]) =>
+    searchTaskRows(rowsInStates($rows, $shown), $q, (b) => formatBookName(b, $aliases, 'full'), $info)
+);
+
 /**
- * The Tasks view's groups as shown: the chips' states, the find box, Group by
- * (v3.14.0, shared so the left panel lists exactly the groups on screen).
+ * The Tasks view's groups as shown: the chips' states, the find box, the days picked on the strip, Group by
+ * (v3.14.0, shared so the jump list names exactly the groups on screen).
  */
 export const shownTaskGroups = derived(
-  [visibleTaskRows, taskStatesShown, taskQuery, taskGroupBy, bookAliases, tagInfo, taskSort],
-  ([$rows, $shown, $q, $by, $aliases, $info, $sort]) =>
-    groupTaskRows(searchTaskRows(rowsInStates($rows, $shown), $q, (b) => formatBookName(b, $aliases, 'full'), $info), $by, $sort)
+  [foundTaskRows, taskDays, taskGroupBy, taskSort],
+  ([$rows, $days, $by, $sort]) => groupTaskRows(rowsOnDays($rows, $days), $by, $sort)
 );

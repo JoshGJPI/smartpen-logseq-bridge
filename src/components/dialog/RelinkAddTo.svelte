@@ -90,24 +90,24 @@
 <style>
   .drop {
     padding: 0 5px; border: none; border-left: 1px solid var(--border); background: transparent;
-    color: var(--text-secondary); cursor: pointer; font-size: 0.72rem;
+    color: var(--text-secondary); cursor: pointer; font-size: 12px;
   }
   .drop:disabled { opacity: 0.5; cursor: default; }
   .pop {
     position: fixed; z-index: 1100; width: 330px; max-height: 280px; display: flex; flex-direction: column;
-    background: var(--bg-primary); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-menu);
   }
   input {
-    margin: 6px; padding: 4px 8px; font-size: 0.8rem; border-radius: 5px;
+    margin: 6px; padding: 4px 8px; font-size: 0.8rem; border-radius: var(--radius);
     border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary);
   }
   input:focus { outline: none; border-color: var(--selected-line); }
   ul { list-style: none; margin: 0; padding: 0 4px 6px; overflow-y: auto; }
-  li { padding: 4px 6px; border-radius: 5px; font-size: 0.78rem; color: var(--text-primary); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li { padding: 4px 6px; border-radius: var(--radius); font-size: 0.78rem; color: var(--text-primary); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   li.at { background: var(--selected-bg); }
   li.cur { font-weight: 600; }
   li.sep { height: 1px; padding: 0; margin: 3px 2px; background: var(--border); cursor: default; }
   li.none { color: var(--text-secondary); font-style: italic; cursor: default; }
   .n { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .sug { margin-left: 6px; font-size: 0.68rem; color: var(--success); }
+  .sug { margin-left: 6px; font-size: 12px; color: var(--success); }
 </style>

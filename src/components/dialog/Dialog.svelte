@@ -87,7 +87,7 @@
   .dlg-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.4);
+    background: var(--scrim);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -96,11 +96,11 @@
   .dlg {
     display: flex;
     flex-direction: column;
-    background: var(--bg-primary, #fff);
-    color: var(--text-primary, #222);
-    border: 1px solid var(--border, #ddd);
-    border-radius: 10px;
-    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: var(--shadow-dialog);
     font-size: 13px;
     overflow: hidden;
   }
@@ -109,22 +109,22 @@
     align-items: flex-start;
     gap: 10px;
     padding: 14px 16px 10px;
-    border-bottom: 1px solid var(--border, #eee);
+    border-bottom: 1px solid var(--border);
   }
   .dlg-titles { flex: 1; min-width: 0; }
   .dlg-title { margin: 0; font-size: 15px; font-weight: 600; }
-  .dlg-sub { margin: 3px 0 0; font-size: 12px; color: var(--text-secondary, #666); }
+  .dlg-sub { margin: 3px 0 0; font-size: 12px; color: var(--text-secondary); }
   .dlg-x {
     border: none;
     background: none;
-    color: var(--text-secondary, #666);
+    color: var(--text-secondary);
     font-size: 15px;
     line-height: 1;
     padding: 2px 4px;
     cursor: pointer;
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
-  .dlg-x:hover:not(:disabled) { background: var(--bg-tertiary, #eee); color: var(--text-primary, #222); }
+  .dlg-x:hover:not(:disabled) { background: var(--bg-tertiary); color: var(--text-primary); }
   .dlg-x:disabled { opacity: 0.4; cursor: default; }
   .dlg-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 16px; }
   .dlg-foot {
@@ -133,21 +133,21 @@
     align-items: center;
     gap: 8px;
     padding: 10px 16px;
-    border-top: 1px solid var(--border, #eee);
+    border-top: 1px solid var(--border);
   }
   /* Shared button look for footers (opt in with these classes). */
   .dlg :global(.dlg-btn) {
     padding: 6px 14px;
-    border-radius: 6px;
-    border: 1px solid var(--border, #ddd);
-    background: var(--bg-tertiary, #fff);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg-tertiary);
     color: inherit;
     font: inherit;
     cursor: pointer;
   }
   .dlg :global(.dlg-btn:disabled) { opacity: 0.5; cursor: default; }
-  .dlg :global(.dlg-btn.primary) { background: var(--accent, #4a7cf7); border-color: var(--accent, #4a7cf7); color: #fff; }
-  .dlg :global(.dlg-btn.danger) { background: var(--destructive); border-color: var(--destructive); color: #fff; }
+  .dlg :global(.dlg-btn.primary) { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+  .dlg :global(.dlg-btn.danger) { background: var(--destructive); border-color: var(--destructive); color: var(--paper); }
   .dlg :global(.dlg-btn.danger:hover:not(:disabled)) { background: var(--destructive-hover); border-color: var(--destructive-hover); }
-  .dlg :global(.dlg-foot-note) { margin-right: auto; font-size: 12px; color: var(--text-secondary, #666); }
+  .dlg :global(.dlg-foot-note) { margin-right: auto; font-size: 12px; color: var(--text-secondary); }
 </style>

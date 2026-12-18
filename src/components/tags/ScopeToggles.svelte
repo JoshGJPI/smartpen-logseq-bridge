@@ -48,16 +48,14 @@
     justify-content: space-between;
     align-items: baseline;
     margin: 0 0 6px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #888;
+    color: var(--text-soft);
   }
-  .note { text-transform: none; letter-spacing: 0; font-weight: 400; color: #aaa; }
+  .note { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--text-soft); }
   .row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
-  .what { font-size: 11.5px; color: #999; }
-  .hint { margin: 4px 0 0; font-size: 11.5px; color: #999; }
+  .what { font-size: 12px; color: var(--text-soft); }
+  .hint { margin: 4px 0 0; font-size: 12px; color: var(--text-soft); }
   @container reader (max-width: 900px) {
     .sc { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     h6 { margin: 0; }

@@ -33,24 +33,25 @@
 
 <style>
   .stroke-count {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-soft);
     font-weight: normal;
     white-space: nowrap;
   }
 
   .selection-indicator {
-    color: var(--accent);
+    color: var(--text);
     font-weight: 600;
   }
 
   .sketch-indicator {
-    color: #7c5cff;
+    color: var(--sketch);
     font-weight: 600;
   }
 
   .pasted-indicator {
-    color: #4ade80;
+    color: var(--success);
     font-weight: 600;
   }
 </style>

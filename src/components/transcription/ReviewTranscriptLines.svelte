@@ -43,9 +43,10 @@
 
 <style>
   .review-lines {
+    --margin-col: 26px;   /* line numbers only: the panel is narrow */
     max-height: 320px;
     overflow-y: auto;
-    font-size: 0.85rem;
+    font-size: 13.5px;
   }
 
   .empty {

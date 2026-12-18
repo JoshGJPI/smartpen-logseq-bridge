@@ -145,23 +145,23 @@
   .stored { color: var(--text-primary); }
   .reading { color: var(--text-secondary); }
   tr.noink .stored, tr.off .stored { color: var(--text-secondary); }
-  tr.leftover { background: rgba(251, 191, 36, 0.04); }
+  tr.leftover { background: color-mix(in srgb, var(--attention) 4%, transparent); }
   tr.hot { background: var(--selected-bg); }
   .none { color: var(--text-secondary); font-style: italic; }
   .to { color: var(--success); font-size: 0.78rem; }
   .task {
-    font-size: 0.68rem; font-weight: 600; padding: 0 4px; margin-right: 6px; border-radius: 4px;
+    font-size: 12px; font-weight: 600; padding: 0 4px; margin-right: 6px; border-radius: var(--radius);
     background: var(--bg-secondary); color: var(--warning);
   }
   .task.closed { color: var(--success); }
   .box { opacity: 0.7; }
-  .br { color: var(--text-secondary); opacity: 0.8; }
+  .br { color: var(--text-secondary); }
   .fix { color: var(--warning); font-weight: 600; }
   .fix.taken { text-decoration: underline; }
   .use {
-    margin-left: 3px; padding: 0 5px; font-size: 0.7rem; line-height: 1.4; border-radius: 4px; cursor: pointer;
+    margin-left: 3px; padding: 0 5px; font-size: 12px; line-height: 1.4; border-radius: var(--radius); cursor: pointer;
     border: 1px solid var(--warning); background: transparent; color: var(--warning);
   }
-  tr.leftover:has(.nl) { background: rgba(74, 222, 128, 0.05); }
+  tr.leftover:has(.nl) { background: color-mix(in srgb, var(--success) 5%, transparent); }
   .use:disabled { opacity: 0.5; cursor: default; }
 </style>

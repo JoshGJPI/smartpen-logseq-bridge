@@ -109,11 +109,11 @@
 <style>
   .sk { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; }
   .sk :global(.thumb) { width: 44px; padding: 1px; border-radius: 3px; }
-  .sk-badge { padding: 0 4px; border-radius: 3px; background: #f5b942; color: #1c1f2b; font-size: 9px; font-weight: 700; letter-spacing: 0.04em; }
+  .sk-badge { padding: 0 4px; border-radius: 3px; background: var(--attention); color: var(--paper); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
 
   /* Rendered like text, not like a form */
   .line-item {
-    border-radius: 6px;
+    border-radius: var(--radius);
     margin-bottom: 2px;
     transition: background 0.15s;
   }
@@ -123,22 +123,22 @@
   }
 
   .line-item.selected {
-    background: rgba(59, 130, 246, 0.08);
+    background: color-mix(in srgb, var(--link) 8%, transparent);
   }
 
   /* The row the stroke preview is showing. Distinct from selection, which
      drives the bulk indent/merge actions. */
   .line-item.focused {
-    background: rgba(245, 158, 11, 0.10);
-    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35);
+    background: color-mix(in srgb, var(--attention) 10%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--attention) 35%, transparent);
   }
 
   .line-item.focused.selected {
-    background: rgba(245, 158, 11, 0.14);
+    background: color-mix(in srgb, var(--attention) 14%, transparent);
   }
 
   .line-item.merged {
-    border-left: 3px solid #22c55e;
+    border-left: 3px solid var(--success);
   }
 
   /* Status-based left border */
@@ -147,7 +147,7 @@
   }
 
   .line-item.status-modified {
-    border-left: 3px solid #f59e0b;
+    border-left: 3px solid var(--attention);
   }
 
   .line-item.status-new {
@@ -210,7 +210,7 @@
     border: 1px solid transparent;
     border-radius: 3px;
     color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: inherit;
     font-size: 0.9rem;
     line-height: 1.5;
     resize: none;
@@ -241,8 +241,8 @@
   }
 
   .merge-info {
-    font-size: 0.7rem;
-    color: #22c55e;
+    font-size: 12px;
+    color: var(--success);
     font-weight: 500;
     padding-bottom: 4px;
   }

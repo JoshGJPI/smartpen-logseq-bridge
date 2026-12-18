@@ -253,17 +253,17 @@
   :global(.dlg.relink-wide) { height: 86vh; }
   .wrap { display: flex; flex-direction: column; min-height: 0; height: 100%; }
   .review { flex: 1; min-height: 0; display: flex; gap: 12px; }
-  .table { flex: 1; overflow-y: auto; min-height: 0; border: 1px solid var(--border); border-radius: 8px; }
-  .ink { position: relative; flex: 0 0 34%; display: flex; min-height: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .table { flex: 1; overflow-y: auto; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius); }
+  .ink { position: relative; flex: 0 0 34%; display: flex; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
   .ink-note {
-    position: absolute; left: 8px; bottom: 6px; padding: 1px 6px; border-radius: 4px;
-    background: rgba(255, 255, 255, 0.85); color: #555; font-size: 0.72rem; pointer-events: none;
+    position: absolute; left: 8px; bottom: 6px; padding: 1px 6px; border-radius: var(--radius);
+    background: color-mix(in srgb, var(--paper) 85%, transparent); color: var(--text-soft); font-size: 12px; pointer-events: none;
   }
   .note { margin: 0 0 10px; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.45; }
   .warn { color: var(--warning); }
   .sk { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 0.82rem; color: var(--text-secondary); }
   .sk input {
-    width: 220px; padding: 3px 8px; font-size: 0.82rem; border-radius: 5px;
+    width: 220px; padding: 3px 8px; font-size: 0.82rem; border-radius: var(--radius);
     border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary);
   }
 </style>

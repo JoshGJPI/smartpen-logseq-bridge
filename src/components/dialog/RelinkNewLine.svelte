@@ -67,13 +67,13 @@
 <style>
   .nl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   input {
-    flex: 1; min-width: 140px; font: inherit; font-size: 0.82rem; padding: 2px 6px; border-radius: 5px;
+    flex: 1; min-width: 140px; font: inherit; font-size: 0.82rem; padding: 2px 6px; border-radius: var(--radius);
     border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary);
   }
   input:focus { outline: none; border-color: var(--selected-line); }
   .tools { display: inline-flex; gap: 2px; }
   button {
-    padding: 0 6px; font-size: 0.72rem; line-height: 1.6; border-radius: 4px; cursor: pointer;
+    padding: 0 6px; font-size: 12px; line-height: 1.6; border-radius: var(--radius); cursor: pointer;
     border: 1px solid var(--border); background: transparent; color: var(--text-secondary);
   }
   button:hover:not(:disabled) { color: var(--text-primary); border-color: var(--selected-line); }

@@ -20,6 +20,7 @@ import {
   SESSION_GAP_MS, PAGE_MIN_WIDTH, PAGE_MIN_HEIGHT, BAND_PAD, continuesSitting, strokeSpan, isBogusPoint
 } from './timeline-feed.js';
 import { dayKey } from './timeline.js';
+import { CONTEXT_INK } from './theme.js';
 import { rotateFrame, rotationMatrix, rotateCanvasStrokes } from './page-orientation.js';
 import { filterDecorativeStrokes } from './stroke-filter.js';
 
@@ -116,7 +117,7 @@ export function createLiveTracker() {
  *   px: screen px per Ncode unit; width / height: the canvas in px; project: the page's turn
  */
 export function createLivePainter({
-  base, live, px, width, height, lineWidth = 1.2, ink = '#1a1a2e', context = '#c3c7d4', project = (p) => p
+  base, live, px, width, height, lineWidth = 1.2, ink = '#1a1a2e', context = CONTEXT_INK, project = (p) => p
 }) {
   const setUp = (ctx, color) => {
     ctx.strokeStyle = color;

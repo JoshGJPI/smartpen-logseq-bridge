@@ -3,7 +3,8 @@
   docs/TRANSCRIPT-STRUCTURE-SPEC.md E.3, the approved mockup), over one page's
   ink in Ink + text.
 
-  "Mark sketch" puts the page in box mode (stores/sketch-lines.js sketchMark;
+  "Mark sketch" (the button in the page's header, PageHeader: on the page it covered the first words) puts the page in
+  box mode (stores/sketch-lines.js sketchMark;
   PageInk draws the box). A box picks the strokes wholly inside it: those in no
   text line are taken; those in a text line (or another sketch) are offered per
   line with a warning ("14 strokes are in line #16 …"): Leave in #16
@@ -18,7 +19,7 @@
   on a stroke takes it or drops it. The middle button pans.
 -->
 <script>
-  import { sketchMark, startSketchMark, stopSketchMark, openMakeSketch, runSketch } from '$stores/sketch-lines.js';
+  import { sketchMark, stopSketchMark, openMakeSketch, runSketch } from '$stores/sketch-lines.js';
   import { emptyPick, boxIds, applyBox, toggleStroke, setLineTaken, pickGroups, groupWarning, pickedIds, pickMarks, strokeAt } from '$lib/viewer/sketch-pick.js';
   import { plural } from '$lib/plural.js';
 
@@ -100,19 +101,7 @@
     sel = emptyPick();
     touched = false;
   }
-
-  function toggleMark() {
-    if (mark) stopSketchMark();
-    else startSketchMark(book, pageId, 'create');
-  }
 </script>
-
-{#if doc && (doc.strokes || []).length}
-  <button type="button" class="sml-btn" class:on={mark && mark.mode === 'create'} on:click={toggleMark}
-    title={mark ? 'Stop marking (Esc)' : 'Mark sketch: drag a box around a drawing to make it a sketch line in the transcript'}>
-    {mark && mark.mode === 'create' ? 'Stop marking' : 'Mark sketch'}
-  </button>
-{/if}
 
 {#if mark && touched}
   <div class="sml-panel" class:top={panelTop} role="dialog" aria-label="Strokes picked">
@@ -146,33 +135,26 @@
 {/if}
 
 <style>
-  .sml-btn {
-    position: absolute; left: 8px; top: 8px; z-index: 21;
-    padding: 4px 10px; border: 1px solid #ddd; border-radius: 6px; background: rgba(255, 255, 255, 0.95);
-    color: #555; font-size: 12px; cursor: pointer;
-  }
-  .sml-btn:hover { border-color: #f5b942; color: #222; }
-  .sml-btn.on { background: #f5b942; border-color: #f5b942; color: #1c1f2b; font-weight: 600; }
   .sml-panel {
     position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 22; max-height: 42%; overflow-y: auto;
-    padding: 10px 30px 10px 12px; border: 1px solid #e3d3a8; border-radius: 8px; background: #fffdf6;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); font-size: 13px; color: #333; line-height: 1.45;
+    padding: 10px 30px 10px 12px; border: 1px solid color-mix(in srgb, var(--attention) 35%, transparent); border-radius: var(--radius); background: var(--paper);
+    box-shadow: var(--shadow-menu); font-size: 13px; color: var(--text); line-height: 1.45;
   }
-  .sml-panel.top { bottom: auto; top: 40px; }
-  .sml-move { position: absolute; top: 6px; right: 6px; padding: 0 5px; border: 1px solid #ddd; border-radius: 4px; background: #fff; font-size: 10px; line-height: 18px; color: #666; cursor: pointer; }
+  .sml-panel.top { bottom: auto; top: 8px; }
+  .sml-move { position: absolute; top: 6px; right: 6px; padding: 0 5px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); font-size: 12px; line-height: 18px; color: var(--text-soft); cursor: pointer; }
   .sml-panel p { margin: 0 0 6px; }
-  .sml-sub { margin: 0 0 2px !important; font-size: 12px; color: #555; }
-  .sml-tips { margin: 6px 0 0 !important; font-size: 11px; color: #777; }
-  .sml-left { margin-left: 8px; color: #555; white-space: nowrap; }
+  .sml-sub { margin: 0 0 2px !important; font-size: 12px; color: var(--text-soft); }
+  .sml-tips { margin: 6px 0 0 !important; font-size: 12px; color: var(--text-soft); }
+  .sml-left { margin-left: 8px; color: var(--text-soft); white-space: nowrap; }
   .sw { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 2px; vertical-align: -1px; }
-  .sw.taken { background: #e8590c; }
-  .sw.offered { background: #3b82f6; }
+  .sw.taken { background: var(--pick-taken); }
+  .sw.offered { background: var(--pick); }
   .sml-gl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sml-warn { display: flex; align-items: center; gap: 6px 10px; margin: 4px 0; padding: 3px 8px; border-radius: 6px; background: rgba(245, 185, 66, 0.14); border: 1px solid rgba(245, 185, 66, 0.45); }
+  .sml-warn { display: flex; align-items: center; gap: 6px 10px; margin: 4px 0; padding: 3px 8px; border-radius: var(--radius); background: color-mix(in srgb, var(--attention) 14%, transparent); border: 1px solid color-mix(in srgb, var(--attention) 45%, transparent); }
   .sml-choice { display: inline-flex; gap: 4px; }
-  .sml-choice button, .sml-actions button { padding: 4px 10px; border: 1px solid #ddd; border-radius: 5px; background: #fff; font-size: 12px; cursor: pointer; }
-  .sml-choice button.sel { border-color: #b7791f; background: #fdf0d2; font-weight: 600; }
+  .sml-choice button, .sml-actions button { padding: 4px 10px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); font-size: 12px; cursor: pointer; }
+  .sml-choice button.sel { border-color: var(--attention); background: var(--attention-fill); font-weight: 600; }
   .sml-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
-  .sml-actions .primary { background: #e5546c; border-color: #e5546c; color: #fff; font-weight: 600; }
+  .sml-actions .primary { background: var(--link); border-color: var(--link); color: var(--paper); font-weight: 600; }
   .sml-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
 </style>

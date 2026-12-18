@@ -171,11 +171,11 @@
 {/if}
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: 1000; }
+  .backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 1000; }
   .dialog {
     position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1001;
     width: min(760px, calc(100vw - 48px)); max-height: 80vh; display: flex; flex-direction: column;
-    background: var(--bg-primary); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    background: var(--bg-primary); border: 1px solid var(--border); border-radius: 0; box-shadow: var(--shadow-dialog);
   }
   .head, .foot { display: flex; align-items: center; gap: 10px; padding: 14px 20px; }
   .head { justify-content: space-between; border-bottom: 1px solid var(--border); }
@@ -185,17 +185,17 @@
   .body { padding: 14px 20px; overflow-y: auto; }
   .note { margin: 0 0 10px; color: var(--text-secondary); font-size: 0.85rem; line-height: 1.45; }
   .fnote { margin-right: auto; color: var(--warning); font-size: 0.8rem; }
-  .rows { list-style: none; margin: 0 0 14px; padding: 0; font-size: 0.82rem; border: 1px solid var(--border); border-radius: 8px; }
+  .rows { list-style: none; margin: 0 0 14px; padding: 0; font-size: 0.82rem; border: 1px solid var(--border); border-radius: var(--radius); }
   .rows li { display: flex; gap: 14px; align-items: center; padding: 5px 10px; border-top: 1px solid var(--border); color: var(--text-secondary); }
   .rows li:first-child { border-top: none; }
   .nb { color: var(--text-primary); min-width: 140px; }
   .why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .attn { color: var(--warning); }
   .rows li .btn { margin-left: auto; }
-  .btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 0.875rem; font-weight: 500; cursor: pointer; }
+  .btn { padding: 8px 16px; border: none; border-radius: var(--radius); font-size: 0.875rem; font-weight: 500; cursor: pointer; }
   .btn.small { padding: 3px 10px; font-size: 0.78rem; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .sec { background: var(--bg-tertiary); color: var(--text-primary); }
-  .pri { background: var(--accent); color: #fff; }
+  .pri { background: var(--accent); color: var(--paper); }
   .pri:hover:not(:disabled) { background: var(--accent-hover); }
 </style>

@@ -242,9 +242,9 @@
   .tep-error {
     margin: 0;
     padding: 6px 14px;
-    background: #fdeaea;
-    border-bottom: 1px solid #f3c4c0;
-    color: #a3281c;
+    background: var(--error-fill);
+    border-bottom: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+    color: var(--error);
     font-size: 12.5px;
   }
 </style>

@@ -88,33 +88,33 @@
   .dmc {
     position: fixed; z-index: 40; transform: translate(-50%, calc(-100% - 6px)); pointer-events: none;
     display: flex; gap: 6px; align-items: baseline; white-space: nowrap;
-    padding: 2px 8px; border-radius: 999px; background: #0f7c8a; color: #fff; font-size: 11px; line-height: 16px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    padding: 2px 8px; border-radius: var(--radius); background: var(--date); color: var(--paper); font-size: 12px; line-height: 16px;
+    box-shadow: none;
   }
-  .dmc.back, .dmc.guess { background: #8a6a12; }
-  .dmc.unknown { background: #6b7280; }
+  .dmc.back, .dmc.guess { background: var(--attention); }
+  .dmc.unknown { background: var(--text-soft); }
   .dmc b { font-weight: 600; }
   .dmc span { opacity: 0.85; }
   .dml { position: absolute; left: 8px; bottom: 8px; z-index: 21; max-width: calc(100% - 16px); }
   .dml-btn {
-    padding: 3px 9px; border: 1px solid #ddd; border-radius: 6px; background: rgba(255, 255, 255, 0.95);
-    color: #555; font-size: 12px; cursor: pointer;
+    padding: 3px 9px; border: 1px solid var(--rule); border-radius: var(--radius); background: color-mix(in srgb, var(--paper) 95%, transparent);
+    color: var(--text-soft); font-size: 12px; cursor: pointer;
   }
-  .dml-btn:hover { border-color: #0f7c8a; color: #222; }
+  .dml-btn:hover { border-color: var(--date); color: var(--text); }
   .dml-list {
     position: absolute; left: 0; bottom: calc(100% + 4px); min-width: 240px; max-height: 260px; overflow-y: auto;
-    margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #ddd; border-radius: 8px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+    margin: 0; padding: 4px; list-style: none; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius);
+    box-shadow: var(--shadow-menu);
   }
   .dml-row {
-    width: 100%; display: flex; gap: 8px; align-items: baseline; padding: 4px 6px; border: none; border-radius: 5px;
-    background: none; font-size: 12px; text-align: left; cursor: pointer; color: #333;
+    width: 100%; display: flex; gap: 8px; align-items: baseline; padding: 4px 6px; border: none; border-radius: var(--radius);
+    background: none; font-size: 12px; text-align: left; cursor: pointer; color: var(--text);
   }
-  .dml-row:hover:not(:disabled) { background: rgba(15, 124, 138, 0.1); }
-  .dml-row:disabled { cursor: default; color: #888; }
+  .dml-row:hover:not(:disabled) { background: color-mix(in srgb, var(--date) 10%, transparent); }
+  .dml-row:disabled { cursor: default; color: var(--text-soft); }
   .dml-phrase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .dml-day { font-weight: 600; color: #0f7c8a; white-space: nowrap; }
-  .dml-row.back .dml-day, .dml-row.guess .dml-day { color: #8a6a12; }
-  .dml-row.unknown .dml-day { color: #6b7280; }
-  .dml-written { color: #888; font-size: 11px; white-space: nowrap; }
+  .dml-day { font-weight: 600; color: var(--date); white-space: nowrap; }
+  .dml-row.back .dml-day, .dml-row.guess .dml-day { color: var(--attention); }
+  .dml-row.unknown .dml-day { color: var(--text-soft); }
+  .dml-written { color: var(--text-soft); font-size: 12px; white-space: nowrap; }
 </style>

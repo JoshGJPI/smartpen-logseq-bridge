@@ -16,17 +16,20 @@
   Transcripts badge. The tab content is not mounted while collapsed.
 
   Contextual (package C): the tabs follow the destination on the right
-  (lib/left-panel.js CONTEXT_TABS): Library → Contents, Timeline → Days,
+  (lib/left-panel.js CONTEXT_TABS): Library → Contents,
   Editor → Strokes, Transcripts (review; the Editor's only since
   v3.14.0), Pages. The Library's one tab follows its view (v3.14.0, LibraryNav):
-  Contents, Task groups beside Tasks, Tags beside a tag's page. Since v4.0.0 (V4-23) a destination with
-  one tab shows its label as a panel heading ("Contents", "Task groups", "Days") instead of a one-tab
+  Contents, or Tags beside a tag's page. Since v4.0.0 (V4-23) a destination with
+  one tab shows its label as a panel heading ("Contents") instead of a one-tab
   strip (lib/left-panel.js panelUsesHeading); tab ids are unchanged.
-  The Search tab (v4.1.0, search/PanelSearch.svelte) joins any destination's
+  The Search tab (v4.1.0, search/PanelSearch.svelte) joins the
   tabs while it is open (the header's "See all", Ctrl+Shift+F) and leaves on
-  its Close, so the Library and the Timeline show a tab row only meanwhile.
-  `panelTab` resolves an `activeTab` that is not in the current set to the
-  set's first tab. Notebook names and volume routing (the old Books tab) are
+  its Close, so the Library shows a tab row only meanwhile.
+  The Editor (Field Book) always shows the rail, with its tab's content beside it when open. Closed is its default,
+  remembered apart from the other views (stores/left-panel.js), so the canvas has the room.
+  Full-width views (Field Book): the Timeline and Tasks have no panel; App mounts
+  this one there only while a search is open, with Search as its one tab
+  (lib/left-panel.js frameFor, which also picks the tab shown). Notebook names and volume routing (the old Books tab) are
   in Settings → Notebooks.
 -->
 <script>
@@ -34,36 +37,65 @@
   import SavedPagesTab from '../saved-pages/SavedPagesTab.svelte';
   import LibraryNav from '../library-nav/LibraryNav.svelte';
   import TranscriptsPanel from '../transcription/TranscriptsPanel.svelte';
-  import DatesTab from '../dates/DatesTab.svelte';
   import PanelSearch from '../search/PanelSearch.svelte';
   import PanelCollapseButton from './PanelCollapseButton.svelte';
-  import { tabsFor, libraryNavKind, LIBRARY_NAV_LABELS, panelUsesHeading } from '$lib/left-panel.js';
+  import TextTabs from '../ui/TextTabs.svelte';
+  import Resizer from '../ui/Resizer.svelte';
+  import Icon from '../ui/Icon.svelte';
+  import { frameFor, libraryNavKind, LIBRARY_NAV_LABELS, panelUsesHeading } from '$lib/left-panel.js';
 
   import {
-    panelTab, setActiveTab, pageTranscriptionCount, destination,
-    leftPanelCollapsed, toggleLeftPanel, revealLeftPanel, libraryView, viewerSelection, panelSearch
+    activeTab, setActiveTab, pageTranscriptionCount, destination,
+    leftPanelCollapsed, toggleLeftPanel, revealLeftPanel, libraryView, libraryNotebook, viewerSelection, panelSearch
   } from '$stores';
 
-  // `icon` is an SVG path set (24×24, stroked) for the collapsed rail.
+  let asideEl;
+
+  // `icon`: a ui/Icon name, for the rail.
   const TAB_META = {
-    strokes: { label: 'On canvas', icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z' },
-    transcription: { label: 'Transcripts', icon: 'M4 6h16M4 10h16M4 14h16M4 18h10' },
-    'saved-pages': { label: 'Pages', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' },
-    contents: { label: 'Contents',
-      icon: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z' },
-    dates: { label: 'Days',
-      icon: 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18' },
-    search: { label: 'Search', icon: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM21 21l-4.35-4.35' }
+    strokes: { label: 'On canvas', icon: 'pages' },
+    transcription: { label: 'Transcripts', icon: 'lines' },
+    'saved-pages': { label: 'Pages', icon: 'book' },
+    contents: { label: 'Contents', icon: 'book' },
+    search: { label: 'Search', icon: 'search' }
   };
 
-  // The Library's tab follows its view (v3.14.0): Contents, Task groups (Tasks) or Tags.
-  $: contentsLabel = LIBRARY_NAV_LABELS[libraryNavKind($libraryView, !!$viewerSelection)];
-  $: tabs = tabsFor($destination, { search: $panelSearch.open }).map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}) }));
-  $: heading = panelUsesHeading(tabs.map((t) => t.id)) ? tabs[0] : null;
+  // The Library's tab follows its view (v3.14.0): Contents or Tags.
+  $: navKind = libraryNavKind($libraryView, !!$viewerSelection);
+  $: contentsLabel = navKind === 'contents' && ($viewerSelection || $libraryNotebook) ? 'Pages' : LIBRARY_NAV_LABELS[navKind];
+  $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open, activeTab: $activeTab });
+  $: shownTab = frame.tab;
+  $: tabs = frame.tabs.map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}) }));
+  $: inEditor = $destination === 'editor';
+  // The Editor's rail is its tab row, so the open tab is named by a heading there.
+  $: heading = inEditor || panelUsesHeading(frame.tabs) ? tabs.find((t) => t.id === shownTab) : null;
+
+  const railLabel = (tab, toReview) => (tab.id === 'transcription' && toReview > 0 ? `${tab.label} (${toReview} to review)` : tab.label);
 </script>
 
-<aside class="left-panel panel" class:collapsed={$leftPanelCollapsed}>
-  {#if $leftPanelCollapsed}
+<aside class="left-panel panel" class:collapsed={$leftPanelCollapsed} class:with-rail={inEditor} bind:this={asideEl}>
+  {#if inEditor}
+    <!-- The Editor's rail never goes away: an icon opens its tab beside the canvas, the open one's closes it again. -->
+    <div class="rail" role="group" aria-label="Panels">
+      {#each tabs as tab (tab.id)}
+        {@const open = !$leftPanelCollapsed && shownTab === tab.id}
+        <button
+          class="rail-btn"
+          class:active={open}
+          aria-expanded={open}
+          aria-label={railLabel(tab, $pageTranscriptionCount)}
+          title={open ? `Close ${tab.label}  (Ctrl L or [ )` : tab.label}
+          on:click={() => (open ? toggleLeftPanel() : revealLeftPanel(tab.id))}
+        >
+          <Icon name={tab.icon} size={20} />
+          <!-- A finished MyScript run stays visible with the panel closed. -->
+          {#if tab.id === 'transcription' && $pageTranscriptionCount > 0}
+            <span class="rail-badge">{$pageTranscriptionCount}</span>
+          {/if}
+        </button>
+      {/each}
+    </div>
+  {:else if $leftPanelCollapsed}
     <div class="rail" role="tablist" aria-label="Panel tabs (collapsed)" aria-orientation="vertical">
       <button
         class="rail-btn rail-chevron"
@@ -71,74 +103,57 @@
         title="Expand the panel  (Ctrl L or [ )"
         aria-label="Expand the panel"
         aria-expanded="false"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-      </button>
+      ><Icon name="show" /></button>
       {#each tabs as tab (tab.id)}
         <button
           class="rail-btn"
-          class:active={$panelTab === tab.id}
+          class:active={shownTab === tab.id}
           role="tab"
-          aria-selected={$panelTab === tab.id}
-          aria-label={tab.id === 'transcription' && $pageTranscriptionCount > 0 ? `${tab.label} (${$pageTranscriptionCount} to review)` : tab.label}
+          aria-selected={shownTab === tab.id}
+          aria-label={tab.label}
           title={tab.label}
           on:click={() => revealLeftPanel(tab.id)}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={tab.icon}/></svg>
-          <!-- Same badge as the tab row: a finished MyScript run stays visible. -->
-          {#if tab.id === 'transcription' && $pageTranscriptionCount > 0}
-            <span class="tab-badge rail-badge">{$pageTranscriptionCount}</span>
-          {/if}
-        </button>
+        ><Icon name={tab.icon} size={20} /></button>
       {/each}
     </div>
-  {:else}
+  {/if}
+
+  {#if !$leftPanelCollapsed}
+  <div class="panel-body">
+    <Resizer id={inEditor ? 'left-editor' : 'left-reading'} label="the panel" at="top:0; bottom:0; right:2px;"
+      measure={() => asideEl.offsetWidth} room={() => window.innerWidth * 0.6} />
     {#if heading}
       <div class="panel-heading">
         <h2>{heading.label}</h2>
-        <PanelCollapseButton inHeading />
+        <PanelCollapseButton />
       </div>
     {:else}
-    <div class="panel-tabs" role="tablist" aria-label="Panel tabs">
-      {#each tabs as tab (tab.id)}
-        <button
-          class="panel-tab"
-          class:active={$panelTab === tab.id}
-          role="tab"
-          aria-selected={$panelTab === tab.id}
-          on:click={() => setActiveTab(tab.id)}
-        >
-          {tab.label}
-          <!-- Pages waiting to be reviewed, so a finished MyScript run is visible
-               from any tab. -->
-          {#if tab.id === 'transcription' && $pageTranscriptionCount > 0}
-            <span class="tab-badge">{$pageTranscriptionCount}</span>
-          {/if}
-        </button>
-      {/each}
+    <div class="panel-tabs">
+      <TextTabs size="panel" label="Panel tabs" value={shownTab} onSelect={setActiveTab} items={tabs} />
       <PanelCollapseButton />
     </div>
     {/if}
 
     <div class="tab-content">
-      {#if $panelTab === 'strokes'}
+      {#if shownTab === 'strokes'}
         <StrokeList />
-      {:else if $panelTab === 'transcription'}
+      {:else if shownTab === 'transcription'}
         <TranscriptsPanel />
-      {:else if $panelTab === 'saved-pages'}
+      {:else if shownTab === 'saved-pages'}
         <SavedPagesTab />
-      {:else if $panelTab === 'contents'}
+      {:else if shownTab === 'contents'}
         <LibraryNav />
-      {:else if $panelTab === 'dates'}
-        <DatesTab />
-      {:else if $panelTab === 'search'}
+      {:else if shownTab === 'search'}
         <PanelSearch />
       {/if}
     </div>
+  </div>
   {/if}
 </aside>
+
 <style>
   .left-panel {
+    position: relative;
     display: flex;
     flex-direction: column;
     /* Fills the grid row (App.svelte pins it to minmax(0, 1fr)) instead of
@@ -147,124 +162,90 @@
     max-height: 100%;
     overflow: hidden;
     gap: 0;
-    padding: 15px;
+    padding: 6px 16px 12px;
+    border-right: 1px solid var(--rule);
   }
 
   /* ~48 px rail: the grid column (App.svelte) sets the width, this trims the
      panel's padding to fit. */
   .left-panel.collapsed {
-    padding: 8px 5px;
-    align-items: center;
+    padding: 8px 0;
   }
+
+  .panel-body { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+  /* The Editor: the rail, then the open tab. */
+  .left-panel.with-rail { flex-direction: row; padding: 0; }
+  .with-rail .rail { flex: none; width: 47px; padding-top: 6px; }
+  .with-rail .rail-btn { height: 38px; }
+  .with-rail .panel-body { padding: 0 14px 12px; border-left: 1px solid var(--rule); }
 
   .rail {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 6px;
+    align-items: stretch;
+    gap: 4px;
   }
 
   .rail-btn {
     position: relative;
-    width: 34px;
-    height: 34px;
+    height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     background: transparent;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    color: var(--text-secondary);
+    border: none;
+    color: var(--text-soft);
     cursor: pointer;
   }
 
   .rail-btn:hover {
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    background: var(--hover);
   }
 
-  /* The selected tab, as in the expanded row: neutral raised + blue edge. */
+  /* The selected tab, as in the expanded row: the orange mark, at the side here. */
   .rail-btn.active {
-    color: var(--text-primary);
-    background: var(--selected-bg);
-    box-shadow: inset 2px 0 0 var(--selected-line);
+    color: var(--text);
+    background: var(--select);
+    box-shadow: inset 3px 0 0 var(--cover);
   }
+
+  .rail-btn:focus-visible { outline-offset: -2px; }
 
   .rail-chevron {
-    margin-bottom: 6px;
-    border-color: var(--border);
+    margin-bottom: 4px;
   }
 
   .rail-badge {
     position: absolute;
-    top: -4px;
-    right: -4px;
+    top: 0;
+    right: 4px;
+    min-width: 17px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--attention);
+    color: var(--paper);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 17px;
   }
 
-  .panel-tabs {
-    display: flex;
-    gap: 4px;
-    margin-bottom: 15px;
-    border-bottom: 2px solid var(--border);
-    flex-wrap: wrap;
-  }
-
+  .panel-tabs,
   .panel-heading {
+    flex: none;
     display: flex;
     align-items: center;
-    margin-bottom: 12px;
-    padding-bottom: 8px;
-    border-bottom: 2px solid var(--border);
+    min-height: 38px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
   }
 
   .panel-heading h2 {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: 18px;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-  }
-
-  .panel-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    /* 11 px, not 16: the Editor's four tabs plus the collapse chevron share one
-       row of the 380 px panel (≤1400 px windows). */
-    padding: 9px 11px;
-    background: transparent;
-    border: none;
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-size: 0.9rem;
-    font-weight: 500;
-    transition: all 0.2s;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -2px;
-  }
-
-  /* Selected = neutral text with a blue underline; the red accent is kept for
-     the one primary action on a screen. */
-  .panel-tab.active {
-    color: var(--text-primary);
-    border-bottom-color: var(--selected-line);
-  }
-
-  .panel-tab:hover:not(.active) {
-    color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.03);
-  }
-
-  .tab-badge {
-    font-size: 0.75rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    background: var(--accent);
-    color: #fff;
-    border-radius: 9px;
-    padding: 1px 6px;
-    line-height: 1.4;
+    line-height: 1.3;
   }
 
   .tab-content {

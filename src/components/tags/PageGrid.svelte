@@ -26,6 +26,7 @@
   import TagFilterRow from './TagFilterRow.svelte';
   import BulkTagBar from './BulkTagBar.svelte';
   import PageTile from './PageTile.svelte';
+  import TextButton from '../ui/TextButton.svelte';
 
   /** `pageTiles()` entries: `{ record, pageId, first, last, days, transcribed }` */
   export let tiles = [];
@@ -123,9 +124,9 @@
         <span class="grow"></span>
       {/if}
       {#if chosen.length}<span class="pg-count">{shown.length} of {items.length} {plural(items.length, 'page')}</span>{/if}
-      <button type="button" class="pg-sel" class:on={selecting} aria-pressed={selecting} disabled={!$dataFolderReady} on:click={() => setSelecting(!selecting)}>
-        {selecting ? `Selecting ${selectedKeys.length} · Done` : '✓ Select pages'}
-      </button>
+      <TextButton tone="link" pressed={selecting} disabled={!$dataFolderReady} on:click={() => setSelecting(!selecting)}>
+        {selecting ? `Selecting ${selectedKeys.length} · Done` : 'Select pages'}
+      </TextButton>
     </div>
   {/if}
 
@@ -158,28 +159,12 @@
 </div>
 
 <style>
-  .pg { display: flex; flex-direction: column; min-width: 0; }
-  .pg-bar { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.pg { display: flex; flex-direction: column; min-width: 0; }
+  .pg-bar { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .pg-bar :global(.text-button) { flex: none; margin-right: -6px; }
   .pg-filter { flex: 1; min-width: 0; }
   .grow { flex: 1; }
-  .pg-count { align-self: center; font-size: 12px; color: #888; white-space: nowrap; }
-  .pg-sel {
-    flex-shrink: 0;
-    padding: 5px 12px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    background: #fff;
-    color: #555;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .pg-sel:hover:not(:disabled) { background: #f0f0f0; }
-  .pg-sel.on { border-color: #4a7cf7; color: #2c56c4; background: #eef3ff; }
-  .pg-sel:disabled { opacity: 0.5; cursor: default; }
-  .pg-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 12px;
-  }
-  .pg-empty { margin: 30px 0; text-align: center; color: #999; font-size: 13px; }
+  .pg-count { align-self: center; font-size: 13px; color: var(--text-soft); white-space: nowrap; }
+  .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+  .pg-empty { margin: 24px 0; color: var(--text-soft); font-size: 13.5px; }
 </style>

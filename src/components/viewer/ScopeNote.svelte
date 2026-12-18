@@ -36,22 +36,22 @@
     align-items: center;
     gap: 10px;
     padding: 6px 12px;
-    border-top: 1px solid #f0dca6;
-    background: #fffaf0;
+    border-top: 1px solid color-mix(in srgb, var(--attention) 35%, transparent);
+    background: var(--attention-fill);
     font-size: 12px;
-    color: #8a5a00;
+    color: var(--attention);
   }
   .sn span { flex: 1; min-width: 0; }
   button {
     flex-shrink: 0;
     padding: 2px 10px;
-    border: 1px solid #e6c97a;
-    border-radius: 6px;
-    background: #fff;
-    color: #7a4f00;
+    border: 1px solid var(--attention);
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--attention);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
   }
-  button:hover { background: #fff3d6; }
+  button:hover { background: var(--attention-fill); }
 </style>

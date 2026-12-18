@@ -8,6 +8,7 @@
  * hours wide here.
  */
 import { addDays, dayStart, dayKey } from './timeline.js';
+import { plural } from './plural.js';
 
 const DAY_MS = 86400000;
 
@@ -97,8 +98,14 @@ export function dayOffset(day, first) {
 
 /** The fewest days the strip zooms in to. */
 export const STRIP_MIN_SPAN = 14;
-/** Columns are at least this wide: days while a day gets this much, then weeks, then months. */
-export const STRIP_MIN_COLUMN_PX = 3;
+/** Columns are days while a day gets this much, then weeks while a week gets its own least, then months. */
+export const STRIP_MIN_DAY_PX = 4.5;
+export const STRIP_MIN_WEEK_PX = 7.5;
+/** From this width on, every day shows its weekday letter, its bar and its number (Field Book strip). */
+export const STRIP_DAY_CELL_PX = 19;
+/** Month and Year on the strip: up to this many days reads as a month (title, arrows), then a year, then all. */
+export const STRIP_MONTH_MAX = 46;
+export const STRIP_YEAR_MAX = 500;
 
 /**
  * First and last day with ink, and the calendar days between them, counted
@@ -113,6 +120,25 @@ export function stripExtent(days) {
   const n = dayOffset(last, first);
   if (n == null || n < 0) return null;
   return { first, last, totalDays: n + 1 };
+}
+
+/**
+ * What the strip can show: whole months, from the first with ink to the last with ink or to
+ * today's, so the month in view is a full calendar month and today always has its place. `firstPick`
+ * and `lastPick` are the days a range may take: the first with ink to the last with ink or today
+ * (never the empty days that only fill up a month).
+ * @param {Array<{day: string}>} days  `timelineDays`, ascending
+ * @param {string} today  local day key
+ * @returns {{first: string, last: string, totalDays: number, firstPick: string, lastPick: string} | null}
+ */
+export function stripMonths(days, today) {
+  const ink = stripExtent(days);
+  if (!ink) return null;
+  const firstPick = today && today < ink.first ? today : ink.first;
+  const lastPick = today && today > ink.last ? today : ink.last;
+  const first = monthOf(firstPick).from;
+  const last = monthOf(lastPick).to;
+  return { first, last, totalDays: dayOffset(last, first) + 1, firstPick, lastPick };
 }
 
 /** A view kept inside the ink and inside the zoom limits. */
@@ -189,11 +215,72 @@ export function monthOf(day) {
   return { from, to };
 }
 
-/** Column unit for a zoom: the smallest calendar unit at least STRIP_MIN_COLUMN_PX wide. */
-export function columnUnit(pxPerDay) {
-  if (pxPerDay >= STRIP_MIN_COLUMN_PX) return 'day';
-  if (pxPerDay * 7 >= STRIP_MIN_COLUMN_PX) return 'week';
+/** Column unit for a zoom: the smallest calendar unit with room (the Tasks strip gives its own, wider minimums). */
+export function columnUnit(pxPerDay, minDayPx = STRIP_MIN_DAY_PX, minWeekPx = STRIP_MIN_WEEK_PX) {
+  if (pxPerDay >= minDayPx) return 'day';
+  if (pxPerDay * 7 >= minWeekPx) return 'week';
   return 'month';
+}
+
+/** The whole calendar month holding `day`. */
+export function monthView(day, extent) {
+  const m = monthOf(day);
+  if (!m || !extent) return null;
+  const start = dayOffset(m.from, extent.first);
+  return clampView({ start, span: dayOffset(m.to, m.from) + 1 }, extent);
+}
+
+/** The day at the middle of the view. */
+export function middleDay(view) {
+  return addDays(view.first, Math.floor(view.start + view.span / 2));
+}
+
+/** Is the view exactly one calendar month? */
+export function isWholeMonth(view, extent) {
+  const m = monthView(middleDay(view), extent);
+  return !!m && Math.abs(m.start - view.start) < 0.01 && Math.abs(m.span - view.span) < 0.01;
+}
+
+/** Which of Month / Year / All the view reads as. */
+export function viewZoom(view, extent) {
+  if (!view || !extent) return null;
+  if (view.span >= extent.totalDays && extent.totalDays > 31) return 'all';
+  if (view.span <= STRIP_MONTH_MAX) return 'month';
+  return view.span <= STRIP_YEAR_MAX ? 'year' : 'all';
+}
+
+/**
+ * Month / Year / All: the view only, never the range. Month shows the month of the range's end while
+ * that is in view, else the one in the middle; Year a year around the middle of the view.
+ * @param {'month'|'year'|'all'} zoom
+ */
+export function zoomTo(zoom, view, range, extent) {
+  if (!view || !extent) return view;
+  if (zoom === 'all') return clampView({ start: 0, span: extent.totalDays }, extent);
+  const end = range && range.to ? dayOffset(range.to, extent.first) : null;
+  const inView = end != null && end + 1 > view.start && end < view.start + view.span;
+  if (zoom === 'month') return monthView(inView ? range.to : middleDay(view), extent);
+  const mid = inView ? end + 0.5 : view.start + view.span / 2;
+  return clampView({ start: Math.round(mid - 365 / 2), span: 365 }, extent);
+}
+
+/**
+ * keepInView(), but a view of one whole month goes to another whole month: when a range that fits one
+ * month is picked elsewhere (Today, Range, ‹ ›), the strip turns to that month rather than sliding.
+ */
+export function followView(view, from, to, extent) {
+  const next = keepInView(view, from, to, extent);
+  if (!view || !extent || next.start === view.start || !isWholeMonth(view, extent)) return next;
+  const month = to ? monthView(to, extent) : null;
+  return month && from && monthOf(to).from <= from ? month : next;
+}
+
+/** A whole-month view turned to the month of the day at the top of the feed, once that day leaves it; any other view stays. */
+export function turnToDay(view, day, extent) {
+  if (!view || !day || !extent || !isWholeMonth(view, extent)) return view;
+  const at = dayOffset(day, extent.first);
+  if (at == null || (at >= view.start - 0.01 && at < view.start + view.span)) return view;
+  return monthView(day, extent) || view;
 }
 
 /** Offset of the first day of the unit holding offset `off`, and of the next one. */
@@ -217,15 +304,17 @@ function unitBounds(first, off, unit) {
  * @param {Array<{day: string, strokes: number}>} days  `timelineDays`, ascending
  * @param {{start: number, span: number}} view
  * @param {number} widthPx  the strip's width
+ * @param {{first: string, last: string, totalDays: number}} [bounds]  what the view moves in: the ink, or `stripMonths()`
+ * @param {(pxPerDay: number) => string} [unitFor]  picks the column unit
  * @returns {{first: string, last: string, totalDays: number, start: number, span: number, unit: string,
  *            columns: Array<{from: string, to: string, off: number, len: number, strokes: number}>,
  *            max: number} | null}
  */
-export function stripLayout(days, view, widthPx) {
-  const extent = stripExtent(days);
-  if (!extent) return null;
+export function stripLayout(days, view, widthPx, bounds = stripExtent(days), unitFor = columnUnit) {
+  const extent = bounds;
+  if (!extent || !Array.isArray(days) || !days.length) return null;
   const { start, span } = view ? rebaseView(view, extent) : clampView({ start: 0, span: extent.totalDays }, extent);
-  const unit = columnUnit((Number(widthPx) || 0) / span);
+  const unit = unitFor((Number(widthPx) || 0) / span);
   const perDay = new Float64Array(extent.totalDays);
   for (const d of days) {
     const off = dayOffset(d.day, extent.first);
@@ -242,6 +331,24 @@ export function stripLayout(days, view, widthPx) {
     [s, e] = unitBounds(extent.first, e, unit);
   }
   return { ...extent, start, span, unit, columns, max };
+}
+
+/**
+ * The days in view, for a strip wide enough to show each one (STRIP_DAY_CELL_PX): `off` from the
+ * first, the day of the month, the weekday's letter, and on the 1st the month's name.
+ * @returns {Array<{day: string, off: number, n: number, letter: string, month: string}>}
+ */
+export function stripDayCells(layout) {
+  if (!layout) return [];
+  const out = [];
+  const end = Math.min(layout.totalDays, Math.ceil(layout.start + layout.span));
+  for (let off = Math.max(0, Math.floor(layout.start)); off < end; off++) {
+    const day = addDays(layout.first, off);
+    const d = dayStart(day);
+    const n = d.getDate();
+    out.push({ day, off, n, letter: 'SMTWTFS'[d.getDay()], month: n === 1 ? d.toLocaleDateString(undefined, { month: 'short' }) : '' });
+  }
+  return out;
 }
 
 const TICK_STEPS = [['day', 1, 24], ['week', 7, 44], ['month', 30.4, 36], ['quarter', 91, 56], ['year', 365, 40]];
@@ -277,11 +384,14 @@ export function stripTicks(layout, widthPx) {
   return out;
 }
 
+/** About the width of a strip label's character, px (13 px slab). */
+const LABEL_CHAR_PX = 7;
+
 /**
  * The strip's date labels, placed in pixels and thinned so none overlap
  * (`gapPx` between them, text width estimated). The first label names its
  * year; month and day names follow the system locale.
- * @returns {Array<{x: number, text: string}>}
+ * @returns {Array<{x: number, text: string, strong: boolean}>}  strong: a year starts here
  */
 export function stripLabels(layout, widthPx, gapPx = 8) {
   if (!layout || !widthPx) return [];
@@ -289,11 +399,13 @@ export function stripLabels(layout, widthPx, gapPx = 8) {
   const out = [];
   let lastEnd = -Infinity;
   for (const t of stripTicks(layout, widthPx)) {
-    const x = ((t.off - layout.start) / layout.span) * widthPx;
-    if (x < lastEnd + gapPx) continue;
     const text = tickText(t, step, out.length === 0);
-    out.push({ x, text });
-    lastEnd = x + text.length * 6.2;
+    const w = text.length * LABEL_CHAR_PX;
+    // A label that would run past the right edge is pulled back in, and dropped when that puts it on the one before.
+    const x = Math.max(0, Math.min(((t.off - layout.start) / layout.span) * widthPx, widthPx - w));
+    if (x < lastEnd + gapPx) continue;
+    out.push({ x, text, strong: t.kind === 'year' });
+    lastEnd = x + w;
   }
   return out;
 }
@@ -302,9 +414,8 @@ function tickText(t, step, firstLabel) {
   const d = dayStart(t.day);
   const mon = d.toLocaleDateString(undefined, { month: 'short' });
   const year = String(d.getFullYear());
-  if (t.kind === 'year') return step === 'quarter' || step === 'year' ? year : `${mon} ${year}`;
-  if (t.kind === 'quarter') return `Q${d.getMonth() / 3 + 1}${firstLabel ? ` ${year}` : ''}`;
-  if (t.kind === 'month') return step === 'day' ? `${mon} 1` : firstLabel ? `${mon} ${year}` : mon;
+  if (t.kind === 'year') return step === 'day' ? `${mon} ${year}` : year;
+  if (t.kind === 'month' || t.kind === 'quarter') return step === 'day' ? `${mon} 1` : firstLabel ? `${mon} ${year}` : mon;
   if (t.kind === 'week') return `${mon} ${d.getDate()}`;
   return String(d.getDate());
 }
@@ -358,4 +469,14 @@ export function moveWindow(from, to, delta, first, last) {
 export function resizeWindow(edge, from, to, day) {
   if (edge === 'start') return { from: day <= to ? day : to, to };
   return { from, to: day >= from ? day : from };
+}
+
+/** A column in words, for its tooltip: "Wed, Dec 16, 2026 — 812 strokes, 3 pages". `pages` only for one day. */
+export function columnTitle(c, pages) {
+  if (!c) return '';
+  const one = c.from === c.to;
+  const say = (day, opts) => dayStart(day)?.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...opts }) || day;
+  const when = one ? say(c.from, { weekday: 'short', year: 'numeric' }) : `${say(c.from, { year: 'numeric' })} – ${say(c.to)}`;
+  if (!c.strokes) return `${when} — nothing written`;
+  return `${when} — ${c.strokes.toLocaleString()} ${plural(c.strokes, 'stroke')}${one && pages ? `, ${pages} ${plural(pages, 'page')}` : ''}`;
 }

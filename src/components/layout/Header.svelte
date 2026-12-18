@@ -40,6 +40,9 @@
   $: work = unsavedWork({ dirtyPages: $viewerDirtyPages, unsavedChanges: $unsavedChanges, inEditor: $viewerMode === 'editor' });
   $: unsavedText = unsavedLabel(work, (b, p) => pageLabel(b, p, $bookAliases));
 
+  // The word always shows whole; what is unsaved gives way first, and is left to the label on a narrow window.
+  $: unsavedWord = unsavedText.split(':')[0];
+
   function goToUnsaved() {
     if (!work) return;
     if (work.target.kind === 'draft') openPageInLibrary(work.target.book, work.target.pageId);
@@ -53,7 +56,7 @@
     <!-- Where: Back / Forward beside the switch they move through (v3.13.0), then the destinations
          (supplied by App.svelte, which owns the guarded switch; Tasks is one of them). -->
     <div class="group where" role="group" aria-label="Where">
-      <HistoryButtons />
+      <div class="hist-col"><HistoryButtons /></div>
       <slot name="nav" />
     </div>
 
@@ -72,13 +75,14 @@
         <button
           type="button"
           class="unsaved"
+          aria-label={unsavedText}
           on:click={goToUnsaved}
           title={work.target.kind === 'draft'
             ? `Open ${pageKeyLabel(work.target.book, work.target.pageId)} with its unsaved transcript edits`
             : 'Show the Editor: the canvas has unsaved changes'}
         >
           <span class="unsaved-dot" aria-hidden="true"></span>
-          {unsavedText} ›
+          <span>{unsavedWord}</span><span class="unsaved-what">{unsavedText.slice(unsavedWord.length)}</span>
         </button>
       {/if}
 
@@ -94,22 +98,15 @@
 <style>
   .header {
     flex-shrink: 0;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 12px;
+    border-bottom: 1px solid var(--rule);
   }
 
   .header-row {
     display: flex;
-    align-items: center;
-    gap: 14px;
-    height: 44px;
-  }
-
-  /* With the capture buttons in this row too, a narrow window needs the room. */
-  @media (max-width: 1200px) {
-    .header-row {
-      gap: 9px;
-    }
+    align-items: stretch;
+    gap: 16px;
+    height: 52px;
+    padding-right: 16px;
   }
 
   .grow {
@@ -123,36 +120,51 @@
     min-width: 0;
   }
 
+  /* Back / Forward sit in the margin column, so the tabs start at the red line of a MarginPage below. */
+  .where { align-items: stretch; gap: 0; flex: none; }
+  .hist-col {
+    display: flex; align-items: center; justify-content: flex-end; width: var(--margin-col); padding-right: 10px;
+    margin-right: 14px;
+  }
+
+  /* The search field gives way long before the actions do, down to its own minimum. */
   .find {
-    flex: 0 1 auto;
+    flex: 0 100 auto;
+    min-width: 140px;
+  }
+
+  /* With the capture buttons in this row too, a narrow window needs the room. */
+  @media (max-width: 1400px) {
+    .header-row { gap: 10px; }
+    .hist-col { width: auto; padding: 0 8px; margin-right: 6px; }
+    .where :global(.text-tabs) { gap: 20px; }
   }
 
   .unsaved {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: #fde047;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--attention);
     white-space: nowrap;
     max-width: 320px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    padding: 3px 8px;
-    border: 1px solid rgba(253, 224, 71, 0.35);
-    border-radius: 999px;
-    background: transparent;
-    font-family: inherit;
+    min-width: 80px;
+    padding: 4px 6px;
+    border: none;
+    border-radius: var(--radius);
+    background: none;
     cursor: pointer;
   }
-  .unsaved:hover { background: rgba(253, 224, 71, 0.12); }
+  .unsaved-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1500px) { .unsaved-what { display: none; } }
+  .unsaved:hover { background: var(--attention-fill); }
 
   .unsaved-dot {
+    flex: none;
+    margin-right: 7px;
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #fde047;
-    box-shadow: 0 0 6px rgba(253, 224, 71, 0.75);
+    background: var(--attention);
   }
-
 </style>

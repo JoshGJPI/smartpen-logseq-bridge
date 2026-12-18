@@ -11,6 +11,7 @@
 -->
 <script>
   import { sketchProfileSummary, sketchStrokeCount } from '$stores';
+  import Icon from '../ui/Icon.svelte';
   import SketchStyleSettings from '../settings/SketchStyleSettings.svelte';
 
   let isOpen = false;
@@ -43,14 +44,14 @@
 
 <div class="sketch-style" bind:this={wrapper}>
   <button
-    class="style-btn"
-    class:active={isOpen}
+    class="eb-btn"
+    class:on={isOpen}
     on:click|stopPropagation={toggle}
     title={`Pressure ink line thickness — ${$sketchProfileSummary}`}
     aria-haspopup="dialog"
     aria-expanded={isOpen}
   >
-    <svg class="pi-icon" width="16" height="11" viewBox="0 0 16 11" aria-hidden="true"><path d="M1 10 C4 2 9 1 15 4.5 L15 5.6 C9 3.2 5 4.5 1.6 10.6 Z" fill="currentColor"/></svg><span data-fold="7">{' '}Pressure ink style…</span>
+    <svg class="pi-icon" width="16" height="11" viewBox="0 0 16 11" aria-hidden="true"><path d="M1 10 C4 2 9 1 15 4.5 L15 5.6 C9 3.2 5 4.5 1.6 10.6 Z" fill="currentColor"/></svg><span data-fold="7">Pressure ink style…</span>
   </button>
 
   {#if isOpen}
@@ -59,7 +60,7 @@
     <div class="popover" on:click|stopPropagation role="dialog" aria-label="Pressure ink style">
       <div class="popover-head">
         <span class="popover-title">Pressure ink style</span>
-        <button class="close-btn" on:click={close} aria-label="Close">✕</button>
+        <button class="close-btn" on:click={close} aria-label="Close"><Icon name="close" size={16} /></button>
       </div>
 
       <SketchStyleSettings />
@@ -82,40 +83,18 @@
   }
 
   .pi-icon { vertical-align: -1px; }
-  .style-btn {
-    padding: 6px 10px;
-    font-size: 0.75rem;
-    border: 1px solid var(--border);
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border-radius: 4px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.15s;
-  }
-
-  .style-btn:hover {
-    background: var(--bg-tertiary);
-    border-color: var(--accent);
-  }
-
-  .style-btn.active {
-    border-color: var(--accent);
-    background: var(--bg-tertiary);
-  }
-
   .popover {
     position: absolute;
-    bottom: calc(100% + 8px);
+    bottom: calc(100% + 4px);
     left: 0;
     width: 340px;
     max-height: 70vh;
     overflow-y: auto;
     padding: 14px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-dialog);
     z-index: 200;
   }
 
@@ -147,7 +126,7 @@
     cursor: pointer;
     font-size: 0.85rem;
     padding: 2px 4px;
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
 
   .close-btn:hover {
@@ -159,7 +138,7 @@
     margin: 12px 0 0;
     padding-top: 10px;
     border-top: 1px solid var(--border);
-    font-size: 0.68rem;
+    font-size: 12px;
     line-height: 1.5;
     color: var(--text-secondary);
   }

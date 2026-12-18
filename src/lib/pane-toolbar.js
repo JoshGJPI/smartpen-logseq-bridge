@@ -62,3 +62,10 @@ export function pageCrumbParts(selection, pagesByBook, spread) {
   const pos = pagePosition(selection, pagesByBook, spread);
   return pos ? { names: pos.names, where: pos.where } : null;
 }
+
+/** What the open pages show (BookViewer's contentMode), default first: the toolbar's choice and View ▾'s. */
+export const CONTENT_CHOICES = Object.freeze([
+  { id: 'inktext', label: 'Ink + text', title: 'Ink beside its transcript (text under each page in a spread)' },
+  { id: 'strokes', label: 'Ink', title: 'The ink only' },
+  { id: 'transcript', label: 'Text', title: 'The transcript only' }
+]);

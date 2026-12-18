@@ -68,7 +68,7 @@
   .cf-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.35);
+    background: var(--scrim);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -76,27 +76,27 @@
   }
   .cf {
     width: min(420px, 92vw);
-    background: var(--bg-primary, #fff);
-    color: var(--text-primary, #222);
-    border: 1px solid var(--border, #ddd);
-    border-radius: 10px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 0;
     padding: 16px 18px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--shadow-dialog);
     font-size: 13px;
   }
   .cf-title { margin: 0 0 6px; font-weight: 600; font-size: 14px; }
-  .cf-msg { margin: 0 0 14px; color: var(--text-secondary, #666); white-space: pre-line; word-break: break-word; }
+  .cf-msg { margin: 0 0 14px; color: var(--text-secondary); white-space: pre-line; word-break: break-word; }
   .cf-actions { display: flex; justify-content: flex-end; gap: 8px; }
   .cf-btn {
     padding: 6px 14px;
-    border-radius: 6px;
-    border: 1px solid var(--border, #ddd);
-    background: var(--bg-tertiary, #fff);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--bg-tertiary);
     color: inherit;
     cursor: pointer;
     font: inherit;
   }
-  .cf-btn:focus-visible { outline: 2px solid var(--accent, #4a7cf7); outline-offset: 1px; }
-  .cf-btn.danger { background: var(--destructive); border-color: var(--destructive); color: #fff; }
+  .cf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .cf-btn.danger { background: var(--destructive); border-color: var(--destructive); color: var(--paper); }
   .cf-btn.danger:hover { background: var(--destructive-hover); border-color: var(--destructive-hover); }
 </style>

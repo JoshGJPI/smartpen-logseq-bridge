@@ -79,10 +79,10 @@
 <style>
   .preview {
     display: block;
-    background: white;
-    border-radius: 6px;
+    background: var(--paper);
+    border-radius: var(--radius);
     /* The ribbon fills with currentColor so the ink reads as ink on the white
        preview card regardless of the surrounding theme. */
-    color: #1a1a2e;
+    color: var(--text);
   }
 </style>

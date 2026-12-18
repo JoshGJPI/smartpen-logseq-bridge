@@ -8,6 +8,7 @@
 -->
 <script>
   import { tick } from 'svelte';
+  import TextButton from '../ui/TextButton.svelte';
   import { tagStatsList, tagInfo, mergeTags } from '$stores/tags.js';
   import { dataFolderReady } from '$stores/settings.js';
   import { openLibraryView } from '$stores/viewer.js';
@@ -66,15 +67,12 @@
       {/each}
     </select>
   {:else}
-    <button type="button" class="tmb" disabled={!$dataFolderReady || busy || !groups.length}
+    <TextButton disabled={!$dataFolderReady || busy || !groups.length}
       title={groups.length ? 'Merge this tag into another: its pages take that tag, and this one is removed' : 'No other tag to merge into'}
-      on:click={open}>Merge into…</button>
+      on:click={open}>Merge into…</TextButton>
   {/if}
 {/if}
 
 <style>
-  .tmb { padding: 3px 10px; border: 1px solid #ddd; border-radius: 7px; background: #fff; color: #555; font-size: 12px; cursor: pointer; }
-  button.tmb:hover:not(:disabled) { background: #f2f2f4; color: #333; }
-  button.tmb:disabled { opacity: 0.45; cursor: default; }
-  select.tmb:focus { outline: none; border-color: #4a7cf7; }
+  .tmb { padding: 4px 8px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); color: var(--text); font-size: 13.5px; cursor: pointer; }
 </style>

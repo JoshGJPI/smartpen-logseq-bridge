@@ -40,7 +40,7 @@
   .state {
     margin: 0 0 12px;
     padding: 8px 10px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: 0.85rem;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
@@ -50,5 +50,5 @@
   .check.second { margin-top: 16px; }
   .check { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer; }
   .hint { margin: 8px 0 0; font-size: 0.78rem; line-height: 1.45; color: var(--text-secondary); }
-  .hint code { background: rgba(255, 255, 255, 0.06); padding: 1px 4px; border-radius: 3px; font-size: 0.9em; }
+  .hint code { background: var(--hover); padding: 1px 4px; border-radius: 3px; font-size: 12px; }
 </style>

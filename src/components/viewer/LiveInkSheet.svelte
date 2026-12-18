@@ -126,9 +126,10 @@
 </div>
 
 <style>
-  .lw-view { position: relative; overflow: hidden; background: #fdfdfb; }
+  .lw-view { position: relative; overflow: hidden; background: var(--paper); }
   .lw-page { position: absolute; left: 0; top: 0; transition: transform 0.24s cubic-bezier(0.2, 0.7, 0.3, 1); will-change: transform; }
   .lw-page:global(.snap) { transition: none; }
   .lw-page canvas, .lw-page svg { position: absolute; left: 0; top: 0; }
+  .lw-page svg { background: var(--paper); isolation: isolate; }
   @media (prefers-reduced-motion: reduce) { .lw-page { transition: none; } }
 </style>

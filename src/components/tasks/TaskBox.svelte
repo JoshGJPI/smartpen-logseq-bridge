@@ -44,13 +44,13 @@
     padding: 1px;
     margin-top: 1px;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius);
     background: none;
     font: inherit;
     cursor: pointer;
   }
   .tb:disabled { cursor: not-allowed; opacity: 0.45; }
-  .tb:hover:not(:disabled) { background: #f1f1f4; }
+  .tb:hover:not(:disabled) { background: var(--hover); }
   .tb.glyph { margin-top: 0; }
-  .tb:focus-visible { outline: 2px solid #4a7cf7; outline-offset: 1px; }
+  .tb:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
 </style>

@@ -68,9 +68,10 @@ contextBridge.exposeInMainWorld('storageAPI', {
   pickFolder:       ()                       => ipcRenderer.invoke('storage:pickFolder'),
   isAvailable:      (root)                   => ipcRenderer.invoke('storage:isAvailable', root),
   openInExplorer:   (root)                   => ipcRenderer.invoke('storage:openInExplorer', root),
-  listPages:        (root)                   => ipcRenderer.invoke('storage:listPages', root),
+  listPages:        (root, opts)             => ipcRenderer.invoke('storage:listPages', root, opts),
   listNamedPages:   (root, pages)            => ipcRenderer.invoke('storage:listNamedPages', root, pages),
   getPage:          (root, book, page)       => ipcRenderer.invoke('storage:getPage', root, book, page),
+  getPageText:      (root, book, page)       => ipcRenderer.invoke('storage:getPageText', root, book, page),
   savePage:         (root, book, page, doc)  => ipcRenderer.invoke('storage:savePage', root, book, page, doc),
   deletePage:       (root, book, page)       => ipcRenderer.invoke('storage:deletePage', root, book, page),
   // Capture-date index — per page, a {day: strokeCount} histogram (main.cjs buildTimeline)

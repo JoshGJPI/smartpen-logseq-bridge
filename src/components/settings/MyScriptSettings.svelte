@@ -93,9 +93,9 @@
   .input-group input {
     width: 100%;
     padding: 10px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     border: 1px solid var(--border);
-    background: var(--bg-tertiary);
+    background: var(--paper);
     color: var(--text-primary);
     font-size: 0.875rem;
   }
@@ -113,7 +113,7 @@
   .btn {
     width: 100%;
     padding: 10px 16px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: 0.875rem;
     font-weight: 500;
     cursor: pointer;

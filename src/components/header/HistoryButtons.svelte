@@ -14,6 +14,7 @@
   import { viewLabel, historyGesture } from '$lib/view-history.js';
   import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
   import { notebookName } from '$utils/formatting.js';
+  import Icon from '../ui/Icon.svelte';
 
   $: name = (b) => notebookName(b, $bookAliases);
   $: backTitle = $backTarget ? `Back to ${viewLabel($backTarget, name)} (Alt+←)` : 'Back (Alt+←)';
@@ -50,29 +51,28 @@
 
 <div class="hist" role="group" aria-label="History">
   <button type="button" disabled={!$canGoBack} title={backTitle} aria-label={backTitle} on:click={() => step('back')}>
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+    <Icon name="back" />
   </button>
   <button type="button" disabled={!$canGoForward} title={forwardTitle} aria-label={forwardTitle} on:click={() => step('forward')}>
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+    <Icon name="forward" />
   </button>
 </div>
 
 <style>
   .hist { display: inline-flex; gap: 2px; }
   button {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--text-secondary);
+    border: none;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--text-soft);
     cursor: pointer;
   }
-  button:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-secondary); border-color: var(--border); }
+  button:hover:not(:disabled) { color: var(--text); background: var(--hover); }
   button:disabled { opacity: 0.35; cursor: default; }
-  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 </style>

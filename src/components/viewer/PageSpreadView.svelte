@@ -1,12 +1,15 @@
 <!--
   PageSpreadView.svelte — ONE page in the Library reader.
 
-  Header (PageHeader: title, strokes, written-on ribbon, Load into Editor) over
-  the page's content in one of three modes:
+  Header (PageHeader: title, page, written-on ribbon, project and people, Mark
+  sketch, Page ⋯) over the page's content in one of three modes:
     strokes     PageInk
     transcript  TranscriptPane
-    inktext     both: ink left / text right for a single page (`layout` 'side'),
+    inktext     both: text left / ink right for a single page (`layout` 'side'),
                 text under the ink in a spread ('stack')
+  In focus mode (`sheet`) the page is only its sheet; its header and transcript
+  are shown in the side column instead (`headHost`, `textHost`, moved there by
+  lib/viewer/portal.js, so they stay mounted with their state).
   Zoom and Fit are driven for both pages by the shared spread toolbar
   (BookViewer → zoomBy() / fit()); rotation sits on the page's own corner.
 
@@ -28,10 +31,10 @@
   read again from `lastPageWrite`. Sketch lines (v3.24.0): ReaderInk wraps PageInk.
 -->
 <script>
-  import { tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { get } from 'svelte/store';
   import { navigateTo, setActiveTab, readerFocus, lastTaskWrite, lastPageWrite, bookAliases } from '$stores';
-  import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
+  import { pageLabel } from '$utils/formatting.js';
   import { withTaskState } from '$lib/tasks.js';
   import { matchingLineId } from '$lib/global-search.js';
   import { getCachedPage } from '$lib/viewer/page-cache.js';
@@ -39,15 +42,18 @@
   import { pageDayGroups } from '$lib/viewer/page-sittings.js';
   import { isTrustworthyTranscript, strokesByLine } from '$lib/viewer/ink-text.js';
   import PageHeader from './PageHeader.svelte';
+  import Resizer from '../ui/Resizer.svelte';
+  import { panelWidths } from '$stores/panel-widths.js';
   import ReaderInk from './ReaderInk.svelte';
   import TranscriptPane from './TranscriptPane.svelte';
-  import PageTurnButtons from './PageTurnButtons.svelte';
   import { openRelink } from '$stores/relink.js';
   import { openTimelineAt } from '$stores/timeline.js';
   import { hasMyScriptCredentials } from '$stores';
-  import { startSketchMark, showInkAndMark } from '$stores/sketch-lines.js';
+  import { sketchMark, startSketchMark, stopSketchMark, showInkAndMark } from '$stores/sketch-lines.js';
   import { retranscribePage } from '$lib/viewer/retranscribe.js';
   import { loadPageIntoEditor } from '$lib/viewer/load-into-editor.js';
+  import { portal } from '$lib/viewer/portal.js';
+  import { pageTitleOf, pageTitleFromText } from '$lib/viewer/pages-panel.js';
 
   /** store record: lightweight { book, page, pageId, strokeCount, ... } — NO strokes */
   export let record;
@@ -55,17 +61,23 @@
   /** Ink + text arrangement: 'side' (single page) or 'stack' (spread). */
   export let layout = 'side';
 
-  export let hasPrev = false;
-  export let hasNext = false;
-  export let onPrev = null;
-  export let onNext = null;
   export let onTranscriptSaved = () => {};
   export let onLoadIntoEditor = () => {};
   export let onEditingChange = () => {};
   /** Out: the ink's zoom factor, or null when no ink is shown. */
   export let zoom = null;
+  /** Focus mode: the page is a bare sheet. */
+  export let sheet = false;
+  /** Focus mode: where the page's header (Details) and transcript go; null = not shown / at home. */
+  export let headHost = null;
+  export let textHost = null;
+  /** Out, for focus mode: the sheet's size, zoomed by hand, and a line marked on this page. */
+  export let sheetSize = null;
+  export let moved = false;
+  export let marked = false;
 
   let ink = null;
+  let areaEl, textEl;
   let inkZoom = 1;
   let dayHighlight = null;
   let lineHighlight = null;
@@ -153,13 +165,17 @@
   // pageId is the unique-within-book file identifier (incl. suffix).
   $: pageId = record ? idOf(record) : '';
   $: pageKey = record ? `${record.book}:${pageId}` : '';
-  $: title = record ? pageLabel(record.book, pageId, $bookAliases) : '';
+  $: name = record ? pageLabel(record.book, pageId, $bookAliases) : '';
+  // The page's first line with words; the record's copy until the page is read.
+  $: title = doc ? pageTitleOf(lines) : pageTitleFromText(record && record.transcriptionText);
 
   // Built once per page load and shared by the ribbon and the ink hover.
   $: dayModel = doc ? pageDayGroups(strokes) : null;
 
   $: showInk = contentMode !== 'transcript';
   $: showText = contentMode !== 'strokes';
+  // The share of the area the transcript takes, once its edge was dragged.
+  $: textShare = contentMode === 'inktext' && !sheet ? $panelWidths[layout === 'stack' ? 'reader-under' : 'reader-text'] : null;
   $: zoom = showInk && doc && strokes.length ? inkZoom : null;
 
   // Ink + text linking, decided per page load.
@@ -179,6 +195,16 @@
     : trusted ? matchingLineId(lines, focus.tokens) : null;
   $: focusInk = focusLineId && (trusted || lines.some((l) => l.id === focusLineId && l.kind)) ? strokesByLine(strokes, lines).get(focusLineId) : null; // a sketch's ink: any page
   $: focusHighlight = focusInk && focusInk.length ? { strokes: focusInk } : null;
+
+  $: marked = !!(focusInk && focusInk.length) || (showText && !!focusLineId);
+  $: canMark = !!(showInk && doc && strokes.length);
+  $: marking = !!$sketchMark && $sketchMark.mode === 'create' && $sketchMark.book === String(record.book) && $sketchMark.pageId === pageId;
+
+  // Mark sketch ends with its page: its box is gone, so nothing else would take the Esc that stops it.
+  onDestroy(() => {
+    const m = $sketchMark;
+    if (m && m.book === String(record.book) && m.pageId === pageId) stopSketchMark();
+  });
 
   function hoverLine(line) {
     const list = line && lineInk ? lineInk.get(line.id) : null;
@@ -204,34 +230,41 @@
 </script>
 
 <div class="page-view">
-  <PageHeader
-    {title}
-    titleTip={record ? pageKeyLabel(record.book, pageId) : ''}
-    strokeCount={record.strokeCount}
-    groups={dayModel ? dayModel.groups : null}
-    onHoverDay={(g) => (dayHighlight = g)}
-    onOpenDay={openTimelineDay}
-    {onLoadIntoEditor}
-    printRef={{ book: record.book, pageId }}
-    onRelink={canRelink ? relinkPage : null}
-    onRelinkAgain={doc && lines.length && strokes.length && trusted ? () => openRelink(record.book, pageId, { again: true }) : null}
-    onMarkSketch={contentMode === 'strokes' && doc && strokes.length ? () => startSketchMark(record.book, pageId, 'create') : null}
-  />
+  {#if !sheet || headHost}
+    <div class="pv-home"><div use:portal={headHost}>
+      <PageHeader
+        {title}
+        {name}
+        book={record.book}
+        {pageId}
+        strokeCount={record.strokeCount}
+        stacked={sheet}
+        groups={dayModel ? dayModel.groups : null}
+        onHoverDay={(g) => (dayHighlight = g)}
+        onOpenDay={openTimelineDay}
+        {onLoadIntoEditor}
+        printRef={{ book: record.book, pageId }}
+        onRelink={canRelink ? relinkPage : null}
+        onRelinkAgain={doc && lines.length && strokes.length && trusted ? () => openRelink(record.book, pageId, { again: true }) : null}
+        {marking}
+        onMark={canMark ? () => (marking ? stopSketchMark() : startSketchMark(record.book, pageId, 'create')) : null}
+        onMarkSketch={contentMode === 'strokes' && canMark ? () => startSketchMark(record.book, pageId, 'create') : null}
+      />
+    </div></div>
+  {/if}
 
-  <div class="pv-area" class:inktext={contentMode === 'inktext'} class:stack={layout === 'stack'}>
-    {#if !showInk}
-      <PageTurnButtons {hasPrev} {hasNext} {onPrev} {onNext} belowToolbar />
-    {/if}
-
+  <div class="pv-area" class:inktext={contentMode === 'inktext'} class:stack={layout === 'stack'} class:sheet bind:this={areaEl}>
     {#if showInk}
       <div class="pv-ink">
-        <PageTurnButtons {hasPrev} {hasNext} {onPrev} {onNext} />
         {#if loadingDoc}
           <div class="pv-empty">Loading…</div>
         {:else if doc}
           <ReaderInk
             bind:this={ink}
             bind:zoom={inkZoom}
+            bind:sheetSize
+            bind:moved
+            {sheet}
             book={record.book}
             {pageId}
             {strokes}
@@ -244,9 +277,17 @@
         {/if}
       </div>
     {/if}
+    {#if contentMode === 'inktext' && !sheet}
+      {#if layout === 'stack'}
+        <Resizer id="reader-under" label="the transcript" axis="y" before={false} measure={() => textEl.offsetHeight} area={() => areaEl.clientHeight} />
+      {:else}
+        <Resizer id="reader-text" label="the transcript" measure={() => textEl.offsetWidth} area={() => areaEl.clientWidth} />
+      {/if}
+    {/if}
     {#if showText}
-      <div class="pv-text">
+      <div class="pv-home"><div class="pv-text" bind:this={textEl} style:flex={textShare ? `0 0 ${textShare * 100}%` : null} use:portal={textHost}>
         <TranscriptPane
+          heading={sheet ? { page: `P${pageId}`, title: title || (record.transcribed ? '' : 'Not transcribed') } : null}
           {lines}
           book={record.book}
           page={pageId}
@@ -266,7 +307,7 @@
             sketch: () => (showInk ? startSketchMark : showInkAndMark)(record.book, pageId, 'create') }}
           onTranscribe={doc && strokes.length ? onLoadIntoEditor : null}
         />
-      </div>
+      </div></div>
     {/if}
   </div>
 </div>
@@ -287,7 +328,7 @@
     overflow: hidden;
     display: flex;
     min-height: 0;
-    background: #f9f9f9;
+    background: var(--page);
   }
   .pv-ink,
   .pv-text {
@@ -297,18 +338,23 @@
     min-height: 0;
   }
   .pv-ink { position: relative; }
-  /* Ink + text: side by side for one page, text under the ink in a spread. */
-  .pv-area.inktext .pv-text { border-left: 1px solid #e6e6e6; }
+  /* Where a moved part comes home to; it takes no box of its own. */
+  .pv-home { display: contents; }
+  /* Ink + text: side by side for one page (the text first, as the mockup has it), text under the ink in a spread. */
+  .pv-area.inktext { flex-direction: row-reverse; }
+  .pv-area.inktext .pv-text { border-right: 1px solid var(--rule); }
   .pv-area.inktext.stack { flex-direction: column; }
   .pv-area.inktext.stack .pv-ink { flex: 3 1 0; }
-  .pv-area.inktext.stack .pv-text { flex: 2 1 0; border-left: none; border-top: 1px solid #e6e6e6; }
+  .pv-area.inktext.stack .pv-text { flex: 2 1 0; border-right: none; border-top: 1px solid var(--rule); }
+
+  .pv-area.sheet { background: var(--paper); }
 
   .pv-empty {
     flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #bbb;
+    color: var(--text-soft);
     font-size: 14px;
   }
 </style>

@@ -14,6 +14,9 @@
   import { onMount } from 'svelte';
   import LiveInkSheet from './LiveInkSheet.svelte';
   import LiveInkResult from './LiveInkResult.svelte';
+  import MarginRow from '../ui/MarginRow.svelte';
+  import TextButton from '../ui/TextButton.svelte';
+  import SolidButton from '../ui/SolidButton.svelte';
   import { liveWindow, liveWhole, liveUnsaved, livePicked, liveView, liveReveal, firstSight } from '$stores/live-ink.js';
   import { transcribeLivePage, liveRunning } from '$stores/live-transcribe.js';
   import { pageTranscriptions, isTranscribing } from '$stores/transcription.js';
@@ -95,8 +98,8 @@
 
 <div class="lw-at" bind:this={el}>
 {#if page}
-  <div class="lw-row">
-    <div class="lw-rail" aria-hidden="true"><i class="line"></i><i class="dot"></i><span>Now</span></div>
+  <MarginRow>
+    <b slot="margin" class="lw-now" aria-hidden="true">Now</b>
     <section class="lw" class:quiet={!writing} aria-label="What the pen is writing">
       <header class="lw-head">
         <span class="lw-state"><i></i>{writing ? 'Writing' : 'Paused'}</span>
@@ -130,54 +133,39 @@
           </div>
         {/if}
         <div class="lw-acts">
+          <TextButton on:click={() => ($liveWhole = !$liveWhole)}>{$liveWhole ? 'Follow the pen' : 'Whole page'}</TextButton>
+          <TextButton on:click={() => navigateTo('editor')} title="To select, delete or flag ink">Open in Editor</TextButton>
           {#if $hasMyScriptCredentials}
-            <button type="button" class="lw-btn main" disabled={$isTranscribing || !count} on:click={transcribeLivePage}
+            <SolidButton small disabled={$isTranscribing || !count} on:click={transcribeLivePage}
               title="Send this page's new ink to MyScript, without underlines, boxes and circles. Nothing is saved yet">
               {running ? 'Transcribing…' : 'Transcribe'}
-            </button>
+            </SolidButton>
           {:else}
-            <button type="button" class="lw-link" on:click={() => openSettings('handwriting')}>Add MyScript keys</button>
-            <button type="button" class="lw-btn main" disabled title="Transcribing needs MyScript keys (Settings)">Transcribe</button>
+            <TextButton tone="link" on:click={() => openSettings('handwriting')}>Add MyScript keys</TextButton>
+            <SolidButton small disabled title="Transcribing needs MyScript keys (Settings)">Transcribe</SolidButton>
           {/if}
-          <button type="button" class="lw-btn" on:click={() => ($liveWhole = !$liveWhole)}>{$liveWhole ? 'Follow the pen' : 'Whole page'}</button>
-          <button type="button" class="lw-btn" on:click={() => navigateTo('editor')} title="To select, delete or flag ink">Open in Editor</button>
         </div>
       </footer>
       <LiveInkResult {page} />
     </section>
-  </div>
+  </MarginRow>
 {/if}
 </div>
 
 <style>
-  .lw-at { scroll-margin: 64px 0 16px; } /* clear of the day's sticky heading */
-  .lw-row { display: flex; align-items: stretch; }
+  .lw-at { scroll-margin: 76px 0 16px; padding-bottom: 24px; } /* clear of the day's sticky heading */
+  .lw-now { font-family: var(--font-mono); font-size: 13px; line-height: 40px; color: var(--link); }
 
-  .lw-rail { position: relative; width: 84px; flex-shrink: 0; }
-  .lw-rail .line { position: absolute; top: 0; bottom: 0; right: 15px; width: 2px; background: #dcdce2; }
-  .lw-rail .dot {
-    position: absolute; top: 17px; right: 10px; width: 12px; height: 12px; border-radius: 50%; background: #2f5fd8;
-  }
-  .lw-rail span { position: absolute; top: 14px; right: 30px; font-size: 12px; font-weight: 600; color: #2f5fd8; }
-
-  .lw {
-    flex: 1;
-    min-width: 0;
-    background: #fff;
-    border: 1px solid #9fb6ec;
-    border-radius: 10px;
-    overflow: hidden;
-    box-shadow: 0 0 0 3px rgba(47, 95, 216, 0.1);
-  }
-  .lw.quiet { border-color: #d6d6de; box-shadow: none; }
+  .lw { background: var(--paper); border: 1px solid var(--link); overflow: hidden; }
+  .lw.quiet { border-color: var(--rule); }
 
   .lw-head {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 7px 12px;
-    background: #fafafb;
-    border-bottom: 1px solid #e6e6ea;
+    background: var(--page);
+    border-bottom: 1px solid var(--rule);
   }
   .lw-state {
     display: inline-flex;
@@ -186,56 +174,39 @@
     min-width: 66px;
     font-size: 12px;
     font-weight: 650;
-    color: #2f5fd8;
+    color: var(--link);
     white-space: nowrap;
   }
   .lw-state i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: lw-pulse 1.4s ease-in-out infinite; }
-  .quiet .lw-state { color: #62626e; }
+  .quiet .lw-state { color: var(--text-soft); }
   .quiet .lw-state i { animation: none; }
   @keyframes lw-pulse { 50% { opacity: 0.35; } }
 
-  .lw-loc { position: relative; width: 20px; height: 27px; flex-shrink: 0; background: #fff; border: 1.5px solid #c9c9d2; border-radius: 2px; }
-  .lw-loc i { position: absolute; left: 1px; right: 1px; box-sizing: border-box; background: rgba(47, 95, 216, 0.22); border: 1px solid #2f5fd8; }
+  .lw-loc { position: relative; width: 20px; height: 27px; flex-shrink: 0; background: var(--paper); border: 1.5px solid var(--rule); }
+  .lw-loc i { position: absolute; left: 1px; right: 1px; box-sizing: border-box; background: color-mix(in srgb, var(--link) 22%, transparent); border: 1px solid var(--link); }
 
   .lw-id { flex: 1; min-width: 0; line-height: 1.35; }
   .lw-id div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lw-title { font-size: 13.5px; font-weight: 650; color: #1f1f28; }
-  .lw-meta { font-size: 12px; color: #62626e; font-variant-numeric: tabular-nums; }
-  .lw-meta b { color: #8a4b00; font-weight: 600; }
+  .lw-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .lw-meta { font-size: 12px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+  .lw-meta b { color: var(--attention); font-weight: 600; }
 
-  .lw-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; border-top: 1px solid #eeeef2; }
-  .lw-acts { display: flex; gap: 6px; margin-left: auto; }
+  .lw-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; border-top: 1px solid var(--rule-soft); }
+  .lw-acts { display: flex; align-items: center; gap: 8px; margin-left: auto; }
   .lw-pages { display: flex; flex-wrap: wrap; gap: 4px; }
   .lw-chip {
     height: 26px;
     padding: 0 9px;
     font: inherit;
     font-size: 12px;
-    color: #3a3a46;
-    background: #f2f2f4;
+    color: var(--text);
+    background: var(--hover);
     border: 1px solid transparent;
-    border-radius: 99px;
+    border-radius: var(--radius);
     cursor: pointer;
     white-space: nowrap;
   }
-  .lw-chip:hover { background: #e6e6ea; }
-  .lw-chip.on { color: #2f5fd8; font-weight: 600; background: #e9effc; border-color: #9fb6ec; }
-  .lw-btn {
-    height: 28px;
-    padding: 0 10px;
-    font: inherit;
-    font-size: 12px;
-    color: #3a3a46;
-    background: #fff;
-    border: 1px solid #dcdce2;
-    border-radius: 6px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .lw-btn:hover { background: #f2f2f4; }
-  .lw-btn.main { color: #fff; background: #2f5fd8; border-color: #2f5fd8; }
-  .lw-btn.main:hover:not(:disabled) { background: #264fb8; }
-  .lw-btn:disabled { opacity: 0.5; cursor: default; }
-  .lw-link { padding: 0 4px; font: inherit; font-size: 12px; color: #2f5fd8; background: none; border: none; text-decoration: underline; cursor: pointer; }
+  .lw-chip:hover { background: var(--hover); }
+  .lw-chip.on { color: var(--link); font-weight: 600; background: var(--select); border-color: var(--rule); }
   @media (prefers-reduced-motion: reduce) { .lw-state i { animation: none; } }
 </style>

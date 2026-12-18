@@ -10,7 +10,8 @@ import { describe, it, expect } from 'vitest';
 import {
   RANGE_PRESETS, rangePreset, dayOffset, stripLayout, dayAtFraction,
   windowFraction, moveWindow, resizeWindow, stripExtent, clampView, rebaseView, fitView,
-  keepInView, zoomView, panView, monthOf, columnUnit, stripTicks, stripLabels, STRIP_MIN_SPAN
+  keepInView, zoomView, panView, monthOf, columnUnit, stripTicks, stripLabels, STRIP_MIN_SPAN,
+  stripMonths, monthView, viewZoom, zoomTo, followView, turnToDay, stripDayCells
 } from '$lib/timeline-range.js';
 import { addDays } from '$lib/timeline.js';
 
@@ -136,8 +137,10 @@ describe('strip view (zoom, Nov 2026)', () => {
   });
 
   it('columnUnit: days, then weeks, then months', () => {
-    expect(columnUnit(3)).toBe('day');
-    expect(columnUnit(1)).toBe('week');
+    expect(columnUnit(4.5)).toBe('day');
+    expect(columnUnit(4)).toBe('week');
+    expect(columnUnit(1.1)).toBe('week');
+    expect(columnUnit(1)).toBe('month');
     expect(columnUnit(0.4)).toBe('month');
   });
 
@@ -197,11 +200,92 @@ describe('strip view (zoom, Nov 2026)', () => {
   it('labels: placed in pixels, the year first, crowded ones dropped', () => {
     const year = stripLayout(days, null, 400);
     const l = stripLabels(year, 400);
-    expect(l.map((x) => x.text)).toEqual(['2026', 'Q2', 'Q3', 'Q4']);
+    expect(l.map((x) => x.text)).toEqual(['2026', 'Apr', 'Jul', 'Oct']);
     expect(l[1].x).toBeCloseTo((90 / 365) * 400);
-    // Narrower: Q2 would start inside "2026", so it is dropped.
-    expect(stripLabels(year, 400, 90).map((x) => x.text)).toEqual(['2026', 'Q3']);
+    // Narrower: Apr would start inside "2026", so it is dropped.
+    expect(stripLabels(year, 400, 90).map((x) => x.text)).toEqual(['2026', 'Jul']);
     expect(stripLabels(null, 400)).toEqual([]);
+    // None runs past the right edge, and none is pushed back onto its neighbour.
+    for (const w of [300, 500, 700, 893]) {
+      const ls = stripLabels(stripLayout(days, { start: 200, span: 100 }), w);
+      ls.forEach((x, i) => {
+        expect(x.x + x.text.length * 7).toBeLessThanOrEqual(w);
+        if (i) expect(x.x).toBeGreaterThanOrEqual(ls[i - 1].x + ls[i - 1].text.length * 7 + 8);
+      });
+    }
+  });
+});
+
+describe('the strip by months (Field Book)', () => {
+  // Ink from 10 Nov 2024 to 9 Dec 2026; today is 16 Dec 2026.
+  const days = [{ day: '2024-11-10', strokes: 4 }, { day: '2025-10-14', strokes: 2 }, { day: '2026-12-09', strokes: 9 }];
+  const today = '2026-12-16';
+  const ext = stripMonths(days, today);
+  const of = (v) => ({ from: addDays(ext.first, v.start), to: addDays(ext.first, v.start + v.span - 1) });
+  const dec = monthView('2026-12-09', ext);
+
+  it('a month turns to the month of the day at the top of the feed; other views stay', () => {
+    expect(turnToDay(dec, '2026-12-02', ext)).toBe(dec);
+    expect(of(turnToDay(dec, '2026-11-30', ext))).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    const wide = zoomTo('year', dec, { from: '2026-12-09', to: '2026-12-09' }, ext);
+    expect(turnToDay(wide, '2024-11-10', ext)).toBe(wide);
+    expect(turnToDay(dec, null, ext)).toBe(dec);
+  });
+
+  it('reaches whole months, and today; ranges stay within ink and today', () => {
+    expect(ext).toEqual({ first: '2024-11-01', last: '2026-12-31', totalDays: 791, firstPick: '2024-11-10', lastPick: today });
+    expect(stripMonths(days, '2026-11-20').last).toBe('2026-12-31');
+    expect(stripMonths(days, '2026-11-20').lastPick).toBe('2026-12-09');
+    expect(stripMonths([], today)).toBeNull();
+  });
+
+  it('monthView is the calendar month', () => {
+    expect(of(dec)).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    expect(of(monthView('2025-02-14', ext))).toEqual({ from: '2025-02-01', to: '2025-02-28' });
+  });
+
+  it('zoomTo changes only the view: all, a year, the month of the range or of the middle', () => {
+    const range = { from: '2026-12-01', to: '2026-12-09' };
+    const all = zoomTo('all', dec, range, ext);
+    expect(all).toMatchObject({ start: 0, span: 791 });
+    expect(viewZoom(all, ext)).toBe('all');
+    const year = zoomTo('year', dec, range, ext);
+    expect(of(year)).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+    expect(viewZoom(year, ext)).toBe('year');
+    expect(of(zoomTo('month', all, range, ext))).toEqual(of(dec));
+    // The range is out of sight: the month in the middle.
+    expect(of(zoomTo('month', { ...monthView('2025-10-14', ext), span: 60 }, range, ext)).from).toBe('2025-10-01');
+  });
+
+  it('a short notebook: all of it still reads as All, one month as Month', () => {
+    const two = stripMonths([{ day: '2026-11-30', strokes: 1 }], '2026-12-02');
+    expect(viewZoom(zoomTo('all', monthView('2026-12-02', two), {}, two), two)).toBe('all');
+    const one = stripMonths([{ day: '2026-12-01', strokes: 1 }], '2026-12-02');
+    expect(viewZoom(monthView('2026-12-02', one), one)).toBe('month');
+  });
+
+  it('followView turns a whole month to the month of a range picked elsewhere', () => {
+    expect(followView(dec, '2026-12-01', '2026-12-02', ext)).toEqual(dec);
+    expect(of(followView(dec, '2025-10-14', '2025-10-14', ext))).toEqual({ from: '2025-10-01', to: '2025-10-31' });
+    // Grown past the month's start: slides, as keepInView does.
+    expect(followView(dec, '2026-11-25', '2026-12-09', ext)).toEqual(keepInView(dec, '2026-11-25', '2026-12-09', ext));
+    const zoomed = { first: ext.first, start: 700, span: 20 };
+    expect(followView(zoomed, '2025-10-14', '2025-10-14', ext)).toEqual(keepInView(zoomed, '2025-10-14', '2025-10-14', ext));
+  });
+
+  it('day cells: number and weekday letter, nothing outside the view', () => {
+    const cells = stripDayCells(stripLayout(days, dec, 800, ext));
+    expect(cells).toHaveLength(31);
+    expect(cells[0]).toMatchObject({ day: '2026-12-01', n: 1, letter: 'T', month: 'Dec' });
+    expect(cells[15]).toMatchObject({ day: today, n: 16, letter: 'W', month: '' });
+    expect(stripDayCells(null)).toEqual([]);
+  });
+
+  it('stripLayout counts ink against the wider bounds', () => {
+    const l = stripLayout(days, dec, 800, ext);
+    expect(l.columns).toHaveLength(31);
+    expect(l.columns[8]).toMatchObject({ from: '2026-12-09', strokes: 9 });
+    expect(stripLayout([], dec, 800, ext)).toBeNull();
   });
 });
 

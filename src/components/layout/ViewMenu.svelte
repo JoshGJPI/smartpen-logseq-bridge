@@ -15,6 +15,9 @@
   import { dateMarksEnabled, toggleDateMarks } from '$stores/date-marks.js';
   import { inkWeightPrefs, updateInkWeight } from '$stores/ink-weight.js';
   import { SCALE_MIN, SCALE_MAX } from '$lib/ink-weight.js';
+  import { CONTENT_CHOICES } from '$lib/pane-toolbar.js';
+  import Segmented from '../ui/Segmented.svelte';
+  import TextButton from '../ui/TextButton.svelte';
 
   /** @type {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'>} */
   export let options = [];
@@ -22,6 +25,9 @@
   export let spread = true;
   export let onContent = (mode) => {};
   export let onSpread = (on) => {};
+
+  const LAYOUTS = [{ id: 'spread', label: 'Spread', title: 'Two pages side by side' }, { id: 'single', label: 'Single', title: 'One page' }];
+  const ORDERS = [{ id: 'newest', label: 'Newest first' }, { id: 'oldest', label: 'Oldest first' }];
 
   let open = false;
   let rootEl;
@@ -53,59 +59,28 @@
 
 {#if options.length}
   <div class="vm" bind:this={rootEl}>
-    <button
-      type="button"
-      class="vm-btn"
-      class:open
-      aria-haspopup="true"
-      aria-expanded={open}
-      on:click={() => (open = !open)}
-    >
-      View
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-    </button>
+    <TextButton caret pressed={open ? true : null} aria-haspopup="true" aria-expanded={open} on:click={() => (open = !open)}>View</TextButton>
 
     {#if open}
       <div class="vm-pop" role="menu">
         {#if options.includes('content')}
-          <div class="vm-row">
+          <div class="vm-row vm-content">
             <span class="vm-label">Show</span>
-            <div class="vm-seg" role="group" aria-label="Show">
-              <!-- v3.32.0: Ink + text · Ink · Text, default first; the stored values are unchanged. -->
-              <button type="button" class:active={contentMode === 'inktext'} aria-pressed={contentMode === 'inktext'}
-                title="Ink beside its transcript (text under each page in a spread)"
-                on:click={() => choose(() => onContent('inktext'))}>Ink + text</button>
-              <button type="button" class:active={contentMode === 'strokes'} aria-pressed={contentMode === 'strokes'}
-                title="The ink only"
-                on:click={() => choose(() => onContent('strokes'))}>Ink</button>
-              <button type="button" class:active={contentMode === 'transcript'} aria-pressed={contentMode === 'transcript'}
-                title="The transcript only"
-                on:click={() => choose(() => onContent('transcript'))}>Text</button>
-            </div>
+            <Segmented label="Show" items={CONTENT_CHOICES} value={contentMode} onChange={(id) => choose(() => onContent(id))} />
           </div>
         {/if}
 
         {#if options.includes('layout')}
           <div class="vm-row">
             <span class="vm-label">Pages</span>
-            <div class="vm-seg" role="group" aria-label="Pages">
-              <button type="button" class:active={spread} aria-pressed={spread}
-                on:click={() => choose(() => onSpread(true))}>Spread</button>
-              <button type="button" class:active={!spread} aria-pressed={!spread}
-                on:click={() => choose(() => onSpread(false))}>Single</button>
-            </div>
+            <Segmented label="Pages" items={LAYOUTS} value={spread ? 'spread' : 'single'} onChange={(id) => choose(() => onSpread(id === 'spread'))} />
           </div>
         {/if}
 
         {#if options.includes('order')}
           <div class="vm-row">
             <span class="vm-label">Order</span>
-            <div class="vm-seg" role="group" aria-label="Order">
-              <button type="button" class:active={$feedOrder === 'newest'} aria-pressed={$feedOrder === 'newest'}
-                on:click={() => choose(() => setFeedOrder('newest'))}>Newest first</button>
-              <button type="button" class:active={$feedOrder === 'oldest'} aria-pressed={$feedOrder === 'oldest'}
-                on:click={() => choose(() => setFeedOrder('oldest'))}>Oldest first</button>
-            </div>
+            <Segmented label="Order" items={ORDERS} value={$feedOrder} onChange={(id) => choose(() => setFeedOrder(id))} />
           </div>
         {/if}
 
@@ -144,7 +119,7 @@
             <span>Match page sizes<span class="vm-hint">Thinner lines on small notebooks</span></span>
           </label>
           {#if $inkWeightPrefs.scale !== 1}
-            <button type="button" class="vm-reset" on:click={() => updateInkWeight({ scale: 1 })}>Reset to 100%</button>
+            <TextButton tone="link" on:click={() => updateInkWeight({ scale: 1 })}>Reset to 100%</TextButton>
           {/if}
         </div>
       </div>
@@ -154,113 +129,17 @@
 
 <style>
   .vm { position: relative; flex-shrink: 0; }
-
-  .vm-btn {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 11px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .vm-btn:hover,
-  .vm-btn.open {
-    color: var(--text-primary);
-    border-color: var(--text-secondary);
-  }
-
   .vm-pop {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 50;
-    min-width: 270px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 12px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 50; min-width: 290px; display: flex; flex-direction: column; gap: 12px;
+    padding: 14px; background: var(--paper); border: 1px solid var(--rule); box-shadow: var(--shadow-menu);
   }
-
-  .vm-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .vm-label {
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-  }
-
-  .vm-seg {
-    display: inline-flex;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    overflow: hidden;
-  }
-
-  .vm-seg button {
-    padding: 4px 11px;
-    border: none;
-    background: var(--bg-primary);
-    color: var(--text-secondary);
-    font-size: 0.8rem;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .vm-seg button + button { border-left: 1px solid var(--border); }
-  .vm-seg button:hover { color: var(--text-primary); }
-
-  .vm-seg button.active {
-    background: var(--selected-bg);
-    color: white;
-    box-shadow: inset 0 -2px 0 var(--selected-line);
-  }
-
-  .vm-check {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font-size: 0.85rem;
-    color: var(--text-primary);
-    cursor: pointer;
-  }
-
+  .vm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .vm-label { font-size: 13px; color: var(--text-soft); }
+  .vm-check { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; cursor: pointer; }
   .vm-check input { margin-top: 4px; }
-
-  .vm-weight { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 10px; }
-  .vm-wlabel { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-primary); }
-  .vm-wval { font-variant-numeric: tabular-nums; color: var(--text-secondary); }
-  .vm-weight input[type='range'] { width: 100%; accent-color: #7c5cff; }
-  .vm-reset {
-    align-self: flex-start;
-    padding: 2px 8px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--bg-primary);
-    color: var(--text-secondary);
-    font-size: 0.75rem;
-    cursor: pointer;
-  }
-  .vm-reset:hover { color: var(--text-primary); }
-
-  .vm-hint {
-    display: block;
-    font-size: 0.75rem;
-    color: var(--text-secondary);
-  }
+  .vm-hint { display: block; font-size: 12.5px; color: var(--text-soft); }
+  .vm-weight { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--rule); padding-top: 12px; }
+  .vm-wlabel { display: flex; justify-content: space-between; font-size: 13.5px; }
+  .vm-wval { font-variant-numeric: tabular-nums; color: var(--text-soft); }
+  .vm-weight input[type='range'] { width: 100%; accent-color: var(--link); }
 </style>

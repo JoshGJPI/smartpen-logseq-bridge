@@ -28,10 +28,8 @@
   }
 
   .section-label {
-    font-size: 0.7rem;
+    font-size: 12px;
     color: var(--text-tertiary);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
     margin-right: auto;
   }
 </style>

@@ -11,6 +11,6 @@ import { loadTimeline } from '$stores/timeline.js';
 export async function rescanLibrary() {
   thumbs.clear();
   clearPageCache();
-  await scanLocalPages();
+  await scanLocalPages({ fresh: true });
   loadTimeline({ silent: true });
 }

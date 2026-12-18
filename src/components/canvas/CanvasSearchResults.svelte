@@ -60,8 +60,8 @@
     padding: 4px;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-dialog);
     z-index: 300;
     display: flex;
     flex-direction: column;
@@ -77,7 +77,7 @@
     padding: 7px 9px;
     background: transparent;
     border: none;
-    border-radius: 5px;
+    border-radius: var(--radius);
     cursor: pointer;
     font-family: inherit;
   }
@@ -103,14 +103,14 @@
   }
 
   .cs-meta {
-    font-size: 0.65rem;
+    font-size: 12px;
     color: var(--text-secondary);
     white-space: nowrap;
     flex-shrink: 0;
   }
 
   .cs-snippet {
-    font-size: 0.7rem;
+    font-size: 12px;
     line-height: 1.45;
     color: var(--text-secondary);
     display: -webkit-box;
@@ -121,15 +121,15 @@
   }
 
   .cs-snippet mark {
-    background: rgba(251, 191, 36, 0.25);
-    color: var(--warning);
+    background: var(--highlight);
+    color: var(--text);
     border-radius: 2px;
     padding: 0 1px;
   }
 
   .cs-none {
     font-style: italic;
-    opacity: 0.7;
+    color: var(--text-soft);
   }
 
   .cs-empty {
@@ -142,7 +142,7 @@
   .cs-empty-hint {
     display: block;
     margin-top: 5px;
-    font-size: 0.68rem;
+    font-size: 12px;
     opacity: 0.8;
   }
 </style>

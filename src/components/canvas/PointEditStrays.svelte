@@ -35,7 +35,7 @@
 
     <div class="pp-section">
       <div class="pp-section-head">
-        <span class="pp-warn">⚠️ {$strayPoints.length} suspect</span>
+        <span class="pp-warn">{$strayPoints.length} suspect</span>
         <div class="pp-section-actions">
           <button class="pp-btn" on:click={() => dispatch('select')} title="Select every suspect point">Select</button>
           <button class="pp-btn primary" on:click={() => dispatch('snap')} title="Move every suspect point onto its neighbour">
@@ -73,7 +73,7 @@
   .pp-section {
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--rule);
   }
 
   .pp-section-head {
@@ -90,7 +90,7 @@
   }
 
   .pp-warn {
-    color: #b45309;
+    color: var(--attention);
     font-weight: 600;
   }
 
@@ -113,78 +113,78 @@
     text-align: left;
     padding: 4px 6px;
     margin-bottom: 3px;
-    border: 1px solid #e5e7eb;
-    border-radius: 5px;
-    background: #fffbeb;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--attention-fill);
     font-family: inherit;
-    font-size: 0.7rem;
+    font-size: 12px;
     cursor: pointer;
   }
 
   .pp-row:hover {
-    border-color: #f59e0b;
+    border-color: var(--attention);
   }
 
   .pp-row.active {
-    border-color: #e94560;
-    background: #fef2f2;
+    border-color: var(--error);
+    background: var(--error-fill);
   }
 
   .pp-row-coords {
     grid-area: coords;
-    font-family: 'Courier New', monospace;
+    font-family: var(--font-mono);
     font-weight: 600;
   }
 
   .pp-row-reason {
     grid-area: reason;
-    color: #b45309;
+    color: var(--attention);
     text-align: right;
   }
 
   .pp-row-where {
     grid-area: where;
-    color: #6b7280;
+    color: var(--text-soft);
   }
 
   .pp-more {
     margin-top: 2px;
-    color: #6b7280;
+    color: var(--text-soft);
   }
 
   .pp-btn {
     padding: 4px 8px;
-    border: 1px solid #d1d5db;
-    border-radius: 5px;
-    background: #f9fafb;
-    color: #1f2937;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--page);
+    color: var(--text);
     font-family: inherit;
-    font-size: 0.7rem;
+    font-size: 12px;
     cursor: pointer;
     white-space: nowrap;
   }
 
   .pp-btn:hover:not(:disabled) {
-    background: #f3f4f6;
-    border-color: #9ca3af;
+    background: var(--page);
+    border-color: var(--rule);
   }
 
   .pp-btn.primary {
-    background: #16a34a;
-    border-color: #16a34a;
-    color: white;
+    background: var(--link);
+    border-color: var(--link);
+    color: var(--paper);
     font-weight: 600;
   }
 
   .pp-btn.primary:hover:not(:disabled) {
-    background: #15803d;
-    border-color: #15803d;
+    background: var(--link-hover);
+    border-color: var(--link-hover);
   }
 
   .pp-btn.danger:hover:not(:disabled) {
-    background: #e94560;
-    border-color: #e94560;
-    color: white;
+    background: var(--destructive);
+    border-color: var(--destructive);
+    color: var(--paper);
   }
 
   .pp-btn:disabled {

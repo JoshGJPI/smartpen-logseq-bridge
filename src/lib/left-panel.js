@@ -21,6 +21,18 @@ export function parseCollapsed(raw) {
   return raw === '1';
 }
 
+/** The Editor's own flag (Field Book): its panel opens and closes apart from the reading views'. */
+export const EDITOR_PANEL_KEY = 'smartpen-left-panel-editor-collapsed';
+
+/**
+ * As parseCollapsed, for the Editor: closed unless it was opened, so the canvas starts with the room. Closed is safe as
+ * the fallback there, since the Editor's rail of icons never goes away.
+ * @param {string|null|undefined} raw
+ */
+export function parseEditorCollapsed(raw) {
+  return raw !== '0';
+}
+
 /** @param {boolean} collapsed */
 export function serializeCollapsed(collapsed) {
   return collapsed ? '1' : '0';
@@ -72,10 +84,22 @@ export function isPanelToggleKey(e) {
   return !isTypingTarget(e.target);
 }
 
+/**
+ * Ctrl Shift F outside the Editor: open the Search tab (the Editor's canvas has its own handler,
+ * lib/editor-keys.js 'find-all', for the same keys). Works while typing, as Ctrl K does.
+ * @param {KeyboardEvent} e
+ */
+export function isSearchTabKey(e) {
+  if (!e || e.isComposing || e.defaultPrevented) return false;
+  return !!(e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey
+    && typeof e.key === 'string' && e.key.toLowerCase() === 'f';
+}
+
 /* ------------------------------------------------------------------
  * Contextual tabs (reading-first package C). The panel shows the tabs that
- * belong to the destination on the right: reading tools beside the Library
- * and the Timeline, capture tools beside the Editor. Transcripts (review a
+ * belong to the destination on the right: reading tools beside the Library,
+ * capture tools beside the Editor. The Timeline has none since the Field Book
+ * look: it uses the full width (`frameFor` below). Transcripts (review a
  * MyScript run, search saved transcripts) is the Editor's only since v3.14.0:
  * outside it Review had nothing to show, and the header search covers saved
  * transcripts with the same matching. Its openers (Ctrl+Shift+F on the canvas,
@@ -93,7 +117,7 @@ export const CONTEXT_TABS = {
   // 'contents' follows the Library view (v3.14.0, LibraryNav): the notebook
   // contents, the Tasks view's groups, or every tag beside a tag's page.
   library: ['contents'],
-  timeline: ['dates'],
+  timeline: [],
   // Pages stays with the Editor: it loads onto the canvas (Import, Import all)
   // and its cards carry Export to graph, Edit structure and Reset transcript,
   // which have no other home yet. Dates left the Editor in v3.10.0: loading by
@@ -120,6 +144,7 @@ export function tabsFor(destination, { search = false } = {}) {
  * @param {string} destination
  * @param {string} activeTab
  * @param {{search?: boolean}} [opts]  as tabsFor
+ * @returns {string|undefined} undefined where there is no tab (the Timeline without a search)
  */
 export function resolvePanelTab(destination, activeTab, opts) {
   const tabs = tabsFor(destination, opts);
@@ -153,4 +178,26 @@ export const LIBRARY_NAV_LABELS = { contents: 'Contents', tasks: 'Task groups', 
  */
 export function panelUsesHeading(tabs) {
   return Array.isArray(tabs) && tabs.length === 1;
+}
+
+/**
+ * The frame around the right pane (Field Book look). The Timeline and the Tasks view use the full
+ * width: no left panel and no pane toolbar, except that the panel shows while the Search tab is open,
+ * with that one tab, and goes when it closes. The Editor and the rest of the Library keep their panel,
+ * and the toolbar is the Library's. The one place this is decided: App.svelte and LeftPanel both read it.
+ * @param {{destination: string, view?: {kind: string}|null, pageOpen?: boolean, search?: boolean, activeTab?: string}} s
+ *   `view` is `libraryView`; `pageOpen`: a page is open in the reader (it can be opened from Tasks)
+ * @returns {{fullWidth: boolean, panel: boolean, toolbar: boolean, tabs: string[], tab: string|undefined}}
+ */
+export function frameFor({ destination, view = null, pageOpen = false, search = false, activeTab = '' }) {
+  const fullWidth = destination === 'timeline'
+    || (destination === 'library' && !pageOpen && libraryNavKind(view) === 'tasks');
+  const tabs = fullWidth ? (search ? ['search'] : []) : tabsFor(destination, { search });
+  return {
+    fullWidth,
+    panel: tabs.length > 0,
+    toolbar: destination === 'library' && !fullWidth,
+    tabs,
+    tab: tabs.includes(activeTab) ? activeTab : tabs[0]
+  };
 }

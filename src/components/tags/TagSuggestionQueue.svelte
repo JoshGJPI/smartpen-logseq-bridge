@@ -25,6 +25,10 @@
   import { plural } from '$lib/plural.js';
   import PageThumb from '../viewer/PageThumb.svelte';
   import TagChip from './TagChip.svelte';
+  import MarginPage from '../ui/MarginPage.svelte';
+  import TextButton from '../ui/TextButton.svelte';
+  import SolidButton from '../ui/SolidButton.svelte';
+  import Icon from '../ui/Icon.svelte';
 
   /** (record) => void */
   export let onOpen = () => {};
@@ -67,16 +71,16 @@
   });
 </script>
 
-<div class="sq">
+<div class="sq"><MarginPage margin={48}><div class="sq-in">
   <div class="sq-head">
     <h2>Suggested project numbers</h2>
     {#if groups.length}<span class="sq-sum">{pageCount} {plural(pageCount, 'page')} · {groups.length} {plural(groups.length, 'number')}</span>{/if}
     <span class="grow"></span>
     {#if $suggestionScan.running}
       <span class="sq-prog" role="status">Checking transcripts {$suggestionScan.done} / {$suggestionScan.total}…</span>
-      <button type="button" class="btn" on:click={cancelSuggestionScan}>Stop</button>
+      <TextButton on:click={cancelSuggestionScan}>Stop</TextButton>
     {:else}
-      <button type="button" class="btn" disabled={!$dataFolderReady || $isScanning} on:click={() => ensureSuggestionScan({ force: true })}>↻ Re-check transcripts</button>
+      <TextButton icon="refresh" disabled={!$dataFolderReady || $isScanning} on:click={() => ensureSuggestionScan({ force: true })}>Re-check transcripts</TextButton>
     {/if}
   </div>
   <p class="sq-note">Numbers like P2026-141 and 2327-018, and PRELIMINARY written in capitals, found in transcripts. Nothing is tagged until you choose; a dismissed number stays dismissed for that page (Library › Manage tags can reset them).</p>
@@ -101,74 +105,50 @@
                   <button type="button" class="sq-thumb" title="Open {pageLabel(r.book, idOf(r), $bookAliases)}" on:click={() => onOpen(r)}>
                     <PageThumb book={r.book} pageId={idOf(r)} height="78px" />
                   </button>
-                  <button type="button" class="sq-tick" aria-pressed={!out} title={out ? 'Include this page' : 'Leave this page out'} on:click={() => toggle(g.tag, g.keys[i])}>{out ? '' : '✓'}</button>
+                  <button type="button" class="sq-tick" aria-pressed={!out} aria-label="Include P{idOf(r)}" title={out ? 'Include this page' : 'Leave this page out'} on:click={() => toggle(g.tag, g.keys[i])}>{#if !out}<Icon name="check" size={15} />{/if}</button>
                   <span class="sq-lab"><b>P{idOf(r)}</b>{nameOf(r.book)}</span>
                 </div>
               {/each}
             </div>
           </div>
           <div class="sq-acts">
-            <button type="button" class="btn pri" disabled={!keys.length || !$dataFolderReady} on:click={() => act(g, keys, addTagToPages)}>Tag all {keys.length}</button>
-            <button type="button" class="btn" disabled={!keys.length || !$dataFolderReady} on:click={() => act(g, keys, dismissSuggestion)}>Dismiss all</button>
+            <SolidButton kind="outline" small disabled={!keys.length || !$dataFolderReady} on:click={() => act(g, keys, addTagToPages)}>Tag all {keys.length}</SolidButton>
+            <TextButton tone="soft" disabled={!keys.length || !$dataFolderReady} on:click={() => act(g, keys, dismissSuggestion)}>Dismiss all</TextButton>
           </div>
         </section>
       {/each}
     </div>
   {/if}
-</div>
+</div></MarginPage></div>
 
 <style>
-  .sq { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
-  .sq-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-  .sq-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: #222; }
-  .sq-sum, .sq-prog { font-size: 13px; color: #888; }
+.sq { flex: 1; min-height: 0; overflow-y: auto; }
+  .sq-in { padding: 16px 24px 32px calc(var(--margin-col) + 24px); }
+  .sq-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+  h2 { font-size: 23px; font-weight: 600; line-height: 36px; }
+  .sq-sum, .sq-prog { font-size: 13.5px; color: var(--text-soft); }
   .grow { flex: 1; }
-  .sq-note { margin: 6px 0 14px; font-size: 12px; color: #999; }
-  .btn { padding: 4px 11px; border: 1px solid #ddd; border-radius: 6px; background: #fff; color: #555; font-size: 12px; cursor: pointer; white-space: nowrap; }
-  .btn:hover:not(:disabled) { background: #f0f0f0; }
-  .btn:disabled { opacity: 0.5; cursor: default; }
-  .btn.pri { background: #4a7cf7; border-color: #4a7cf7; color: #fff; }
-  .btn.pri:hover:not(:disabled) { background: #3b6be0; }
-  .sq-empty { padding: 40px; text-align: center; color: #999; font-size: 14px; }
-  .sq-list { border: 1px solid #e6e6e6; border-radius: 8px; background: #fff; }
-  .sq-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 12px; border-bottom: 1px solid #f0f0f0; }
-  .sq-row:last-child { border-bottom: 0; }
+  .sq-note { max-width: 78ch; margin: 2px 0 12px; font-size: 13px; color: var(--text-soft); }
+  .sq-empty { padding: 20px 0; color: var(--text-soft); font-size: 14px; }
+  .sq-list { margin-left: -24px; border-top: 1px solid var(--rule); }
+  .sq-row { display: grid; grid-template-columns: 1fr auto; gap: 14px; padding: 12px 0 12px 24px; border-bottom: 1px solid var(--rule); }
   .sq-main { min-width: 0; }
-  .sq-title { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 12px; color: #888; }
-  .ev {
-    margin-bottom: 8px;
-    padding: 4px 8px;
-    border-left: 3px solid #e0b84a;
-    border-radius: 0 5px 5px 0;
-    background: #fafafa;
-    color: #777;
-    font-size: 11.5px;
-  }
-  .ev b { padding: 0 2px; border-radius: 2px; background: #fff3b0; color: #222; font-weight: 600; }
-  .sq-pages { display: flex; flex-wrap: wrap; gap: 8px; }
-  .sq-page { position: relative; width: 72px; font-size: 10.5px; color: #777; text-align: center; }
+  .sq-title { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-soft); }
+  .sq-title :global(.tg.tg) { font-size: 16px; }
+  .ev { margin-top: 6px; font-size: 13.5px; color: var(--text-soft); }
+  .ev b { color: var(--text); font-weight: 600; }
+  .sq-pages { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .sq-page { position: relative; width: 84px; font-size: 12px; color: var(--text-soft); }
   .sq-page.out .sq-thumb { opacity: 0.35; }
-  .sq-thumb { display: block; width: 100%; padding: 0; border: 1px solid #e0e0e0; border-radius: 4px; background: #fff; cursor: pointer; overflow: hidden; }
-  .sq-thumb:hover { border-color: #4a7cf7; }
+  .sq-thumb { display: block; width: 100%; padding: 0; border: 1px solid var(--rule); background: var(--paper); cursor: pointer; overflow: hidden; }
+  .sq-thumb:hover { border-color: var(--link); }
   .sq-thumb :global(.thumb) { padding: 3px; }
   .sq-tick {
-    position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 18px;
-    height: 18px;
-    padding: 0;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background: #4a7cf7;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
-    color: #fff;
-    font-size: 10px;
-    line-height: 1;
-    cursor: pointer;
+    position: absolute; top: 4px; left: 4px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0;
+    border: 1.5px solid var(--link); border-radius: var(--radius); background: var(--link); color: var(--paper); cursor: pointer;
   }
-  .sq-page.out .sq-tick { background: rgba(0, 0, 0, 0.25); }
-  .sq-lab { display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
-  .sq-lab b { display: block; color: #444; font-weight: 600; }
-  .sq-acts { display: flex; flex-direction: column; gap: 6px; }
+  .sq-page.out .sq-tick { border-color: var(--text-soft); background: var(--paper); }
+  .sq-lab { display: block; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+  .sq-lab b { display: block; font-family: var(--font-mono); font-size: 13px; color: var(--text); font-weight: 700; }
+  .sq-acts { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
 </style>

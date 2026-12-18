@@ -176,7 +176,7 @@
   .note { margin: 0 0 10px; color: var(--text-secondary); line-height: 1.45; }
   .rows {
     list-style: none; margin: 0 0 6px; padding: 0; font-size: 12px;
-    border: 1px solid var(--border); border-radius: 6px; max-height: 50vh; overflow: auto;
+    border: 1px solid var(--border); border-radius: var(--radius); max-height: 50vh; overflow: auto;
   }
   .rows li {
     display: grid; grid-template-columns: minmax(90px, 140px) 150px minmax(0, 1fr) auto; gap: 8px;

@@ -1,10 +1,9 @@
 <!--
   BookFilterMenu.svelte — which notebooks the date features count.
 
-  One shared filter (`timelineExcludedBooks`): the Dates tab's grid, tallies and
-  day list, the Timeline feed, and every date load into the Editor read through
-  it, so what the feed shows is what a load brings in. It appears in both the
-  Dates tab (dark) and the feed header (light); `theme` picks the palette.
+  One shared filter (`timelineExcludedBooks`): the Timeline's strip, tallies and
+  feed, and every date load into the Editor read through it, so what the feed
+  shows is what a load brings in. In the Timeline's head.
 
   Each row shows the book's strokes inside the selected range, so it's clear
   which books a change would actually affect. "Only" narrows to one book in a
@@ -22,6 +21,7 @@
 -->
 <script>
   import { tick } from 'svelte';
+  import TextButton from '../ui/TextButton.svelte';
   import {
     timelineBooks, timelineExcludedBooks, setBookIncluded, includeAllBooks, includeOnlyBook
   } from '$stores/timeline.js';
@@ -37,10 +37,6 @@
   import { timelineFilterChips } from '$stores/timeline.js';
   import { filterButtonLabel } from '$lib/timeline-filters.js';
   import { popoverBounds, horizontalShift, roomWidth } from '$lib/menu-placement.js';
-
-  export let theme = 'light'; // 'light' | 'dark'
-  /** Which edge the menu lines up with — 'right' where the button sits at a panel's right edge. */
-  export let align = 'left';
 
   let open = false;
   let root;
@@ -94,21 +90,16 @@
 
 <svelte:window on:click={onWindowClick} on:keydown={onWindowKey} on:resize={place} />
 
-<div class="bf {theme}" class:align-right={align === 'right'} bind:this={root}>
-  <button type="button" class="bf-btn" class:filtering={filtering || !!$bookTypeFilter || tagCount > 0} aria-haspopup="true" aria-expanded={open}
-    on:click={toggle} disabled={books.length === 0 && !typed} title={longLabel}>
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-    </svg>
-    {label}{#if $timelineScoping > 0}<span class="bf-busy" title="Reading tagged pages to count only their tagged blocks"> · narrowing…</span>{/if}
-    <span class="bf-caret" aria-hidden="true">▾</span>
-  </button>
+<div class="bf" class:filtering={filtering || !!$bookTypeFilter || tagCount > 0} bind:this={root}>
+  <TextButton caret aria-haspopup="true" aria-expanded={open} on:click={toggle} disabled={books.length === 0 && !typed} title={longLabel}>
+    <span class="bf-label">{label}{#if $timelineScoping > 0}<span class="bf-busy" title="Reading tagged pages to count only their tagged blocks">, narrowing…</span>{/if}</span>
+  </TextButton>
 
   {#if open}
     <div class="bf-menu" role="group" aria-label="Notebooks and tags to include" bind:this={menu}
       style={`${shift ? `transform: translateX(${shift}px);` : ''}${maxWidth ? `max-width: ${maxWidth}px;` : ''}`}>
       {#if typed}
-        <div class="bf-type"><BookTypeFilterSelect {theme} label="Notebook type" /></div>
+        <div class="bf-type"><BookTypeFilterSelect theme="light" label="Notebook type" /></div>
       {/if}
       <div class="bf-cols">
       <div class="bf-books">
@@ -134,7 +125,7 @@
       </div>
       <TagFilterColumn />
       </div>
-      <p class="bf-note">Notebook counts are strokes, tag counts pages, in the selected range. Ticked tags show only the blocks under them, on pages with any of them. Applies to the Days panel, the Timeline and loads into the Editor. The notebooks left out are kept from last time.</p>
+      <p class="bf-note">Notebook counts are strokes, tag counts pages, in the selected range. Ticked tags show only the blocks under them, on pages with any of them. Applies to the Timeline and to loads into the Editor. The notebooks left out are kept from last time.</p>
       <div class="bf-foot">
         <button type="button" class="bf-reset" on:click={clearTimelineFilters}
           disabled={!$timelineFiltering} title="Every notebook, every type, no tag">Reset all</button>
@@ -146,52 +137,36 @@
 <style>
   .bf { position: relative; }
 
-  .bf-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 10px;
-    border-radius: 6px;
-    font-size: 12.5px;
-    font-weight: 500;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .bf-btn:disabled { opacity: 0.5; cursor: default; }
-  .bf-caret { font-size: 10px; opacity: 0.7; }
-  .bf-busy { opacity: 0.7; font-weight: 400; }
+  .filtering .bf-label { color: var(--link); font-weight: 600; }
+  .bf-busy { font-weight: 400; }
 
   .bf-menu {
     position: absolute;
     top: calc(100% + 6px);
-    left: 0;
+    right: 0;
     z-index: 20;
     width: 520px;
     max-width: calc(100vw - 32px);
-    border-radius: 8px;
     padding: 8px 0;
-    box-shadow: 0 8px 24px rgba(10, 10, 30, 0.25);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    color: var(--text);
+    box-shadow: var(--shadow-menu);
   }
-
-  .align-right .bf-menu { left: auto; right: 0; }
 
   .bf-cols { display: grid; grid-template-columns: 1fr 1fr; max-height: 340px; }
   .bf-books { overflow-y: auto; min-height: 0; }
-  .bf-cols > :global(.tf) { border-left: 1px solid rgba(128, 128, 140, 0.25); max-height: 340px; }
+  .bf-cols > :global(.tf) { border-left: 1px solid var(--rule); max-height: 340px; }
 
   .bf-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 2px 12px 6px;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 12px;
   }
 
-  .bf-type { padding: 0 12px 8px; margin-bottom: 6px; border-bottom: 1px solid rgba(128, 128, 140, 0.25); }
+  .bf-type { padding: 0 12px 8px; margin-bottom: 6px; border-bottom: 1px solid var(--rule); }
 
   .bf-row {
     display: flex;
@@ -212,7 +187,7 @@
 
   .bf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bf-row em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; }
-  .bf-row.quiet .bf-name { opacity: 0.6; }
+  .bf-row.quiet .bf-name { color: var(--text-soft); }
 
   .bf-link {
     background: none;
@@ -224,37 +199,21 @@
   }
   .bf-link:disabled { opacity: 0.4; cursor: default; }
   /* Faint until the row is pointed at, so it can be found without hovering (TL-03). */
-  .bf-link.only { opacity: 0.35; }
+  .bf-link.only { color: var(--text-soft); }
   .bf-row:hover .bf-link.only,
   .bf-row:focus-within .bf-link.only,
-  .bf-link.only:focus-visible { opacity: 1; }
+  .bf-link.only:focus-visible { color: var(--link); }
 
-  .bf-foot { display: flex; justify-content: flex-end; padding: 8px 12px 2px; margin-top: 6px; border-top: 1px solid rgba(128, 128, 140, 0.25); }
-  .bf-reset { padding: 3px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .bf-foot { display: flex; justify-content: flex-end; padding: 8px 12px 2px; margin-top: 6px; border-top: 1px solid var(--rule); }
+  .bf-reset { padding: 3px 12px; border-radius: var(--radius); font-size: 12px; font-weight: 600; cursor: pointer; }
   .bf-reset:disabled { opacity: 0.45; cursor: default; }
-  .light .bf-reset { background: #fff; border: 1px solid #dcdce2; color: #2f5fd8; }
-  .light .bf-reset:hover:not(:disabled) { background: #f2f2f4; }
-  .dark .bf-reset { background: var(--bg-tertiary); border: 1px solid var(--border); color: #8fb0ff; }
+  .bf-reset { background: var(--paper); border: 1px solid var(--rule); color: var(--link); }
+  .bf-reset:hover:not(:disabled) { background: var(--hover); }
 
-  .bf-note { margin: 6px 12px 0; font-size: 11px; line-height: 1.4; }
+  .bf-note { margin: 6px 12px 0; font-size: 12px; line-height: 1.4; }
 
-  /* ---- light (feed header) ---- */
-  .light .bf-btn { background: #fff; border: 1px solid #dcdce2; color: #45454f; }
-  .light .bf-btn:hover:not(:disabled) { background: #f2f2f4; }
-  .light .bf-btn.filtering { color: #2f5fd8; border-color: #c7d6fb; background: #eef3ff; }
-  .light .bf-menu { background: #fff; border: 1px solid #e0e0e6; color: #2b2b33; }
-  .light .bf-top, .light .bf-row em, .light .bf-note { color: #62626e; }
-  .light .bf-row:hover { background: #f5f5f8; }
-  .light .bf-link, .light .bf-cols :global(.bf-link) { color: #2f5fd8; }
-  .light .bf-cols :global(.bf-top) { color: #62626e; }
-
-  /* ---- dark (Dates tab) ---- */
-  .dark .bf-btn { background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-secondary); }
-  .dark .bf-btn:hover:not(:disabled) { color: var(--text-primary); border-color: var(--accent); }
-  .dark .bf-btn.filtering { color: var(--text-primary); border-color: var(--accent); }
-  .dark .bf-menu { background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-primary); }
-  .dark .bf-top, .dark .bf-row em, .dark .bf-note { color: var(--text-secondary); }
-  .dark .bf-row:hover { background: rgba(255, 255, 255, 0.04); }
-  .dark .bf-link, .dark .bf-cols :global(.bf-link) { color: #8fb0ff; }
-  .dark .bf-cols :global(.bf-top) { color: var(--text-secondary); }
+  .bf-top, .bf-row em, .bf-note { color: var(--text-soft); }
+  .bf-row:hover { background: var(--page); }
+  .bf-link, .bf-cols :global(.bf-link) { color: var(--link); }
+  .bf-cols :global(.bf-top) { color: var(--text-soft); }
 </style>

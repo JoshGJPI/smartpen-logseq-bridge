@@ -2,6 +2,7 @@
   SavedPagesHeader.svelte - Header for the Editor's Pages tab (pages in the data folder)
 -->
 <script>
+  import Icon from '../ui/Icon.svelte';
   import { createEventDispatcher } from 'svelte';
   
   export let connected;
@@ -30,7 +31,7 @@
     disabled={scanning || !connected}
     title="Read the data folder again"
   >
-    <span class="icon" class:spinning={scanning}>🔄</span>
+    <span class="icon" class:spinning={scanning}><Icon name="refresh" size={15} /></span>
     Rescan data folder
   </button>
 
@@ -53,11 +54,9 @@
   .db-header {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px;
-    background: var(--bg-secondary);
-    border-radius: 8px;
-    margin-bottom: 16px;
+    gap: 6px 12px;
+    padding: 0 0 8px;
+    font-size: 13px;
     flex-wrap: wrap;
   }
   
@@ -65,19 +64,19 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
-    background: var(--bg-tertiary);
+    margin-left: -6px;
+    padding: 3px 6px;
+    background: none;
     border: none;
-    border-radius: 6px;
-    color: var(--text-primary);
+    border-radius: var(--radius);
+    color: var(--link);
     cursor: pointer;
-    font-size: 0.875rem;
-    transition: all 0.2s;
+    font-size: 13px;
+    transition: background-color 0.2s;
   }
   
   .refresh-btn:hover:not(:disabled) {
-    background: var(--accent-color);
-    color: white;
+    background: var(--hover);
   }
   
   .refresh-btn:disabled {
@@ -100,12 +99,11 @@
   }
   
   .status {
-    flex: 1;
-    font-size: 0.875rem;
+    white-space: nowrap;
   }
   
   .connected {
-    color: var(--success-color, #4caf50);
+    color: var(--success);
   }
   
   .disconnected {
@@ -113,7 +111,6 @@
   }
   
   .last-scan {
-    font-size: 0.75rem;
-    color: var(--text-tertiary);
+    color: var(--text-soft);
   }
 </style>

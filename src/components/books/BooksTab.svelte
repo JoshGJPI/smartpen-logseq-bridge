@@ -89,7 +89,7 @@
       Name your notebooks, give each a type (Work, Personal, …) to filter by, and
       choose which volume new strokes are saved to.
       {#if !$dataFolderReady}
-        <span class="warning">⚠️ Set a data folder to keep these settings between sessions.</span>
+        <span class="warning">Set a data folder to keep these settings between sessions.</span>
       {/if}
     </p>
 
@@ -153,7 +153,7 @@
     margin: 0;
     padding-top: 10px;
     border-top: 1px solid var(--border);
-    font-size: 0.7rem;
+    font-size: 12px;
     line-height: 1.5;
     color: var(--text-secondary);
   }

@@ -1,7 +1,7 @@
 <!--
   SketchRow.svelte — a sketch line in the reader's transcript (v3.24.0, the
   approved mockup's "Show"): a thumbnail cropped to its ink (PageThumb with the
-  line id, thumbs.js, only when on screen), a SKETCH badge, the label, its stroke
+  line id, thumbs.js, only when on screen), the label, the word Sketch, its stroke
   count and the block it is in. Hovering it outlines its ink on the page
   (`onHover`; a sketch's links are exact, so on any page).
 
@@ -11,7 +11,7 @@
   deleted, and its ink is Not text by default or, by choice, sent again). Every write goes through lib/viewer/sketch-lines.js saveSketchLine.
 -->
 <script>
-  import { tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { runSketch, startSketchMark, showInkAndMark, printSketch } from '$stores/sketch-lines.js';
   import { plural } from '$lib/plural.js';
   import PageThumb from '../viewer/PageThumb.svelte';
@@ -35,6 +35,9 @@
   export let focus = false;
   /** (line|null) => void */
   export let onHover = null;
+  // Gone while pointed at (focus mode hides the transcript): no mouseleave comes.
+  onDestroy(() => hovered && onHover && onHover(null));
+  let hovered = false;
   /** The page's ink is shown beside the text (Ink + text), so a box can be drawn on it. Without it,
    *  Add / Remove strokes… switch the reader to Ink + text first and then start the box (LIB-05). */
   export let boxable = false;
@@ -92,18 +95,18 @@
 {/if}
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div class="sk-row" class:hot class:focus style="padding-left: {(line.indentLevel || 0) * 1.5}rem"
-  on:mouseenter={() => onHover && onHover(line)} on:mouseleave={() => onHover && onHover(null)}>
+  on:mouseenter={() => { hovered = true; onHover && onHover(line); }} on:mouseleave={() => { hovered = false; onHover && onHover(null); }}>
   {#if book != null}
     <div class="sk-thumb"><PageThumb {book} {pageId} lineId={line.id} height="72px" /></div>
   {/if}
   <div class="sk-main">
     <div class="sk-title">
-      <span class="sk-badge">SKETCH</span>
-      {#if renaming}
+            {#if renaming}
         <input class="sk-input" bind:this={field} bind:value={draft} on:keydown={onKey} on:blur={commitRename}
           placeholder="Sketch" aria-label="Sketch label" />
       {:else}
         <span class="sk-label">{line.text}</span>
+        <span class="sk-badge">Sketch</span>
       {/if}
     </div>
     <div class="sk-sub">
@@ -121,24 +124,21 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 3px 0;
-    padding-top: 4px;
-    padding-bottom: 4px;
-    border-radius: 6px;
-    background: rgba(245, 185, 66, 0.07);
-    box-shadow: inset 0 1px 0 rgba(245, 185, 66, 0.25), inset 0 -1px 0 rgba(245, 185, 66, 0.25);
+    min-width: 0;
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
-  .sk-row.hot { background: rgba(245, 185, 66, 0.18); }
-  .sk-row.focus { box-shadow: inset 3px 0 0 #e0b400; background: #fff6d6; }
-  .sk-thumb { flex: 0 0 88px; border: 1px solid #eee; border-radius: 5px; overflow: hidden; background: #fff; }
+  .sk-row.hot { background: var(--select); }
+  .sk-row.focus { background: var(--highlight); }
+  .sk-thumb { flex: 0 0 88px; border: 1px solid var(--rule-soft); border-radius: var(--radius); overflow: hidden; background: var(--paper); }
   .sk-thumb :global(.thumb) { padding: 3px; }
   .sk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .sk-title { display: flex; align-items: center; gap: 8px; }
-  .sk-badge { flex-shrink: 0; padding: 0 6px; border-radius: 4px; background: #f5b942; color: #1c1f2b; font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; }
-  .sk-label { font-weight: 600; overflow-wrap: anywhere; }
-  .sk-input { flex: 1; min-width: 0; padding: 2px 6px; border: 1px solid #4a7cf7; border-radius: 4px; font: inherit; }
-  .sk-sub { font-size: 12px; color: #888; }
-  .sk-n { margin-left: 6px; color: #aaa; }
+  .sk-title { display: flex; align-items: baseline; gap: 8px; }
+  .sk-badge { flex-shrink: 0; color: var(--text-soft); font-size: 13px; }
+  .sk-label { overflow-wrap: anywhere; }
+  .sk-input { flex: 1; min-width: 0; padding: 2px 6px; border: 1px solid var(--link); border-radius: var(--radius); font: inherit; }
+  .sk-sub { font-size: 12px; color: var(--text-soft); }
+  .sk-n { margin-left: 6px; color: var(--text-soft); }
   .sk-menu { flex-shrink: 0; opacity: 0; }
   .sk-row:hover .sk-menu, .sk-menu:focus-within { opacity: 1; }
 </style>

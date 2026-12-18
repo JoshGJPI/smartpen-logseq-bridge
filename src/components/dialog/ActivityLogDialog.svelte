@@ -86,7 +86,7 @@
   .toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
   .filters { display: flex; gap: 4px; flex-wrap: wrap; margin-right: auto; }
   .filter {
-    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px;
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius);
     border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text-secondary);
     font: inherit; font-size: 12px; cursor: pointer;
   }
@@ -95,10 +95,10 @@
   .filter.level-error:not(:disabled) { color: var(--error); }
   .filter.level-warning:not(:disabled) { color: var(--warning); }
   .filter.level-success:not(:disabled) { color: var(--success); }
-  .count { font-size: 11px; opacity: 0.8; }
+  .count { font-size: 12px; opacity: 0.8; }
   :global(.dlg .dlg-btn.small) { padding: 4px 10px; font-size: 12px; }
   .empty { margin: 20px 0; text-align: center; color: var(--text-secondary); }
-  .entries { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .entries { font-family: var(--font-mono); font-size: 12px; }
   .entry { display: flex; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--border); }
   .entry:last-child { border-bottom: none; }
   .time { color: var(--text-secondary); flex-shrink: 0; }

@@ -48,13 +48,13 @@
 <div class="tn">
   {#if closedCount && !groups.some((g) => g.id === 'project')}
     <!-- Every project is closed and hidden: keep the toggle reachable. -->
-    <p class="h">Projects <span>0</span>
+    <h3 class="h">Projects <span>0</span>
       <button type="button" class="closed" aria-pressed="false" on:click={toggleShowClosedProjects}
         title="List projects marked Active: No">Show closed ({closedCount})</button>
-    </p>
+    </h3>
   {/if}
   {#each groups as g (g.id)}
-    <p class="h">{g.label} <span>{g.items.length}</span>
+    <h3 class="h">{g.label} <span>{g.items.length}</span>
       {#if g.id === 'project' && closedCount}
         <button type="button" class="closed" class:on={$showClosedProjects} aria-pressed={$showClosedProjects}
           on:click={toggleShowClosedProjects}
@@ -62,7 +62,7 @@
           {$showClosedProjects ? 'Hide' : 'Show'} closed ({closedCount})
         </button>
       {/if}
-    </p>
+    </h3>
     {#each g.items as t (t.tag)}
       {@const label = tagLabel(t.tag, $tagInfo)}
       {@const pname = isProjectTag(t.tag) ? infoOf($tagInfo, t.tag).name || '' : ''}
@@ -70,7 +70,7 @@
       <button type="button" class="row" class:on={current === t.tag} class:closed-row={closed} aria-current={current === t.tag ? 'page' : undefined}
         on:click={() => openLibraryView({ kind: 'tag', tag: t.tag })}
         title="{label}{pname ? ` ${pname}` : ''}{closed ? ' (closed project)' : ''}: {t.pages} {t.pages === 1 ? 'page' : 'pages'} in {t.notebooks} {t.notebooks === 1 ? 'notebook' : 'notebooks'}">
-        <span class="name"><span class:mono={g.id === 'project'}>{label}</span>{#if pname}<span class="pname">{pname}</span>{/if}</span>
+        <span class="name"><span class:mono={g.id === 'project'} class:pre={isPlaceholderProject(t.tag)}>{label}</span>{#if pname}<span class="pname">{pname}</span>{/if}</span>
         {#if closed}
           <span class="shut" aria-label="closed project">closed</span>
         {/if}
@@ -82,7 +82,7 @@
     {/each}
   {/each}
   {#if untaggedCount || current === '\u0000untagged'}
-    <p class="h">Other</p>
+    <h3 class="h">Other</h3>
     <button type="button" class="row" class:on={current === '\u0000untagged'} on:click={() => openLibraryView({ kind: 'untagged' })}
       title="Pages with no tag">
       <span class="name untagged">Untagged</span>
@@ -96,40 +96,27 @@
 
 <style>
   .tn { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
-  .h { margin: 12px 0 4px; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
-  .h:first-child { margin-top: 0; }
-  .h { display: flex; align-items: baseline; gap: 6px; }
-  .closed { margin-left: auto; padding: 1px 8px; border: 1px solid var(--border); border-radius: 99px; background: none;
-    color: var(--text-secondary); font-size: 0.75rem; letter-spacing: 0; text-transform: none; cursor: pointer; }
-  .closed:hover { color: var(--text-primary); }
-  .closed.on { border-color: var(--accent); color: var(--text-primary); }
-  .h span { letter-spacing: 0; opacity: 0.8; }
+  .h { display: flex; align-items: baseline; gap: 8px; padding: 16px 0 4px; border-bottom: 1px solid var(--rule); font-size: 16px; font-weight: 600; }
+  .h:first-child { padding-top: 0; }
+  .h span { font-family: var(--font-body); font-size: 13px; font-weight: 400; color: var(--text-soft); }
+  .closed { margin-left: auto; padding: 0; border: none; background: none; color: var(--link); font-family: var(--font-body); font-size: 12.5px; font-weight: 400; cursor: pointer; }
+  .closed:hover { text-decoration: underline; }
   .row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 7px 8px;
-    border: none;
-    border-bottom: 1px solid var(--border);
-    background: none;
-    color: var(--text-primary);
-    font-size: 1rem;
-    text-align: left;
-    cursor: pointer;
+    display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 6px 8px; border: none; border-bottom: 1px solid var(--rule); background: none;
+    color: var(--text); font-size: 14px; text-align: left; cursor: pointer;
   }
-  .row:hover { background: rgba(255, 255, 255, 0.05); }
-  .row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-  .row.on { background: var(--selected-bg); box-shadow: inset 3px 0 0 var(--selected-line); border-radius: 4px; }
+  .row:hover { background: var(--hover); }
+  .row:focus-visible { outline-offset: -2px; }
+  /* Where you are: the same mark as the open page in the Pages panel. */
+  .row.on { background: var(--select); box-shadow: inset 3px 0 0 var(--cover); }
   .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pname { margin-left: 8px; color: var(--text-secondary); font-size: 0.9rem; }
-  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.95rem; }
-  .untagged { font-style: italic; color: var(--text-secondary); }
-  .n { font-size: 0.85rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .todo { padding: 0 6px; border: 1px dashed #d9a640; border-radius: 99px; background: #fff6e0; color: #8a5a00; font-size: 0.78rem; white-space: nowrap; }
-  /* A closed project (Active: No), listed only under Show closed: muted, with a pill. */
-  .closed-row .name { color: var(--text-secondary); }
-  .closed-row .pname { opacity: 0.75; }
-  .shut { padding: 0 6px; border: 1px solid var(--border); border-radius: 99px; color: var(--text-secondary); font-size: 0.75rem; white-space: nowrap; }
-  .note { margin: 0; font-size: 1rem; color: var(--text-secondary); }
+  .mono { font-family: var(--font-mono); font-weight: 700; }
+  .pre { color: var(--attention); }
+  .pname { margin-left: 10px; font-size: 13px; }
+  .n { font-size: 13px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+  .todo { color: var(--attention); font-size: 12.5px; white-space: nowrap; }
+  /* A closed project (Active: No), listed only under Show closed: muted, and says so. */
+  .closed-row .name, .shut { color: var(--text-soft); }
+  .shut { font-size: 12.5px; }
+  .note { font-size: 14px; color: var(--text-soft); }
 </style>

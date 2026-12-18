@@ -110,7 +110,7 @@ reg('render_days',
   'Render days');
 reg('list_tasks',
   'Tasks written in the notebooks (transcript lines with a box: TODO, DONE, WAITING, CANCELLED), the same rows as the app\'s Tasks view. '
-  + 'Default: open tasks (TODO + WAITING), newest page first. Filter by project (the page tag nearest the task in the transcript, else the page\'s first project tag; "untagged" for none), '
+  + 'Default: open tasks (TODO + WAITING), newest page first. Filter by project (the page tag nearest the task in the transcript, else a project tag that covers the whole page or is its only one; "untagged" for none), '
   + 'any page tags (all must match), person (the Person tags whose blocks hold the task; each row lists its people), notebook, days written (pages with ink in from..to) and text; group by project, person, date or book. '
   + `Each row has book + page for get_transcript / render_page. ${LIMITS.tasks.limit} rows per call (max ${LIMITS.tasks.maxLimit}); page with offset. `
   + 'Read-only: ticking or changing a task is done in the app. Untranscribed pages have no tasks.',

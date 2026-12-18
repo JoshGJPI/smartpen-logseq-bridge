@@ -28,7 +28,7 @@
   export let busy = false;
 </script>
 
-{#if error}<p class="footer-error" role="alert">⚠ {error}</p>{/if}
+{#if error}<p class="footer-error" role="alert">{error}</p>{/if}
 <div class="modal-footer">
   <div class="footer-tags">
     <PageTagsInline {book} {pageId} {lines} dropUp />
@@ -52,7 +52,7 @@
 
 <style>
   .btn:disabled { opacity: 0.55; cursor: default; }
-  .footer-error { margin: 0; padding: 8px 16px; background: #fdecec; color: #b42318; font-size: 12.5px; border-top: 1px solid #f5c2c0; }
+  .footer-error { margin: 0; padding: 8px 16px; background: var(--error-fill); color: var(--error); font-size: 12.5px; border-top: 1px solid color-mix(in srgb, var(--error) 35%, transparent); }
   .modal-footer {
     display: flex;
     align-items: center;
@@ -73,7 +73,7 @@
     color: var(--text-primary);
     padding: 4px 10px;
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--bg-tertiary);
   }
 
@@ -89,7 +89,7 @@
   }
 
   .modified-warning {
-    color: #f59e0b;
+    color: var(--attention);
     font-weight: 500;
   }
 
@@ -101,11 +101,11 @@
   .btn {
     padding: 8px 20px;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: 0.85rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
   }
 
   .btn-cancel {
@@ -120,7 +120,7 @@
 
   .btn-primary {
     background: var(--accent);
-    color: white;
+    color: var(--paper);
   }
 
   .btn-primary:hover {

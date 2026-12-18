@@ -70,13 +70,13 @@
     width: 92px;
     min-width: 0;
     padding: 2px 6px;
-    font-size: 0.7rem;
+    font-size: 12px;
     background: transparent;
     border: 1px dashed var(--border);
-    border-radius: 10px;
+    border-radius: 0;
     color: var(--text-primary);
   }
   .type-input::placeholder { color: var(--text-secondary); font-style: italic; }
-  .type-input.set { border-style: solid; background: rgba(74, 124, 247, 0.12); border-color: rgba(74, 124, 247, 0.45); }
+  .type-input.set { border-style: solid; background: color-mix(in srgb, var(--link) 12%, transparent); border-color: color-mix(in srgb, var(--link) 45%, transparent); }
   .type-input:focus { outline: none; border-style: solid; border-color: var(--accent); background: var(--bg-primary); }
 </style>

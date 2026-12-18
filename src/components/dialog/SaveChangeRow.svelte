@@ -46,7 +46,7 @@
     padding: 8px 10px;
     background: var(--bg-secondary);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
     cursor: pointer;
   }
   .row.selected { border-color: var(--accent); }
@@ -54,15 +54,13 @@
   .name { font-weight: 500; color: var(--text-primary); white-space: nowrap; }
   .words { margin-left: auto; text-align: right; font-size: 0.8rem; color: var(--text-secondary); }
   /* Points rewritten: the one permanent change, in the warning's red. */
-  .words.rewrite { color: var(--destructive, #b91c1c); }
+  .words.rewrite { color: var(--destructive); }
   .required {
     margin-left: 6px;
     padding: 1px 6px;
     border-radius: 3px;
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #8b5cf6;
-    background: rgba(139, 92, 246, 0.12);
+    font-size: 12px;
+    color: var(--sketch);
+    background: color-mix(in srgb, var(--sketch) 12%, transparent);
   }
 </style>

@@ -35,6 +35,7 @@
   import { loadPageIntoEditor } from '$lib/viewer/load-into-editor.js';
   import { modalOpen } from '$lib/left-panel.js';
   import SearchResults from './SearchResults.svelte';
+  import Icon from '../ui/Icon.svelte';
 
   const DEBOUNCE_MS = 120;
 
@@ -150,9 +151,7 @@
 <svelte:window on:keydown={onWindowKey} />
 
 <div class="sf" class:open>
-  <svg class="sf-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-    <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-  </svg>
+  <span class="sf-icon"><Icon name="search" /></span>
   <input
     bind:this={input}
     bind:value={text}
@@ -186,41 +185,29 @@
     position: relative;
     display: flex;
     align-items: center;
-    width: 300px;
-    min-width: 170px;
+    width: 320px;
+    min-width: 0;
     flex-shrink: 1;
-    height: 30px;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    color: var(--text-secondary);
-    transition: border-color 0.15s, width 0.15s;
+    height: 32px;
+    border-bottom: 1px solid var(--text-soft);
+    color: var(--text-soft);
   }
-  .sf:hover { border-color: var(--text-secondary); }
-  .sf.open { border-color: var(--selected-line, #4a7cf7); }
-  .sf-icon { flex-shrink: 0; margin: 0 7px 0 11px; }
+  .sf.open { border-bottom-color: var(--link); border-bottom-width: 2px; }
+  .sf-icon { flex-shrink: 0; margin-right: 8px; }
   input {
     flex: 1;
     min-width: 0;
     height: 100%;
     border: none;
     background: transparent;
-    color: var(--text-primary);
-    font-size: 0.8125rem;
+    color: var(--text);
+    font-size: 13.5px;
     outline: none;
   }
-  input::placeholder { color: var(--text-secondary); }
-  .sf-kbd {
-    flex-shrink: 0;
-    margin: 0 7px;
-    padding: 1px 5px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    font-family: inherit;
-    font-size: 0.7rem;
-    opacity: 0.7;
-  }
+  input::placeholder { color: var(--text-soft); opacity: 1; }
+  .sf-kbd { flex-shrink: 0; margin-left: 8px; font-size: 12px; }
   .sf.open .sf-kbd { display: none; }
-  @media (max-width: 1300px) {
-    .sf { width: 230px; }
+  @media (max-width: 1400px) {
+    .sf { width: 250px; }
   }
 </style>

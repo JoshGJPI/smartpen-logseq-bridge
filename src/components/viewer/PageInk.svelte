@@ -20,6 +20,10 @@
   v3.29.0: a click hands back a point (`onBoxClick`), `marks` draws Mark sketch's
   pick over the greyed page (taken in orange, left-in-line in blue, the sketch's
   other ink in ink), and the middle button pans while the box is up.
+
+  Sheet (focus mode, `sheet`): the pane IS the page. The page is drawn on its paper, or on a standard sheet
+  (lib/viewer/focus-mode.js sheetBounds), and fills the pane edge to edge; `sheetSize` hands its proportions out so
+  the spread can size the pane, and a resize keeps what was zoomed in on.
 -->
 <script>
   import { onMount, onDestroy, tick } from 'svelte';
@@ -28,6 +32,7 @@
   import { frameToBounds } from '$lib/neo-backgrounds.js';
   import { inkWeightPrefs } from '$stores/ink-weight.js';
   import { inkWeight } from '$lib/ink-weight.js';
+  import { sheetBounds } from '$lib/viewer/focus-mode.js';
   import { pageOrientations } from '$stores/orientation.js';
   import { rotationFor, rotateFrame, svgRotationTransform } from '$lib/page-orientation.js';
   import SittingHover from './SittingHover.svelte';
@@ -56,6 +61,12 @@
   export let onBoxClick = null;
   /** Mark sketch's pick (lib/viewer/sketch-pick.js pickMarks): `{ taken, offered, base }`, or null. */
   export let marks = null;
+  /** Focus mode: the page is a sheet that fills the pane. */
+  export let sheet = false;
+  /** Out: the page's size as shown (turned), `{ w, h }` in drawing units. */
+  export let sheetSize = null;
+  /** Out: zoomed or panned by hand since the last fit. */
+  export let moved = false;
 
   /** A screen point in Ncode, through the page's zoom, pan and rotation (null before layout). */
   function toNcode(clientX, clientY) {
@@ -78,9 +89,10 @@
   const PAN_SLOP = 4;
   let hotSitting = null;
   // Until the reader zooms or pans by hand, the page keeps fitting its pane as
-  // the pane changes size (window resize, panel toggle, header wrapping).
-  let userMoved = false;
+  // the pane changes size (window resize, panel toggle, header wrapping): `moved`.
   let resizeObs = null;
+  /** The pane's width at the last fit or resize (sheet mode scales what is shown by its change). */
+  let paneWidth = 0;
 
   // The printed page behind the strokes ({ frame, url }), when the book has one
   // and backgrounds are switched on. Resolution never throws: no paper is null.
@@ -106,7 +118,7 @@
 
   $: bounds = computeStrokeBounds(strokes);
   // With paper, the page is the printed sheet; without, it is the ink's own box.
-  $: viewBounds = bg ? frameToBounds(bg.frame) : bounds;
+  $: viewBounds = bg ? frameToBounds(bg.frame) : sheet ? sheetBounds(bounds) : bounds;
   $: svgWidth = viewBounds ? (viewBounds.maxX - viewBounds.minX) * NCODE_SCALE : 0;
   $: svgHeight = viewBounds ? (viewBounds.maxY - viewBounds.minY) * NCODE_SCALE : 0;
 
@@ -116,11 +128,13 @@
   $: shownFrame = rotateFrame(pageFrame, rotation);
   $: shownWidth = shownFrame.x1 - shownFrame.x0;
   $: shownHeight = shownFrame.y1 - shownFrame.y0;
+  $: sheetSize = shownWidth > 0 && shownHeight > 0 ? { w: shownWidth, h: shownHeight } : null;
   $: contentTransform = svgRotationTransform(rotation, pageFrame) || null;
   // The page fits the pane, so a narrow frame is magnified more: thin its lines to match (lib/ink-weight.js).
   $: weight = inkWeight(shownWidth / NCODE_SCALE, $inkWeightPrefs);
   $: rotation, refit();
   $: strokes, refit();
+  $: sheet, refit();
 
   $: shown = marks ? null : (hotSitting || highlight);
 
@@ -133,13 +147,27 @@
     if (!viewBounds || !containerEl) return;
     const cw = containerEl.clientWidth;
     const ch = containerEl.clientHeight;
-    const sw = shownWidth + 20;
-    const sh = shownHeight + 20;
+    const edge = sheet ? 0 : 20;
+    const sw = shownWidth + edge;
+    const sh = shownHeight + edge;
     if (sw <= 0 || sh <= 0 || cw <= 0 || ch <= 0) return;
-    zoom = Math.min(cw / sw, ch / sh) * 0.92;
+    zoom = Math.min(cw / sw, ch / sh) * (sheet ? 1 : 0.92);
     panX = (cw - sw * zoom) / 2;
     panY = (ch - sh * zoom) / 2;
-    userMoved = false;
+    moved = false;
+    paneWidth = cw;
+  }
+
+  /** The pane changed size: fit again, or in a sheet that was zoomed keep the same part of the page in view. */
+  function onResize() {
+    if (!moved) return fit();
+    const cw = containerEl ? containerEl.clientWidth : 0;
+    if (!sheet || !(cw > 0) || !(paneWidth > 0)) return;
+    const k = cw / paneWidth;
+    zoom *= k;
+    panX *= k;
+    panY *= k;
+    paneWidth = cw;
   }
 
   /** Zoom by `factor` about the middle of this page's pane. */
@@ -151,13 +179,13 @@
     panX = mx - (mx - panX) * (nz / zoom);
     panY = my - (my - panY) * (nz / zoom);
     zoom = nz;
-    userMoved = true;
+    moved = true;
   }
 
   onMount(() => {
     refit();
     if (typeof ResizeObserver === 'undefined') return;
-    resizeObs = new ResizeObserver(() => { if (!userMoved) requestAnimationFrame(fit); });
+    resizeObs = new ResizeObserver(() => requestAnimationFrame(onResize));
     resizeObs.observe(containerEl);
   });
   onDestroy(() => resizeObs && resizeObs.disconnect());
@@ -171,7 +199,7 @@
     panX = mx - (mx - panX) * (nz / zoom);
     panY = my - (my - panY) * (nz / zoom);
     zoom = nz;
-    userMoved = true;
+    moved = true;
   }
 
   function handleMouseDown(e) {
@@ -185,14 +213,14 @@
     if (!panArmed) return;
     if (!isPanning && Math.hypot(e.clientX - panStart.x, e.clientY - panStart.y) <= PAN_SLOP) return;
     isPanning = true;
-    userMoved = true;
+    moved = true;
     panX = panStart.px + (e.clientX - panStart.x);
     panY = panStart.py + (e.clientY - panStart.y);
   }
   function endPan() { panArmed = false; isPanning = false; }
 </script>
 
-<div class="pi" bind:this={containerEl}>
+<div class="pi" class:sheet bind:this={containerEl}>
   {#if viewBounds}
     <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
     <div
@@ -219,17 +247,17 @@
                 <!-- One <path> per constant-width run: SVG applies a single
                      stroke-width per path, so a pressure-varying line is split. -->
                 {#each strokeToWidthRuns(stroke, viewBounds, $sketchProfile, NCODE_SCALE, weight) as run, i (i)}
-                  <path d={run.d} stroke="#1a1a2e" stroke-width={run.width} fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d={run.d} stroke="var(--ink)" stroke-width={run.width} fill="none" stroke-linecap="round" stroke-linejoin="round" />
                 {/each}
               {:else}
-                <path d={strokeToPathD(stroke, viewBounds)} stroke="#1a1a2e" stroke-width={DEFAULT_STROKE_WIDTH * weight} fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                <path d={strokeToPathD(stroke, viewBounds)} stroke="var(--ink)" stroke-width={DEFAULT_STROKE_WIDTH * weight} fill="none" stroke-linecap="round" stroke-linejoin="round" />
               {/if}
             {/each}
             <SittingInk sitting={shown} {viewBounds} {weight} />
             {#if marks}
               <SittingInk sitting={{ strokes: marks.base }} {viewBounds} {weight} />
-              <SittingInk sitting={{ strokes: marks.offered }} {viewBounds} {weight} color="#3b82f6" widen={1.6} />
-              <SittingInk sitting={{ strokes: marks.taken }} {viewBounds} {weight} color="#e8590c" widen={1.8} />
+              <SittingInk sitting={{ strokes: marks.offered }} {viewBounds} {weight} color="var(--pick)" widen={1.6} />
+              <SittingInk sitting={{ strokes: marks.taken }} {viewBounds} {weight} color="var(--pick-taken)" widen={1.8} />
             {/if}
             <!-- Overlays drawn in the page's frame, through the same transform (v4.4.0: date marks). -->
             <slot {viewBounds} />
@@ -258,8 +286,9 @@
     display: flex;
     min-width: 0;
     min-height: 0;
-    background: #f9f9f9;
+    background: var(--paper);
   }
+  .pi.sheet .pi-transform :global(svg.paper) { outline: none; }
   .pi-canvas {
     flex: 1;
     position: relative;
@@ -270,10 +299,10 @@
   .pi-transform { transform-origin: 0 0; position: absolute; top: 0; left: 0; }
   .pi-transform :global(svg) { display: block; }
   /* The printed sheet stands off the pane like a page on a desk. */
-  .pi-transform :global(svg.paper) { background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22); }
+  .pi-transform :global(svg.paper) { background: var(--paper); outline: 1px solid var(--rule); isolation: isolate; }
   /* Something is highlighted: the page's own ink goes context grey (FeedPart's
      CONTEXT) and SittingInk redraws the highlighted strokes in ink on top. */
-  svg.dimmed path { stroke: #c3c7d4; }
+  svg.dimmed path { stroke: var(--ink-context); }
   .pi-canvas:not(.panning) svg.dimmed { cursor: pointer; }
 
   /* Rotation is per page, so it sits on the page. It is set about once per page,
@@ -285,15 +314,15 @@
     right: 6px;
     z-index: 20;
     padding: 2px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.9);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--paper) 90%, transparent);
     opacity: 0;
     transition: opacity 0.15s;
   }
   .pi-corner.turned { opacity: 0.45; }
   .pi:hover .pi-corner,
   .pi-corner:focus-within { opacity: 1; }
-  .pi-rot { display: inline-block; padding: 0 6px; font-size: 14px; line-height: 22px; color: #666; cursor: default; }
+  .pi-rot { display: inline-block; padding: 0 6px; font-size: 14px; line-height: 22px; color: var(--text-soft); cursor: default; }
   /* Collapsed, not display:none, so Tab still reaches the buttons (focus-within opens it). */
   .pi-rot-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .pi-corner:hover .pi-rot-full,
@@ -306,7 +335,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #bbb;
+    color: var(--text-soft);
     font-size: 14px;
   }
 </style>

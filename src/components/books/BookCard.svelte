@@ -7,6 +7,7 @@
   name, asked first), type (BookTypeField), page count.
 -->
 <script>
+  import Icon from '../ui/Icon.svelte';
   import { bookAliases, setBookAlias, removeBookAlias, log } from '$stores';
   import { setActiveVolume } from '$stores/volumes.js';
   import { dataFolderReady } from '$stores/settings.js';
@@ -177,7 +178,7 @@
           <BookTypeField bookKey={row.key} />
           <span class="page-count">{row.pages} pp</span>
           <button class="icon-btn" on:click={() => startEditing(row.key, row.ownAlias)}
-            title={row.ownAlias ? `Rename ${idName(row.key)}` : `Name ${idName(row.key)}`}>✎</button>
+            title={row.ownAlias ? `Rename ${idName(row.key)}` : `Name ${idName(row.key)}`} aria-label={row.ownAlias ? `Rename ${idName(row.key)}` : `Name ${idName(row.key)}`}><Icon name="edit" size={14} /></button>
           {#if row.ownAlias}
             <button class="icon-btn remove" on:click={() => clearAlias(row.key)} title="Remove this name" aria-label="Remove this name">✕</button>
           {/if}
@@ -189,39 +190,39 @@
 
 <style>
   .book-card {
-    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--bg-secondary);
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--bg-secondary);
   }
   /* A book with more than one volume is the case this screen exists for. */
-  .book-card.has-volumes { border-color: rgba(139, 92, 246, 0.4); }
+  .book-card.has-volumes { border-color: color-mix(in srgb, var(--sketch) 40%, transparent); }
   .book-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
   .book-name {
     font-size: 0.95rem; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis;
     white-space: nowrap; min-width: 0;
   }
-  .book-id { font-size: 0.7rem; font-family: 'Consolas', 'Monaco', monospace; color: var(--text-secondary); }
-  .book-summary { font-size: 0.7rem; color: var(--text-secondary); }
+  .book-id { font-size: 12px; font-family: var(--font-mono); color: var(--text-secondary); }
+  .book-summary { font-size: 12px; color: var(--text-secondary); }
   .capture-row {
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 9px; margin-bottom: 9px;
     border-bottom: 1px solid var(--border);
   }
   .capture-label {
-    font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary);
+    font-size: 12px; color: var(--text-secondary);
   }
   .volume-select {
     padding: 3px 6px; font-size: 0.75rem; background: var(--bg-primary); border: 1px solid var(--border);
-    border-radius: 4px; color: var(--text-primary); cursor: pointer;
+    border-radius: var(--radius); color: var(--text-primary); cursor: pointer;
   }
   .volume-select:disabled { opacity: 0.5; cursor: not-allowed; }
   /* The destination folder is the thing that makes routing unambiguous — the
      failure volumes exist to prevent is writing into the wrong notebook. */
-  .dest-path { font-size: 0.68rem; font-family: 'Consolas', 'Monaco', monospace; color: var(--text-secondary); }
+  .dest-path { font-size: 12px; font-family: var(--font-mono); color: var(--text-secondary); }
   .volume-rows { display: flex; flex-direction: column; gap: 4px; }
   .volume-row {
-    display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 4px; min-height: 30px;
+    display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: var(--radius); min-height: 30px;
   }
-  .volume-row.active { background: rgba(139, 92, 246, 0.08); }
+  .volume-row.active { background: color-mix(in srgb, var(--sketch) 8%, transparent); }
   .vol-tag {
-    flex-shrink: 0; font-size: 0.68rem; font-family: 'Consolas', 'Monaco', monospace;
+    flex-shrink: 0; font-size: 12px; font-family: var(--font-mono);
     color: var(--text-secondary); min-width: 18px;
   }
   .vol-name {
@@ -232,21 +233,21 @@
      name the user chose. */
   .vol-name.unnamed { color: var(--text-secondary); font-style: italic; }
   .capturing-chip {
-    flex-shrink: 0; font-size: 0.6rem; letter-spacing: 0.05em; text-transform: uppercase; padding: 1px 6px;
-    border-radius: 8px; background: rgba(139, 92, 246, 0.2); color: #c4b5fd;
+    flex-shrink: 0; font-size: 12px; padding: 1px 6px;
+    border-radius: var(--radius); background: color-mix(in srgb, var(--sketch) 20%, transparent); color: var(--sketch);
   }
   .page-count {
-    flex-shrink: 0; font-size: 0.68rem; font-family: 'Consolas', 'Monaco', monospace;
+    flex-shrink: 0; font-size: 12px; font-family: var(--font-mono);
     color: var(--text-secondary); font-variant-numeric: tabular-nums;
   }
   .alias-input {
     flex: 1; min-width: 0; padding: 3px 7px; font-size: 0.78rem; background: var(--bg-primary);
-    border: 1px solid var(--accent); border-radius: 4px; color: var(--text-primary);
+    border: 1px solid var(--accent); border-radius: var(--radius); color: var(--text-primary);
   }
   .icon-btn {
     flex-shrink: 0; padding: 2px 6px; font-size: 0.75rem; background: transparent;
-    border: 1px solid var(--border); border-radius: 4px; color: var(--text-secondary); cursor: pointer;
-    transition: all 0.15s;
+    border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-secondary); cursor: pointer;
+    transition: background-color 0.15s;
   }
   .icon-btn:hover { color: var(--text-primary); border-color: var(--text-secondary); }
   .icon-btn.confirm:hover { color: var(--success); border-color: var(--success); }
@@ -254,7 +255,7 @@
   .book-summary { margin-left: auto; }
   .start-vol {
     margin-left: auto; padding: 3px 10px; font: inherit; font-size: 0.75rem; background: var(--bg-tertiary);
-    border: 1px solid var(--border); border-radius: 4px; color: var(--text-primary); cursor: pointer;
+    border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-primary); cursor: pointer;
   }
   .start-vol:hover:not(:disabled) { background: var(--border); }
   .start-vol:disabled { opacity: 0.5; cursor: not-allowed; }

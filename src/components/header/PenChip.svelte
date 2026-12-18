@@ -151,29 +151,21 @@
     align-items: center;
     gap: 8px;
     height: 30px;
-    padding: 0 6px 0 11px;
-    border-radius: 99px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    font-size: 0.8125rem;
+    padding: 0 6px;
+    font-size: 13px;
     white-space: nowrap;
-  }
-
-  .pen-chip.connected {
-    border-color: rgba(74, 222, 128, 0.35);
   }
 
   .dot {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--text-secondary);
+    background: var(--bar);
     flex-shrink: 0;
   }
 
   .connected .dot {
     background: var(--success);
-    box-shadow: 0 0 8px var(--success);
   }
 
   .connecting .dot {
@@ -200,15 +192,16 @@
     margin-left: -6px;
     padding: 3px 8px 3px 6px;
     border: none;
-    border-radius: 99px;
+    border-radius: var(--radius);
     background: transparent;
+    color: inherit;
     font: inherit;
     cursor: pointer;
   }
 
   .pen-identity:hover,
   .pen-identity.open {
-    background: rgba(255, 255, 255, 0.06);
+    background: var(--hover);
   }
 
   .pen-identity:focus-visible {
@@ -230,10 +223,10 @@
     display: flex;
     flex-direction: column;
     padding: 6px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-menu);
   }
 
   .pen-menu button {
@@ -242,7 +235,7 @@
     gap: 10px;
     padding: 7px 10px;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: transparent;
     color: var(--text-primary);
     font: inherit;
@@ -259,7 +252,7 @@
 
   .pen-menu button:hover:not(:disabled),
   .pen-menu button:focus-visible {
-    background: rgba(255, 255, 255, 0.07);
+    background: var(--select);
     outline: none;
   }
 

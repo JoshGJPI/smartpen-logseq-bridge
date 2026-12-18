@@ -1,8 +1,8 @@
 <!--
-  TimelineFeed.svelte — the Timeline destination: the Dates tab's range as one
-  scrolling column of ink, a card per sitting, newest first by default.
+  TimelineFeed.svelte — the Timeline destination: the strip's range as one
+  scrolling column, each sitting's text beside its ink, newest first by default.
 
-  Browsing here is read-only and cheap, so it follows the Dates range live —
+  Browsing here is read-only and cheap, so it follows the range live —
   there is no "load" step to see a range. Putting ink on the canvas is the
   deliberate act, at three sizes: a card, a day, or the whole range.
 
@@ -15,10 +15,10 @@
 
   Endless scroll: scrolling toward the end of the range grows the RANGE by the
   next few days with ink (earlier when newest is on top), rather than keeping a
-  private extension. The Dates tab's grid and tallies then keep describing
+  private extension. The strip's window and the head's tally then keep describing
   exactly what the feed shows, and "Load range into Editor" loads what you
-  scrolled through. The range itself is set in the head (TimelineHead: Range ▾
-  and the activity strip) or the Dates panel; all write the same store.
+  scrolled through. The range itself is set in the head (TimelineHead: the range
+  button and the activity strip); both write the same store.
   Growing runs only on a user scroll or wheel (or Show earlier days) — opening
   the feed never widens a range you picked. The foot of the feed is FeedEnd.
 
@@ -31,9 +31,12 @@
   Library). The loads live in stores/timeline-actions.js, the messages in
   FeedStatus, the notes under the head in TimelineHeadNotes.
 
-  v4.8.0: with the head's "Pointed here" switch on and room for it (PANEL_MIN_PANE), each day gets
-  its PointedHerePanel column; the column widens (.wide) and pxPerUnit reads the feed's own share of
-  it, so the ink keeps its size. Narrower panes keep the inline pill.
+  v4.8.0: with the head's "Points to today" switch on and room for it (PANEL_MIN_PANE), each day gets
+  its PointedHerePanel column. Narrower panes keep the inline line.
+
+  Field Book (slice 2): the feed takes the whole width. One red margin line runs through the head and the feed
+  (`.tf-line`), day numbers and times left of it. lib/viewer/feed-columns.js works out the column widths, so a day not
+  read yet can guess its height from the ink's width.
 
   v4.10.0 (hybrid empty days): a day without ink gets a compact FeedEmptyDay header when notes point
   at it, when it is today, or when it is the range's only day (a jump's landing); other empty runs
@@ -57,9 +60,10 @@
   import { spanLabel } from '$lib/timeline-span-label.js';
   import { createDayWatcher } from '$lib/viewer/feed-watch.js';
   import { createStartPin, firstRangeDay } from '$lib/viewer/feed-start-pin.js';
-  import { feedSkeleton, nextFeedRange, extendFeedRange, PAGE_MIN_WIDTH } from '$lib/timeline-feed.js';
+  import { feedSkeleton, extendFeedRange } from '$lib/timeline-feed.js';
+  import { feedColumns, PANEL_MIN_PANE } from '$lib/viewer/feed-columns.js';
   import { feedEmptyDays } from '$stores/feed-empty-days.js';
-  import { dayTotals, dayLabel } from '$lib/timeline.js';
+  import { dayTotals, dayLabel, dayStart } from '$lib/timeline.js';
   import { feedKeyOf, placeMatches, focusFresh } from '$lib/timeline-place.js';
   import { createFeedPageLoader } from '$lib/viewer/feed-pages.js';
   import {
@@ -68,23 +72,21 @@
     feedOrder, feedDayInView, feedJumpRequest, openPageInLibrary
   } from '$stores';
   import { dataFolderReady } from '$stores/settings.js';
+  import { openTaskLine } from '$stores/tasks.js';
   import { timelinePlace, timelinePickedRange, timelineFocus } from '$stores/timeline.js';
   import { pointedPanelOn } from '$stores/pointed-here.js';
+  import { feedTranscriptOn } from '$stores/feed-transcript.js';
+  import { panelWidths } from '$stores/panel-widths.js';
   import {
     timelineLoadBusy, loadTimelineSession, loadTimelineDay, loadTimelineRange
   } from '$stores/timeline-actions.js';
 
-  const RAIL = 84;
-  // The "Pointed here" column and its gap (FeedDay .with-panel), and the narrowest pane that shows it.
-  const PANEL_SPACE = 300 + 22;
-  const PANEL_MIN_PANE = 1000; // a 1586 px window at 150 % with the Days list open has a 1059 px pane
   // Days with ink added each time the feed runs out.
   const EXTEND_DAYS = 3;
 
   const loader = createFeedPageLoader();
   let scrollEl;
   let endEl;
-  let colWidth = 760;
   let paneWidth = 0;
   let viewHeight = 0;
 
@@ -96,7 +98,8 @@
   $: skeleton = feedSkeleton($timelineIndexFiltered, $timelineDays, range.from, range.to, order, marks);
   $: inkDays = skeleton.filter((e) => e.kind === 'day' && !e.empty).length;
   $: panel = $pointedPanelOn && paneWidth >= PANEL_MIN_PANE;
-  $: pxPerUnit = Math.max(4, (colWidth - (panel ? PANEL_SPACE : 0) - RAIL) / PAGE_MIN_WIDTH);
+  $: columns = feedColumns(paneWidth, panel, { text: $feedTranscriptOn, widths: $panelWidths });
+  $: holdPlace(panel, columns);
   $: more = extendFeedRange($timelineDays, range.from, range.to, order, EXTEND_DAYS);
   $: filtering = $timelineFiltering;
   // What shows instead of days: no folder, an error, the first read, or no ink at all (V4-25 d).
@@ -207,6 +210,23 @@
     }
   }
 
+  // The Transcript and "Points to" switches, and dragging a column, change every day's width and height, where the
+  // browser's own scroll anchoring gives up: the sitting at the top of the view (else its day) is put back where it
+  // was. Runs before the change is drawn.
+  function holdPlace() {
+    if (!scrollEl) return;
+    const day = $feedDayInView;
+    const dayEl = [...elements].find(([, d]) => d === day)?.[0];
+    if (!dayEl) return;
+    const top = scrollEl.getBoundingClientRect().top + 70; // below the sticky day heading
+    const el = [...dayEl.querySelectorAll('[data-part]')].find((p) => {
+      const r = p.getBoundingClientRect();
+      return r.top <= top && r.bottom > top;
+    }) || dayEl;
+    const before = el.getBoundingClientRect().top;
+    tick().then(() => el.isConnected && scrollEl?.scrollBy(0, el.getBoundingClientRect().top - before));
+  }
+
   // v4.10.0: open on today (else the range's day), days ahead above it (lib/viewer/feed-start-pin.js).
   const pin = createStartPin();
   const release = () => pin.release();
@@ -261,10 +281,16 @@
     loadTimeline({ silent: true });
   }
 
+  // A day picked on the strip may have no section (no ink): go to the one nearest it.
+  function nearestDay(day) {
+    const gap = (d) => Math.abs(dayStart(d) - dayStart(day));
+    return [...elements.values()].reduce((best, d) => (best && gap(best) <= gap(d) ? best : d), null);
+  }
+
   const unsubJump = feedJumpRequest.subscribe((r) => {
     if (r.n === lastJump) return;
     lastJump = r.n;
-    if (r.day) { release(); jumpTo(r.day); }
+    if (r.day) { release(); jumpTo(nearestDay(r.day)); }
   });
 
   // A sitting asked for (Back to the card opened, ink clicked in the Library):
@@ -295,23 +321,22 @@
 
   // ---- actions --------------------------------------------------------------
   // Remember the card first: view history takes the place while the Timeline is still showing.
-  function openPage(p, session) {
+  // `task`: a task row, whose line is marked there.
+  function openPage(p, session, task = null) {
     if (session) savePlace({ card: { startTime: session.startTime, book: String(p.book), pageId: String(p.pageId) } });
-    openPageInLibrary(p.book, p.pageId);
+    if (task) openTaskLine(task);
+    else openPageInLibrary(p.book, p.pageId);
   }
 
-  function shiftRange(direction) {
-    const n = nextFeedRange(range.from, range.to, direction > 0 ? 'oldest' : 'newest');
-    if (n) setTimelineRange(n.from, n.to);
-  }
 </script>
 
 <div class="tf">
-  <TimelineHead {busy} panelRoom={paneWidth >= PANEL_MIN_PANE} onLoadRange={loadTimelineRange} onShift={shiftRange} />
+  <i class="tf-line" aria-hidden="true"></i>
+  <TimelineHead {busy} panelRoom={paneWidth >= PANEL_MIN_PANE} onLoadRange={loadTimelineRange} />
 
   <div class="tf-scroll" bind:this={scrollEl} bind:clientWidth={paneWidth} bind:clientHeight={viewHeight}
     on:scroll={onScroll} on:wheel|passive={onWheel} on:pointerdown={release} on:keydown={release}>
-    <div class="tf-col" class:wide={panel} bind:clientWidth={colWidth} style:--tf-view-h={viewHeight ? `${viewHeight}px` : null}>
+    <div class="tf-col" style:max-width="{columns.max}px" style:--tf-aside="{columns.aside}px" style:--tf-text="{columns.text}px" style:--tf-view-h={viewHeight ? `${viewHeight}px` : null}>
       {#if status}
         {#if $liveWindow.shown}<div class="tf-live"><LiveInkWindow /></div>{/if}
         <FeedStatus kind={status} />
@@ -324,7 +349,8 @@
               item={entry}
               active={near.has(entry.day)}
               {loader}
-              {pxPerUnit}
+              pxPerUnit={columns.pxPerUnit}
+              {today}
               {busy}
               {panel}
               {register}
@@ -334,8 +360,8 @@
             />
           {:else}
             <FeedGap label={entry.count === 1
-              ? `${dayLabel(entry.from)} — nothing written`
-              : `${spanLabel(entry.from, entry.to, { day: 'numeric', month: 'short' })} — nothing written`} />
+              ? `${dayLabel(entry.from)}: nothing written`
+              : `${spanLabel(entry.from, entry.to, { day: 'numeric', month: 'short' })}: nothing written`} />
           {/if}
         {/each}
 
@@ -358,9 +384,7 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: #f5f5f5;
-    border: 1px solid #e0e0e0;
-    border-radius: 12px;
+    background: var(--page);
     overflow: hidden;
   }
 
@@ -374,24 +398,18 @@
     overflow-anchor: auto;
   }
 
-  .tf-col {
-    max-width: 780px;
-    margin: 0 auto;
-    padding: 0 20px 12px;
-    box-sizing: border-box;
+  /* The margin line: over the sticky day headings (z 3), under the head's own controls (z 5). */
+  .tf-line {
+    position: absolute; top: 0; bottom: 0; left: var(--margin-col); z-index: 4; width: 3px; box-sizing: border-box;
+    border: solid var(--margin); border-width: 0 1px; pointer-events: none;
   }
-  .tf-col.wide { max-width: 1120px; }
+
+  .tf-col { padding: 0 24px 12px 0; box-sizing: border-box; }
   .tf-live { padding-top: 16px; }
 
   .tf-end {
-    margin: 14px 0 28px 84px;
-    padding: 22px 0;
-    border-top: 1px solid #e2e2e7;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    text-align: center;
+    margin: 10px 0 28px calc(var(--margin-col) + 24px); padding: 18px 0; border-top: 1px solid var(--rule);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
     /* Growing the range inserts days ABOVE this; never let the browser pick
        the footer as the scroll anchor, or it would chase it downward. */
     overflow-anchor: none;

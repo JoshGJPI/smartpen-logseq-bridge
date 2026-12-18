@@ -85,13 +85,13 @@
   .result {
     margin: 4px 0 0;
     font-size: 0.78rem;
-    color: var(--success, #4ade80);
+    color: var(--success);
     overflow-wrap: anywhere;
   }
-  .result.bad { color: var(--error, #ef4444); }
+  .result.bad { color: var(--error); }
   .pending {
     margin: 4px 0 0;
     font-size: 0.75rem;
-    color: var(--warning, #f59e0b);
+    color: var(--warning);
   }
 </style>

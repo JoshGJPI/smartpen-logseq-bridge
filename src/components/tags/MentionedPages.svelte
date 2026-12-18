@@ -59,16 +59,14 @@
 {/if}
 
 <style>
-  .mp { margin-top: 22px; max-width: 980px; }
-  ul { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid #e3e3e3; border-radius: 8px; overflow: hidden; }
-  li { display: flex; align-items: center; gap: 10px; padding: 7px 12px; font-size: 12.5px; }
-  li + li { border-top: 1px solid #f0f0f0; }
-  .pg { flex-shrink: 0; padding: 0; border: none; background: none; color: #2c56c4; font: inherit; cursor: pointer; }
+  ul { list-style: none; }
+  li { display: flex; align-items: center; gap: 14px; padding: 4px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+  .pg { flex: 0 0 178px; padding: 0; border: none; background: none; color: var(--link); font: inherit; text-align: left; cursor: pointer; }
   .pg:hover { text-decoration: underline; }
-  .ln { flex: 1; min-width: 0; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tag { flex-shrink: 0; padding: 2px 10px; border: 1px solid #d9ccf5; border-radius: 6px; background: #f6f1ff; color: #6d28d9; font-size: 12px; cursor: pointer; }
-  .tag:hover:not(:disabled) { background: #ede3ff; }
+  .ln { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag { flex-shrink: 0; padding: 2px 10px; border: 1px solid var(--link); border-radius: var(--radius); background: none; color: var(--link); font-size: 13px; cursor: pointer; }
+  .tag:hover:not(:disabled) { background: var(--select); }
   .tag:disabled { opacity: 0.5; cursor: default; }
-  .more { margin-top: 6px; padding: 0; border: none; background: none; color: #2c56c4; font-size: 12px; cursor: pointer; }
+  .more { margin-top: 8px; padding: 0; border: none; background: none; color: var(--link); font-size: 13px; cursor: pointer; }
   .more:hover { text-decoration: underline; }
 </style>

@@ -56,11 +56,11 @@
     font-size: 0.8125rem;
     font-weight: 500;
     padding: 3px 9px;
-    border-radius: 99px;
+    border-radius: var(--radius);
     cursor: pointer;
-    background: var(--accent);
-    color: #fff;
+    background: none;
+    color: var(--link);
   }
-  .chip-action:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+  .chip-action:hover:not(:disabled) { background: var(--hover); color: var(--link-hover); }
   .chip-action:disabled { opacity: 0.6; cursor: wait; }
 </style>

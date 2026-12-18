@@ -22,6 +22,7 @@
   import AppToast from './components/layout/AppToast.svelte';
   import ReviewRequestHost from './components/transcription/ReviewRequestHost.svelte';
   import { initMcpEdits } from '$stores/mcp-edits.js';
+  import { panelWidths } from '$stores/panel-widths.js';
 
   // Canvas components
   import StrokeCanvas from './components/canvas/StrokeCanvas.svelte';
@@ -40,8 +41,9 @@
   import { unsavedChanges, viewerDirty, destination, navigateTo, readerSequence, readingList, readingLabel } from '$stores';
   import { openShortcuts } from '$stores/ui.js';
   import { isShortcutsKey, destinationKey } from '$lib/shortcuts.js';
-  import { leftPanelCollapsed, toggleLeftPanel } from '$stores';
-  import { isPanelToggleKey, modalOpen } from '$lib/left-panel.js';
+  import { leftPanelCollapsed, toggleLeftPanel, openPanelSearch, panelSearch, libraryView, viewerSelection } from '$stores';
+  import { frameFor, isPanelToggleKey, isSearchTabKey, modalOpen } from '$lib/left-panel.js';
+  import { focusMode, focusParts, setFocusPart } from '$stores/focus-mode.js';
   import { refreshBackgrounds } from '$stores';
   import { isAvailable as folderIsAvailable } from '$lib/storage/local-store.js';
   import { scanLocalPages } from '$lib/storage/scan.js';
@@ -136,14 +138,28 @@
   let bookViewerZoom = '';
   let bookViewerOpenBook = null;
 
+  // The Timeline and Tasks use the full width: no left panel (but while the Search tab is open), no pane toolbar.
+  $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open });
+
+  // A left panel you dragged to a size (ui/Resizer.svelte), the Editor's apart from the reading views'.
+  $: panelW = $panelWidths[$destination === 'editor' ? 'left-editor' : 'left-reading'];
+
   // Window keys the shell owns: Ctrl L and `[` fold the left panel to its rail and back (isPanelToggleKey keeps
   // it out of text fields and modifier chords), `?` opens the Keyboard shortcuts sheet and Ctrl 1 / 2 / 3
-  // go to Library / Timeline / Editor (v4.0.0, V4-24, lib/shortcuts.js). All stand down under a modal.
+  // go to Library / Timeline / Editor (v4.0.0, V4-24, lib/shortcuts.js). Ctrl Shift F opens the Search tab
+  // outside the Editor, whose canvas handles it itself. All stand down under a modal.
   function handleGlobalKeydown(e) {
     if (modalOpen()) return;
-    if (isPanelToggleKey(e)) {
+    if (isPanelToggleKey(e) && frame.panel) {
       e.preventDefault();
-      toggleLeftPanel();
+      // Focus mode hides the left panel: there the keys show and hide its own Pages column.
+      if ($focusMode) setFocusPart('pages', !$focusParts.pages);
+      else toggleLeftPanel();
+      return;
+    }
+    if ($destination !== 'editor' && isSearchTabKey(e)) {
+      e.preventDefault();
+      openPanelSearch();
       return;
     }
     if (isShortcutsKey(e)) {
@@ -237,7 +253,7 @@
 <!-- Full window width in every destination (v3.0.0): the Library, the Timeline
      and the Editor all use a big monitor, and switching between them no longer
      changes the frame's width. The canvas follows its pane (ResizeObserver). -->
-<div class="app">
+<div class="app" class:focus-mode={$focusMode}>
   <Header>
     <!-- Primary navigation: the three destinations. navigateTo (stores/viewer.js)
          asks before dropping unsaved transcript edits, for this and every other
@@ -245,15 +261,15 @@
     <DestinationSwitch slot="nav" onHome={() => bookViewer?.goHome()} />
   </Header>
   
-  <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed}>
-    <!-- Left Panel: Data Explorer & Activity Log -->
-    <LeftPanel />
+  <main class="main-grid" class:panel-collapsed={$leftPanelCollapsed} class:no-panel={!frame.panel} class:reading={$destination !== 'editor' && !$focusMode} class:editing={$destination === 'editor'}
+    style:--panel-w={panelW ? `min(${panelW}px, 60vw)` : null}>
+    {#if frame.panel}<LeftPanel />{/if}
     
     <!-- Right: Canvas or Book View -->
     <div class="canvas-section" data-popover-bounds>
-      <!-- Library and Timeline only: no View option applies to the Editor, which
-           has its own canvas toolbar. -->
-      {#if $destination !== 'editor'}
+      <!-- The Library, but not its Tasks view (frameFor): the Editor has its own canvas toolbar, the
+           Timeline its View menu in its head. -->
+      {#if frame.toolbar}
         <PaneToolbar
           contentMode={bookViewerContentMode}
           spread={bookViewerSpread}
@@ -266,7 +282,7 @@
           onToggleSpread={() => bookViewer?.toggleSpread()}
         >
           <!-- An open page, or a notebook's page grid (Go to page only: no ink, no zoom). -->
-          {#if $destination === 'library' && bookViewerOpenBook != null}
+          {#if bookViewerOpenBook != null}
             <SpreadToolbar
               zoomLabel={bookViewerHasSelection ? bookViewerZoom : ''}
               onZoom={(op) => bookViewer?.zoomAll(op)}
@@ -309,67 +325,58 @@
 </div>
 
 <style>
-  :global(:root) {
-    --bg-primary: #1a1a2e;
-    --bg-secondary: #16213e;
-    --bg-tertiary: #0f3460;
-    --accent: #e94560;
-    --accent-hover: #ff6b6b;
-    --text-primary: #eaeaea;
-    --text-secondary: #a0a0a0;
-    --success: #4ade80;
-    --warning: #fbbf24;
-    --error: #ef4444;
-    --border: #2a2a4a;
-
-    /* Colour roles. The bright accent is the single primary action on a screen;
-       "on" / selected is neutral-raised with a blue underline; dark red is for
-       destruction only. */
-    --selected-bg: #262650;
-    --selected-border: #4a4a8a;
-    --selected-line: #5b8def;
-    --destructive: #7d2f3b;
-    --destructive-hover: #9b3a49;
-    --ok-solid: #2f7d4f;
-    --ok-solid-hover: #3a9560;
-  }
-
-  :global(*) {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-
-  :global(body) {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: var(--bg-primary);
-    color: var(--text-primary);
-    min-height: 100vh;
-    line-height: 1.6;
-  }
-
+  /* The window: the orange cover edge at the left, then the header and two flat panes side by side. */
   .app {
     display: flex;
     flex-direction: column;
     height: 100vh;
-    margin: 0 auto;
-    padding: 0 20px;
+    padding-left: 6px;
   }
+  .app::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 6px;
+    background: var(--cover);
+  }
+
+  /* Focus mode: only the open pages (BookViewer), which stay mounted, so a draft survives going in and out. */
+  .app.focus-mode { padding-left: 0; }
+  .app.focus-mode::before { display: none; }
+  .app.focus-mode > :global(.header),
+  .app.focus-mode :global(.left-panel),
+  .app.focus-mode :global(.pane-toolbar) { display: none; }
+  .app.focus-mode .main-grid { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 
   .main-grid {
     display: grid;
-    grid-template-columns: 450px 1fr;
+    grid-template-columns: var(--panel-w, 450px) 1fr;
     grid-template-rows: minmax(0, 1fr);
-    gap: 20px;
     flex: 1;
     min-height: 0;
-    padding-bottom: 20px;
   }
 
   /* Rail width (LeftPanel). Two classes outrank the ≤1400 px rule below, so the
      rail stays 48 px at every window width. */
   .main-grid.panel-collapsed {
     grid-template-columns: 48px 1fr;
+  }
+
+  /* Beside reading, the panel is a list: narrower than the Editor's, and the pages get the room. */
+  .main-grid.reading:not(.panel-collapsed):not(.no-panel) {
+    grid-template-columns: var(--panel-w, 340px) 1fr;
+  }
+
+  /* Beside the canvas: the rail, or the rail and the open tab. */
+  .main-grid.editing:not(.panel-collapsed) {
+    grid-template-columns: var(--panel-w, 400px) 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .main-grid.no-panel {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .canvas-section {
@@ -387,7 +394,7 @@
   /* Responsive adjustments */
   @media (max-width: 1400px) {
     .main-grid {
-      grid-template-columns: 380px 1fr;
+      grid-template-columns: var(--panel-w, 380px) 1fr;
     }
   }
 
@@ -400,13 +407,12 @@
 
   /* Global button styles */
   :global(.btn) {
-    padding: 12px 20px;
-    border: none;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    font-weight: 500;
+    padding: 8px 16px;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius);
+    font-size: 13.5px;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -414,23 +420,22 @@
   }
 
   :global(.btn-primary) {
-    background: var(--accent);
-    color: white;
+    background: var(--link);
+    color: var(--paper);
   }
 
   :global(.btn-primary:hover:not(:disabled)) {
-    background: var(--accent-hover);
-    transform: translateY(-1px);
+    background: var(--link-hover);
   }
 
   :global(.btn-secondary) {
-    background: var(--bg-tertiary);
-    color: var(--text-primary);
-    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--link);
+    border-color: var(--link);
   }
 
   :global(.btn-secondary:hover:not(:disabled)) {
-    background: var(--border);
+    background: var(--select);
   }
 
   :global(.btn:disabled) {
@@ -440,27 +445,22 @@
 
   :global(.btn-success) {
     background: var(--success);
-    color: var(--bg-primary);
+    color: var(--paper);
   }
 
   :global(.btn-success:hover:not(:disabled)) {
-    background: #22c55e;
+    background: var(--success-hover);
   }
 
-  /* Global panel styles */
+  /* Global panel styles: flat, one ground; a rule is all that separates panes. */
   :global(.panel) {
-    background: var(--bg-secondary);
-    border-radius: 12px;
-    padding: 20px;
-    border: 1px solid var(--border);
+    padding: 14px 16px;
   }
 
   :global(.panel-header) {
-    font-size: 1rem;
-    font-weight: 600;
-    margin-bottom: 15px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
   }
 
   /* Global input styles */
@@ -470,23 +470,23 @@
 
   :global(.input-group label) {
     display: block;
-    font-size: 0.85rem;
+    font-size: 13px;
     margin-bottom: 5px;
-    color: var(--text-secondary);
+    color: var(--text-soft);
   }
 
   :global(.input-group input) {
     width: 100%;
-    padding: 10px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--bg-tertiary);
-    color: var(--text-primary);
-    font-size: 0.875rem;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    color: var(--text);
+    font-size: 14px;
   }
 
   :global(.input-group input:focus) {
     outline: none;
-    border-color: var(--accent);
+    border-color: var(--link);
   }
 </style>

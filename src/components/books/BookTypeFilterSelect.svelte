@@ -39,15 +39,15 @@
   select {
     height: 26px;
     padding: 0 6px;
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: 12px;
     cursor: pointer;
     max-width: 160px;
   }
 
-  .light .bt-label { color: #62626e; }
-  .light select { background: #fff; border: 1px solid #dcdce2; color: #45454f; }
-  .light.on select { color: #2f5fd8; border-color: #c7d6fb; background: #eef3ff; font-weight: 600; }
+  .light .bt-label { color: var(--text-soft); }
+  .light select { background: var(--paper); border: 1px solid var(--rule); color: var(--text-soft); }
+  .light.on select { color: var(--link); border-color: var(--rule); background: var(--select); font-weight: 600; }
 
   .dark .bt-label { color: var(--text-secondary); }
   .dark select { background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-primary); }

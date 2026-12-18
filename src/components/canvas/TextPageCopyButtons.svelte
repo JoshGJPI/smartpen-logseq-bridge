@@ -33,27 +33,22 @@
     transform: translateX(-100%);
     z-index: 11;
     padding: 3px 8px;
-    font-size: 0.7rem;
+    font-size: 12px;
     font-family: inherit;
     line-height: 1.4;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.85);
-    color: #333;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--paper) 85%, transparent);
+    color: var(--text);
     cursor: pointer;
-    opacity: 0.5;
     transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
     white-space: nowrap;
-  }
-
-  :global(.canvas-container:hover) .page-copy-btn {
-    opacity: 0.85;
   }
 
   .page-copy-btn:hover:not(:disabled) {
     opacity: 1;
     background: var(--accent);
-    color: white;
+    color: var(--paper);
     border-color: var(--accent);
   }
 
@@ -64,8 +59,8 @@
 
   .page-copy-btn.copied {
     opacity: 1;
-    background: #16a34a;
-    border-color: #16a34a;
-    color: white;
+    background: var(--success);
+    border-color: var(--success);
+    color: var(--paper);
   }
 </style>

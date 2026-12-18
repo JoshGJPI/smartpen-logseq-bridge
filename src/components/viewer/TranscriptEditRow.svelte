@@ -63,7 +63,7 @@
   {#if sketch}
     <div class="tp-sk" title="A sketch: its label is searchable; its ink stays linked to it">
       <PageThumb book={sketch.book} pageId={sketch.pageId} lineId={sketch.lineId} height="40px" />
-      <span class="tp-sk-badge">SKETCH</span>
+      <span class="tp-sk-badge">Sketch</span>
     </div>
   {/if}
   {#if task}<span class="tp-task" title="A task: its state is kept (change it from the line's ⋯ after saving)"><TaskGlyph state={task} size={14} /></span>{/if}
@@ -100,7 +100,7 @@
     flex-shrink: 0;
     margin-top: 9px;
     cursor: pointer;
-    accent-color: #4a7cf7;
+    accent-color: var(--link);
     opacity: 0.35;
     transition: opacity 0.15s;
   }
@@ -111,11 +111,11 @@
     flex: 1;
     min-width: 0;
     padding: 5px 8px;
-    border: 1px solid #e0e0e0;
-    border-radius: 5px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
     font-size: 14px;
     line-height: 1.5;
-    color: #222;
+    color: var(--text);
     font-family: inherit;
     resize: none;
     overflow: hidden;
@@ -123,11 +123,11 @@
     box-sizing: border-box;
   }
   .tp-task { flex-shrink: 0; margin-top: 7px; display: inline-flex; }
-  .tp-input:focus { outline: none; border-color: #4a7cf7; }
+  .tp-input:focus { outline: none; border-color: var(--link); }
   .tp-sk { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 50px; }
-  .tp-sk :global(.thumb) { width: 50px; padding: 2px; border: 1px solid #eee; border-radius: 4px; box-sizing: border-box; }
-  .tp-sk-badge { padding: 0 4px; border-radius: 3px; background: #f5b942; color: #1c1f2b; font-size: 9px; font-weight: 700; letter-spacing: 0.04em; }
-  .tp-edit-row.selected .tp-input { background: #f3f7ff; border-color: #b9ccfb; }
+  .tp-sk :global(.thumb) { width: 50px; padding: 2px; border: 1px solid var(--rule-soft); border-radius: var(--radius); box-sizing: border-box; }
+  .tp-sk-badge { color: var(--text-soft); font-size: 12.5px; }
+  .tp-edit-row.selected .tp-input { background: var(--select); border-color: var(--rule); }
   /* The action group floats over the top right of the (full-width) text,
      revealed on hover only (or while one of its own buttons has focus), never
      because the text field has focus: the caret at the end of the line must
@@ -141,9 +141,9 @@
     display: flex;
     gap: 2px;
     padding: 2px 3px;
-    border-radius: 6px;
-    background: #fff;
-    box-shadow: 0 0 7px 5px #fff;
+    border-radius: var(--radius);
+    background: var(--paper);
+    box-shadow: none;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s;
@@ -157,13 +157,13 @@
     width: 24px;
     height: 26px;
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: var(--radius);
     background: transparent;
     cursor: pointer;
-    color: #888;
+    color: var(--text-soft);
     font-size: 13px;
     line-height: 1;
   }
-  .tp-icon:hover:not(:disabled) { background: #f0f0f0; color: #333; }
+  .tp-icon:hover:not(:disabled) { background: var(--hover); color: var(--text); }
   .tp-icon:disabled { opacity: 0.3; cursor: not-allowed; }
 </style>

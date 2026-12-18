@@ -1,6 +1,6 @@
 <!--
   StrokePageCard.svelte - one page in the On canvas tab (StrokeList, v4.0.0):
-  show / hide tick, the page's name, its stroke count, unsaved work
+  show / hide tick, the page number and what the page is about, its stroke count, unsaved work
   (+new, −marked for deletion, ● other changes), tags, Load missing strokes
   (adds the page's saved strokes the canvas doesn't have, e.g. after a
   Timeline load of one day) and ✕ Remove from canvas (asks when unsaved,
@@ -9,6 +9,7 @@
   on the canvas, Ctrl+click toggles it.
 -->
 <script>
+  import Icon from '../ui/Icon.svelte';
   import { strokes } from '$stores/strokes.js';
   import { selectedIndices, selectFromBox } from '$stores/selection.js';
   import { deletedIndices, pendingChanges } from '$stores/pending-changes.js';
@@ -25,6 +26,8 @@
 
   /** lib/canvas-pages.js canvasPageRows() row */
   export let row;
+  /** The page's first transcript line, '' without one. */
+  export let title = '';
 
   const STEP = 300;
   let open = false;
@@ -77,16 +80,16 @@
 
 <div class="pc" class:hidden-page={!row.shown}>
   <div class="pc-row">
-    <button class="pc-open" on:click={toggleOpen} aria-expanded={open} aria-label="{open ? 'Close' : 'Open'} the stroke list of {name}">{open ? '▾' : '▸'}</button>
+    <button class="pc-open" on:click={toggleOpen} aria-expanded={open} aria-label="{open ? 'Close' : 'Open'} the stroke list of {name}"><Icon name={open ? 'down' : 'forward'} size={14} /></button>
     <input type="checkbox" checked={row.shown} on:change={() => togglePageShown(row.key)} title="Show this page on the canvas" aria-label="Show {name}" />
-    <span class="pc-name" title={pageKeyLabel(row.book, row.page)}>{name}</span>
-    <span class="pc-n">{row.count}</span>
+    <span class="pc-name" title="{name}{title ? `\n${title}` : ''}\n{pageKeyLabel(row.book, row.page)}"><b>P{row.page}</b>{#if title}<span class="pc-title">{title}</span>{/if}</span>
+    <span class="pc-n" title="{row.count} {plural(row.count, 'stroke')} on the canvas">{row.count}</span>
     {#if row.added}<span class="pc-badge add" title="{row.added} new {plural(row.added, 'stroke')}, not saved">+{row.added}</span>{/if}
     {#if row.deleted}<span class="pc-badge del" title="{row.deleted} {plural(row.deleted, 'stroke')} marked for deletion">−{row.deleted}</span>{/if}
     {#if row.other}<span class="pc-badge other" title="{row.other} other unsaved {plural(row.other, 'change')} (points, flags, times, volume)">●</span>{/if}
-    {#if row.tagCount}<span class="pc-tags" title="{row.tagCount} {plural(row.tagCount, 'tag')}">🏷 {row.tagCount}</span>{/if}
+    {#if row.tagCount}<span class="pc-tags" title="{row.tagCount} {plural(row.tagCount, 'tag')}"><Icon name="tag" size={13} /> {row.tagCount}</span>{/if}
     <button class="pc-x" on:click={() => confirmAndUnloadPage(row.book, row.page)}
-      title="Remove {name} from the canvas (saved data is not deleted)" aria-label="Remove {name} from the canvas">✕</button>
+      title="Remove {name} from the canvas (saved data is not deleted)" aria-label="Remove {name} from the canvas"><Icon name="close" size={14} /></button>
   </div>
 
   {#if open}
@@ -114,58 +117,43 @@
 </div>
 
 <style>
-  .pc { border: 1px solid var(--border); border-radius: 6px; background: var(--bg-secondary); }
-  .pc.hidden-page .pc-name { color: var(--text-secondary); }
-  .pc-row { display: flex; align-items: center; gap: 6px; padding: 5px 6px; font-size: 0.78rem; }
-  .pc-open, .pc-x {
-    border: none;
-    background: none;
-    color: var(--text-secondary);
-    cursor: pointer;
-    padding: 0 3px;
-    font-size: 0.72rem;
-  }
-  .pc-x { margin-left: 2px; }
+  .pc { border-top: 1px solid var(--rule); }
+  .pc-row { display: flex; align-items: center; gap: 7px; padding: 5px 0; font-size: 13.5px; }
+  .pc-open, .pc-x { display: inline-flex; flex: none; padding: 4px 2px; border: none; background: none; color: var(--text-soft); cursor: pointer; }
   .pc-x:hover { color: var(--destructive); }
-  .pc-row input { margin: 0; }
-  .pc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-  .pc-n { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-  .pc-badge { font-size: 0.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pc-row input { flex: none; margin: 0; accent-color: var(--link); }
+  .pc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-name b { font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
+  .pc-title { margin-left: 8px; }
+  .pc.hidden-page .pc-name { color: var(--text-soft); }
+  .pc-n { font-size: 12.5px; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+  .pc-badge { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .pc-badge.add { color: var(--success); }
   .pc-badge.del { color: var(--destructive); }
-  .pc-badge.other { color: #f59e0b; }
-  .pc-tags { font-size: 0.7rem; color: var(--text-secondary); }
-  .pc-body { padding: 0 6px 6px 26px; }
-  .pc-load, .pc-more {
-    margin: 2px 0 4px;
-    padding: 3px 8px;
-    font-size: 0.7rem;
-    font-family: inherit;
-    border: 1px solid var(--border);
-    border-radius: 3px;
-    background: var(--bg-tertiary);
-    color: var(--text-primary);
-    cursor: pointer;
-  }
-  .pc-load:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pc-badge.other { color: var(--attention); }
+  .pc-tags { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; color: var(--text-soft); }
+  .pc-body { padding: 0 0 8px 25px; }
+  .pc-load, .pc-more { margin: 0 0 4px; padding: 3px 6px; border: none; border-radius: var(--radius); background: none; color: var(--link); font-size: 13px; cursor: pointer; }
+  .pc-load { margin-left: -6px; }
+  .pc-load:hover:not(:disabled), .pc-more:hover { background: var(--hover); }
+  .pc-load:disabled { color: var(--text-soft); opacity: 0.6; cursor: default; }
   .pc-strokes { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
   .pc-stroke {
     display: flex;
     gap: 8px;
     width: 100%;
-    padding: 2px 4px;
+    padding: 2px 6px;
     text-align: left;
-    font-size: 0.7rem;
-    font-family: inherit;
-    background: transparent;
+    font-size: 12.5px;
+    background: none;
     border: none;
-    border-radius: 3px;
-    color: var(--text-primary);
+    border-radius: var(--radius);
+    color: var(--text);
     cursor: pointer;
   }
-  .pc-stroke:hover { background: var(--bg-tertiary); }
-  .pc-stroke.sel { background: rgba(33, 150, 243, 0.15); }
-  .pc-stroke .t { font-variant-numeric: tabular-nums; }
-  .pc-stroke .p { color: var(--text-secondary); min-width: 4em; }
-  .pc-stroke .f { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc-stroke:hover { background: var(--hover); }
+  .pc-stroke.sel { background: var(--select); font-weight: 600; }
+  .pc-stroke .t { font-family: var(--font-mono); }
+  .pc-stroke .p { color: var(--text-soft); min-width: 4em; }
+  .pc-stroke .f { color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>

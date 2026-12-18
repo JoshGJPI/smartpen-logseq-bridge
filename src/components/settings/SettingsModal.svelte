@@ -19,6 +19,7 @@
   import MyScriptSettings from './MyScriptSettings.svelte';
   import MaintenanceSettings from './MaintenanceSettings.svelte';
   import SketchStyleSettings from './SketchStyleSettings.svelte';
+  import ThemePicker from './ThemePicker.svelte';
   import PenSettings from './PenSettings.svelte';
   import ClaudeSettings from './ClaudeSettings.svelte';
   import ActivityLogSection from './ActivityLogSection.svelte';
@@ -34,6 +35,8 @@
   import { dataRoot, dataFolderReady, graphFolderReady, graphRoot, allowClaudeEdits, allowClaudeProjectDetails } from '$stores/settings.js';
   import { pagesWithDuplicateStrokes } from '$stores/duplicate-strokes.js';
   import { confirmDiscard } from '$stores/confirm.js';
+  import { theme } from '$stores/theme.js';
+  import { THEMES } from '$lib/theme.js';
   import { rescanLibrary } from '$lib/storage/rescan.js';
   import { ncodeBookOf } from '$lib/volumes.js';
   import { SETTINGS_SECTIONS, sectionStatuses } from '$lib/settings-sections.js';
@@ -55,6 +58,7 @@
     claudeEdits: $allowClaudeEdits,
     claudeProjects: $allowClaudeProjectDetails,
     pressureInk: $sketchProfileSummary,
+    theme: THEMES.find((t) => t.id === $theme)?.label,
     duplicates: $pagesWithDuplicateStrokes.reduce((n, p) => n + p.duplicateStrokes, 0),
     problems: problemCount($logMessages),
     unread: $unreadLogErrors
@@ -112,6 +116,7 @@
       <div hidden={current.id !== 'logseq'}><GraphFolderSettings bind:pending={graphPending} /></div>
       <div hidden={current.id !== 'claude'}><ClaudeSettings /></div>
       <div hidden={current.id !== 'display'}>
+        <ThemePicker />
         <p class="lead">How Pressure ink is drawn in every view (the Library, the Timeline and the Editor). Never changes what is saved.</p>
         <SketchStyleSettings />
       </div>
@@ -129,15 +134,15 @@
   }
   .nav-item {
     display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 6px 10px;
-    border: none; border-radius: 6px; background: transparent; color: var(--text-primary); font: inherit;
+    border: none; border-radius: var(--radius); background: transparent; color: var(--text-primary); font: inherit;
     text-align: left; cursor: pointer;
   }
-  .nav-item:hover { background: rgba(255, 255, 255, 0.05); }
+  .nav-item:hover { background: var(--hover); }
   .nav-item.on { background: var(--selected-bg); box-shadow: inset 2px 0 0 var(--selected-line); }
   .nav-label { font-size: 0.88rem; font-weight: 500; }
   .nav-status {
     max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: 0.72rem; color: var(--text-secondary);
+    font-size: 12px; color: var(--text-secondary);
   }
   .nav-status.warn { color: var(--warning); }
   .nav-keys {
@@ -146,13 +151,13 @@
   }
   .nav-keys:hover { color: var(--text-primary); }
   .nav-keys kbd {
-    padding: 0 4px; border: 1px solid var(--border); border-radius: 3px; font: inherit; font-size: 0.72rem;
+    padding: 0 4px; border: 1px solid var(--border); border-radius: 3px; font: inherit; font-size: 12px;
   }
   .pane { flex: 1; min-width: 0; padding: 14px 18px; overflow: auto; }
   .pane-title { margin: 0 0 12px; font-size: 1rem; font-weight: 600; }
   .lead { margin: 0 0 12px; font-size: 0.8rem; color: var(--text-secondary); }
   .s-btn {
-    margin-top: 12px; padding: 7px 14px; border-radius: 6px; font: inherit; font-size: 0.85rem; cursor: pointer;
+    margin-top: 12px; padding: 7px 14px; border-radius: var(--radius); font: inherit; font-size: 0.85rem; cursor: pointer;
     background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border);
   }
   .s-btn:hover:not(:disabled) { background: var(--border); }

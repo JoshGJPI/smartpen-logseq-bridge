@@ -94,24 +94,26 @@
   .row { display: flex; align-items: center; gap: 12px; }
   .lbl { width: 84px; flex-shrink: 0; color: var(--text-secondary); font-size: 0.85rem; }
   select {
-    flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px;
+    flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius);
     background: var(--bg-secondary); color: var(--text-primary); font-size: 0.85rem;
   }
   input[type='range'] { flex: 1; min-width: 0; accent-color: var(--selected-line); }
-  .mm { width: 58px; color: var(--text-primary); font-size: 0.85rem; font-variant-numeric: tabular-nums; text-align: right; }
+  .mm { width: 62px; white-space: nowrap; color: var(--text-primary); font-size: 0.85rem; font-variant-numeric: tabular-nums; text-align: right; }
   .reset {
-    padding: 2px 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-secondary);
+    padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-secondary);
     color: var(--text-secondary); font-size: 0.75rem; cursor: pointer;
   }
   .reset:disabled { opacity: 0.4; cursor: default; }
-  .seg { display: flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+  .seg { display: flex; }
   .seg button {
-    padding: 5px 14px; border: none; background: var(--bg-secondary); color: var(--text-secondary);
+    padding: 5px 14px; color: var(--text-secondary);
     font-size: 0.85rem; cursor: pointer;
+    background: none;
+    border: none;
+    border-bottom: 2px solid var(--rule);
   }
-  .seg button + button { border-left: 1px solid var(--border); }
   .seg button:hover { color: var(--text-primary); }
-  .seg button.on { background: var(--selected-bg); color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--selected-line); }
+  .seg button.on { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
   .check { display: flex; align-items: center; gap: 8px; color: var(--text-primary); font-size: 0.85rem; cursor: pointer; }
   .hint { margin: -4px 0 0 96px; color: var(--warning); font-size: 0.78rem; }
 

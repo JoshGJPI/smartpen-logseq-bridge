@@ -14,6 +14,7 @@
   import { plural } from '$lib/plural.js';
   import TagManager from './TagManager.svelte';
   import TagDetails from './TagDetails.svelte';
+  import MarginPage from '../ui/MarginPage.svelte';
   import { confirmDiscard } from '$stores/confirm.js';
 
   let selected = null;
@@ -33,7 +34,7 @@
   $: if (selected && !all.some((r) => r.tag === selected)) selected = null;
 </script>
 
-<div class="tmv">
+<div class="tmv"><MarginPage margin={48}><div class="tmv-in">
   <div class="tmv-head">
     <h2>Manage tags</h2>
     <span class="tmv-sum">{count} {plural(count, 'tag')} · rename, merge or delete; Details for a tag's type, names and notes; click a tag to see its pages</span>
@@ -46,18 +47,20 @@
       {/key}
     {/if}
   </div>
-</div>
+</div></MarginPage></div>
 
 <style>
-  .tmv { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
-  .tmv-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 16px; }
-  .tmv-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: #222; }
-  .tmv-sum { font-size: 13px; color: #888; }
-  .tmv-body { display: flex; align-items: flex-start; gap: 16px; }
-  .tmv-body :global(.tm) { flex: 1; min-width: 0; max-width: 820px; }
-  .tmv-body :global(.td) { flex: 0 0 320px; position: sticky; top: 0; }
-  @media (max-width: 1000px) {
-    .tmv-body.split { flex-direction: column; }
-    .tmv-body :global(.td) { flex: none; width: 100%; max-width: 820px; position: static; box-sizing: border-box; }
+.tmv { flex: 1; min-height: 0; overflow-y: auto; }
+  .tmv-in { padding: 16px 24px 32px calc(var(--margin-col) + 24px); }
+  .tmv-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 10px; }
+  h2 { font-size: 23px; font-weight: 600; line-height: 36px; }
+  .tmv-sum { font-size: 13.5px; color: var(--text-soft); }
+  .tmv-body { display: flex; align-items: flex-start; gap: 24px; }
+  .tmv-body :global(.tm) { flex: 1; min-width: 0; max-width: 860px; }
+  .tmv-body :global(.td) { flex: 0 0 320px; position: sticky; top: 12px; }
+  /* Side by side only where the whole table still fits beside the form. */
+  @media (max-width: 1640px) {
+    .tmv-body.split { flex-direction: column-reverse; align-items: stretch; }
+    .tmv-body :global(.td) { flex: none; width: 100%; max-width: 860px; position: static; }
   }
 </style>

@@ -173,11 +173,11 @@
 {/if}
 
 <style>
-  .dialog-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: 1000; }
+  .dialog-backdrop { position: fixed; inset: 0; background: var(--scrim); z-index: 1000; }
   .dialog {
     position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    background: var(--bg-primary); border: 1px solid var(--border); border-radius: 12px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+    background: var(--bg-primary); border: 1px solid var(--border); border-radius: 0;
+    box-shadow: var(--shadow-dialog);
     width: min(1400px, calc(100vw - 48px)); height: min(820px, 90vh);
     display: flex; flex-direction: column; z-index: 1001;
   }
@@ -194,10 +194,10 @@
   .hint-empty { margin: -6px 0 0; color: var(--text-secondary); font-size: 0.8rem; }
 
   .progress { margin-right: auto; color: var(--text-secondary); font-size: 0.8rem; }
-  .btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 0.875rem; font-weight: 500; cursor: pointer; }
+  .btn { padding: 8px 16px; border: none; border-radius: var(--radius); font-size: 0.875rem; font-weight: 500; cursor: pointer; }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); }
   .btn-secondary:hover:not(:disabled) { background: var(--bg-secondary); }
-  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary { background: var(--accent); color: var(--paper); }
   .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
 </style>

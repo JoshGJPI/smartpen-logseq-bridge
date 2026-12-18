@@ -16,6 +16,10 @@
   pages, Untagged, a filtered grid), notebook then page. setReadingOrder() is
   the Book | Tag toggle.
 
+  Focus mode (Field Book slice 4: lib/viewer/focus-mode.js, stores/focus-mode.js) is this reader with everything
+  around the pages gone: `view` swaps the content mode and spread for focus mode's own while it is on, so leaving it
+  comes back to the same page and view. FocusControl opens and closes it, through the same unsaved-edits question.
+
   Reads page data lazily: the savedPages records are lightweight (no strokes),
   so each page view loads its PageDoc through the LRU page cache.
 -->
@@ -27,16 +31,21 @@
     pagesByBook, recordRecentView, viewerDirty, clearAllViewerDirty, viewerSelection, setViewerSelection,
     clearViewerSelection, libraryNotebook, showLibraryGrid, openLibraryView, transcriptEditing, readerPages,
     clearReaderFocus, readerFocus, readerSequence, setReaderSequence, setReaderOrder, readingList, readingSequence,
+    readingLabel, bookAliases,
   } from '$stores';
   import { DISCARD_PROMPT } from '$lib/navigation.js';
+  import { notebookName } from '$utils/formatting.js';
   import { confirmDiscard } from '$stores/confirm.js';
   import { replaceNextView } from '$stores/view-history.js';
   import { pageIdOf as idOf, resolveGoToPage, turnTarget, zoomText } from '$lib/viewer/page-reader.js';
   import { goToPageFocus, requestReaderEdit, dropStaleReaderEdit } from '$stores/viewer.js';
-  import { landingInSequence } from '$lib/viewer/reading-order.js';
+  import { landingInSequence, sequenceCrumb } from '$lib/viewer/reading-order.js';
   import { resolveSlots, visiblePageIds, readerKeyAction } from '$lib/viewer/reader-layout.js';
   import { modalOpen } from '$lib/left-panel.js';
+  import { focusMode, focusParts, setFocusPart, readerActions } from '$stores/focus-mode.js';
+  import { focusView } from '$lib/viewer/focus-mode.js';
   import LibraryBrowse from './LibraryBrowse.svelte';
+  import FocusControl from './FocusControl.svelte';
   import ReaderSpread from './ReaderSpread.svelte';
 
   // Shared viewer state, bound by App.svelte so the pane toolbar (breadcrumb,
@@ -52,6 +61,9 @@
   $: selectedBook = $viewerSelection ? $viewerSelection.book : null;
   $: selectedPageId = $viewerSelection ? $viewerSelection.pageId : null;
 
+  // What the pages show: the reader's own choice, or focus mode's while it is on.
+  $: view = $focusMode ? focusView($focusParts) : { contentMode, spread: twoPageMode };
+
   // What ←/→ turn through: the open notebook, or the Tag order sequence.
   $: currentPages = $readingList.pages;
   $: inTagOrder = $readingList.order === 'tag';
@@ -62,27 +74,30 @@
   // An E / Edit lines… request for a page no longer shown is dropped (v4.0.0 review fix).
   $: dropStaleReaderEdit([leftRecord, rightRecord].map((r) => (r ? { book: String(r.book), pageId: String(idOf(r)) } : null)));
   $: rightRecord =
-    twoPageMode && currentIndex >= 0 && currentIndex + 1 < currentPages.length
+    view.spread && currentIndex >= 0 && currentIndex + 1 < currentPages.length
       ? currentPages[currentIndex + 1]
       : null;
   // No page open: one notebook's page grid, if it still has pages, else the home.
   $: gridBook = !leftRecord && $libraryNotebook && ($pagesByBook[$libraryNotebook] || []).length ? $libraryNotebook : null;
   $: openBook = leftRecord ? selectedBook : gridBook;
-  $: hasPrev = turnTarget(currentIndex, currentPages.length, 'prev', twoPageMode) >= 0;
-  $: hasNext = turnTarget(currentIndex, currentPages.length, 'next', twoPageMode) >= 0;
+  $: hasPrev = turnTarget(currentIndex, currentPages.length, 'prev', view.spread) >= 0;
+  $: hasNext = turnTarget(currentIndex, currentPages.length, 'next', view.spread) >= 0;
 
   // While a transcript is being edited, both slots may focus that one page (lib/viewer/reader-layout.js).
   // `editingSide` says which physical slot hosts the editor ('left' | 'right'); null means browsing.
   // Keying panes by record id keeps the editor slot's identity (and draft) across the transition.
   let editingSide = null;
   $: ({ editingRecord, pinEdit, slotA, slotB, showSlotB, canTurn } =
-    resolveSlots({ leftRecord, rightRecord, editingSide, contentMode, twoPageMode }));
+    resolveSlots({ leftRecord, rightRecord, editingSide, contentMode: view.contentMode, twoPageMode: view.spread }));
   $: transcriptEditing.set(editingSide != null);
   $: readerPages.set(visiblePageIds({ slotA, slotB, showSlotB, pinEdit, editingRecord, selectedBook }));
   onDestroy(() => {
     transcriptEditing.set(false);
     readerPages.set([]);
+    readerActions.set(null);
   });
+  // For the toolbar and the pages panel, which are not this pane's children.
+  $: readerActions.set({ goToPage, openFocus, turn, hasPrev: !!leftRecord && canTurn && hasPrev, hasNext: !!leftRecord && canTurn && hasNext });
 
   // A task's page link (v3.4.0) points at a transcript line: on Strokes the
   // line wouldn't show, so the reader moves to Ink + text, once per request.
@@ -156,7 +171,7 @@
   }
 
   function turn(dir) {
-    const t = turnTarget(currentIndex, currentPages.length, dir, twoPageMode);
+    const t = turnTarget(currentIndex, currentPages.length, dir, view.spread);
     if (t < 0) return;
     // A page turn replaces the current Back entry (v3.13.0): Back leaves the reading. Armed only once
     // the draft question is settled, so a turn kept at the confirm leaves the next view alone.
@@ -171,18 +186,29 @@
   // and an open transcript editor.
   function onKey(e) {
     if (!leftRecord || modalOpen()) return;
-    if (e.key === 'Escape' && !e.defaultPrevented) clearReaderFocus();
+    if (e.key === 'Escape' && !$focusMode && !e.defaultPrevented) clearReaderFocus();
     // A ⋯ menu that is open owns the keys (v4.0.0 review fix: E edited the page behind it).
     const menuOpen = typeof document !== 'undefined' && !!document.querySelector('[role="menu"]');
     const action = readerKeyAction(e, { editing: editingSide != null, menuOpen });
     if (!action) return;
-    if (action.kind === 'turn' && turnTarget(currentIndex, currentPages.length, action.dir, twoPageMode) < 0) return;
+    if (action.kind === 'turn' && turnTarget(currentIndex, currentPages.length, action.dir, view.spread) < 0) return;
     e.preventDefault();
     if (action.kind === 'turn') turn(action.dir);
     else if (action.act === 'goto') goToPageFocus.update((n) => n + 1);
     else if (action.act === 'edit') editLeftPage();
     else zoomAll(action.act === 'zoom-in' ? 'in' : action.act === 'zoom-out' ? 'out' : 'fit');
   }
+
+  // Focus mode (FocusControl): what its bar says, and what it needs to know of the pages.
+  let focusControl = null;
+  let viewerEl;
+  let zoomed = false;
+  let marked = false;
+  const openFocus = () => focusControl?.setFocus(true);
+  $: focusPlace = !$focusMode || !leftRecord ? null : {
+    names: [slotA, showSlotB && !pinEdit ? slotB : null].filter(Boolean).map((s) => `P${idOf(s.record)}`).join(' · '),
+    where: sequenceCrumb(currentIndex, currentPages.length, view.spread)
+  };
 
   /**
    * "Go to page…" in the open notebook (or its page grid): false when no such
@@ -216,7 +242,8 @@
   /** E: edit the left (or only) page's transcript; Ink mode shows its text first. */
   function editLeftPage() {
     if (!leftRecord) return;
-    if (contentMode === 'strokes') contentMode = 'inktext';
+    if ($focusMode) setFocusPart('text', true);
+    else if (contentMode === 'strokes') contentMode = 'inktext';
     requestReaderEdit(leftRecord.book, idOf(leftRecord));
   }
 
@@ -249,7 +276,7 @@
   $: if ($readerModeRequest) takeModeRequest($readerModeRequest);
   function takeModeRequest(r) {
     readerModeRequest.set(null);
-    setContentMode(r.mode);
+    if (!$focusMode) setContentMode(r.mode); // focus mode always shows the ink
   }
 
   export function toggleSpread() { settle(() => { twoPageMode = !twoPageMode; }); }
@@ -260,10 +287,23 @@
 
 <svelte:window on:keydown={onKey} />
 
-<div class="book-viewer">
+<div class="book-viewer" tabindex="-1" bind:this={viewerEl}>
   {#if !leftRecord}
     <LibraryBrowse {gridBook} onOpen={openFromGrid} onOpenNotebook={openNotebook} />
   {:else}
+    <FocusControl
+      bind:this={focusControl}
+      readerView={{ contentMode, spread: twoPageMode }}
+      {editingSide}
+      {marked}
+      {zoomed}
+      {settle}
+      homeEl={viewerEl}
+      name={inTagOrder ? $readingLabel : notebookName(selectedBook, $bookAliases)}
+      place={focusPlace}
+      onGoTo={goToPage}
+      onFit={() => zoomAll('fit')}
+    />
     <ReaderSpread
       bind:this={spreadView}
       bind:zoomA
@@ -273,7 +313,15 @@
       {showSlotB}
       {pinEdit}
       {editingRecord}
-      {twoPageMode}
+      bind:moved={zoomed}
+      bind:marked
+      twoPageMode={view.spread}
+      focus={$focusMode}
+      parts={$focusParts}
+      pages={currentPages}
+      index={currentIndex}
+      onOpenPage={openRecord}
+      onAllPages={() => (inTagOrder ? openSequenceOrigin() : openNotebook(selectedBook))}
       {canTurn}
       {hasPrev}
       {hasNext}
@@ -290,10 +338,9 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    background: #f5f5f5;
-    border-radius: 12px;
+    background: var(--page);
     overflow: hidden;
-    border: 1px solid #e0e0e0;
     position: relative;
+    outline: none;
   }
 </style>

@@ -9,7 +9,8 @@ import { setPageTranscription, setIsTranscribing } from './transcription.js';
 import { hasMyScriptCredentials, getMyScriptCredentials } from './settings.js';
 import { pageOrientations } from './orientation.js';
 import { contextInkPageKeys } from './context-ink.js';
-import { log, setActiveTab } from './ui.js';
+import { log, setActiveTab, revealLeftPanel } from './ui.js';
+import { viewerMode } from './viewer.js';
 import { pageNameNow } from './book-aliases.js';
 import { transcribeStrokes } from '$lib/myscript-api.js';
 import { myscriptFailureKind, describeMyScriptFailure, stopsBatch, batchStopText } from '$lib/myscript-errors.js';
@@ -144,7 +145,8 @@ export async function transcribeCanvas(strokesToSend, { selection = false, keepT
       }
     }
 
-    if (!keepTab) setActiveTab('transcription');
+    // The Editor's panel starts closed, so a result opens it; elsewhere (you moved on meanwhile) only the tab changes.
+    if (!keepTab) (successCount > 0 && get(viewerMode) === 'editor' ? revealLeftPanel : setActiveTab)('transcription');
     if (successCount > 0) log(`Transcription complete: ${successCount}/${totalPages} ${plural(totalPages, 'page')} successful`, 'success');
     if (errorCount > 0) log(`${errorCount} ${plural(errorCount, 'page')} failed to transcribe`, 'error');
     if (stopped) {

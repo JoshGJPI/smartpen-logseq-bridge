@@ -170,12 +170,12 @@
   .summary {
     font-size: 0.85rem;
     font-weight: 600;
-    color: var(--text-primary, #eee);
+    color: var(--text-primary);
   }
 
   .count {
-    font-size: 0.72rem;
-    color: var(--text-secondary, #a0a0a0);
+    font-size: 12px;
+    color: var(--text-secondary);
   }
 
   .presets {
@@ -189,21 +189,21 @@
     padding: 5px 10px;
     font-size: 0.75rem;
     font-weight: 500;
-    border: 1px solid var(--border, #333);
-    border-radius: 4px;
-    background: var(--bg-tertiary, #2a2a3e);
-    color: var(--text-primary, #eee);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
     cursor: pointer;
   }
 
   .preset-btn:hover {
-    border-color: #7c5cff;
+    border-color: var(--sketch);
   }
 
   .preset-btn.active {
-    background: #7c5cff;
-    border-color: #7c5cff;
-    color: white;
+    background: var(--sketch);
+    border-color: var(--sketch);
+    color: var(--paper);
   }
 
   .control {
@@ -218,24 +218,24 @@
     align-items: baseline;
     gap: 8px;
     font-size: 0.78rem;
-    color: var(--text-secondary, #a0a0a0);
+    color: var(--text-secondary);
   }
 
   .control .value {
     font-variant-numeric: tabular-nums;
-    color: var(--text-primary, #eee);
+    color: var(--text-primary);
     font-weight: 600;
   }
 
   .control input[type='range'] {
     width: 100%;
-    accent-color: #7c5cff;
+    accent-color: var(--link);
   }
 
   .control-hint,
   .hint {
-    font-size: 0.72rem;
-    color: var(--text-secondary, #a0a0a0);
+    font-size: 12px;
+    color: var(--text-secondary);
     margin: 0;
     line-height: 1.4;
   }

@@ -85,10 +85,10 @@
     background: var(--bg-tertiary);
     color: var(--text-primary);
     border: 1px solid var(--border);
-    border-radius: 5px;
+    border-radius: var(--radius);
     font-size: 0.8rem;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s;
     white-space: nowrap;
   }
 
@@ -104,7 +104,7 @@
 
   .tool-btn.primary {
     background: var(--accent);
-    color: white;
+    color: var(--paper);
     border-color: var(--accent);
   }
 
@@ -112,11 +112,11 @@
     opacity: 0.9;
   }
 
-  .tool-btn.danger:not(:disabled) { color: #f87171; }
+  .tool-btn.danger:not(:disabled) { color: var(--error); }
 
   .tool-btn.suggest {
-    background: #f59e0b;
-    color: white;
-    border-color: #f59e0b;
+    background: var(--attention);
+    color: var(--paper);
+    border-color: var(--attention);
   }
 </style>

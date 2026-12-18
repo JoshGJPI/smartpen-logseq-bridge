@@ -6,6 +6,86 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v5.0.0 — Field Book: the new look, background colors and a faster Library (December 2026)
+
+Josh liked how the app worked and found its look generic. Five rounds of mockups settled on a "field book": ruled rows,
+a red double margin line, slab headings, plain text tabs with an orange underline. It was built on a branch as a test
+build with its own profile (`SMARTPEN_PROFILE`, `npm run dev:fieldbook`) and invented demo data
+(`scripts/make-demo-data.mjs`), in seven slices, each with a report. Spec, mockups and reports:
+`docs/style-refresh/` (FIELD-BOOK-SPEC.md, reports/). The PageDoc format, sidecars, save, merge, transcription, pen and
+MCP code are unchanged; `PAGE_DOC_VERSION` stays 2.0.
+
+- **One set of tokens.** Every color, font, radius and shadow is in `src/styles/theme.css`; the 19 old variables became
+  aliases, then about 1,300 hard-coded hexes in components were replaced. Three bundled fonts (Zilla Slab for headings,
+  Public Sans for text, Overpass Mono for numbers and times), local files with their licenses, so the app works offline.
+  Nothing under 12 px; text contrast at least 4.5:1, checked by a test. Hexes stay only where CSS can't reach: canvas
+  drawing, ink role colors, page SVGs and the print document.
+- **Header** as text tabs (Library · Timeline · Editor · Tasks with its open count) with an orange edge down the left of
+  the window. Tasks became a tab like the others.
+- **Timeline.** The left panel is gone there (it returns only while Search is open) and the Days tab with it. A month
+  strip runs across the top: weekday, bar and number per day, weeks and months when zoomed out, with the old zoom, pan,
+  drag-to-pick and arrow keys kept (`lib/timeline-range.js`, not a second set of rules). Day numbers sit in a date column
+  left of the red line, sitting times under them. A Transcript switch shows each sitting's own lines beside its ink,
+  taken from the page the feed already holds (`lib/viewer/feed-lines.js`; on an untrusted page the whole text with a
+  note). One date control replaced the strip's own arrows (`lib/range-picker.js`). "Pointed here" reads **Points to
+  today** (or the day's date). Today sits above the month.
+- **Tasks.** Grouped by project with the **number leading** at heading size, the name after it only when there is one,
+  then "4 TODO, 1 WAITING". A strip of open tasks by the day they were written (filled TODO, outlined WAITING), the
+  oldest always named. Sort Newest first, **Oldest first** or Date in the task; Group by One list. WAITING tasks show
+  **days waiting**, counted from the day written (nothing records when a task was marked WAITING, so "5+ days" on a page
+  written over several days). A task on a page written over several days now takes its own line's day where the links
+  are trusted (`withWrittenDays`). Task text opens its page with the line marked. "Overdue" is gone everywhere: a date
+  written in a task still shows, as where it points.
+- **Reader.** A pages panel at the left lists the open notebook's pages, newest first, from scan records only. **Focus
+  mode** (`F`) fills the window with two pages side by side as large as fit; Pages `P`, Transcript `T`, Details `I` and
+  One page `1` can be added, remembered on this computer; `Esc` leaves. It is the same reader moved, not a second one
+  (`lib/viewer/portal.js`), so an unsaved edit, hover and ticks carry over. Page turns moved to the toolbar.
+- **Editor.** The left panel is closed by default as a rail of three icons (On canvas, Transcripts, Pages), remembered
+  apart from the Library's. One tool row above, one thin view bar below (`styles/editor-bars.css`); the canvas went from
+  1012 × 736 to 1446 × 775 at 1500 px. Opening or closing the panel keeps the same ink in view
+  (`lib/canvas-keep-view.js`). Page names on the canvas keep one readable size and fit their sheet
+  (`lib/canvas-labels.js`). A finished Transcribe opens the panel on Transcripts.
+- **Library home and tag pages.** Today's sections in today's order. Notebook cards list up to four project numbers with
+  their names, open tasks, sketches, percent transcribed and pages to relink (`lib/library-facts.js`, from memory only);
+  the home's Tasks shows the three newest open tasks as rows that tick. A project's page leads with the number.
+- **Resizable panels.** The left panel (the Editor's apart), the Timeline's transcript, ink and Points to column, the
+  reader's transcript and tags, focus mode's columns. Double-click resets. Sizes in localStorage.
+- **Background colors** (Settings → Display): White, Grey, Stone, **Oat** (the default) and Kraft. Ink and text stay
+  dark on every one; the sheet gets dimmer, never black. The Editor's canvas is see-through, so it shows the sheet's
+  color; a printed page image multiplies onto it. Prints stay white paper: the print document never reads the tokens.
+- **Ticking tasks on the Timeline.** "3 open" beside a page's name opens its tasks under the entry; a click ticks
+  TODO or WAITING to DONE and back to TODO, with Undo. A completed task stays, struck through, until the list closes.
+  The boxes in Points to today work too. Every tick goes through `changeTask()`. A task with no project shows its person
+  where the number would be.
+
+**A task in no project's block no longer takes the page's first project tag.** `projectOfTask()` fell back to the first
+project tag on the page, so a lunch note under a person's name took a job number from another block.
+`pageProjectFallback` now gives a project only when one covers the whole page (written nowhere on it), or when the page
+has one number and the task is not under a line naming a person on the page.
+
+**Performance** (reports/performance.md, an invented library of 446 pages and 446,000 strokes): a reload went from
+1,260 to 400 ms, the Library home's thumbnails from 1,010 to 200 ms (elements from about 20,000 to 610), a 144-page
+notebook from 1,230 to 270 ms, and reading a 1,000-stroke page from 45 to 8 ms. Thumbnails are one simplified path
+(`page-svg.js` `simplifyLine`, about 40 KB instead of 400 KB, 1,000 kept instead of 150). A page crosses from main as
+text and is parsed in the window (`storage:getPageText`); as an object it was copied point by point. The scan keeps its
+records in `<userData>/scan-cache/` and reads only files whose time or size changed; Rescan reads all.
+
+**The Timeline froze with two task lists open.** Every open list calls `noteTaskList()` when the store changes, and it
+always set the store. A Svelte store announces an object even when it is the same one, so the two lists woke each other
+forever. It now sets the store only when a row was added.
+
+**Rejected:** the drawing-set look (title blocks, sheet frames), heavy filled selected tabs, a black or dark theme with
+white ink (the colors stop at Kraft), and deadlines on tasks (no due dates, no "overdue", no grouping by due date).
+
+**After the final test** (Josh, 2026-12-18; pen linking, live and offline import and Save PDF confirmed): every task box on
+the Timeline ticks in place, the Transcript column's and the narrow Points to list's too, and an entry lists only the
+tasks written in that sitting (`lib/feed-tasks.js` `sittingTaskRows`) when the page's lines are linked to its ink, plus
+any task with no ink on the page; an unlinked page still lists its whole page under each sitting.
+
+**Limitations:** slider tracks stay native white; thin ink in
+thumbnails is faint on the dimmer colors; the Tasks view draws every row (slow with thousands); saving still sends the
+page as an object. Not yet tried with a real pen or MyScript in the new look. Details in KNOWN-LIMITATIONS.md.
+
 ## v4.14.0 — Live pen window on the Timeline (December 2026)
 
 Josh asked to see what he is writing on the Timeline while the pen is linked. Design, measurements and decisions:

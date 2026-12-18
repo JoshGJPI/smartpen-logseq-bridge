@@ -72,14 +72,14 @@
 
   .stat-badge {
     padding: 2px 8px;
-    border-radius: 10px;
-    font-size: 0.7rem;
+    border-radius: 0;
+    font-size: 12px;
     font-weight: 600;
   }
 
-  .stat-badge.synced { background: rgba(107, 114, 128, 0.2); color: #9ca3af; }
-  .stat-badge.new { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
-  .stat-badge.modified { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+  .stat-badge.synced { background: var(--hover); color: var(--text-soft); }
+  .stat-badge.new { background: color-mix(in srgb, var(--link) 15%, transparent); color: var(--link); }
+  .stat-badge.modified { background: color-mix(in srgb, var(--attention) 15%, transparent); color: var(--attention); }
 
   .preview-toggle {
     display: flex;
@@ -89,7 +89,7 @@
     background: var(--bg-tertiary);
     color: var(--text-secondary);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: var(--radius);
     font-size: 0.75rem;
     font-weight: 500;
     cursor: pointer;
@@ -105,7 +105,7 @@
   .preview-toggle.active {
     color: var(--text-primary);
     border-color: var(--accent);
-    background: rgba(59, 130, 246, 0.12);
+    background: color-mix(in srgb, var(--link) 12%, transparent);
   }
 
   .close-btn {
@@ -114,8 +114,8 @@
     color: var(--text-secondary);
     cursor: pointer;
     padding: 4px;
-    border-radius: 4px;
-    transition: all 0.2s;
+    border-radius: var(--radius);
+    transition: background-color 0.2s;
     flex-shrink: 0;
   }
 

@@ -60,13 +60,13 @@
 {/if}
 
 <style>
-  .thn { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: #62626e; }
-  .thn.warn { color: #7a4f00; }
+  .thn { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--text-soft); }
+  .thn.warn { color: var(--attention); }
   button {
     padding: 0;
     border: none;
     background: none;
-    color: #2f5fd8;
+    color: var(--link);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;

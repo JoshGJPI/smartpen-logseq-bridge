@@ -182,7 +182,7 @@ export function closeActivityLogDialog() {
  *
  * For callers where the user asked to see the panel (search, Review, "Change
  * range"). A collapsed panel would otherwise change state nobody can see. Passive
- * callers, such as the post-transcription tab switch and the Book View ink click,
+ * callers, such as the Book View ink click (and a Transcribe that ends away from the Editor),
  * use `setActiveTab` instead so a panel the user collapsed stays collapsed.
  * @param {string} [tabId]
  */

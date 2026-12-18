@@ -1,6 +1,6 @@
 <!--
-  StripScroll.svelte — the activity strip's scroll bar (Nov 2026). A native
-  scroll bar styled 6 px tall, over a spacer as wide as all the ink at the
+  StripScroll.svelte — the activity strip's scroll bar (Nov 2026), along the strip's
+  foot. A native scroll bar styled 6 px tall, over a spacer as wide as all the ink at the
   strip's zoom, so the browser shows the thumb only while zoomed in. Scrolling
   calls onPan(days); a scroll set here to follow the view is ignored.
 -->
@@ -39,10 +39,12 @@
 </div>
 
 <style>
-  .ss { height: 6px; margin-top: 1px; overflow-x: auto; overflow-y: hidden; }
+  .ss { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; overflow-x: auto; overflow-y: hidden; }
   .ss > div { height: 1px; }
   .ss::-webkit-scrollbar { height: 6px; }
-  .ss::-webkit-scrollbar-track { background: transparent; }
-  .ss::-webkit-scrollbar-thumb { background: #cfd0d8; border-radius: 3px; }
-  .ss::-webkit-scrollbar-thumb:hover { background: #a9abb7; }
+  .ss::-webkit-scrollbar-track { background: linear-gradient(var(--rule), var(--rule)) bottom / 100% 4px no-repeat; }
+  .ss::-webkit-scrollbar-thumb {
+    background: var(--text-soft); background-clip: padding-box; border: 0 solid transparent; border-top-width: 2px; border-radius: 0;
+  }
+  .ss::-webkit-scrollbar-thumb:hover { background-color: var(--text); }
 </style>

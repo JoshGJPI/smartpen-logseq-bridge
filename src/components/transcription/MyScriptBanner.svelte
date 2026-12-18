@@ -20,7 +20,7 @@
 {#if f}
   <div class="msb" role="alert">
     <div class="msb-txt">
-      <strong>⚠ {f.message}</strong>
+      <strong>{f.message}</strong>
       {#if stop}<span>{f.where} {stop}</span>{/if}
       {#if f.kind === 'quota' || used}
         <span class="msb-n">Requests from this computer this month: {used.toLocaleString('en-US')} (free plan: {FREE_REQUESTS_PER_MONTH.toLocaleString('en-US')})</span>
@@ -38,23 +38,23 @@
     gap: 10px;
     margin: 0 0 10px;
     padding: 8px 10px;
-    border: 1px solid #f59e0b;
+    border: 1px solid var(--attention);
     border-left-width: 3px;
-    border-radius: 6px;
-    background: rgba(245, 158, 11, 0.1);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--attention) 10%, transparent);
     font-size: 0.8rem;
     line-height: 1.4;
   }
   .msb-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-  .msb-n { color: var(--text-secondary, #888); }
+  .msb-n { color: var(--text-secondary); }
   .msb-link, .msb-x {
     padding: 0;
     border: none;
     background: none;
-    color: var(--accent, #4a7cf7);
+    color: var(--accent);
     font: inherit;
     cursor: pointer;
     white-space: nowrap;
   }
-  .msb-x { color: var(--text-secondary, #888); }
+  .msb-x { color: var(--text-secondary); }
 </style>

@@ -48,16 +48,16 @@
 </div>
 
 <style>
-  .rsp-backdrop { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.35); }
+  .rsp-backdrop { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; background: var(--scrim); }
   .rsp {
-    width: min(440px, 92vw); padding: 16px 18px; border-radius: 10px; background: var(--bg-primary, #fff);
-    color: var(--text-primary, #222); border: 1px solid var(--border, #ddd); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
+    width: min(440px, 92vw); padding: 16px 18px; border-radius: 0; background: var(--bg-primary);
+    color: var(--text-primary); border: 1px solid var(--border); box-shadow: var(--shadow-dialog);
   }
   .rsp-title { margin: 0 0 6px; font-weight: 600; }
-  .rsp-sub { margin: 0 0 10px; font-size: 13px; color: var(--text-secondary, #666); }
-  .rsp-ink { margin-bottom: 12px; padding: 6px 8px; background: #fff8eb; border: 1px solid #f3dfb5; border-radius: 5px; color: #555; }
+  .rsp-sub { margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); }
+  .rsp-ink { margin-bottom: 12px; padding: 6px 8px; background: var(--attention-fill); border: 1px solid color-mix(in srgb, var(--attention) 35%, transparent); border-radius: var(--radius); color: var(--text-soft); }
   .rsp-actions { display: flex; justify-content: flex-end; gap: 8px; }
-  .rsp-btn { padding: 6px 12px; border: 1px solid var(--border, #ccc); border-radius: 6px; background: var(--bg-tertiary, #f2f2f2); color: inherit; font: inherit; cursor: pointer; }
-  .rsp-btn.danger { background: var(--destructive); border-color: var(--destructive); color: #fff; }
+  .rsp-btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-tertiary); color: inherit; font: inherit; cursor: pointer; }
+  .rsp-btn.danger { background: var(--destructive); border-color: var(--destructive); color: var(--paper); }
   .rsp-btn.danger:hover { background: var(--destructive-hover); border-color: var(--destructive-hover); }
 </style>

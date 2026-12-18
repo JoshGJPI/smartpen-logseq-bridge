@@ -247,9 +247,9 @@ describe('Search tab (v4.1.0)', () => {
   it('is added to every destination only while open, and resolves only then', () => {
     expect(tabsFor('library', { search: true })).toEqual(['contents', 'search']);
     expect(tabsFor('editor', { search: true })).toEqual(['strokes', 'transcription', 'saved-pages', 'search']);
-    expect(tabsFor('timeline')).toEqual(['dates']);
+    expect(tabsFor('timeline')).toEqual([]);
     expect(resolvePanelTab('timeline', 'search', { search: true })).toBe('search');
-    expect(resolvePanelTab('timeline', 'search')).toBe('dates');
+    expect(resolvePanelTab('timeline', 'search')).toBeUndefined();
     expect(panelUsesHeading(tabsFor('library', { search: true }))).toBe(false);
   });
 });
@@ -257,7 +257,7 @@ describe('Search tab (v4.1.0)', () => {
 describe('panelUsesHeading (V4-23)', () => {
   it('a destination with one tab gets a heading; the Editor keeps its tabs', () => {
     expect(panelUsesHeading(tabsFor('library'))).toBe(true);
-    expect(panelUsesHeading(tabsFor('timeline'))).toBe(true);
+    expect(panelUsesHeading(tabsFor('timeline', { search: true }))).toBe(true);
     expect(panelUsesHeading(tabsFor('editor'))).toBe(false);
     expect(panelUsesHeading(null)).toBe(false);
   });

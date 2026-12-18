@@ -49,11 +49,10 @@
   .mc { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .ok { color: var(--success); }
   .dim { color: var(--text-secondary); font-style: italic; }
-  .moved { font-size: 0.68rem; padding: 0 4px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary); }
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-  .seg button { padding: 2px 8px; font-size: 0.75rem; border: none; background: transparent; color: var(--text-secondary); cursor: pointer; }
-  .seg button + button { border-left: 1px solid var(--border); }
-  .seg button.on { background: var(--selected-bg); color: var(--text-primary); box-shadow: inset 0 -2px 0 var(--selected-line); }
+  .moved { font-size: 12px; padding: 0 4px; border-radius: var(--radius); border: 1px solid var(--border); color: var(--text-secondary); }
+  .seg { display: inline-flex; }
+  .seg button { padding: 2px 8px; font-size: 0.75rem; color: var(--text-secondary); cursor: pointer; background: none; border: none; border-bottom: 2px solid var(--rule); }
+  .seg button.on { background: none; color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
   .seg button:disabled { opacity: 0.5; cursor: default; }
   /* A matched row shows its Link / Don't link only on hover or focus, or once refused. */
   .mc:not(.confirm):not(.refused) .seg { display: none; }

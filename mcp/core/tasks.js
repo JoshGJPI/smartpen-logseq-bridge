@@ -63,7 +63,7 @@ export function personTags(scan, person) {
 
 /**
  * The non-state filters: book, project (the row's project from buildTaskRows:
- * the nearest tagged project number, else the first project tag; 'untagged' for
+ * the nearest tagged project number, else a project tag covering the page; 'untagged' for
  * none), tags (all must be on the page), from/to (the page has ink on a local
  * day in range), text (task or parent text, case-insensitive), people (v3.23.0:
  * Person tags, one of which must be in the row's `people`, its block scope).

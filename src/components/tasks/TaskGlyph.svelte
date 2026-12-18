@@ -41,16 +41,16 @@
     height: var(--tg-size);
     border: 1.6px solid var(--tg-color);
     border-radius: 3px;
-    background: #fff;
+    background: var(--paper);
     color: var(--tg-color);
     font-size: calc(var(--tg-size) * 0.72);
     font-weight: 700;
     line-height: 1;
     vertical-align: -0.15em;
-    --tg-color: #b26a00;
+    --tg-color: var(--todo);
   }
-  .tg.done { --tg-color: #2f7d4f; }
-  .tg.filled { background: var(--tg-color); color: #fff; }
-  .tg.waiting { --tg-color: #6d28d9; }
-  .tg.cancelled { --tg-color: #8a8f98; }
+  .tg.done { --tg-color: var(--done); }
+  .tg.filled { background: var(--tg-color); color: var(--paper); }
+  .tg.waiting { --tg-color: var(--waiting); }
+  .tg.cancelled { --tg-color: var(--cancelled); }
 </style>

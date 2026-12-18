@@ -1,5 +1,5 @@
 <!--
-  PointedHere.svelte — a Timeline day's "N notes pointed here" (v4.3.0, docs/DATE-REFS-SPEC.md Phase 2).
+  PointedHere.svelte: a Timeline day's "N notes point to today" (v4.3.0, docs/DATE-REFS-SPEC.md Phase 2).
 
   The lines, written on other days, whose dates resolve to this day ("Roof Trusses come tomorrow",
   written Wed Nov 4, under Thu Nov 5). Collapsed to the count; open, one row per line: how long before
@@ -9,17 +9,31 @@
 
   Rows come from lib/pointed-here.js pointedHereRows over stores/date-refs.js refsByDay (every Timeline
   filter; tag filter by block, by line). Month refs are never listed (D6). Nothing here reads a page.
+
+  A line that is a task has its box beside the row (v5.0.0): a click ticks it in place (stores/tasks.js toggleTask), never
+  opening anything; the box is outside the row's button, so nothing nests. Its state comes from the same
+  lib/pointed-here-panel.js panelGroups as the column.
 -->
 <script>
   import { bookAliases } from '$stores';
   import { refsByDay } from '$stores/date-refs.js';
   import { pointedHereContext, openPointedSitting } from '$stores/pointed-here.js';
+  import { panelGroups } from '$lib/pointed-here-panel.js';
+  import { taskOverrides, toggleTask } from '$stores/tasks.js';
+  import { viewerDirtyPages } from '$stores';
+  import { TASK_DRAFT_LOCK, isClosedState } from '$lib/tasks.js';
+  import TaskBox from '../tasks/TaskBox.svelte';
   import { pointedHereRows, phraseSegments } from '$lib/pointed-here.js';
   import { dayShort } from '$lib/date-refs.js';
+  import Icon from '../ui/Icon.svelte';
+  import MarginRow from '../ui/MarginRow.svelte';
+  import { plural } from '$lib/plural.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
   /** The day key this list is for. */
   export let day;
+  /** Today's day key, so the heading can say "today". */
+  export let today = null;
   /** Open at first (v4.10.0: an empty day's header, where the list is the point). */
   export let startOpen = false;
 
@@ -31,6 +45,18 @@
     { id: 'weeks', title: 'Sometime this week', rows: list.weeks }
   ].filter((g) => g.rows.length);
 
+  // Each row's own line as a task ({ id, state }), else none: the column's rule, read only while the list is open.
+  $: taskOf = open ? refTasks(panelGroups(list, { ...$pointedHereContext, overrides: $taskOverrides })) : new Map();
+  function refTasks(panel) {
+    const out = new Map();
+    for (const g of panel.groups) for (const r of g.rows) {
+      const ref = r.block.lines.find((l) => l.role === 'ref');
+      if (ref && ref.task) out.set(r.key, ref.task);
+    }
+    return out;
+  }
+  $: lockOf = (r) => ($viewerDirtyPages.has(`${r.book}:${r.pageId}`) ? TASK_DRAFT_LOCK : '');
+
   const GUESS = 'A guess: the line is in the past tense, so the day is read as the one before it was written';
 
   function agoTitle(r) {
@@ -40,18 +66,21 @@
 </script>
 
 {#if list.count}
-  <div class="ph">
+  <MarginRow><div class="ph">
     <button type="button" class="ph-pill" aria-expanded={open} on:click={() => (open = !open)}
       title={open ? 'Hide the notes that named this day' : 'Show the notes, written on other days, that named this day'}>
-      <span class="ph-caret" class:open aria-hidden="true">▸</span>
-      {list.count} {list.count === 1 ? 'note' : 'notes'} pointed here
+      <Icon name={open ? 'down' : 'forward'} size={14} />
+      {list.count} {plural(list.count, 'note points', 'notes point')} to {day === today ? 'today' : dayShort(day)}
     </button>
     {#if open}
       {#each groups as g (g.id)}
         {#if g.title}<div class="ph-group">{g.title}</div>{/if}
         <ul class="ph-rows">
           {#each g.rows as r (r.key)}
-            <li>
+            <li class:task={taskOf.has(r.key)} class:closed={taskOf.has(r.key) && isClosedState(taskOf.get(r.key).state)}>
+              {#if taskOf.has(r.key)}
+                <span class="ph-box"><TaskBox state={taskOf.get(r.key).state} lock={lockOf(r)} onToggle={() => toggleTask(r.book, r.pageId, taskOf.get(r.key).id)} /></span>
+              {/if}
               <button type="button" class="ph-row" on:click={() => openPointedSitting(r)}
                 title="Open {pageLabel(r.book, r.pageId, $bookAliases)} on the Timeline, on the day this was written">
                 <span class="ph-ago" title={agoTitle(r)}>
@@ -70,54 +99,33 @@
         </ul>
       {/each}
     {/if}
-  </div>
+  </div></MarginRow>
 {/if}
 
 <style>
-  .ph { margin: -4px 0 14px 84px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .ph { margin: -2px 0 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 
   .ph-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 10px;
-    border: none;
-    border-radius: 999px;
-    background: #e6edfb;
-    color: #2f5fd8;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; margin-left: -4px; padding: 2px 4px; border: none;
+    border-radius: var(--radius); background: none; color: var(--link); font: inherit; font-size: 13.5px; cursor: pointer;
   }
-  .ph-pill:hover { background: #d9e3f8; }
-  .ph-caret { display: inline-block; font-size: 10px; transition: transform 0.12s; }
-  .ph-caret.open { transform: rotate(90deg); }
+  .ph-pill:hover { text-decoration: underline; }
 
-  .ph-group { margin-top: 4px; font-size: 11.5px; font-weight: 600; color: #62626e; }
+  .ph-group { margin-top: 4px; font-size: 12.5px; color: var(--text-soft); }
+  .ph-rows { list-style: none; margin: 0; padding: 0; width: 100%; border-top: 1px solid var(--rule); }
 
-  .ph-rows { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
-
+  .ph-rows li { display: flex; align-items: baseline; border-bottom: 1px solid var(--rule); }
+  .ph-box { flex: none; align-self: center; display: flex; padding-right: 8px; }
+  .ph-rows li.closed .ph-text { color: var(--text-soft); text-decoration: line-through; }
   .ph-row {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 3.4rem minmax(0, 1fr) auto;
-    gap: 12px;
-    align-items: center;
-    padding: 7px 10px;
-    border: 1px solid #e0e0e6;
-    border-radius: 8px;
-    background: #fff;
-    text-align: left;
-    cursor: pointer;
-    font: inherit;
+    flex: 1; min-width: 0; width: 100%; display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) auto; gap: 14px; align-items: baseline;
+    padding: 7px 0; border: none; background: none; text-align: left; font: inherit; cursor: pointer;
   }
-  .ph-row:hover { border-color: #c4cfe9; background: #fafbff; }
+  .ph-row:hover { background: var(--hover); }
 
-  .ph-ago { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: #75757f; font-variant-numeric: tabular-nums; }
-  .ph-ago b { font-size: 14px; color: #2b2b33; }
-
-  .ph-text { font-size: 13.5px; color: #1f1f28; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ph-text mark { background: none; color: #2f5fd8; font-weight: 600; text-decoration: underline; text-decoration-color: #b8c8ee; text-underline-offset: 3px; }
-
-  .ph-meta { display: flex; flex-direction: column; align-items: flex-end; font-size: 11.5px; color: #62626e; white-space: nowrap; }
+  .ph-ago { font-size: 12.5px; color: var(--text-soft); white-space: nowrap; }
+  .ph-ago b { margin-right: 3px; color: var(--text); }
+  .ph-text { font-size: 13.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ph-text mark { background: none; color: inherit; box-shadow: 0 2px 0 var(--link); }
+  .ph-meta { display: flex; gap: 14px; font-size: 12.5px; color: var(--text-soft); white-space: nowrap; }
 </style>

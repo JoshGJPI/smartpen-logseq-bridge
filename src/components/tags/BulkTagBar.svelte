@@ -14,6 +14,8 @@
   import { openPrintDialog, addToPrintList } from '$stores/print.js';
   import TagInput from './TagInput.svelte';
   import TagChip from './TagChip.svelte';
+  import TextButton from '../ui/TextButton.svelte';
+  import SolidButton from '../ui/SolidButton.svelte';
 
   /** Page keys ticked. */
   export let keys = [];
@@ -67,10 +69,10 @@
 <div class="btb" role="toolbar" aria-label="Selected pages">
   <b>{keys.length} selected</b>
   <div class="btb-in">
-    <TagInput tags={[]} showChips={false} dark dropUp disabled={disabled || !keys.length} placeholder="Add tag to selected…" label="Add a tag to the selected pages" onAdd={add} />
+    <TagInput tags={[]} showChips={false} dropUp disabled={disabled || !keys.length} placeholder="Add tag to selected…" label="Add a tag to the selected pages" onAdd={add} />
   </div>
   <div class="btb-rm">
-    <button type="button" disabled={disabled || !onSelection.length} aria-expanded={removeOpen} on:click={() => (removeOpen = !removeOpen)}>Remove a tag ▾</button>
+    <TextButton caret disabled={disabled || !onSelection.length} aria-expanded={removeOpen} on:click={() => (removeOpen = !removeOpen)}>Remove a tag</TextButton>
     {#if removeOpen}
       <div class="btb-menu" role="menu">
         {#each onSelection as o (o.tag)}
@@ -81,70 +83,31 @@
       </div>
     {/if}
   </div>
-  <button type="button" disabled={!keys.length} title="Print the selected pages to PDF" on:click={print}>Print…</button>
-  <button type="button" disabled={!keys.length} title="Gather pages from several notebooks, then print them together from the header's Print list"
-    on:click={() => addToPrintList(keys.map(parseOrientationKey).filter(Boolean))}>Add to print list</button>
-  <button type="button" on:click={onSelectAll}>Select all</button>
-  <button type="button" class="pri" on:click={onDone}>Done</button>
+  <TextButton disabled={!keys.length} title="Print the selected pages to PDF" on:click={print}>Print…</TextButton>
+  <TextButton disabled={!keys.length} title="Gather pages from several notebooks, then print them together from the header's Print list"
+    on:click={() => addToPrintList(keys.map(parseOrientationKey).filter(Boolean))}>Add to print list</TextButton>
+  <TextButton on:click={onSelectAll}>Select all</TextButton>
+  <SolidButton small on:click={onDone}>Done</SolidButton>
   {#if status}<span class="btb-status" role="status">{status}</span>{/if}
 </div>
 
 <style>
-  .btb {
-    position: sticky;
-    bottom: 10px;
-    z-index: 20;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    width: max-content;
-    max-width: 100%;
-    margin: 14px auto 0;
-    padding: 8px 12px;
-    border-radius: 10px;
-    background: #262650;
-    color: #fff;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-    font-size: 13px;
+.btb {
+    position: sticky; bottom: 10px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+    width: max-content; max-width: 100%; margin: 14px auto 0; padding: 8px 12px; border: 1.5px solid var(--link);
+    border-radius: var(--radius); background: var(--paper); color: var(--text); box-shadow: var(--shadow-menu); font-size: 13.5px;
   }
-  .btb-in { min-width: 200px; }
-  .btb button {
-    padding: 4px 11px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.1);
-    color: #fff;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  .btb button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
-  .btb button:disabled { opacity: 0.45; cursor: default; }
-  .btb button.pri { background: #4a7cf7; border-color: #4a7cf7; }
+  .btb-in { width: 180px; }
   .btb-rm { position: relative; }
   .btb-menu {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 0;
-    min-width: 200px;
-    max-height: 260px;
-    overflow-y: auto;
-    padding: 4px;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    position: absolute; bottom: calc(100% + 6px); left: 0; min-width: 220px; max-height: 260px; overflow-y: auto; padding: 4px 0;
+    border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-menu);
   }
-  .btb .btb-menu button {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    border: none;
-    background: none;
-    color: #222;
+  .btb-menu button {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 5px 10px; border: none;
+    background: none; color: var(--text); cursor: pointer;
   }
-  .btb .btb-menu button:hover { background: #eef3ff; }
-  .btb-menu small { color: #999; }
-  .btb-status { font-size: 12px; color: #c9d4ff; }
+  .btb-menu button:hover { background: var(--hover); }
+  .btb-menu small { font-size: 12.5px; color: var(--text-soft); }
+  .btb-status { font-size: 13px; color: var(--text-soft); }
 </style>

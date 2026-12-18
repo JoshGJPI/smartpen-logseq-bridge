@@ -23,6 +23,7 @@
   import PageThumb from '../viewer/PageThumb.svelte';
   import TagChip from './TagChip.svelte';
   import TagInput from './TagInput.svelte';
+  import Icon from '../ui/Icon.svelte';
 
   /** `{ record, key, pageId, first, last, days, transcribed }` */
   export let tile;
@@ -66,21 +67,22 @@
 <div class="pt" class:sel={selected} class:selecting>
   <button type="button" class="pt-open" on:click={onClick} {title} aria-pressed={selecting ? selected : undefined}>
     <PageThumb {book} pageId={tile.pageId} height="150px" bind:linked />
-    {#if notebook}<span class="pt-nb">{notebook}</span>{/if}
-    <span class="pt-label" class:under={!!notebook}>
+    <span class="pt-label">
       <span class="pt-page">P{tile.pageId}</span>
       {#if tile.first}<span class="pt-date">{tileDateRange(tile.first, tile.last)}</span>{/if}
-      {#if status.mark}<span class="pt-tx" class:relink={linked === false} class:unknown={linked === null} aria-label={status.label}>{status.mark}</span>{/if}
+      {#if status.mark}<span class="pt-tx" class:relink={linked === false} class:unknown={linked === null} role="img" aria-label={status.label}><Icon name={linked === false ? 'refresh' : 'check'} size={15} /></span>{/if}
     </span>
-    <span class="pt-tags">
-      {#each shown as t (t)}<TagChip tag={t} />{/each}
-      {#if labelTags.length > 2}<span class="pt-n">+{labelTags.length - 2}</span>{/if}
-      {#if !tags.length}<span class="pt-none">no tags</span>{/if}
-    </span>
+    {#if notebook}<span class="pt-nb">{notebook}</span>{/if}
+    {#if labelTags.length}
+      <span class="pt-tags">
+        {#each shown as t (t)}<TagChip tag={t} />{/each}
+        {#if labelTags.length > 2}<span class="pt-n">+{labelTags.length - 2}</span>{/if}
+      </span>
+    {/if}
   </button>
 
   {#if selecting}
-    <span class="pt-tick" aria-hidden="true">{selected ? '✓' : ''}</span>
+    <span class="pt-tick" aria-hidden="true">{#if selected}<Icon name="check" size={16} />{/if}</span>
   {:else if $dataFolderReady}
     <button type="button" class="pt-add" class:shift={pending} on:click={openPop} title="Tag {name}">+ tag</button>
   {/if}
@@ -100,127 +102,48 @@
 </div>
 
 <style>
-  .pt {
-    position: relative;
-    display: flex;
-    min-width: 0;
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    background: #fff;
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .pt:hover, .pt:focus-within { border-color: #4a7cf7; box-shadow: 0 2px 8px rgba(74, 124, 247, 0.15); }
-  .pt.sel { border-color: #4a7cf7; box-shadow: 0 0 0 2px #4a7cf7; }
+.pt { position: relative; display: flex; min-width: 0; border: 1px solid var(--rule); background: var(--paper); }
+  .pt:hover, .pt:focus-within { border-color: var(--link); }
+  .pt.sel { border-color: var(--link); box-shadow: 0 0 0 1.5px var(--link); }
   .pt-open {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding: 0;
-    border: none;
-    border-radius: 8px;
-    background: none;
-    overflow: hidden;
-    cursor: pointer;
-    text-align: left;
-    outline: none;
+    flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 0 0 8px; border: none; background: none;
+    overflow: hidden; cursor: pointer; text-align: left;
   }
+  .pt-open:focus-visible { outline-offset: -2px; }
   .pt-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 9px 0;
-    border-top: 1px solid #f0f0f0;
-    font-size: 12px;
-    color: #444;
-    white-space: nowrap;
-    min-width: 0;
+    display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 9px 0; border-top: 1px solid var(--rule);
+    font-size: 12.5px; color: var(--text); white-space: nowrap;
   }
+  .pt-page { flex: none; font-family: var(--font-mono); font-size: 14px; font-weight: 700; }
+  .pt-date { color: var(--text-soft); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .pt-tx { display: inline-flex; flex: none; margin-left: auto; color: var(--success); }
+  .pt-tx.relink { color: var(--attention); }
+  .pt-tx.unknown { color: var(--text-soft); }
   /* Its own line (v3.11.0), so a date range never squeezes the notebook out. */
-  .pt-nb {
-    padding: 5px 9px 0;
-    border-top: 1px solid #f0f0f0;
-    font-size: 11.5px;
-    color: #888;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-  }
-  .pt-label.under { border-top: none; padding-top: 2px; }
-  .pt-page { font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; }
-  .pt-date { padding: 1px 6px; border-radius: 8px; background: #f2f2f2; color: #666; flex-shrink: 0; }
-  .pt-tx { margin-left: auto; color: #2f7d4f; font-weight: 700; }
-  .pt-tx.relink { color: #3a5fc8; }
-  .pt-tx.unknown { color: #bbb; }
-  .pt-tags { display: flex; flex-wrap: wrap; gap: 3px; min-height: 19px; padding: 4px 9px 7px; min-width: 0; }
-  .pt-n { padding: 1px 6px; border-radius: 99px; background: rgba(0, 0, 0, 0.06); color: #666; font-size: 11px; }
-  .pt-none { font-size: 11px; color: #bbb; }
+  .pt-nb { min-width: 0; padding: 1px 9px 0; font-size: 12.5px; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pt-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; padding: 5px 9px 0; }
+  .pt-n { font-size: 12.5px; color: var(--text-soft); }
 
   .pt-tick {
-    position: absolute;
-    top: 6px;
-    left: 6px;
-    width: 20px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.25);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
-    color: #fff;
-    font-size: 12px;
-    pointer-events: none;
+    position: absolute; top: 6px; left: 6px; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid var(--text-soft); border-radius: var(--radius); background: var(--paper); color: var(--paper); pointer-events: none;
   }
-  .pt.sel .pt-tick { background: #4a7cf7; }
+  .pt.sel .pt-tick { border-color: var(--link); background: var(--link); }
   .pt-add {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    display: none;
-    padding: 0 8px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.95);
-    color: #444;
-    font-size: 11px;
-    cursor: pointer;
+    position: absolute; top: 6px; right: 6px; display: none; padding: 1px 8px; border: 1px solid var(--rule); border-radius: var(--radius);
+    background: var(--paper); color: var(--link); font-size: 12.5px; cursor: pointer;
   }
-  .pt-add.shift { right: 22px; }
+  .pt-add:hover { background: var(--hover); }
+  .pt-add.shift { right: 26px; }
   .pt:hover .pt-add, .pt-add:focus-visible { display: block; }
   /* A small tag shape (a point on the left), not a dot: a suggestion is a tag to review. */
   .pt-sug {
-    position: absolute;
-    top: 7px;
-    right: 6px;
-    height: 14px;
-    padding: 0 4px 0 7px;
-    display: inline-flex;
-    align-items: center;
-    background: #fff4d6;
-    border: 1px solid #e0a200;
-    border-left: none;
-    border-radius: 0 3px 3px 0;
-    color: #8a6100;
-    font-size: 9.5px;
-    font-weight: 700;
-    line-height: 1;
+    position: absolute; top: 8px; right: 6px; height: 16px; padding: 0 4px 0 8px; display: inline-flex; align-items: center;
+    background: var(--attention-fill); color: var(--attention); font-size: 12px; font-weight: 700; line-height: 1;
     clip-path: polygon(5px 0, 100% 0, 100% 100%, 5px 100%, 0 50%);
-    box-shadow: 0 0 0 2px #fff;
   }
   .pt-pop {
-    position: absolute;
-    top: 30px;
-    right: 4px;
-    left: 4px;
-    z-index: 30;
-    min-width: 200px;
-    padding: 6px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    background: #fff;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    position: absolute; top: 32px; right: 4px; left: 4px; z-index: 30; min-width: 200px; padding: 6px;
+    border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-menu);
   }
 </style>

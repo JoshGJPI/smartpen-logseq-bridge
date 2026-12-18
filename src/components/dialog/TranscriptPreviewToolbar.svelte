@@ -41,8 +41,6 @@
   .preview-title {
     font-size: 0.75rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     color: var(--text-secondary);
     display: flex;
     align-items: center;
@@ -50,13 +48,13 @@
   }
 
   .src {
-    font-size: 0.6rem;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.04em;
     padding: 2px 6px;
-    border-radius: 8px;
-    background: rgba(107, 114, 128, 0.18);
-    color: #9ca3af;
+    border-radius: var(--radius);
+    background: var(--hover);
+    color: var(--text-soft);
     text-transform: none;
   }
 
@@ -76,7 +74,7 @@
     background: var(--bg-tertiary);
     color: var(--text-secondary);
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: var(--radius);
     font-size: 0.75rem;
     cursor: pointer;
   }
@@ -89,7 +87,7 @@
   .zoom-btn.wide { min-width: 34px; }
 
   .zoom-label {
-    font-size: 0.7rem;
+    font-size: 12px;
     color: var(--text-tertiary);
     min-width: 38px;
     text-align: center;
