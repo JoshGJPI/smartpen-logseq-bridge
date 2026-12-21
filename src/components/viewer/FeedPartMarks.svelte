@@ -1,13 +1,15 @@
 <!--
   FeedPartMarks.svelte: a Timeline page's tags and open tasks, in its sitting's heading row (earlier review G15 / T15).
-  Reads the page's tags from `pageTags`. The project number leads, with the project's name beside it; a chip opens that
-  tag's page (openLibraryView, v4.0.3). "3 open" (TODO + WAITING, the page's) is a button that opens the tasks under
+  Reads the page's tags from `pageTags`. Projects lead, each by its number OR its name, never both (v5.1.0: View ▾'s
+  Projects choice, stores/project-label.js; the other is in the tooltip); a chip opens that tag's page (openLibraryView, v4.0.3). "3 open" (TODO + WAITING, the page's) is a button that opens the tasks under
   the heading (FeedTasks, shown by FeedPart). Shows nothing for an untagged page with no open task.
 -->
 <script>
   import { pageTags, tagInfo } from '$stores/tags.js';
   import { openLibraryView } from '$stores/viewer.js';
-  import { tagKey, tagLabel, tagTypeOf, infoOf } from '$lib/tags.js';
+  import { timelineProjectLabel } from '$stores/project-label.js';
+  import { tagKey, tagLabel, tagTypeOf } from '$lib/tags.js';
+  import { projectChipText } from '$lib/project-label.js';
   import TagChip from '../tags/TagChip.svelte';
   import TaskGlyph from '../tasks/TaskGlyph.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -29,11 +31,14 @@
   }
 
   $: tags = leadWithProjects($pageTags[tagKey(book, pageId)] || [], $tagInfo);
-  $: nameOf = (t) => (infoOf($tagInfo, t) || {}).name || '';
+  $: openTitle = (t) => {
+    const p = projectChipText(t, $tagInfo, $timelineProjectLabel);
+    return p ? `Open ${p.title}` : `Open ${tagLabel(t, $tagInfo)}'s page`;
+  };
 </script>
 
 {#each expanded ? tags : tags.slice(0, MAX_TAGS) as t (t)}
-  <span class="fpm-tag"><TagChip tag={t} onOpen={() => openLibraryView({ kind: 'tag', tag: t })} title="Open {tagLabel(t, $tagInfo)}'s page" />{#if nameOf(t)}<span class="fpm-name">{nameOf(t)}</span>{/if}</span>
+  <span class="fpm-tag"><TagChip tag={t} projectLabel={$timelineProjectLabel} onOpen={() => openLibraryView({ kind: 'tag', tag: t })} title={openTitle(t)} /></span>
 {/each}
 {#if tags.length > MAX_TAGS}
   <button type="button" class="fpm-more" aria-expanded={expanded}
@@ -48,7 +53,6 @@
 
 <style>
   .fpm-tag { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
-  .fpm-name { min-width: 0; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fpm-more { font: inherit; font-size: 12.5px; color: var(--link); background: none; border: none; border-radius: var(--radius); padding: 0 2px; cursor: pointer; }
   .fpm-more:hover { text-decoration: underline; }
   .fpm-open {
