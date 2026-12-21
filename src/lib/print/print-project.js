@@ -9,11 +9,17 @@
  * honoured) and the one block-ink rule (lib/timeline-tags.js `strokesInBlocks`,
  * as the tag page's Ink view and the Timeline tag filter):
  *
- * - **Ink** prints only the blocks' strokes on the page's paper (not cropped:
- *   the ink sits where it was written, so the ruling still lines up), with the
- *   page's rotation and, when chosen, its background.
+ * - **Ink** stacks the blocks' ink (v5.1.0 follow-up): each block is cut into one
+ *   horizontal BAND (`cutBands`), the paper's full width and the block's ink
+ *   height plus `BAND_PAD`, in the page's upright frame (its rotation applied to
+ *   copies of the points), and the bands are stacked under the page heading the
+ *   way Text stacks lines, pages flowing on down the sheets. Every band of a job
+ *   prints at one scale, life size unless the widest band won't fit the column
+ *   (print-html `bandScale`). No ruling: a band is a cut of the page, not a sheet.
  * - **Text** prints each block's transcript lines, indent kept relative to the
- *   block's root, task boxes as their state, a sketch line as its SKETCH label.
+ *   block's root, task boxes as their state, and a sketch line as its own ink
+ *   (the strokes linked to it, upright, about life size), labelled when it has a
+ *   real label; the SKETCH label only when the sketch has no ink.
  * - **Whole pages** prints the page as any page ref would (the dialog's usual
  *   Ink / Text / Ink + text choice), the escape hatch.
  *
@@ -21,7 +27,7 @@
  * root) prints whole; so does a page with no transcript. A page whose links
  * can't be trusted (`isTrustworthyTranscript` false) prints its whole ink in
  * Ink, with a note (the Ink view draws the whole page then too), but its blocks'
- * lines in Text: text scope needs no ink links.
+ * lines in Text: text scope needs no ink links. The whole-page ink is one band.
  *
  * Each section is headed by the page name and the days its printed ink was
  * written (`writtenLabel` over those strokes), as every print is.
@@ -30,6 +36,9 @@
  */
 
 import { tagScope, scopeLinesOf } from '../tag-scope.js';
+import { isSketchLine, sketchLabel, SKETCH_DEFAULT_LABEL } from '../line-kinds.js';
+import { rotateStoredPoints, rotateFrame, NOMINAL_FRAME } from '../page-orientation.js';
+import { computeStrokeBounds } from '../viewer/page-svg.js';
 import { strokesInBlocks } from '../timeline-tags.js';
 import { compareBookKeys } from '../volumes.js';
 import { pageDayGroups } from '../viewer/page-sittings.js';
@@ -80,18 +89,109 @@ export function projectItems(records, tag, dates = null) {
 export function projectPagePlan(doc, { tag, info = {}, correction = null, trusted = true } = {}) {
   const all = (doc && Array.isArray(doc.strokes)) ? doc.strokes : [];
   const lines = (doc && doc.transcript && Array.isArray(doc.transcript.lines)) ? doc.transcript.lines : [];
-  if (!lines.length) return { why: 'untranscribed', blocks: [], strokes: all };
+  const whole = (why, blocks) => ({ why, blocks, strokes: all, bandInk: all.length ? [all] : [], all, sketchInk: sketchInkOf(all, blocks) });
+  if (!lines.length) return whole('untranscribed', []);
   // Scope reads lines as the scan does (a sketch by its scan text), as blockInk() does.
   const scope = tagScope(scopeLinesOf(lines), tag, { info, correction });
-  if (!scope || scope.wholePage) return { why: 'whole-page', blocks: [lines.slice()], strokes: all };
+  if (!scope || scope.wholePage) return whole('whole-page', [lines.slice()]);
 
   const blocks = scope.blocks.map((b) => {
     const base = Math.max(0, (lines[b.root] && lines[b.root].indentLevel) || 0);
     return lines.slice(b.root, b.end).map((l) => ({ ...l, indentLevel: Math.max(0, (l.indentLevel || 0) - base) }));
   });
-  if (!trusted) return { why: 'untrusted', blocks, strokes: all };
+  if (!trusted) return whole('untrusted', blocks);
+  // One band per block, each by the same rule as the whole (strokesInBlocks over that block).
+  const bandInk = scope.blocks.map((b) => {
+    const set = strokesInBlocks(doc, lines, [b]);
+    return all.filter((s) => set.has(s));
+  }).filter((g) => g.length);
   const mine = strokesInBlocks(doc, lines, scope.blocks);
-  return { why: 'scoped', blocks, strokes: all.filter((s) => mine.has(s)) };
+  return { why: 'scoped', blocks, strokes: all.filter((s) => mine.has(s)), bandInk, all, sketchInk: sketchInkOf(all, blocks) };
+}
+
+/**
+ * The strokes linked to each sketch line of the blocks, `Map<lineId, strokes>`.
+ * A sketch's links are made by hand (Make sketch), so they are read on any page,
+ * trusted or not.
+ */
+function sketchInkOf(strokes, blocks) {
+  const ids = new Set();
+  for (const b of blocks || []) for (const l of b) if (isSketchLine(l) && l.id) ids.add(l.id);
+  const out = new Map();
+  if (!ids.size) return out;
+  for (const s of strokes) {
+    if (!s || !ids.has(s.lineId) || !Array.isArray(s.points) || s.points.length < 2) continue;
+    if (!out.has(s.lineId)) out.set(s.lineId, []);
+    out.get(s.lineId).push(s);
+  }
+  return out;
+}
+
+/** Ncode units kept above and below a band's ink (about 2 mm), and around a sketch. */
+export const BAND_PAD = 1;
+
+/**
+ * The frame a page turns in (print-html printFrame: the paper grown for stray
+ * ink, else the ink box, else the nominal paper), as every print turns it.
+ */
+export function turnFrame(paperFrame, strokes) {
+  return printFrame(paperFrame, strokes) || { ...NOMINAL_FRAME };
+}
+
+/** Copies of `strokes` with their points turned upright (the display frame); never written anywhere. */
+export function uprightStrokes(strokes, rotation, frame) {
+  if (!rotation) return strokes || [];
+  return (strokes || []).map((s) => ({ ...s, points: rotateStoredPoints(s.points, rotation, frame) }));
+}
+
+/**
+ * A page's bands: one per group of `bandInk`, in reading order, each
+ * `{ frame, strokes }` in the upright frame. A band spans the page's full width
+ * (so indents keep their place) and its ink's height plus `BAND_PAD`.
+ * @param {Array<Array>} bandInk  stroke groups (plan.bandInk)
+ * @param {{rotation?: number, frame: {x0:number,y0:number,x1:number,y1:number}}} ctx  frame: turnFrame()
+ * @returns {Array<{frame: {x0:number,y0:number,x1:number,y1:number}, strokes: Array}>}
+ */
+export function cutBands(bandInk, { rotation = 0, frame }) {
+  const up = rotateFrame(frame, rotation);
+  const bands = [];
+  for (const group of bandInk || []) {
+    const strokes = uprightStrokes(group, rotation, frame);
+    const b = computeStrokeBounds(strokes);
+    if (!b) continue;
+    bands.push({
+      frame: {
+        x0: Math.min(up.x0, b.minX - BAND_PAD), x1: Math.max(up.x1, b.maxX + BAND_PAD),
+        y0: b.minY - BAND_PAD, y1: b.maxY + BAND_PAD
+      },
+      strokes
+    });
+  }
+  // Reading order is the transcript's block order, as Text prints them.
+  return bands;
+}
+
+/**
+ * The blocks with each sketch line carrying its ink, upright: `ink: { frame, strokes }`
+ * (frame = the strokes' box plus BAND_PAD). A sketch with no ink keeps no `ink`
+ * and prints its SKETCH label. `label` is its label, '' for the default "Sketch".
+ */
+export function blocksWithSketchInk(blocks, sketchInk, { rotation = 0, frame }) {
+  return (blocks || []).map((b) => b.map((l) => {
+    if (!isSketchLine(l)) return l;
+    const label = sketchLabel(l.text);
+    const strokes = uprightStrokes((sketchInk && sketchInk.get(l.id)) || [], rotation, frame);
+    const box = computeStrokeBounds(strokes);
+    if (!box) return l;
+    return {
+      ...l,
+      ink: {
+        frame: { x0: box.minX - BAND_PAD, y0: box.minY - BAND_PAD, x1: box.maxX + BAND_PAD, y1: box.maxY + BAND_PAD },
+        strokes,
+        label: label === SKETCH_DEFAULT_LABEL ? '' : label
+      }
+    };
+  }));
 }
 
 /** The line under a section's heading saying why it isn't narrowed, or ''. */
@@ -103,27 +203,21 @@ export function projectNote(why, mode) {
 }
 
 /**
- * One project page as print-html.js wants it. Ink: `inkOnly`, the blocks'
- * strokes on the paper (grown for stray ink, print-html `printFrame`). Text:
- * `textOnly`, the blocks' lines, no frame.
+ * One project page as print-html.js wants it, both flowing like text (no frame,
+ * so Auto picks one column). Ink: `bands`, the blocks' ink stacked. Text:
+ * `textOnly`, the blocks' lines, sketches with their ink.
  * @param {ReturnType<typeof projectPagePlan>} plan
  * @param {'ink'|'text'} mode
- * @param {{title: string, paperFrame?: Object|null, rotation?: number, background?: Object|null}} ctx
+ * @param {{title: string, paperFrame?: Object|null, rotation?: number}} ctx
  */
-export function projectPrintPage(plan, mode, { title, paperFrame = null, rotation = 0, background = null }) {
+export function projectPrintPage(plan, mode, { title, paperFrame = null, rotation = 0 }) {
   const subtitle = writtenLabel(pageDayGroups(plan.strokes).groups);
   const note = projectNote(plan.why, mode);
+  const frame = turnFrame(paperFrame, plan.all || plan.strokes);
+  const base = { title, subtitle, note, frame: null, rotation: 0, strokes: [], lines: null, background: null };
   if (mode === 'text') {
-    return { title, subtitle, note, frame: null, rotation, strokes: [], lines: null, blocks: plan.blocks, textOnly: true, background: null,
+    return { ...base, blocks: blocksWithSketchInk(plan.blocks, plan.sketchInk, { rotation, frame }), textOnly: true,
       emptyText: plan.why === 'untranscribed' ? 'Not transcribed' : 'No lines' };
   }
-  return {
-    title, subtitle, note,
-    frame: printFrame(paperFrame, plan.strokes),
-    rotation,
-    strokes: plan.strokes,
-    lines: null,
-    inkOnly: true,
-    background
-  };
+  return { ...base, bands: cutBands(plan.bandInk, { rotation, frame }), emptyText: 'No ink' };
 }

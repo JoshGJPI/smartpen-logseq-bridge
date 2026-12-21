@@ -4,7 +4,7 @@
   ruling, labels. The sheet itself shows in the dialog's preview. Every choice writes straight to `printOptions` (remembered).
 
   Project blocks (v5.1.0): with project items in the list, a row of its own picks
-  Ink (the blocks' strokes on their paper), Text (the blocks' lines) or Whole pages
+  Ink (each block's strokes as a band, stacked), Text (the blocks' lines, sketches drawn) or Whole pages
   (the usual Print choice); the usual row shows only when something follows it.
 
   Selected strokes in the list always print as ink (a saved transcript can't be
@@ -30,7 +30,7 @@
 
   const CONTENT_CHOICES = [['both', 'Ink + text'], ['strokes', 'Ink'], ['transcript', 'Text']];
   const PROJECT_CHOICES = [
-    ['ink', 'Ink', "Only the project's strokes, on the page's paper"],
+    ['ink', 'Ink', "Only the project's strokes, each block cut out and stacked, life size"],
     ['text', 'Text', "Only the project's lines, as typed text"],
     ['pages', 'Whole pages', 'Every page whole, as the Print choice below says']
   ];
@@ -38,8 +38,9 @@
   $: asPages = projectCount > 0 && opts.projectContent === 'pages';
   // The usual Print row matters only for whole pages; ink options whenever ink prints.
   $: general = pageCount > 0 || selectionCount > 0 || asPages;
-  $: inkShown = selectionCount > 0 || (projectCount > 0 && opts.projectContent === 'ink')
-    || ((pageCount > 0 || asPages) && opts.content !== 'transcript');
+  // Ink size and ruling are for ink on its whole paper; project bands and sketches print life size with no ruling.
+  $: inkShown = selectionCount > 0 || ((pageCount > 0 || asPages) && opts.content !== 'transcript');
+  $: widthShown = inkShown || (projectCount > 0 && !asPages);
 </script>
 
 <div class="form">
@@ -96,6 +97,8 @@
         <option value="actual">Actual size (smaller only if it won't fit)</option>
       </select>
     </label>
+  {/if}
+  {#if widthShown}
     <label class="row" title="Pen line width on the printed sheet, the same at any page size">
       <span class="lbl">Line width</span>
       <input type="range" min={LINE_WIDTH_MM.min} max={LINE_WIDTH_MM.max} step={LINE_WIDTH_MM.step} value={opts.lineWidthMm}
@@ -104,6 +107,8 @@
       <button type="button" class="reset" disabled={opts.lineWidthMm === LINE_WIDTH_MM.default}
         title="Back to {LINE_WIDTH_MM.default} mm" on:click={() => setPrintOptions({ lineWidthMm: LINE_WIDTH_MM.default })}>Reset</button>
     </label>
+  {/if}
+  {#if inkShown}
     <label class="check">
       <input type="checkbox" checked={opts.background} on:change={(e) => setPrintOptions({ background: e.currentTarget.checked })} />
       Print the notebook's ruling (page background)

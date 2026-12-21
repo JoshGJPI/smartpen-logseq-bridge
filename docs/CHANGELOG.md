@@ -24,13 +24,21 @@ when it prints), so the preview, Save PDF and Print are the same PDF as always.
 - **Untrusted links**: Text prints the blocks' lines (text scope needs no ink links); Ink prints the whole page's ink,
   as the tag page's Ink view draws it, with "Whole page: ink not linked to lines (Relink to narrow it)" in the heading.
   Rejected: guessing the block's ink by line position, which is exactly what the untrusted links got wrong.
-- **Ink is not cropped.** The blocks' strokes print on the page's full paper frame, rotated as displayed, with the
-  ruling when chosen, so the ink sits where it was written and the ruling still lines up (as selected strokes print).
-  Rejected: cropping to the blocks' box, which enlarges one line to a sheet and breaks the ruling; Auto layout and Fit
-  already shrink A5 pages two to a sheet.
+- **Ink is stacked, like Text** (after Josh's first try: the first build printed each page's blocks on the full sheet,
+  so a single line near the bottom of a page cost a whole sheet). Each block is cut into one horizontal band
+  (`cutBands`): the page's full width, so indents keep their place, and the block's ink height plus about 2 mm. The
+  bands stack under the page heading in block order with a dotted rule between, and pages flow on down the sheets,
+  as Text does. Every band of a job prints at one scale (`bandScale`): life size, shrunk only if the widest band
+  won't fit the column, never stretched. A band moves to the next sheet rather than split, and only one taller than a
+  sheet is sliced (`sliceFrame`; an SVG can't break across sheets). Bands are cut in the page's upright frame (the
+  display rotation applied to copies of the points), so a turned page's bands read upright. An untrusted page is one
+  band of its whole ink, with its note. **No ruling** on bands: dropped rather than lined up, since a cut of the page
+  under a cut of the paper image reads as noise and Josh asked for the ink alone. Whole pages still prints full sheets.
 - **Text** prints each block's lines with their indent relative to the block's root, task boxes as their state
-  (WAITING named, CANCELLED struck), a sketch line as its SKETCH label (not its ink crop), and a dotted rule between
-  two blocks of one page. Several pages flow down one sheet.
+  (WAITING named, CANCELLED struck), and a dotted rule between two blocks of one page. Several pages flow down one
+  sheet. **A sketch line draws its own ink** in place (the strokes linked to it, which Make sketch set by hand, so on
+  any page, trusted or not), upright, about life size and shrunk only to the column, with its label above it when it
+  has a real one (not the default "Sketch"). A sketch with no ink keeps its SKETCH label.
 - **Headings**: page name and the days the printed strokes were written (so a block from one day of a long page shows
   that day), plus a note when a page prints whole. Pages print oldest first by the first day written.
 - Whole pages is the escape hatch: the items print as plain pages under the usual Ink / Text / Ink + text choice.
