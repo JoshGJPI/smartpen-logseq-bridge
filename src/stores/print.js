@@ -16,6 +16,12 @@
  * prints too. The header's Print adds it when opened from the Editor with
  * strokes selected; the dialog's left panel adds or removes it beside the pages.
  *
+ * Project blocks (v5.1.0): Print… on a project tag's page fills the dialog with
+ * one project item per page (lib/print/print-project.js `projectItems()`), read
+ * from disk like a page; `projectPagePlan()` picks the page's blocks by the one
+ * block-scope rule with today's `tagInfo` / `tagBlocks`, and the `projectContent`
+ * option prints their ink stacked in bands, their text, or the whole pages.
+ *
  * Preview (v3.9.0): the dialog shows the PDF itself (`renderPreviewPdf`, main's
  * print:previewPdf, drawn with pdf.js). Pages read for it are kept while the
  * dialog is open (`loaded`), so changing an option rebuilds the document
@@ -29,6 +35,9 @@ import { normalizePrintOptions, resolveSheet } from '../lib/print/print-layout.j
 import { buildPrintHtml, printFrame } from '../lib/print/print-html.js';
 import { addRefs, removeRefs, refKey, isSelectionItem } from '../lib/print/print-list.js';
 import { selectionItems, selectionPrintPage } from '../lib/print/print-selection.js';
+import { isProjectItem, projectPagePlan, projectPrintPage } from '../lib/print/print-project.js';
+import { isTrustworthyTranscript } from '../lib/viewer/ink-text.js';
+import { tagInfo, tagBlocks } from './tags.js';
 import { pageDayGroups } from '../lib/viewer/page-sittings.js';
 import { writtenLabel } from '../lib/viewer/written-on.js';
 import { rotationFor } from '../lib/page-orientation.js';
@@ -145,6 +154,8 @@ function bookName(book) {
 /** "JPI Dotted P42", "JPI Dotted P3–P20", or "Smartpen pages (12)" across notebooks. */
 export function printDocTitle(refs) {
   if (!refs.length) return 'Smartpen pages';
+  const projects = new Set(refs.map((r) => (isProjectItem(r) ? r.tag : '')));
+  if (projects.size === 1 && !projects.has('')) return `${[...projects][0]} project blocks`;
   const books = new Set(refs.map((r) => r.book));
   if (books.size > 1) return `Smartpen pages (${refs.length})`;
   const name = bookName(refs[0].book);
@@ -220,6 +231,29 @@ async function loadSelectionPage(group, opts) {
 }
 
 /**
+ * One project item (print-project.js): its page read from disk, its blocks by
+ * the tag's scope today, printed as stacked ink bands or as text (sketches with
+ * their ink), both turned upright by the page's rotation in its paper frame. No
+ * ruling. `mode` 'pages' never reaches here (loadOnce prints the page).
+ */
+async function loadProjectPage(item, mode) {
+  const title = pageTitle(item);
+  let doc = null;
+  let readFailed = false;
+  try {
+    doc = await getPage(item.book, item.pageId);
+  } catch (err) {
+    log(`Print: could not read ${title}: ${err?.message || err}`, 'warning');
+    readFailed = true;
+  }
+  const correction = ((get(tagBlocks) || {})[`${item.book}/${item.pageId}`] || {})[item.tag] || null;
+  const plan = projectPagePlan(doc, { tag: item.tag, info: get(tagInfo), correction, trusted: isTrustworthyTranscript(doc) });
+  const rotation = rotationFor(get(pageOrientations), item.book, item.pageId);
+  const paper = await resolvePagePaper(item.book, item.pageId);
+  return { ...projectPrintPage(plan, mode, { title, rotation, paperFrame: paper ? paper.frame : null }), readFailed };
+}
+
+/**
  * The sheet a job would print on, from the pages' paper alone (no stroke
  * reads; a selection's strokes are in memory), for the dialog's "Auto · 2 per
  * sheet" hint.
@@ -227,6 +261,7 @@ async function loadSelectionPage(group, opts) {
 export async function previewSheet(refs, opts) {
   const pages = await Promise.all(refs.map(async (r) => {
     if (isSelectionItem(r)) return loadSelectionPage(r, { ...opts, background: false });
+    if (isProjectItem(r) && opts.projectContent !== 'pages') return { frame: null };
     const paper = await resolvePagePaper(r.book, r.pageId);
     return { frame: paper ? paper.frame : null, rotation: rotationFor(get(pageOrientations), r.book, r.pageId) };
   }));
@@ -248,10 +283,15 @@ function printAPI() {
  */
 async function loadOnce(item, opts) {
   const sel = isSelectionItem(item);
-  const bg = !!opts.background && (sel || opts.content !== 'transcript');
-  const key = `${refKey(item)}:${bg}`;
+  // A project item prints its blocks' ink or text, or (mode 'pages') the page like any ref.
+  const mode = isProjectItem(item) ? opts.projectContent : null;
+  const asPage = !sel && (!mode || mode === 'pages');
+  const bg = !!opts.background && (sel || (asPage && opts.content !== 'transcript'));
+  const key = `${refKey(item)}:${mode || ''}:${bg}`;
   if (!loaded.has(key)) {
-    loaded.set(key, sel ? loadSelectionPage(item, { ...opts, content: 'strokes' }) : loadPrintPage(item, opts));
+    loaded.set(key, sel ? loadSelectionPage(item, { ...opts, content: 'strokes' })
+      : asPage ? loadPrintPage(item, opts)
+      : loadProjectPage(item, mode));
   }
   try {
     const page = await loaded.get(key);

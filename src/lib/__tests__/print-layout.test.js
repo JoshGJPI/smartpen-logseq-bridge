@@ -119,7 +119,7 @@ describe('resolveSheet', () => {
 describe('normalizePrintOptions', () => {
   it('defaults', () => {
     expect(normalizePrintOptions(null)).toEqual({
-      content: 'strokes', paper: 'letter', layout: 'auto', inkScale: 'fit', lineWidthMm: 0.5,
+      content: 'strokes', projectContent: 'ink', paper: 'letter', layout: 'auto', inkScale: 'fit', lineWidthMm: 0.5,
       background: false, labels: true, openWhenDone: true
     });
   });

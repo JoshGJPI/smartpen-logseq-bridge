@@ -8,6 +8,7 @@
   import { openTaskLine } from '$stores/tasks.js';
   import { TASK_DRAFT_LOCK } from '$lib/tasks.js';
   import TaskRow from '../tasks/TaskRow.svelte';
+  import { timelineProjectLabel } from '$stores/project-label.js';
 
   export let id;
   export let book;
@@ -20,7 +21,7 @@
 
 <div class="ft" {id} role="group" aria-label="Open tasks on this page">
   {#if $viewerDirtyPages.has(`${book}:${pageId}`)}<p>{TASK_DRAFT_LOCK}</p>{/if}
-  {#each rows as row (row.key)}<TaskRow {row} entry onOpenPage={onOpen} />{:else}<p>No tasks left here.</p>{/each}
+  {#each rows as row (row.key)}<TaskRow {row} entry projectLabel={$timelineProjectLabel} onOpenPage={onOpen} />{:else}<p>No tasks left here.</p>{/each}
 </div>
 
 <style>

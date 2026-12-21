@@ -17,7 +17,9 @@
   a Person page's Open items folded into it); a tag's page lists its Blocks
   (TagBlocksList) under the grid; a Person's page ends with the pages that name
   them without the tag (MentionedPages, Tag page by click only). Print… prints
-  the tag's pages through the usual Print dialog (stores/print.js).
+  the tag's pages through the usual Print dialog (stores/print.js); on a project's
+  page (v5.1.0) only the project's blocks, oldest page first (lib/print/print-project.js),
+  as Ink or Text, or the whole pages, from the dialog's Project blocks row.
 
   Sketches (v3.24.0): a tag's page shows a Sketches strip (TagSketches).
 
@@ -48,6 +50,7 @@
   import { tagPageGroupOpen } from '$lib/tag-page-groups.js';
   import { recordsForKeys, untaggedRecords, tagTypeOf, projectKind, sortTagPageTiles, TAG_PAGE_SORT_ORDERS, isPlaceholderProject, isProjectTag, infoOf } from '$lib/tags.js';
   import { openPrintDialog } from '$stores/print.js';
+  import { projectItems } from '$lib/print/print-project.js';
   import { bookTypes, bookTypeFilter, setBookTypeFilter } from '$stores/book-types.js';
   import { inTypeFilter, typeFilterLabel } from '$lib/book-types.js';
 
@@ -96,7 +99,8 @@
 
   const idOf = (r) => (r.pageId != null ? String(r.pageId) : String(r.page));
   function print() {
-    openPrintDialog(records.map((r) => ({ book: String(r.book), pageId: idOf(r) })));
+    if (view.kind === 'tag' && isProjectTag(view.tag)) openPrintDialog(projectItems(records, view.tag, $libraryPageDates));
+    else openPrintDialog(records.map((r) => ({ book: String(r.book), pageId: idOf(r) })));
   }
 
   onMount(ensureTimelineLoaded);
@@ -128,7 +132,7 @@
       <span class="tp-acts">
         <TagMergeButton tag={view.tag} />
         {#if records.length}
-          <TextButton on:click={print} title="Print this tag's pages to PDF">Print…</TextButton>
+          <TextButton on:click={print} title={isProjectTag(view.tag) ? "Print this project's blocks: its ink or its lines, page by page" : "Print this tag's pages to PDF"}>Print…</TextButton>
         {/if}
       </span>
     </div>

@@ -6,6 +6,65 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v5.1.0 — Projects by number or name; project page print (December 2026)
+
+### Timeline: project by number or by name; Points to pills open the tag page
+
+From Josh's screenshots of v5.0.0: a Timeline entry's heading showed each project twice, the boxed number and then its
+name ("2206-017 Port Lavaca & Gonzales"), which crowded the row when a page had two projects.
+
+- **View ▾ → Projects: Number | Name** (`lib/project-label.js`, `stores/project-label.js`, localStorage
+  `smartpen-timeline-project-label`, Number at first because the number is what Josh reads by). A project shows its
+  number OR its name, never both; the other is in the chip's tooltip ("2206-017 · Port Lavaca & Gonzales"). A project
+  with no name shows its number under Name. The name sits in the same outline as the number, in the body face (a name
+  in bold mono read like a code). PRELIMINARY, people and topics are unchanged.
+- **Where it applies**: the Timeline only, everywhere it shows a project: an entry's heading (`FeedPartMarks`, whose
+  name beside the number is gone in both modes), the entry's open task list (`FeedTasks` → `TaskRow` `entry`), and the
+  Points to today column. `TagChip` takes a `projectLabel` prop that defaults to Number, so the Tasks view, tag pages
+  and the Library read as before; the one change there is the tooltip of a project chip, which now names the project
+  too. The narrow "N notes point to today" list shows no chips, so it has nothing to change.
+- **Points to today's tag pills open the tag's page**, as an entry's do since v4.0.3 (`openLibraryView({ kind: 'tag' })`,
+  Back returns). Every tag chip there, not only projects, for one rule across the Timeline. The chip is a real button in
+  a wrapper that stops its click, so the row (which opens the sitting it was written in) never fires and nothing nests.
+- Rejected: a separate setting for the Tasks view and tag pages. Their group headings already pair number and name, and
+  one switch on the Timeline is what was asked; the prop is there if they ever want it.
+
+### Project print: only a project's blocks, as ink or as text
+
+Josh asked that printing from a project's page print only the strokes of that project's blocks, with a choice between
+ink and text, and the usual page and date above each section. **Print…** on a project tag's page (`####-###`,
+`P####-###`) now opens the Print dialog with one *project item* per page (`lib/print/print-project.js`), and the
+dialog's new **Project blocks** row picks Ink, Text or Whole pages (option `projectContent`, remembered with the other
+print options). It extends the print list and job (a third item kind beside page refs and selections, read from disk
+when it prints), so the preview, Save PDF and Print are the same PDF as always.
+
+- **One rule for the blocks.** A page's blocks are `tagScope()` over `scopeLinesOf()` with the `_tags.json` hand
+  corrections, and their ink is `strokesInBlocks()`, exactly what the tag page's Blocks list and its Ink view use; the
+  print has no matching of its own. A page with no root (the number written nowhere) or no transcript prints whole,
+  as the tag page shows it.
+- **Untrusted links**: Text prints the blocks' lines (text scope needs no ink links); Ink prints the whole page's ink,
+  as the tag page's Ink view draws it, with "Whole page: ink not linked to lines (Relink to narrow it)" in the heading.
+  Rejected: guessing the block's ink by line position, which is exactly what the untrusted links got wrong.
+- **Ink is stacked, like Text** (after Josh's first try: the first build printed each page's blocks on the full sheet,
+  so a single line near the bottom of a page cost a whole sheet). Each block is cut into one horizontal band
+  (`cutBands`): the page's full width, so indents keep their place, and the block's ink height plus about 2 mm. The
+  bands stack under the page heading in block order with a dotted rule between, and pages flow on down the sheets,
+  as Text does. Every band of a job prints at one scale (`bandScale`): life size, shrunk only if the widest band
+  won't fit the column, never stretched. A band moves to the next sheet rather than split, and only one taller than a
+  sheet is sliced (`sliceFrame`; an SVG can't break across sheets). Bands are cut in the page's upright frame (the
+  display rotation applied to copies of the points), so a turned page's bands read upright. An untrusted page is one
+  band of its whole ink, with its note. **No ruling** on bands: dropped rather than lined up, since a cut of the page
+  under a cut of the paper image reads as noise and Josh asked for the ink alone. Whole pages still prints full sheets.
+- **Text** prints each block's lines with their indent relative to the block's root, task boxes as their state
+  (WAITING named, CANCELLED struck), and a dotted rule between two blocks of one page. Several pages flow down one
+  sheet. **A sketch line draws its own ink** in place (the strokes linked to it, which Make sketch set by hand, so on
+  any page, trusted or not), upright, about life size and shrunk only to the column, with its label above it when it
+  has a real one (not the default "Sketch"). A sketch with no ink keeps its SKETCH label.
+- **Headings**: page name and the days the printed strokes were written (so a block from one day of a long page shows
+  that day), plus a note when a page prints whole. Pages print oldest first by the first day written.
+- Whole pages is the escape hatch: the items print as plain pages under the usual Ink / Text / Ink + text choice.
+  Person and topic tags' Print… is unchanged (whole pages). The print document stays white and self-contained.
+
 ## v5.0.0 — Field Book: the new look, background colors and a faster Library (December 2026)
 
 Josh liked how the app worked and found its look generic. Five rounds of mockups settled on a "field book": ruled rows,

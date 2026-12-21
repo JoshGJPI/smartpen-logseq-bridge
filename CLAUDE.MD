@@ -39,7 +39,8 @@ src/stores/        one store per concern (strokes, selection, pending-changes, v
                    open the header's Save dialog from anywhere), timeline-actions (the feed's loads into the Editor);
                    v5.0.0: theme (the background color), panel-widths (dragged sizes), focus-mode, feed-transcript (the
                    Timeline's Transcript switch), feed-tasks (a Timeline entry's open task list), left-panel (two collapsed
-                   flags: reading views and the Editor), tasks `taskDays` / `foundTaskRows`);
+                   flags: reading views and the Editor), tasks `taskDays` / `foundTaskRows`); v5.1.0: project-label (the
+                   Timeline's project chips by Number or Name, View ▾ → Projects);
                    the Editor's Save and Transcribe run in canvas-save.js / canvas-transcribe.js (ActionBar only wires them)
 src/lib/           pure logic, no UI, testable without DOM (tags: also tag types and `info`, v3.22.0; tag-details: the
                    Manage tags Details form; tag-scope: block scope of a Person / Project tag (v3.23.0);
@@ -69,7 +70,8 @@ src/lib/           pure logic, no UI, testable without DOM (tags: also tag types
                    card says, from memory), canvas-labels (page names that fit their sheet), canvas-keep-view (the same
                    ink in view when the Editor's panel opens), left-panel `frameFor` (full width on Timeline / Tasks) and
                    `parseEditorCollapsed`, viewer/feed-lines + feed-columns (a sitting's lines; the feed's widths),
-                   viewer/focus-mode, viewer/pages-panel, viewer/portal; one line each in
+                   viewer/focus-mode, viewer/pages-panel, viewer/portal; v5.1.0: project-label (`projectChipText()`: a
+                   project chip's number or name and its tooltip, TagChip `projectLabel`); one line each in
                    docs/ARCHITECTURE.md "Key Libraries")
 src/styles/        theme.css (every color, font, radius and shadow as tokens; one `:root[data-theme]` block per
                    background color), fonts.css (bundled Zilla Slab, Public Sans, Overpass Mono; licenses in
@@ -105,7 +107,11 @@ electron/*-sidecar.cjs   pure parse / patch of pages/_tags.json, _retimed.json, 
 electron/task-summary.cjs   the scan's per-page task summary; mirrors lib/tasks.js buildTaskSummary (tested together)
 src/lib/print/     Print to PDF (v3.8.0): print-layout.js (sheets, 2-up columns, Auto, ink scale), print-html.js (the
                    self-contained document), print-list.js (cross-notebook print order), print-selection.js (the Editor's
-                   selected strokes by page, print-list items printed from memory); stores/print.js holds the session
+                   selected strokes by page, print-list items printed from memory), print-project.js (v5.1.0: a project
+                   tag page's Print…, one item per page with only the project's blocks, by tagScope + strokesInBlocks;
+                   option `projectContent` Ink | Text | Whole pages, remembered; Ink stacks one upright band per block,
+                   `cutBands`, at one job-wide scale, print-html `bandScale`, no ruling; Text draws a sketch line's own
+                   ink in place); stores/print.js holds the session
                    print list (pages and selections) and runs a job, main's print:savePdf renders it with printToPDF; the dialog's preview
                    (v3.9.0) is that same PDF (print:previewPdf) drawn with pdf.js (components/dialog/pdf-sheets.js)
 ```

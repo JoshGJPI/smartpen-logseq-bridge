@@ -2,7 +2,8 @@
   PrintPageList.svelte — the Print dialog's pages, in print order (v3.8.0).
   Drag a row (or use ↑ ↓) to reorder, × to drop a page, Sort by notebook to put
   them back in notebook-then-page order. Pages may come from any notebook; a
-  selected-strokes item reads "P42 · 12 selected strokes". The
+  selected-strokes item reads "P42 · 12 selected strokes", a project item
+  "P42 · 2206-017 blocks" (v5.1.0). The
   dialog decides where an edit goes (setDialogPages: its own copy, or the print
   list when it is editing that).
 -->
@@ -10,6 +11,7 @@
   import { bookAliases } from '$stores';
   import { notebookName, pageLabel } from '$utils/formatting.js';
   import { moveRef, sortByBook, refKey, isSelectionItem } from '$lib/print/print-list.js';
+  import { isProjectItem } from '$lib/print/print-project.js';
 
   /** [{ book, pageId }] */
   export let pages = [];
@@ -22,7 +24,8 @@
 
   // `$:` so a names bump (a new Vol 2 relabels Vol 1) redraws the markup that calls it (v3.32.0).
   $: name = (r) => pageLabel(r.book, r.pageId, $bookAliases) +
-    (isSelectionItem(r) ? ` · ${r.strokes.length} selected stroke${r.strokes.length === 1 ? '' : 's'}` : '');
+    (isSelectionItem(r) ? ` · ${r.strokes.length} selected stroke${r.strokes.length === 1 ? '' : 's'}`
+      : isProjectItem(r) ? ` · ${r.tag} blocks` : '');
   $: books = new Set(pages.map((p) => p.book)).size;
 
   function move(from, to) {

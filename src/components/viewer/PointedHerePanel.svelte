@@ -5,7 +5,9 @@
   The notes, written on other days, whose dates resolve to this day: the inline pill's rows
   (PointedHere.svelte), as ruled rows with their block. Each row: the block (nearest heading, the line
   with its date words marked, its deeper lines, "+N more lines", a button), then the day it was
-  written, how long before (or after) that is and the page, and the tags whose block holds the line.
+  written, how long before (or after) that is and the page, and the tags whose block holds the line. A tag chip opens
+  that tag's page, as a Timeline entry's does (v5.1.0; its click stays off the row), and a project reads by number or
+  name as View ▾ says (stores/project-label.js).
   Groups: refs to the day, "Sometime this week", "Written later". A past-tense guess keeps its "?". A day nothing points at shows an empty column (no heading). A row opens the Timeline on the day it was written, at its page's sitting (openPointedSitting, v4.10.0).
 
   A task's box, on any line of the block, completes it here (Field Book slice 7): the row stays, struck through, and
@@ -20,6 +22,11 @@
 <script>
   import TagChip from '../tags/TagChip.svelte';
   import { bookAliases } from '$stores';
+  import { openLibraryView } from '$stores/viewer.js';
+  import { tagInfo } from '$stores/tags.js';
+  import { timelineProjectLabel } from '$stores/project-label.js';
+  import { projectChipText } from '$lib/project-label.js';
+  import { tagLabel } from '$lib/tags.js';
   import { refsByDay } from '$stores/date-refs.js';
   import { pointedHereContext, openPointedSitting } from '$stores/pointed-here.js';
   import { pointedHereRows, phraseSegments } from '$lib/pointed-here.js';
@@ -54,6 +61,11 @@
     const when = `Written ${dayShort(r.writtenDay)}`;
     return r.guess ? `${when}. ${GUESS}` : when;
   }
+
+  $: chipTitle = (t) => {
+    const p = projectChipText(t, $tagInfo, $timelineProjectLabel);
+    return p ? `Open ${p.title}` : `Open ${tagLabel(t, $tagInfo)}'s page`;
+  };
 
   $: lockOf = (r) => ($viewerDirtyPages.has(`${r.book}:${r.pageId}`) ? TASK_DRAFT_LOCK : '');
 </script>
@@ -91,7 +103,12 @@
           <span class="ref-when" title={agoTitle(r)}>{dayShort(r.writtenDay)}, <span title={pageKeyLabel(r.book, r.pageId)}>P{r.pageId}</span>{#if r.ago}<span class="ago">{r.ago.n}{r.guess ? ' ?' : ''} {r.ago.side}</span>{/if}</span>
           {#if r.tags.length}
             <span class="ref-foot">
-              {#each r.tags.slice(0, CHIPS_MAX) as t (t)}<TagChip tag={t} />{/each}
+              {#each r.tags.slice(0, CHIPS_MAX) as t (t)}
+                <!-- The wrapper keeps the chip's click off the row (which opens the sitting). -->
+                <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+                <span class="chip" on:click|stopPropagation><TagChip tag={t} projectLabel={$timelineProjectLabel}
+                  onOpen={() => openLibraryView({ kind: 'tag', tag: t })} title={chipTitle(t)} /></span>
+              {/each}
               {#if r.tags.length > CHIPS_MAX}<span class="more-tags">+{r.tags.length - CHIPS_MAX}</span>{/if}
             </span>
           {/if}
@@ -136,5 +153,6 @@
   .ref-when { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-soft); }
   .ago { margin-left: 8px; }
   .ref-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 5px; }
+  .chip { display: inline-flex; min-width: 0; max-width: 100%; cursor: default; }
   .more-tags { font-size: 12px; color: var(--text-soft); }
 </style>

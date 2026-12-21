@@ -3,6 +3,10 @@
   prints (Strokes | Transcript | Both), paper, layout, ink size, line width (mm on the sheet),
   ruling, labels. The sheet itself shows in the dialog's preview. Every choice writes straight to `printOptions` (remembered).
 
+  Project blocks (v5.1.0): with project items in the list, a row of its own picks
+  Ink (each block's strokes as a band, stacked), Text (the blocks' lines, sketches drawn) or Whole pages
+  (the usual Print choice); the usual row shows only when something follows it.
+
   Selected strokes in the list always print as ink (a saved transcript can't be
   matched to selected ink); with Transcript or Both a hint says so.
 -->
@@ -21,11 +25,37 @@
   export let untranscribed = 0;
   /** selected-strokes items in the list (they print ink only) */
   export let selectionCount = 0;
+  /** project items in the list (print-project.js) */
+  export let projectCount = 0;
 
   const CONTENT_CHOICES = [['both', 'Ink + text'], ['strokes', 'Ink'], ['transcript', 'Text']];
+  const PROJECT_CHOICES = [
+    ['ink', 'Ink', "Only the project's strokes, each block cut out and stacked, life size"],
+    ['text', 'Text', "Only the project's lines, as typed text"],
+    ['pages', 'Whole pages', 'Every page whole, as the Print choice below says']
+  ];
+
+  $: asPages = projectCount > 0 && opts.projectContent === 'pages';
+  // The usual Print row matters only for whole pages; ink options whenever ink prints.
+  $: general = pageCount > 0 || selectionCount > 0 || asPages;
+  // Ink size and ruling are for ink on its whole paper; project bands and sketches print life size with no ruling.
+  $: inkShown = selectionCount > 0 || ((pageCount > 0 || asPages) && opts.content !== 'transcript');
+  $: widthShown = inkShown || (projectCount > 0 && !asPages);
 </script>
 
 <div class="form">
+  {#if projectCount}
+    <div class="row">
+      <span class="lbl" id="print-project">Project blocks</span>
+      <div class="seg" role="group" aria-labelledby="print-project">
+        {#each PROJECT_CHOICES as [id, text, title] (id)}
+          <button type="button" class:on={opts.projectContent === id} aria-pressed={opts.projectContent === id} {title}
+            on:click={() => setPrintOptions({ projectContent: id })}>{text}</button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+  {#if general}
   <div class="row">
     <span class="lbl" id="print-content">Print</span>
     <div class="seg" role="group" aria-labelledby="print-content">
@@ -35,10 +65,11 @@
       {/each}
     </div>
   </div>
-  {#if opts.content !== 'strokes' && selectionCount}
+  {/if}
+  {#if general && opts.content !== 'strokes' && selectionCount}
     <p class="hint">Selected strokes print as ink only.</p>
   {/if}
-  {#if opts.content !== 'strokes' && untranscribed}
+  {#if general && opts.content !== 'strokes' && untranscribed}
     <p class="hint">{untranscribed} of {pageCount} {plural(pageCount, 'page')} {untranscribed === 1 ? 'has' : 'have'} no transcript{opts.content === 'both' ? ' and print ink only' : ''}.</p>
   {/if}
 
@@ -58,7 +89,7 @@
     </select>
   </label>
 
-  {#if opts.content !== 'transcript'}
+  {#if inkShown}
     <label class="row">
       <span class="lbl">Ink size</span>
       <select value={opts.inkScale} on:change={(e) => setPrintOptions({ inkScale: e.currentTarget.value })}>
@@ -66,6 +97,8 @@
         <option value="actual">Actual size (smaller only if it won't fit)</option>
       </select>
     </label>
+  {/if}
+  {#if widthShown}
     <label class="row" title="Pen line width on the printed sheet, the same at any page size">
       <span class="lbl">Line width</span>
       <input type="range" min={LINE_WIDTH_MM.min} max={LINE_WIDTH_MM.max} step={LINE_WIDTH_MM.step} value={opts.lineWidthMm}
@@ -74,6 +107,8 @@
       <button type="button" class="reset" disabled={opts.lineWidthMm === LINE_WIDTH_MM.default}
         title="Back to {LINE_WIDTH_MM.default} mm" on:click={() => setPrintOptions({ lineWidthMm: LINE_WIDTH_MM.default })}>Reset</button>
     </label>
+  {/if}
+  {#if inkShown}
     <label class="check">
       <input type="checkbox" checked={opts.background} on:change={(e) => setPrintOptions({ background: e.currentTarget.checked })} />
       Print the notebook's ruling (page background)

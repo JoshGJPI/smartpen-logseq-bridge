@@ -16,10 +16,12 @@
   import { inkWeightPrefs, updateInkWeight } from '$stores/ink-weight.js';
   import { SCALE_MIN, SCALE_MAX } from '$lib/ink-weight.js';
   import { CONTENT_CHOICES } from '$lib/pane-toolbar.js';
+  import { PROJECT_LABELS } from '$lib/project-label.js';
+  import { timelineProjectLabel, setTimelineProjectLabel } from '$stores/project-label.js';
   import Segmented from '../ui/Segmented.svelte';
   import TextButton from '../ui/TextButton.svelte';
 
-  /** @type {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'>} */
+  /** @type {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'|'projects'>} */
   export let options = [];
   export let contentMode = 'strokes';
   export let spread = true;
@@ -81,6 +83,13 @@
           <div class="vm-row">
             <span class="vm-label">Order</span>
             <Segmented label="Order" items={ORDERS} value={$feedOrder} onChange={(id) => choose(() => setFeedOrder(id))} />
+          </div>
+        {/if}
+
+        {#if options.includes('projects')}
+          <div class="vm-row" title="Show each project chip by its number or by its name; the other shows on hover">
+            <span class="vm-label">Projects</span>
+            <Segmented label="Projects" items={PROJECT_LABELS} value={$timelineProjectLabel} onChange={(id) => choose(() => setTimelineProjectLabel(id))} />
           </div>
         {/if}
 

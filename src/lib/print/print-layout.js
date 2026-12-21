@@ -44,6 +44,12 @@ export const LAYOUT_IDS = Object.freeze(LAYOUTS.map((l) => l.id));
 /** What prints: the ink, the transcript, or both (ink, then its transcript). */
 export const CONTENTS = Object.freeze(['strokes', 'transcript', 'both']);
 
+/**
+ * What a project item prints (v5.1.0, print-project.js): its blocks' ink, their
+ * text, or the whole pages under the usual `content` choice.
+ */
+export const PROJECT_CONTENTS = Object.freeze(['ink', 'text', 'pages']);
+
 /** Ink size in its column: shrink or grow to fill it, or true size (shrunk only when too big). */
 export const INK_SCALES = Object.freeze(['fit', 'actual']);
 
@@ -192,6 +198,7 @@ export function normalizePrintOptions(raw) {
   const o = raw && typeof raw === 'object' ? raw : {};
   return {
     content: CONTENTS.includes(o.content) ? o.content : 'strokes',
+    projectContent: PROJECT_CONTENTS.includes(o.projectContent) ? o.projectContent : 'ink',
     paper: PAPER_IDS.includes(o.paper) ? o.paper : 'letter',
     layout: LAYOUT_IDS.includes(o.layout) ? o.layout : 'auto',
     inkScale: INK_SCALES.includes(o.inkScale) ? o.inkScale : 'fit',
