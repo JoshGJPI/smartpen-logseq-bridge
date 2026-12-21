@@ -29,6 +29,34 @@ name ("2206-017 Port Lavaca & Gonzales"), which crowded the row when a page had 
 - Rejected: a separate setting for the Tasks view and tag pages. Their group headings already pair number and name, and
   one switch on the Timeline is what was asked; the prop is there if they ever want it.
 
+### Project print: only a project's blocks, as ink or as text
+
+Josh asked that printing from a project's page print only the strokes of that project's blocks, with a choice between
+ink and text, and the usual page and date above each section. **Print…** on a project tag's page (`####-###`,
+`P####-###`) now opens the Print dialog with one *project item* per page (`lib/print/print-project.js`), and the
+dialog's new **Project blocks** row picks Ink, Text or Whole pages (option `projectContent`, remembered with the other
+print options). It extends the print list and job (a third item kind beside page refs and selections, read from disk
+when it prints), so the preview, Save PDF and Print are the same PDF as always.
+
+- **One rule for the blocks.** A page's blocks are `tagScope()` over `scopeLinesOf()` with the `_tags.json` hand
+  corrections, and their ink is `strokesInBlocks()`, exactly what the tag page's Blocks list and its Ink view use; the
+  print has no matching of its own. A page with no root (the number written nowhere) or no transcript prints whole,
+  as the tag page shows it.
+- **Untrusted links**: Text prints the blocks' lines (text scope needs no ink links); Ink prints the whole page's ink,
+  as the tag page's Ink view draws it, with "Whole page: ink not linked to lines (Relink to narrow it)" in the heading.
+  Rejected: guessing the block's ink by line position, which is exactly what the untrusted links got wrong.
+- **Ink is not cropped.** The blocks' strokes print on the page's full paper frame, rotated as displayed, with the
+  ruling when chosen, so the ink sits where it was written and the ruling still lines up (as selected strokes print).
+  Rejected: cropping to the blocks' box, which enlarges one line to a sheet and breaks the ruling; Auto layout and Fit
+  already shrink A5 pages two to a sheet.
+- **Text** prints each block's lines with their indent relative to the block's root, task boxes as their state
+  (WAITING named, CANCELLED struck), a sketch line as its SKETCH label (not its ink crop), and a dotted rule between
+  two blocks of one page. Several pages flow down one sheet.
+- **Headings**: page name and the days the printed strokes were written (so a block from one day of a long page shows
+  that day), plus a note when a page prints whole. Pages print oldest first by the first day written.
+- Whole pages is the escape hatch: the items print as plain pages under the usual Ink / Text / Ink + text choice.
+  Person and topic tags' Print… is unchanged (whole pages). The print document stays white and self-contained.
+
 ## v5.0.0 — Field Book: the new look, background colors and a faster Library (December 2026)
 
 Josh liked how the app worked and found its look generic. Five rounds of mockups settled on a "field book": ruled rows,

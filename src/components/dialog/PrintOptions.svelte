@@ -3,6 +3,10 @@
   prints (Strokes | Transcript | Both), paper, layout, ink size, line width (mm on the sheet),
   ruling, labels. The sheet itself shows in the dialog's preview. Every choice writes straight to `printOptions` (remembered).
 
+  Project blocks (v5.1.0): with project items in the list, a row of its own picks
+  Ink (the blocks' strokes on their paper), Text (the blocks' lines) or Whole pages
+  (the usual Print choice); the usual row shows only when something follows it.
+
   Selected strokes in the list always print as ink (a saved transcript can't be
   matched to selected ink); with Transcript or Both a hint says so.
 -->
@@ -21,11 +25,36 @@
   export let untranscribed = 0;
   /** selected-strokes items in the list (they print ink only) */
   export let selectionCount = 0;
+  /** project items in the list (print-project.js) */
+  export let projectCount = 0;
 
   const CONTENT_CHOICES = [['both', 'Ink + text'], ['strokes', 'Ink'], ['transcript', 'Text']];
+  const PROJECT_CHOICES = [
+    ['ink', 'Ink', "Only the project's strokes, on the page's paper"],
+    ['text', 'Text', "Only the project's lines, as typed text"],
+    ['pages', 'Whole pages', 'Every page whole, as the Print choice below says']
+  ];
+
+  $: asPages = projectCount > 0 && opts.projectContent === 'pages';
+  // The usual Print row matters only for whole pages; ink options whenever ink prints.
+  $: general = pageCount > 0 || selectionCount > 0 || asPages;
+  $: inkShown = selectionCount > 0 || (projectCount > 0 && opts.projectContent === 'ink')
+    || ((pageCount > 0 || asPages) && opts.content !== 'transcript');
 </script>
 
 <div class="form">
+  {#if projectCount}
+    <div class="row">
+      <span class="lbl" id="print-project">Project blocks</span>
+      <div class="seg" role="group" aria-labelledby="print-project">
+        {#each PROJECT_CHOICES as [id, text, title] (id)}
+          <button type="button" class:on={opts.projectContent === id} aria-pressed={opts.projectContent === id} {title}
+            on:click={() => setPrintOptions({ projectContent: id })}>{text}</button>
+        {/each}
+      </div>
+    </div>
+  {/if}
+  {#if general}
   <div class="row">
     <span class="lbl" id="print-content">Print</span>
     <div class="seg" role="group" aria-labelledby="print-content">
@@ -35,10 +64,11 @@
       {/each}
     </div>
   </div>
-  {#if opts.content !== 'strokes' && selectionCount}
+  {/if}
+  {#if general && opts.content !== 'strokes' && selectionCount}
     <p class="hint">Selected strokes print as ink only.</p>
   {/if}
-  {#if opts.content !== 'strokes' && untranscribed}
+  {#if general && opts.content !== 'strokes' && untranscribed}
     <p class="hint">{untranscribed} of {pageCount} {plural(pageCount, 'page')} {untranscribed === 1 ? 'has' : 'have'} no transcript{opts.content === 'both' ? ' and print ink only' : ''}.</p>
   {/if}
 
@@ -58,7 +88,7 @@
     </select>
   </label>
 
-  {#if opts.content !== 'transcript'}
+  {#if inkShown}
     <label class="row">
       <span class="lbl">Ink size</span>
       <select value={opts.inkScale} on:change={(e) => setPrintOptions({ inkScale: e.currentTarget.value })}>
