@@ -144,19 +144,82 @@ function taskBox(line) {
   return `<svg class="box" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="1.5"/>${tick}</svg>`;
 }
 
+/** Inches of column kept for a band or sketch's own label and the page heading above it. */
+const BAND_HEAD_IN = 0.45;
+
+/**
+ * Inches wide / high a piece of ink is at true size.
+ * @param {{x0:number,y0:number,x1:number,y1:number}} frame  Ncode
+ */
+const frameInches = (frame) => ({ w: (frame.x1 - frame.x0) * NCODE_INCH, h: (frame.y1 - frame.y0) * NCODE_INCH });
+
+/**
+ * The one scale every band of a job prints at (project Ink, v5.1.0): life size,
+ * shrunk only so the widest band fits the column. 1 with no bands.
+ * @param {Array<{bands?: Array<{frame: Object}>}>} pages
+ * @param {{colWIn: number}} sheet
+ */
+export function bandScale(pages, sheet) {
+  let widest = 0;
+  for (const p of pages || []) for (const b of p.bands || []) widest = Math.max(widest, frameInches(b.frame).w);
+  if (!(widest > 0) || !(sheet && sheet.colWIn > 0)) return 1;
+  return Math.min(1, sheet.colWIn / widest);
+}
+
+/**
+ * A band's frame cut into pieces no taller than `maxIn` at `scale`, top to
+ * bottom: a band that fits is one piece; a taller one is sliced, since an SVG
+ * can't break across sheets.
+ */
+export function sliceFrame(frame, scale, maxIn) {
+  const limit = maxIn / (scale * NCODE_INCH);   // Ncode units per piece
+  if (!(limit > 0) || frame.y1 - frame.y0 <= limit) return [frame];
+  const out = [];
+  for (let y = frame.y0; y < frame.y1; y += limit) out.push({ ...frame, y0: y, y1: Math.min(frame.y1, y + limit) });
+  return out;
+}
+
+/** One piece of upright ink (`{ frame, strokes }`, rotation already applied) as an svg at `scale`. */
+function pieceSvg(piece, scale, opts) {
+  return inkSvg({ frame: piece.frame, rotation: 0, strokes: piece.strokes }, scale, { ...opts, background: false });
+}
+
+/**
+ * A sketch line's ink in a transcript (project Text, v5.1.0): about life size,
+ * shrunk to fit the column beside its indent and a sheet's height.
+ */
+function sketchInkHtml(line, level, ctx) {
+  const ink = line.ink;
+  const { w, h } = frameInches(ink.frame);
+  const indentIn = level * 0.2;
+  const sheet = ctx && ctx.sheet;
+  const fitW = sheet ? Math.max(0.5, sheet.colWIn - indentIn) / w : 1;
+  const fitH = sheet ? Math.max(0.5, sheet.colHIn - BAND_HEAD_IN) / h : 1;
+  const scale = Math.min(1, fitW, fitH);
+  return `<div class="ln sk" style="padding-left:${level * 1.4}em">` +
+    (ink.label ? `<div class="sk-lb">${escapeHtml(ink.label)}</div>` : '') +
+    pieceSvg(ink, scale, ctx || {}) + '</div>';
+}
+
 /**
  * One page's transcript lines as HTML: indented by level, tasks with a box,
  * WAITING named, CANCELLED struck through. Blank and LogSeq property lines are
- * dropped (as in the Markdown copy).
+ * dropped (as in the Markdown copy). A sketch line that carries its ink
+ * (`line.ink`, print-project.js) draws it; otherwise its SKETCH label.
  * @param {Array} lines  PageDoc transcript lines
+ * @param {Object} [ctx]  the job's options plus `sheet`, for a sketch's ink
  * @returns {string} '' when nothing prints
  */
-export function transcriptHtml(lines) {
+export function transcriptHtml(lines, ctx = null) {
   let out = '';
   for (const line of Array.isArray(lines) ? lines : []) {
     const text = line && typeof line.text === 'string' ? line.text : '';
+    const level = Math.max(0, Math.min(12, (line && line.indentLevel) || 0));
+    if (line && line.ink && isSketchLine(line)) {
+      out += sketchInkHtml(line, level, ctx);
+      continue;
+    }
     if (text.trim() === '' || isPropertyLine(text)) continue;
-    const level = Math.max(0, Math.min(12, line.indentLevel || 0));
     // A sketch line (v3.24.0) prints its label behind a SKETCH tag; never a task.
     if (isKindLine(line)) {
       out += `<div class="ln" style="padding-left:${level * 1.4}em"><span class="tag">${escapeHtml(line.kind.toUpperCase())}</span> `
@@ -186,10 +249,23 @@ function label(page) {
  * A page's text: a project page's blocks (v5.1.0, print-project.js), each its own
  * group with a rule between, else its transcript lines.
  */
-function pageTextHtml(page) {
+function pageTextHtml(page, ctx) {
   if (!Array.isArray(page.blocks)) return transcriptHtml(page.lines);
-  return page.blocks.map((b) => transcriptHtml(b)).filter(Boolean)
+  return page.blocks.map((b) => transcriptHtml(b, ctx)).filter(Boolean)
     .map((h) => `<div class="blk">${h}</div>`).join('');
+}
+
+/**
+ * A project page's bands (print-project.js `cutBands`), stacked at the job's
+ * band scale, a dotted rule between two bands; a band taller than a column is
+ * sliced. '' with no bands.
+ */
+function bandsHtml(page, scale, ctx) {
+  const maxIn = ctx.sheet.colHIn - BAND_HEAD_IN;
+  return (page.bands || []).map((b) =>
+    '<div class="blk band">' +
+    sliceFrame(b.frame, scale, maxIn).map((f) => `<div class="piece">${pieceSvg({ frame: f, strokes: b.strokes }, scale, ctx)}</div>`).join('') +
+    '</div>').join('');
 }
 
 /**
@@ -206,8 +282,17 @@ export function buildPrintHtml(pages, opts) {
   const withText = content !== 'strokes';
   const brk = sheet.columns > 1 ? 'column' : 'page';
 
+  const ctx = { ...opts, sheet };
+  const bScale = bandScale(pages, sheet);
   let items = '';
   for (const page of pages || []) {
+    // A project page's stacked ink (v5.1.0): heading, then its bands, flowing like text.
+    if (Array.isArray(page.bands)) {
+      const body = bandsHtml(page, bScale, ctx);
+      items += `<section class="page-tx"><h2 class="lb">${label(page)}</h2>` +
+        (body || `<p class="none">${escapeHtml(page.emptyText || 'No ink')}</p>`) + '</section>';
+      continue;
+    }
     // A selected-strokes page prints its ink whatever the content choice; a project
     // page (print-project.js) its ink or its text, as the Project blocks choice says.
     const ink = page.textOnly ? false : withInk || !!page.inkOnly;
@@ -220,7 +305,7 @@ export function buildPrintHtml(pages, opts) {
         `<div class="ink-box">${svg || '<span class="none">No strokes</span>'}</div></figure>`;
     }
     if (text) {
-      const body = pageTextHtml(page);
+      const body = pageTextHtml(page, ctx);
       if (body) {
         items += `<section class="page-tx">${ink ? '' : `<h2 class="lb">${label(page)}</h2>`}${body}</section>`;
       } else if (!ink) {
@@ -247,6 +332,9 @@ figcaption.lb { height: 0.3in; flex: none; }
 .lb-s { font-weight: 400; color: #777; }
 .lb-n { font-weight: 400; font-style: italic; color: #777; }
 .blk + .blk { margin-top: 0.5em; padding-top: 0.4em; border-top: 1px dotted #bbb; }
+.piece, .sk { break-inside: avoid; }
+.piece svg, .sk svg { display: block; }
+.sk-lb { font-size: 0.85em; color: #555; margin: 0.2em 0 0.1em; }
 h2.lb { font-size: 10.5pt; margin: 0 0 0.4em; padding-bottom: 0.2em; border-bottom: 1px solid #ccc; break-after: avoid; }
 .page-tx { margin: 0 0 1.4em; }
 .ln { margin: 0 0 0.25em; break-inside: avoid; }

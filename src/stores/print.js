@@ -20,7 +20,7 @@
  * one project item per page (lib/print/print-project.js `projectItems()`), read
  * from disk like a page; `projectPagePlan()` picks the page's blocks by the one
  * block-scope rule with today's `tagInfo` / `tagBlocks`, and the `projectContent`
- * option prints their ink, their text, or the whole pages.
+ * option prints their ink stacked in bands, their text, or the whole pages.
  *
  * Preview (v3.9.0): the dialog shows the PDF itself (`renderPreviewPdf`, main's
  * print:previewPdf, drawn with pdf.js). Pages read for it are kept while the
@@ -232,10 +232,11 @@ async function loadSelectionPage(group, opts) {
 
 /**
  * One project item (print-project.js): its page read from disk, its blocks by
- * the tag's scope today, printed as ink (on its paper, turned, ruling when asked)
- * or as text. `mode` 'pages' never reaches here (loadOnce prints the page).
+ * the tag's scope today, printed as stacked ink bands or as text (sketches with
+ * their ink), both turned upright by the page's rotation in its paper frame. No
+ * ruling. `mode` 'pages' never reaches here (loadOnce prints the page).
  */
-async function loadProjectPage(item, mode, opts) {
+async function loadProjectPage(item, mode) {
   const title = pageTitle(item);
   let doc = null;
   let readFailed = false;
@@ -248,16 +249,8 @@ async function loadProjectPage(item, mode, opts) {
   const correction = ((get(tagBlocks) || {})[`${item.book}/${item.pageId}`] || {})[item.tag] || null;
   const plan = projectPagePlan(doc, { tag: item.tag, info: get(tagInfo), correction, trusted: isTrustworthyTranscript(doc) });
   const rotation = rotationFor(get(pageOrientations), item.book, item.pageId);
-  if (mode === 'text') return { ...projectPrintPage(plan, 'text', { title, rotation }), readFailed };
   const paper = await resolvePagePaper(item.book, item.pageId);
-  return {
-    ...projectPrintPage(plan, 'ink', {
-      title, rotation,
-      paperFrame: paper ? paper.frame : null,
-      background: await loadBackground(paper, { ...opts, content: 'strokes' })
-    }),
-    readFailed
-  };
+  return { ...projectPrintPage(plan, mode, { title, rotation, paperFrame: paper ? paper.frame : null }), readFailed };
 }
 
 /**
@@ -268,7 +261,7 @@ async function loadProjectPage(item, mode, opts) {
 export async function previewSheet(refs, opts) {
   const pages = await Promise.all(refs.map(async (r) => {
     if (isSelectionItem(r)) return loadSelectionPage(r, { ...opts, background: false });
-    if (isProjectItem(r) && opts.projectContent === 'text') return { frame: null };
+    if (isProjectItem(r) && opts.projectContent !== 'pages') return { frame: null };
     const paper = await resolvePagePaper(r.book, r.pageId);
     return { frame: paper ? paper.frame : null, rotation: rotationFor(get(pageOrientations), r.book, r.pageId) };
   }));
@@ -293,12 +286,12 @@ async function loadOnce(item, opts) {
   // A project item prints its blocks' ink or text, or (mode 'pages') the page like any ref.
   const mode = isProjectItem(item) ? opts.projectContent : null;
   const asPage = !sel && (!mode || mode === 'pages');
-  const bg = !!opts.background && (sel || mode === 'ink' || (asPage && opts.content !== 'transcript'));
+  const bg = !!opts.background && (sel || (asPage && opts.content !== 'transcript'));
   const key = `${refKey(item)}:${mode || ''}:${bg}`;
   if (!loaded.has(key)) {
     loaded.set(key, sel ? loadSelectionPage(item, { ...opts, content: 'strokes' })
       : asPage ? loadPrintPage(item, opts)
-      : loadProjectPage(item, mode, opts));
+      : loadProjectPage(item, mode));
   }
   try {
     const page = await loaded.get(key);
