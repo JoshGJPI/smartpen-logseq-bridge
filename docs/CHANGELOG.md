@@ -6,7 +6,7 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## v5.1.0 (December 2026)
+## v5.1.0 — Projects by number or name; project page print (December 2026)
 
 ### Timeline: project by number or by name; Points to pills open the tag page
 

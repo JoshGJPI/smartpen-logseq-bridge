@@ -219,7 +219,8 @@ show fewer pages.
 
 ## Version history
 
-- **5.0.0** (Current) - Field Book look: Timeline month strip, Tasks by project number, focus mode in the reader, Editor rail; background colors; tasks ticked on the Timeline; faster Library and start
+- **5.1.0** (Current) - Timeline projects by number or name; Points to today chips open the tag page; project page print of only the project's blocks, as stacked ink or text with sketches drawn
+- **5.0.0** - Field Book look: Timeline month strip, Tasks by project number, focus mode in the reader, Editor rail; background colors; tasks ticked on the Timeline; faster Library and start
 - **4.14.0** - Live pen window on the Timeline, with Transcribe; lines with a saved line's words are no longer dropped
 - **4.13.0** - Tasks follow the notebook type filter
 - **4.12.0** - Sketches exported as SVG for reports, through Claude
