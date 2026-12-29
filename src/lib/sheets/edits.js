@@ -1,0 +1,118 @@
+/**
+ * Every change to a sheet (pure): a sheet in, the changed sheet out, or the very same object when nothing may or need
+ * change. The rules live here, so no key, button or later tool can get round them: a frozen sheet takes no edit, and a
+ * locked item none but Unlock.
+ */
+import { isSheetSize, drawArea, maxMargin } from './sizes.js';
+import { TEMPLATES } from './normalize.js';
+import { profileForStyle } from './ink.js';
+import { inkGeo, fitTo, moveTo } from './layout.js';
+
+export const MIN_WEIGHT = 0.5;
+export const MAX_WEIGHT = 2.5;
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+export const canEditItem = (sheet, item) => !!sheet && !!item && !sheet.frozen && !item.locked;
+
+/** The key of a page an item shows, "1211/17", or null for another kind of source. */
+export const sourceKey = (item) => (item.source.kind === 'page' ? `${item.source.book}/${item.source.page}` : null);
+
+/** One item changed by `fn`; refused on a locked item unless `evenLocked`. */
+export function editItem(sheet, id, fn, { evenLocked = false } = {}) {
+  const at = sheet.items.findIndex((i) => i.id === id);
+  if (at < 0 || sheet.frozen || (sheet.items[at].locked && !evenLocked)) return sheet;
+  const next = fn(sheet.items[at]);
+  if (!next || same(next, sheet.items[at])) return sheet;
+  const items = [...sheet.items];
+  items[at] = next;
+  return { ...sheet, items };
+}
+
+export const setLocked = (sheet, id, locked) => editItem(sheet, id, (i) => ({ ...i, locked: !!locked }), { evenLocked: true });
+
+export function removeItem(sheet, id) {
+  const item = sheet.items.find((i) => i.id === id);
+  return canEditItem(sheet, item) ? { ...sheet, items: sheet.items.filter((i) => i.id !== id) } : sheet;
+}
+
+/** An item's look: `{ pressure, style, weight, grow }`. A style brings a copy of its profile (`own`: the app's). */
+export function setInk(sheet, id, patch, own = null) {
+  return editItem(sheet, id, (i) => {
+    const ink = { ...i.ink, ...patch };
+    if (patch.style) ink.profile = profileForStyle(patch.style, own);
+    if (patch.weight != null) ink.weight = Math.min(MAX_WEIGHT, Math.max(MIN_WEIGHT, patch.weight));
+    return { ...i, ink };
+  });
+}
+
+export const setTitle = (sheet, id, title) => editItem(sheet, id, (i) => ({ ...i, title: String(title || '').trim() }));
+
+/** 'ink' or 'page'. The drawing keeps its place: only the box round it changes. */
+export const setCrop = (sheet, id, crop) => editItem(sheet, id, (i) => ({ ...i, crop: crop === 'page' ? 'page' : 'ink' }));
+
+const nextItemId = (sheet) => {
+  const used = new Set(sheet.items.map((i) => i.id));
+  let n = sheet.items.length + 1;
+  while (used.has(`i${n}`)) n++;
+  return `i${n}`;
+};
+
+/**
+ * A whole page brought in, on top. The first one fills the margins; later ones come at half that, each a little further
+ * down, so none lands exactly on another.
+ * @returns {{ sheet: object, id: string|null }}
+ */
+export function addPage(sheet, { book, page }, ink) {
+  if (sheet.frozen) return { sheet, id: null };
+  const id = nextItemId(sheet);
+  const item = {
+    id, source: { kind: 'page', book: String(book), page: String(page) }, title: '', x: 0, y: 0, scale: 1, crop: 'ink',
+    locked: false, shown: null, ink: { pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 1, grow: true }
+  };
+  const geo = inkGeo(ink, item);
+  const n = sheet.items.length;
+  let placed = fitTo(item, geo, drawArea(sheet), n ? 0.5 : 1);
+  if (n) placed = moveTo(placed, geo, { x: placed.x + ((n - 1) % 6) * 0.5, y: placed.y + ((n - 1) % 6) * 0.5 });
+  return { sheet: { ...sheet, items: [...sheet.items, placed] }, id };
+}
+
+/** The paper: `{ size, landscape, template, marginIn, caption }`. Items keep their inches. */
+export function setPaper(sheet, patch) {
+  if (sheet.frozen) return sheet;
+  const next = { ...sheet };
+  if (isSheetSize(patch.size)) next.size = patch.size;
+  if (typeof patch.landscape === 'boolean') next.landscape = patch.landscape;
+  if (TEMPLATES.some((t) => t.id === patch.template)) next.template = patch.template;
+  if (Number.isFinite(patch.marginIn)) next.marginIn = Math.max(0, patch.marginIn);
+  next.marginIn = Math.min(next.marginIn, maxMargin(next));
+  if (typeof patch.caption === 'string') next.fields = { ...sheet.fields, caption: patch.caption };
+  return same(next, sheet) ? sheet : next;
+}
+
+export function renameSheet(sheet, name) {
+  const n = String(name || '').trim();
+  return sheet.frozen || !n || n === sheet.name ? sheet : { ...sheet, name: n };
+}
+
+/**
+ * A finished print: the sheet keeps a copy of its pages' ink. `sources`: `{ "<book>/<page>": { strokes, rotation, paper }
+ * | null }`, null for a page that is gone (its box stays empty).
+ */
+export function freezeSheet(sheet, sources, at) {
+  if (sheet.frozen) return sheet;
+  const pages = {};
+  for (const item of sheet.items) {
+    const key = sourceKey(item);
+    if (!key || key in pages) continue;
+    const s = sources[key];
+    pages[key] = s ? {
+      rotation: s.rotation || 0,
+      paper: s.paper || null,
+      strokes: s.strokes.map(({ id, points, sketch }) => ({ id, ...(sketch ? { sketch: true } : {}), points }))
+    } : null;
+  }
+  return { ...sheet, frozen: { at, pages } };
+}
+
+export const unfreezeSheet = (sheet) => (sheet.frozen ? { ...sheet, frozen: null } : sheet);

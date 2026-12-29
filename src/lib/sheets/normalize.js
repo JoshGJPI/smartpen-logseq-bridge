@@ -1,0 +1,154 @@
+/**
+ * A sheet file, read and written (pure). Format: docs/SHEETS-SPEC.md "Storage".
+ *
+ * Later versions add fields, so nothing here is dropped: a missing field gets its default, an unknown one is kept as it
+ * is at every level, and a value this version can't act on (another paper, template or crop) refuses the whole sheet
+ * rather than show it wrong and save it back. An item from a kind of source this version doesn't know is kept, and drawn
+ * as an empty box.
+ */
+import { isSheetSize, defaultMargin, DEFAULT_SIZE } from './sizes.js';
+import { profileForStyle } from './ink.js';
+
+export const SHEET_VERSION = 1;
+
+/** On paper, when enlarging keeps line widths. */
+export const DEFAULT_LINE_MM = 0.5;
+
+export const TEMPLATES = Object.freeze([
+  { id: 'margin', label: 'Plain margin' },
+  { id: 'caption', label: 'Margin and caption' }
+]);
+
+const CROPS = ['ink', 'page'];
+const PRESSURES = ['marked', 'all', 'off'];
+
+const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const has = (o, k) => o[k] !== undefined && o[k] !== null;
+
+class Refused extends Error {
+  constructor(reason, message) {
+    super(message);
+    this.reason = reason;
+  }
+}
+const damaged = (what) => { throw new Refused('damaged', `This sheet’s file is damaged (${what}). It is left as it is.`); };
+const newer = (what) => { throw new Refused('newer', `This sheet uses ${what} this version of the app doesn’t know. Update the app to open it.`); };
+
+/** A field's value, its default when absent; a value of the wrong kind means the file is damaged. */
+function field(o, k, dflt, ok) {
+  if (!has(o, k)) return dflt;
+  if (!ok(o[k])) damaged(k);
+  return o[k];
+}
+const isText = (v) => typeof v === 'string';
+const isBool = (v) => typeof v === 'boolean';
+const isNumber = Number.isFinite;
+const isPositive = (v) => Number.isFinite(v) && v > 0;
+const isIds = (v) => Array.isArray(v) && v.every(isText);
+const isShown = (v) => isObject(v) && ['x0', 'y0', 'x1', 'y1'].every((k) => isNumber(v[k])) && v.x1 > v.x0 && v.y1 > v.y0;
+
+function readInk(raw) {
+  const pressure = field(raw, 'pressure', 'marked', isText);
+  if (!PRESSURES.includes(pressure)) newer('a pressure setting');
+  const style = field(raw, 'style', 'fine', isText);
+  return {
+    ...raw,
+    pressure,
+    style,
+    profile: { ...field(raw, 'profile', profileForStyle(style), isObject) },
+    weight: field(raw, 'weight', 1, isPositive),
+    grow: field(raw, 'grow', true, isBool)
+  };
+}
+
+function readItem(raw, seen) {
+  if (!isObject(raw) || !isText(raw.id) || !raw.id || seen.has(raw.id)) damaged('an item');
+  seen.add(raw.id);
+  if (!isObject(raw.source) || !isText(raw.source.kind)) damaged('an item’s source');
+  if (raw.source.kind === 'page' && (!has(raw.source, 'book') || !has(raw.source, 'page'))) damaged('an item’s page');
+  const crop = field(raw, 'crop', 'ink', isText);
+  if (!CROPS.includes(crop)) newer('a crop');
+  const item = {
+    ...raw,
+    source: raw.source.kind === 'page' ? { ...raw.source, book: String(raw.source.book), page: String(raw.source.page) } : raw.source,
+    x: field(raw, 'x', 0, isNumber),
+    y: field(raw, 'y', 0, isNumber),
+    scale: field(raw, 'scale', 1, isPositive),
+    crop,
+    locked: field(raw, 'locked', false, isBool),
+    title: field(raw, 'title', '', isText),
+    shown: field(raw, 'shown', null, isShown),
+    ink: readInk(field(raw, 'ink', {}, isObject))
+  };
+  field(raw, 'hidden', null, isIds);
+  field(raw, 'only', null, isIds);
+  return item;
+}
+
+function readFrozen(raw) {
+  if (!isObject(raw) || !isObject(raw.pages)) damaged('its frozen ink');
+  for (const p of Object.values(raw.pages)) if (p !== null && (!isObject(p) || !Array.isArray(p.strokes))) damaged('its frozen ink');
+  return raw;
+}
+
+/**
+ * @param {string|object} input  the file's text, or its parsed JSON
+ * @returns {{ ok: true, sheet: object } | { ok: false, reason: 'damaged'|'newer', message: string }}
+ */
+export function readSheet(input) {
+  try {
+    let raw = input;
+    if (typeof input === 'string') {
+      try { raw = JSON.parse(input); } catch { damaged('it isn’t JSON'); }
+    }
+    if (!isObject(raw) || !Number.isInteger(raw.version) || raw.version < 1) damaged('no version');
+    if (raw.version > SHEET_VERSION) newer('a format');
+    const size = field(raw, 'size', DEFAULT_SIZE, isText);
+    if (!isSheetSize(size)) newer('a paper size');
+    const template = field(raw, 'template', 'margin', isText);
+    if (!TEMPLATES.some((t) => t.id === template)) newer('a template');
+    const seen = new Set();
+    return {
+      ok: true,
+      sheet: {
+        ...raw,
+        name: field(raw, 'name', 'Untitled sheet', isText),
+        size,
+        landscape: field(raw, 'landscape', false, isBool),
+        template,
+        fields: { ...field(raw, 'fields', {}, isObject) },
+        marginIn: field(raw, 'marginIn', defaultMargin(size), (v) => isNumber(v) && v >= 0),
+        lineWidthMm: field(raw, 'lineWidthMm', DEFAULT_LINE_MM, isPositive),
+        frozen: has(raw, 'frozen') ? readFrozen(raw.frozen) : null,
+        items: field(raw, 'items', [], Array.isArray).map((i) => readItem(i, seen))
+      }
+    };
+  } catch (err) {
+    if (err instanceof Refused) return { ok: false, reason: err.reason, message: err.message };
+    throw err;
+  }
+}
+
+export function newSheet({ name, size = DEFAULT_SIZE, landscape = false }) {
+  return readSheet({ version: SHEET_VERSION, name: String(name || '').trim() || 'Untitled sheet', size, landscape, template: 'caption' }).sheet;
+}
+
+/** The caption's words ('' = none). */
+export const captionOf = (sheet) => (sheet.template === 'caption' && typeof sheet.fields.caption === 'string' ? sheet.fields.caption.trim() : '');
+
+/** A file id: "s", the time, and some chance (electron/sheet-store.cjs SHEET_ID_RE). */
+export function newSheetId(now = Date.now(), random = Math.random) {
+  return `s${now.toString(36)}${Math.floor(random() * 36 ** 4).toString(36).padStart(4, '0')}`;
+}
+
+/** The sheet as its file's text: easy to read, with each frozen stroke on one line as in a PageDoc. */
+export function serializeSheet(sheet) {
+  if (!sheet.frozen) return `${JSON.stringify(sheet, null, 2)}\n`;
+  // Strokes are written as marks, then swapped in. A mark holds a control character JSON always escapes in real text.
+  const lines = [];
+  const pages = Object.fromEntries(Object.entries(sheet.frozen.pages).map(([key, p]) => [key, p && {
+    ...p, strokes: p.strokes.map((s) => { lines.push(JSON.stringify(s)); return `\u0001${lines.length - 1}`; })
+  }]));
+  const text = JSON.stringify({ ...sheet, frozen: { ...sheet.frozen, pages } }, null, 2);
+  return `${text.replace(/"\\u0001(\d+)"/g, (_, i) => lines[i])}\n`;
+}

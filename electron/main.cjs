@@ -19,6 +19,7 @@ const mcpEditLog = require('./mcp-edit-log.cjs');
 const relinkCache = require('./relink-cache.cjs');
 const timelinePages = require('./timeline-pages.cjs');
 const scanCache = require('./scan-cache.cjs');
+const sheetStore = require('./sheet-store.cjs');
 
 const {
   parseBookKey, requireBookKey, requirePageId, pagesDir, writeFileAtomic, createLock, readSidecarJson,
@@ -1068,6 +1069,13 @@ ipcMain.handle('storage:listBackgrounds', ipcSafe(async (root) => {
   return out;
 }));
 
+// ===== Sheets (docs/SHEETS-SPEC.md) =====
+// <dataRoot>/sheets/<id>.json, one file per sheet, as text both ways. Rules in electron/sheet-store.cjs.
+ipcMain.handle('sheets:list', ipcSafe(async (root) => sheetStore.listSheets(root)));
+ipcMain.handle('sheets:read', ipcSafe(async (root, id) => sheetStore.readSheetText(root, id)));
+ipcMain.handle('sheets:save', ipcSafe(async (root, id, text, opts) => sheetStore.saveSheetText(root, id, text, { create: !!(opts && opts.create) })));
+ipcMain.handle('sheets:trash', ipcSafe(async (root, id) => sheetStore.trashSheet(root, id, (file) => shell.trashItem(path.resolve(file)))));
+
 // ===== Print to PDF, or to a printer =====
 // The renderer builds a self-contained HTML document (src/lib/print/print-html.js:
 // inline SVG ink, data-URL backgrounds, an @page rule that IS the sheet, no
@@ -1388,7 +1396,7 @@ function confirmDiscardUnsaved() {
     noLink: true,
     title: 'Unsaved Changes',
     message: 'You have unsaved changes.',
-    detail: 'Strokes or transcript edits you haven’t saved will be lost if you continue.'
+    detail: 'Strokes, transcript edits or sheet changes that aren’t saved will be lost if you continue.'
   });
   return choice === 1; // index 1 = "Discard & Close"
 }

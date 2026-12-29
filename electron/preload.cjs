@@ -129,6 +129,14 @@ contextBridge.exposeInMainWorld('relinkAPI', {
   cache: (action, book, page, entry) => ipcRenderer.invoke('relink:cache', action, book, page, entry),
 });
 
+// Sheets: ink laid out for large prints, <dataRoot>/sheets/<id>.json, as text both ways.
+contextBridge.exposeInMainWorld('sheetsAPI', {
+  list:  (root)                 => ipcRenderer.invoke('sheets:list', root),
+  read:  (root, id)             => ipcRenderer.invoke('sheets:read', root, id),
+  save:  (root, id, text, opts) => ipcRenderer.invoke('sheets:save', root, id, text, opts),
+  trash: (root, id)             => ipcRenderer.invoke('sheets:trash', root, id),
+});
+
 // Print to PDF or a printer: main asks where to save, renders the document in a hidden
 // window and writes the PDF. Returns { ok, result: { path, bytes } | { canceled } }.
 contextBridge.exposeInMainWorld('printAPI', {
