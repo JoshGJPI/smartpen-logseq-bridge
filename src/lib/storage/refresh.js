@@ -28,6 +28,7 @@ import {
 import { timelineIndex, loadTimeline, clearTagFilter, clearScopeCache } from '$stores/timeline.js';
 import { loadVolumes } from '$stores/volumes.js';
 import { clearTags } from '$stores/tags.js';
+import { clearRotationsChosen } from '$stores/orientation.js';
 import { clearBookTypes } from '$stores/book-types.js';
 import { clearRetimed } from '$stores/retimed.js';
 import { clearTasks } from '$stores/tasks.js';
@@ -77,6 +78,7 @@ export async function resetForDataFolder() {
   thumbs.clear();
   clearSavedPages();
   clearTags();
+  clearRotationsChosen();
   clearBookTypes();
   clearRetimed();
   clearTasks();

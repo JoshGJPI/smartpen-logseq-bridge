@@ -40,7 +40,7 @@ import { openPanelSearch } from '$stores';
   import TextPageCopyButtons from './TextPageCopyButtons.svelte';
   import { contextInk } from '$stores/context-ink.js';
   import { canvasPageOrder } from '$stores/timeline.js';
-  import { pageOrientations } from '$stores/orientation.js';
+  import { canvasOrientations } from '$stores/canvas-orientations.js';
   import { selectionPageIds as pageIdsOfSelection, shownPageIds as pageIdsShown, singlePageTarget, pageIdFromCanvasKey } from '$lib/canvas-page-targets.js';
 import {
     pointEditMode,
@@ -498,7 +498,7 @@ import {
   // (canvas-renderer.js pageProjection), so selection, lasso, point edit and
   // culling all see the page as drawn. A turn changes the page's layout box, so
   // it needs a full-reset render; the view itself stays where it is.
-  $: applyPageRotations(renderer, $pageOrientations);
+  $: applyPageRotations(renderer, $canvasOrientations);
 
   /** A canvas page key as a page name for the log; the raw key when it doesn't parse (v3.32.0). */
   function canvasKeyName(key) {

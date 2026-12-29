@@ -45,6 +45,7 @@ import { plural } from '../lib/plural.js';
 import { notebookName, pageLabel } from '../utils/formatting.js';
 import { bookAliases } from './book-aliases.js';
 import { pageOrientations } from './orientation.js';
+import { canvasOrientations } from './canvas-orientations.js';
 import { sketchProfile } from './sketch.js';
 import { resolvePagePaper } from './backgrounds.js';
 import { log } from './ui.js';
@@ -224,7 +225,7 @@ async function loadSelectionPage(group, opts) {
   const paper = await resolvePagePaper(group.book, group.pageId);
   return selectionPrintPage(group, {
     paperFrame: paper ? paper.frame : null,
-    rotation: rotationFor(get(pageOrientations), group.book, group.pageId),
+    rotation: rotationFor(get(canvasOrientations), group.book, group.pageId),
     title: pageTitle(group),
     background: await loadBackground(paper, opts)
   });

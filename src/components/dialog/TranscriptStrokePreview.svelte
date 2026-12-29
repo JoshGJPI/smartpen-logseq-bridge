@@ -25,6 +25,7 @@
   import { getCachedPage } from '$lib/viewer/page-cache.js';
   import { yBoundsToNcode } from '$lib/myscript-api.js';
   import { pageOrientations } from '$stores/orientation.js';
+  import { canvasOrientations } from '$stores/canvas-orientations.js';
   import { rotationFor, rotateStoredPoints } from '$lib/page-orientation.js';
 
   /** Book key (string, may carry a volume suffix — e.g. "388v2"). */
@@ -62,7 +63,7 @@
   // to MyScript in (ActionBar). The canvas copy is keyed by its integer page,
   // as the Editor does. Turned copies are made once per resolve or rotation
   // change, not per render.
-  $: rotation = rotationFor($pageOrientations, book, source === 'canvas' ? parseInt(String(pageId), 10) : pageId);
+  $: rotation = source === 'canvas' ? rotationFor($canvasOrientations, book, parseInt(String(pageId), 10)) : rotationFor($pageOrientations, book, pageId);
   $: previewStrokes = rotation
     ? rawStrokes.map((s) => ({ ...s, points: rotateStoredPoints(s.points, rotation) }))
     : rawStrokes;
