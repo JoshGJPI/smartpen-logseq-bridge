@@ -125,7 +125,13 @@ finished drawings; hiding strokes, dragging and snapping, smoothing and architec
 - Measured from the app's own Save PDF: 24.000 × 18.000 in, one page, no images, an item set to X 2", Y 3 1/4", W 10 1/2"
   measured 2.000, 3.250 and 10.500 in.
 
-## Unreleased
+## Unreleased — Review of Sheets and the volume move (December 2026)
+
+### Sheets: small fixes from the review
+
+- On this sheet: a row's actions sit beside its picture, so a row is about a third lower. The whole row still selects.
+- "Enlarged" is now "Size" (80% wasn't enlarged); "Keeps line width" is "Keeps width", which fits the panel; a card says "landscape".
+- Ctrl 4 with a sheet open goes to the list of sheets, as clicking the tab does.
 
 ### A page's rotation follows its strokes to another volume
 

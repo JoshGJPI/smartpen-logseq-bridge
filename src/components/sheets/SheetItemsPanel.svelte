@@ -57,8 +57,9 @@
   {#each rows as r (r.id)}
     {@const picked = $selectedItems.has(r.id)}
     <li class:picked use:reveal={picked}>
+      <span class="thumb" aria-hidden="true">{@html r.svg}</span>
+      <!-- The press area is the whole row (.row::after); the actions lie over it. -->
       <button type="button" class="row" aria-pressed={picked} on:click={(e) => pick(e, r.id)}>
-        <span class="thumb" aria-hidden="true">{@html r.svg}</span>
         <span class="words">
           <b>{r.name}</b>
           {#if r.item.title}<small>{r.from}</small>{/if}
@@ -87,16 +88,20 @@
 <style>
   .note { margin: 6px 0; line-height: 1.5; color: var(--text-soft); }
   ul { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
-  li { padding: 6px 6px 4px; border-bottom: 1px solid var(--rule-soft); }
+  li { position: relative; padding: 10px 6px 6px 104px; min-height: 86px; border-bottom: 1px solid var(--rule-soft); }
   li.picked { background: var(--select); box-shadow: inset 3px 0 0 var(--cover); }
-  .row { display: flex; gap: 10px; width: 100%; padding: 4px; border: none; background: none; color: var(--text); font-size: 13.5px; text-align: left; cursor: pointer; }
+  .row { display: block; width: 100%; padding: 0; border: none; background: none; color: var(--text); font-size: 13.5px; text-align: left; cursor: pointer; }
+  .row::after { content: ''; position: absolute; inset: 0; }
+  .row:focus-visible { outline: none; }
+  .row:focus-visible::after { outline: 2px solid var(--link); outline-offset: -2px; }
   .row:hover b { text-decoration: underline; }
-  .thumb { flex: none; display: flex; align-items: center; justify-content: center; width: 84px; height: 64px; overflow: hidden; border: 1px solid var(--rule); background: var(--paper); }
+  .thumb { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; justify-content: center; width: 84px; height: 64px; overflow: hidden; border: 1px solid var(--rule); background: var(--paper); }
   .thumb :global(svg) { max-width: 100%; max-height: 100%; }
   .words { min-width: 0; line-height: 1.4; }
   b { display: block; font-weight: 600; overflow-wrap: anywhere; }
   small { display: block; font-size: 13px; color: var(--text-soft); }
   .bad { color: var(--attention); }
-  .hidden { margin: 0 0 0 98px; font-size: 13px; color: var(--text-soft); }
-  .acts { display: flex; flex-wrap: wrap; gap: 0 4px; }
+  .hidden, .acts { position: relative; z-index: 1; width: fit-content; }
+  .hidden { margin: 0; font-size: 13px; color: var(--text-soft); }
+  .acts { display: flex; flex-wrap: wrap; gap: 0 4px; margin-left: -6px; }
 </style>

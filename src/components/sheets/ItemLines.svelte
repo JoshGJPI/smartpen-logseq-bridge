@@ -47,7 +47,7 @@
 <span class="lab">Enlarging</span>
 <Segmented label="Enlarging" value={look.grow ? 'grow' : 'keep'} onChange={(v) => set({ grow: v === 'grow' })} items={[
   { id: 'grow', label: 'Thickens lines', title: 'Like a photographic enlargement', disabled: off },
-  { id: 'keep', label: 'Keeps line width', title: `Ordinary lines print ${$sheet.lineWidthMm} mm wide at 100% weight`, disabled: off }]} />
+  { id: 'keep', label: 'Keeps width', title: `Ordinary lines print ${$sheet.lineWidthMm} mm wide at 100% weight`, disabled: off }]} />
 
 <style>
   .style { margin-top: 12px; }

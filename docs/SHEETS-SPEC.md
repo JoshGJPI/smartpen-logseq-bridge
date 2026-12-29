@@ -112,7 +112,7 @@ Per item, never written to the page:
 - **Style**: Fine, Medium, Brush, or your own Pressure ink settings. The sheet keeps a copy, so changing the app's
   settings later doesn't change a finished sheet.
 - **Weight**: 50 to 250 %.
-- **Enlarging**: *Thickens lines*, like a photographic enlargement (default for pages), or *Keeps line width* (default for
+- **Enlarging**: *Thickens lines*, like a photographic enlargement (default for pages), or *Keeps width* (default for
   marked sketches).
 
 Drawing: strokes are grouped into one path per width, about 15 to 40 paths a page instead of thousands. That is what

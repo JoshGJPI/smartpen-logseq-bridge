@@ -174,6 +174,8 @@
     const dest = destinationKey(e);
     if (dest) {
       e.preventDefault();
+      // As clicking the tab does: from an open sheet, to the list of sheets.
+      if (dest === 'sheets' && $destination === 'sheets') openSheetId.set(null);
       // Through navigateTo, which asks before dropping unsaved transcript edits (may return a Promise).
       Promise.resolve(navigateTo(dest)).catch(() => {});
     }

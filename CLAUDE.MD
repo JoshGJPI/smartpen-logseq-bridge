@@ -675,7 +675,7 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   (`requestReview()`), never over another dialog or while typing. Its host, `ReviewRequestHost`, is in App, never
   inside the window, or a pen disconnect would close the dialog and lose its edits.
 
-### Sheets (unreleased, docs/SHEETS-SPEC.md; slices 1 to 4 of 5 built)
+### Sheets (unreleased, docs/SHEETS-SPEC.md; slices 1 to 5 built)
 
 - **A sheet only reads pages.** Nothing in Sheets writes a PageDoc, calls `markUnsavedChanges()` or joins
   `stores/edit-history.js`; it has its own undo and saves as it is changed.
@@ -718,6 +718,11 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - **Sheet references follow the ink** (`stores/sheet-follow.js`): `saveCanvasPages` calls `noteInkChanges()` before the write and
   `followSavedInk()` after. Anything new that changes stroke ids or a page's book key on disk must do the same. It never throws and never
   changes the page save. A sheet that isn't the open one's own edit is changed only with `changeSheet()`, never by writing its file.
+- **An imported title block is rebuilt from an allow list** (slice 5, `svg-read.js` → `svg-style.js` → `svg-clean.js`) on import and
+  again on every open, because the file sits in a synced folder. Never put a file's own SVG text into the window or a print.
+- **A drawing scale is never stored**: it is worked out from `item.known` (two points of the unturned page, and feet) and
+  `item.scale` (`drawing-scale.js`). Real lengths always say "about". A half-size print states its own scale.
+- **The file is version 2 only while an item has a title under it** (`versionFor`), so older apps refuse what they would print wrong.
 - **Files come from `html.js`, never from the DOM**; the picked path stays in main (`sheets:pickPicture` / `writePicture`). PNG is 8-bit gray.
 - **The left button never pans**: Space + drag, the middle button or the wheel. `SheetStage` owns Space (a button keeps it only
   when reached by Tab) and hands it to `HideLayer`.

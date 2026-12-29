@@ -191,14 +191,12 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - Strokes that share an id (old duplicates, see Clean up duplicate strokes) are hidden together.
 - A loop doesn't light what it is about to take; Keep only takes loops, not clicks.
 - One-point strokes (pen dots) are drawn on sheets only; the Library, Timeline, Editor and Print still leave them out.
-- A volume move doesn't take a page's rotation along (`_orientation.json`, in every view), so a turned page moved as a whole
-  comes back unturned on its sheets.
 - Undoing a saved Set time or volume move means doing it the other way; sheets follow that save too. A moved sketch stays "strokes".
 - Sheets of another data folder, or files from a newer version of the app, are not followed; the newer ones are named in a toast.
 - An SVG's lines are strokes with a width, so a program that scales a drawing without its line widths changes the look.
 - Checked in Chromium and MuPDF only: Illustrator and Inkscape were not tried.
 - A page file changed outside the app shows on an open sheet only when the sheet is opened again, or a PDF is saved.
-- The line width under "Keeps line width" is fixed at 0.5 mm × weight; `lineWidthMm` is in the file but has no control.
+- The line width under "Keeps width" is fixed at 0.5 mm × weight; `lineWidthMm` is in the file but has no control.
 - Two running copies of the app on one data folder: the last save of a sheet wins.
 
 ## v5.0.0 (Field Book)

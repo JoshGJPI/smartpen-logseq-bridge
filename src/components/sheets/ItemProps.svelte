@@ -39,7 +39,7 @@
   <InchField label="W" value={box.w} positive disabled={off} onCommit={(w) => edit((i) => resizeTo(i, geo, { w }))} />
   <InchField label="H" value={box.h} positive disabled={off} onCommit={(h) => edit((i) => resizeTo(i, geo, { h }))} />
 </div>
-<div class="enlarged"><InchField label="Enlarged" value={item.scale} percent disabled={off} onCommit={(v) => edit((i) => rescale(i, geo, v))} /></div>
+<div class="enlarged"><InchField label="Size" value={item.scale} percent disabled={off} onCommit={(v) => edit((i) => rescale(i, geo, v))} /></div>
 <p class="hint">100% is the size it was drawn.</p>
 {#if !isInside(box, area)}<p class="outside">It goes past the {hasBorder($sheet) ? 'dashed line' : 'margin'}.</p>{/if}
 

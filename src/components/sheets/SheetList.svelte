@@ -25,7 +25,7 @@
 
   const PROBLEM = { corrupt: 'This file can’t be read. It is left as it is.', newer: 'Made by a newer version of the app.' };
   const day = (ms) => new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  const factsOf = (s) => [isSheetSize(s.size) ? sizeLabel(s.size) : null, `${s.items} ${plural(s.items, 'item')}`, s.frozen && 'Frozen']
+  const factsOf = (s) => [isSheetSize(s.size) ? `${sizeLabel(s.size)}${s.landscape ? ', landscape' : ''}` : null, `${s.items} ${plural(s.items, 'item')}`, s.frozen && 'Frozen']
     .filter(Boolean).join(' · ');
   function paper(s) {
     const { w, h } = sheetDims(s);
