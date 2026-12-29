@@ -27,7 +27,8 @@
   its Close, so the Library shows a tab row only meanwhile.
   The Editor (Field Book) always shows the rail, with its tab's content beside it when open. Closed is its default,
   remembered apart from the other views (stores/left-panel.js), so the canvas has the room.
-  Full-width views (Field Book): the Timeline and Tasks have no panel; App mounts
+  Beside an open sheet: Add and On this sheet (docs/SHEETS-SPEC.md).
+  Full-width views (Field Book): the Timeline, Tasks and the list of sheets have no panel; App mounts
   this one there only while a search is open, with Search as its one tab
   (lib/left-panel.js frameFor, which also picks the tab shown). Notebook names and volume routing (the old Books tab) are
   in Settings → Notebooks.
@@ -38,6 +39,8 @@
   import LibraryNav from '../library-nav/LibraryNav.svelte';
   import TranscriptsPanel from '../transcription/TranscriptsPanel.svelte';
   import PanelSearch from '../search/PanelSearch.svelte';
+  import SheetAddPanel from '../sheets/SheetAddPanel.svelte';
+  import SheetItemsPanel from '../sheets/SheetItemsPanel.svelte';
   import PanelCollapseButton from './PanelCollapseButton.svelte';
   import TextTabs from '../ui/TextTabs.svelte';
   import Resizer from '../ui/Resizer.svelte';
@@ -49,6 +52,8 @@
     leftPanelCollapsed, toggleLeftPanel, revealLeftPanel, libraryView, libraryNotebook, viewerSelection, panelSearch
   } from '$stores';
 
+  import { openSheetId, sheet } from '$stores/sheets.js';
+
   let asideEl;
 
   // `icon`: a ui/Icon name, for the rail.
@@ -57,15 +62,18 @@
     transcription: { label: 'Transcripts', icon: 'lines' },
     'saved-pages': { label: 'Pages', icon: 'book' },
     contents: { label: 'Contents', icon: 'book' },
+    'sheet-add': { label: 'Add', icon: 'plus' },
+    'sheet-items': { label: 'On this sheet', icon: 'pages' },
     search: { label: 'Search', icon: 'search' }
   };
 
   // The Library's tab follows its view (v3.14.0): Contents or Tags.
   $: navKind = libraryNavKind($libraryView, !!$viewerSelection);
   $: contentsLabel = navKind === 'contents' && ($viewerSelection || $libraryNotebook) ? 'Pages' : LIBRARY_NAV_LABELS[navKind];
-  $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open, activeTab: $activeTab });
+  $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open, activeTab: $activeTab, sheetOpen: $openSheetId !== null });
   $: shownTab = frame.tab;
-  $: tabs = frame.tabs.map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}) }));
+  $: tabs = frame.tabs.map((id) => ({ id, ...TAB_META[id], ...(id === 'contents' ? { label: contentsLabel } : {}),
+    ...(id === 'sheet-items' ? { badge: $sheet?.items.length, badgeLabel: `${$sheet?.items.length} on the sheet` } : {}) }));
   $: inEditor = $destination === 'editor';
   // The Editor's rail is its tab row, so the open tab is named by a heading there.
   $: heading = inEditor || panelUsesHeading(frame.tabs) ? tabs.find((t) => t.id === shownTab) : null;
@@ -143,6 +151,10 @@
         <SavedPagesTab />
       {:else if shownTab === 'contents'}
         <LibraryNav />
+      {:else if shownTab === 'sheet-add'}
+        <SheetAddPanel />
+      {:else if shownTab === 'sheet-items'}
+        <SheetItemsPanel />
       {:else if shownTab === 'search'}
         <PanelSearch />
       {/if}

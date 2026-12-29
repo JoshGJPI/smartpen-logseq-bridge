@@ -9,8 +9,8 @@ const key = (k, extra = {}) => ({ key: k, target: null, defaultPrevented: false,
 const input = { tagName: 'INPUT' };
 
 describe('SHORTCUT_GROUPS', () => {
-  it('has the five groups in order, none empty', () => {
-    expect(SHORTCUT_GROUPS.map((g) => g.title)).toEqual(['Everywhere', 'Library reader', 'Focus mode', 'Editor', 'Dialogs']);
+  it('has the six groups in order, none empty', () => {
+    expect(SHORTCUT_GROUPS.map((g) => g.title)).toEqual(['Everywhere', 'Library reader', 'Focus mode', 'Editor', 'Sheets', 'Dialogs']);
     for (const g of SHORTCUT_GROUPS) expect(g.items.length).toBeGreaterThan(0);
   });
   it('every item has keys and a label; no combo listed twice in a group', () => {
@@ -31,7 +31,7 @@ describe('SHORTCUT_GROUPS', () => {
   it('lists the shell keys it handles', () => {
     const all = SHORTCUT_GROUPS[0].items.map((i) => combosText(i.combos));
     expect(all).toContain('Ctrl K');
-    expect(all).toContain('Ctrl 1 / Ctrl 2 / Ctrl 3');
+    expect(all).toContain('Ctrl 1 / Ctrl 2 / Ctrl 3 / Ctrl 4');
     expect(all).toContain('?');
     expect(all).toContain('Ctrl L / [');
   });
@@ -59,16 +59,17 @@ describe('isShortcutsKey', () => {
 });
 
 describe('destinationKey', () => {
-  it('maps Ctrl 1/2/3 to the destinations', () => {
+  it('maps Ctrl 1/2/3/4 to the destinations', () => {
     expect(destinationKey(key('1', { ctrlKey: true }))).toBe('library');
     expect(destinationKey(key('2', { ctrlKey: true }))).toBe('timeline');
     expect(destinationKey(key('3', { metaKey: true }))).toBe('editor');
+    expect(destinationKey(key('4', { ctrlKey: true }))).toBe('sheets');
   });
   it('reads the code on layouts whose digit row is shifted', () => {
     expect(destinationKey(key('&', { ctrlKey: true, code: 'Digit1' }))).toBe('library');
   });
   it('ignores other digits, plain digits, Shift / Alt chords, typing and handled keys', () => {
-    expect(destinationKey(key('4', { ctrlKey: true }))).toBe(null);
+    expect(destinationKey(key('5', { ctrlKey: true }))).toBe(null);
     expect(destinationKey(key('1'))).toBe(null);
     expect(destinationKey(key('1', { ctrlKey: true, shiftKey: true }))).toBe(null);
     expect(destinationKey(key('1', { ctrlKey: true, altKey: true }))).toBe(null);

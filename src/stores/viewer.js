@@ -1,5 +1,5 @@
 /**
- * Viewer Store — state for the right pane's three destinations
+ * Viewer Store — state for the right pane's four destinations
  *
  * The right pane shows the Library (`BookViewer`), the Timeline
  * (`TimelineFeed`) or the Editor (`StrokeCanvas`); every route between them
@@ -29,7 +29,7 @@ import { livePenWindow } from './settings.js';
 export const viewerMode = writable('book');
 
 export function setViewerMode(mode) {
-  viewerMode.set(mode === 'book' ? 'book' : 'editor');
+  viewerMode.set(mode === 'book' || mode === 'sheets' ? mode : 'editor');
 }
 
 /* ============================================================
@@ -301,7 +301,7 @@ export function toggleSittingHover() {
 
 /* ============================================================
  *  Navigation spine (reading-first package C)
- *  Library | Timeline | Editor, mapped onto viewerMode + bookViewMode
+ *  Library | Timeline | Editor | Sheets, mapped onto viewerMode + bookViewMode
  *  (lib/navigation.js). Every route between them goes through navigateTo, so
  *  the unsaved-transcript prompt is asked in one place.
  * ============================================================ */

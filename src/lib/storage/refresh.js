@@ -34,6 +34,7 @@ import { clearTasks } from '$stores/tasks.js';
 import { clearTaskLists } from '$stores/feed-tasks.js';
 import { clearDateRefs } from '$stores/date-refs.js';
 import { clearSuggestions } from '$stores/tag-suggestions.js';
+import { clearSheets } from '$stores/sheets.js';
 import { clearViewHistory } from '$stores/view-history.js';
 import { refreshBackgrounds } from '$stores/backgrounds.js';
 import { dataFolderReady } from '$stores/settings.js';
@@ -73,6 +74,7 @@ export async function refreshAfterSave(pages = []) {
 
 /** The data folder changed: forget the old folder's data and load the new one. */
 export async function resetForDataFolder() {
+  clearSheets(); // saves what was waiting to the folder it came from
   clearPageCache();
   thumbs.clear();
   clearSavedPages();

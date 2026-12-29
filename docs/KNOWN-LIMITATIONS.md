@@ -173,6 +173,16 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   with Show only these pages; there is no "Clear canvas first").
 - Over-300-line components remain (CLAUDE.md "Known limitations").
 
+## Sheets (slice 1, unreleased)
+
+- Items are placed by typing, Fit and Center only; dragging and snapping are slice 3, hiding strokes slice 2.
+- Set time and a volume move don't carry sheet references yet (slice 4): a moved page shows as gone on its sheets, and
+  `hidden` / `only` ids would go stale.
+- A page file changed outside the app shows on an open sheet only when the sheet is opened again, or a PDF is saved.
+- The line width under "Keeps line width" is fixed at 0.5 mm × weight; `lineWidthMm` is in the file but has no control.
+- Straight pieces show between fast strokes' points at 4× and more; smoothing is slice 4.
+- Two running copies of the app on one data folder: the last save of a sheet wins.
+
 ## v5.0.0 (Field Book)
 
 - **A page whose lines aren't linked to its ink lists its whole page's tasks under each of its sittings** on the Timeline;

@@ -2,7 +2,7 @@
  * View history store — the header's Back / Forward (v3.13.0).
  *
  * It watches the navigation stores (destination, libraryNotebook, libraryView,
- * viewerSelection) instead of hooking every route, so whatever moves the pane
+ * viewerSelection, openSheetId) instead of hooking every route, so whatever moves the pane
  * (a tab, a tile, a crumb, search, a task link, Escape) is recorded. Changes
  * made together in one handler (openLibraryView sets four stores) settle into
  * one entry: the record is taken in a microtask, after the handler is done.
@@ -26,6 +26,7 @@ import {
 } from './viewer.js';
 import { DISCARD_PROMPT, modesFor, afterConfirm } from '$lib/navigation.js';
 import { confirmDiscard } from './confirm.js';
+import { openSheetId } from './sheets.js';
 import { timelinePlace, restoreTimelinePlace } from './timeline.js';
 import {
   emptyHistory, recordView, refreshCurrent, stepTarget, stepped, canStep, viewKey
@@ -53,7 +54,8 @@ export function currentView() {
     selection: sel ? { book: String(sel.book), pageId: String(sel.pageId) } : null,
     sequence: get(readerSequence),
     order: get(readerOrder),
-    ...(get(destination) === 'timeline' ? { place: get(timelinePlace) } : {})
+    ...(get(destination) === 'timeline' ? { place: get(timelinePlace) } : {}),
+    ...(get(destination) === 'sheets' ? { sheet: get(openSheetId) } : {})
   };
 }
 
@@ -104,7 +106,7 @@ export function pushCurrentView() {
 export function startViewHistory() {
   if (unsubscribers.length) return stopViewHistory;
   // Each subscribe calls back at once; the microtask records the start view.
-  unsubscribers = [destination, libraryNotebook, libraryView, viewerSelection].map((s) => s.subscribe(schedule));
+  unsubscribers = [destination, libraryNotebook, libraryView, viewerSelection, openSheetId].map((s) => s.subscribe(schedule));
   unsubscribers.push(timelinePlace.subscribe(notePlace));
   return stopViewHistory;
 }
@@ -142,6 +144,7 @@ function restore(entry) {
     readerOrder.set(entry.sequence && entry.order === 'tag' ? 'tag' : 'book');
   }
   if (entry.dest === 'timeline' && entry.place) restoreTimelinePlace(entry.place);
+  if (entry.dest === 'sheets') openSheetId.set(entry.sheet ?? null);
   const modes = modesFor(entry.dest);
   if (modes.bookViewMode) bookViewMode.set(modes.bookViewMode);
   viewerMode.set(modes.viewerMode);

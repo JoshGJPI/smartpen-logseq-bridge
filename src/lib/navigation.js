@@ -1,19 +1,20 @@
 /**
- * Navigation spine (reading-first package C): the three destinations of the
+ * Navigation spine (reading-first package C): the four destinations of the
  * right pane and the rule for leaving one.
  *
  * Destinations are a view over the two existing store fields, not new state:
  *   library  = viewerMode 'book',   bookViewMode 'books'
  *   timeline = viewerMode 'book',   bookViewMode 'timeline'
  *   editor   = viewerMode 'editor'  (bookViewMode left alone, so it is kept)
+ *   sheets   = viewerMode 'sheets'  (the same)
  *
  * The store (`stores/viewer.js` `navigateTo`) applies the plan; the decision
  * lives here so it can be tested without a DOM or `window.confirm`.
  */
 
-export const DESTINATIONS = ['library', 'timeline', 'editor'];
+export const DESTINATIONS = ['library', 'timeline', 'editor', 'sheets'];
 
-export const DESTINATION_LABELS = { library: 'Library', timeline: 'Timeline', editor: 'Editor' };
+export const DESTINATION_LABELS = { library: 'Library', timeline: 'Timeline', editor: 'Editor', sheets: 'Sheets' };
 
 /** The one wording for every route that would drop unsaved transcript edits. */
 export const DISCARD_PROMPT = 'You have unsaved transcript edits. Discard them?';
@@ -24,25 +25,26 @@ export function isDestination(dest) {
 }
 
 /**
- * @param {'editor'|'book'} viewerMode
+ * @param {'editor'|'book'|'sheets'} viewerMode
  * @param {'books'|'timeline'} bookViewMode
- * @returns {'library'|'timeline'|'editor'}
+ * @returns {'library'|'timeline'|'editor'|'sheets'}
  */
 export function destinationOf(viewerMode, bookViewMode) {
+  if (viewerMode === 'sheets') return 'sheets';
   if (viewerMode !== 'book') return 'editor';
   return bookViewMode === 'books' ? 'library' : 'timeline';
 }
 
 /**
- * Store values for a destination. The Editor leaves `bookViewMode` as it is
- * (null here), so coming back from the Editor returns to the last reading view.
- * @param {'library'|'timeline'|'editor'} dest
- * @returns {{viewerMode: 'editor'|'book', bookViewMode: 'books'|'timeline'|null}}
+ * Store values for a destination. The Editor and Sheets leave `bookViewMode` as it is
+ * (null here), so coming back from them returns to the last reading view.
+ * @param {'library'|'timeline'|'editor'|'sheets'} dest
+ * @returns {{viewerMode: 'editor'|'book'|'sheets', bookViewMode: 'books'|'timeline'|null}}
  */
 export function modesFor(dest) {
   if (dest === 'library') return { viewerMode: 'book', bookViewMode: 'books' };
   if (dest === 'timeline') return { viewerMode: 'book', bookViewMode: 'timeline' };
-  return { viewerMode: 'editor', bookViewMode: null };
+  return { viewerMode: dest === 'sheets' ? 'sheets' : 'editor', bookViewMode: null };
 }
 
 /**

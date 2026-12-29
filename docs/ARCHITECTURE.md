@@ -7,8 +7,8 @@ rules that must not be broken; this file is the map you look things up in.
 
 (Moved from CLAUDE.md.)
 
-The right pane is one of three destinations, **Library** (`BookViewer`), **Timeline** (`TimelineFeed`) and
-**Editor** (`StrokeCanvas`), a view over `viewerMode` + `bookViewMode` (`lib/navigation.js`). Every route between
+The right pane is one of four destinations, **Library** (`BookViewer`), **Timeline** (`TimelineFeed`),
+**Editor** (`StrokeCanvas`) and **Sheets** (`SheetsView`, unreleased), a view over `viewerMode` + `bookViewMode` (`lib/navigation.js`). Every route between
 them goes through `navigateTo()` / `openPageInLibrary()` (`stores/viewer.js`), the one place the unsaved-transcript
 prompt is asked. The app opens on the Timeline, and live pen ink switches to the Editor. The left panel's tabs follow
 the destination (`CONTEXT_TABS` in `lib/left-panel.js`: Library → Contents, Timeline → none since v5.0.0, Editor → On canvas ·
@@ -47,7 +47,7 @@ only: the data format, save, transcription, pen and MCP are unchanged.
   number in mono inside an outline (`size="heading"` for group heads), PRELIMINARY dashed. Since v5.1.0
   `projectLabel="name"` puts the project's name in the same outline instead (the number when it has none; its tooltip
   always names both, `lib/project-label.js` `projectChipText()`): only the Timeline passes it.
-- **Header**: `DestinationSwitch` is a `TextTabs` (Library · Timeline · Editor · Tasks N); an orange edge runs down the
+- **Header**: `DestinationSwitch` is a `TextTabs` (Library · Timeline · Editor · Sheets · Tasks N); an orange edge runs down the
   window's left side. `TasksButton` is gone.
 - **Frame**: `lib/left-panel.js` `frameFor()` is the one rule for App and LeftPanel. The Timeline and the Tasks view use
   the full width, no left panel and no PaneToolbar, except the panel shows with Search while it is open. The Days tab
@@ -222,6 +222,12 @@ App.svelte (Root)
     │           ├── TranscriptEditList (Library Edit's rows and keys, the deleted lines' ink choice, the delete prompt, v3.20.0)
     │           └── TranscriptLines (read view, line → ink hover, empty state; task markers are
                                 TaskBox glyphs + TaskMenu, v3.4.0)
+    ├── SheetsView (Sheets: docs/SHEETS-SPEC.md; all in components/sheets/)
+    │   ├── SheetList (cards, New sheet…) + SheetDialog (new, rename)
+    │   ├── SheetBar (name, save state, undo, zoom, Freeze, Save PDF)
+    │   ├── SheetStage (paper, pan, zoom, selecting) → SheetItem (one item's paths)
+    │   └── SheetProps → SheetSetup (paper, margin, caption) | ItemProps + ItemLines (place, crop | lines); InchField
+    │   (left panel tabs while a sheet is open: SheetAddPanel, SheetItemsPanel)
     └── TimelineFeed (Timeline — the Dates range as a scrolling feed;
         │             grows the range as you scroll off its end)
         ├── TimelineHead (‹ RangeMenu › · summary · Pointed here (v4.8.0 switch) · BookFilterMenu (+ TagFilterColumn; v4.8.1 closed projects hidden unless Show closed) · Load range into Editor)
@@ -539,6 +545,9 @@ All state is managed through Svelte stores located in `src/stores/`. Main-proces
 - `canvas-save.js` — the Editor's Save (moved out of ActionBar): `saveCanvasPages(selectedPageKeys)` runs `savePageToFolder()` page by page, settles only the deletion marks of pages that were written, then exits point-edit mode; plan from `lib/canvas-save-plan.js`. After each page, `applySavedDeletedInk()` brings the canvas copies of the deleted lines' ink in line (v3.20.0)
 - `textless.js` (v3.20.0) — "Not text" on canvas strokes: `setStrokesTextless(indices, on)` (Mark as Not text / Clear Not text; sets `true` / `false`, drops the line link when leaving out, marks unsaved), `countTextless()`, `applySavedDeletedInk(book, page, result)` (after a save; not an unsaved edit), `clearTextlessMarkers()` (after a save: spends the `textlessFrom` links Leave out keeps for an Include before saving), `syncCanvasAfterPageWrite(book, page, written)` (after Library Edit / the Pages tab write a page also on the canvas). The flag is three-way on the canvas (absent = no say); see CLAUDE.md "Deleted lines and Not text"
 - `canvas-transcribe.js` — the Editor's Transcribe: `transcribeCanvas(strokes, {selection, keepTab})` (MyScript per page; returns `{done, failed, message}`) and `transcriptionProgress`; switches the left panel to Transcripts unless `keepTab`
+- `sheets.js` — Sheets: `sheetList`, `openSheetId` (the route: setting it loads the sheet), `sheet`, `sheetProblem`, `selectedItems`, `sheetSave`, `editSheet(fn, { merge })` (the one way to change a sheet: undo step + autosave), `replaceSheet()` (Freeze / Unfreeze), `undoSheet()` / `redoSheet()`, `flushSheets()`, `clearSheets()`
+- `sheet-ink.js` — the open sheet's pages, read with `getPage()` and again on `lastPageWrite`; `placedItems` (`{ item, state, ink, geo, box }`, bottom first: the stage, list and properties all read it), `selectedPlaced`, `readSheetPages()`
+- `sheet-actions.js` — what the Sheets buttons do: make, duplicate, rename, delete, add a page, remove with Undo, freeze, `saveSheetPdf()`
 - `live-ink.js` — the live pen window's state: `liveInkDot()` / `noteLiveStroke()` (from `pen-sdk.js`), `onLiveStep()` (dots by plain callback), `liveWindow` (`{shown, phase, today, sitting, page}`), `liveUnsaved`, `livePen`, `livePicked`, `liveView`, `revealLiveWindow()` / `firstSight()` (scrolling the feed to it), `liveToday`
 - `live-transcribe.js` — the window's Transcribe: `transcribeLivePage()`, `liveRunning`, `liveRuns` (per page: what its last run left out, or why it didn't run)
 - `review-request.js` — `requestReview(pageKey)`: the Edit transcript dialog on a page's waiting run from outside the Transcripts tab; answered by `transcription/ReviewRequestHost` in App
@@ -602,6 +611,7 @@ All state is managed through Svelte stores located in `src/stores/`. Main-proces
 - Field Book (v5.0.0, pure): `theme.js` (`THEMES` White / Grey / Stone / Oat / Kraft, `DEFAULT_THEME` oat, `parseTheme()`, `applyTheme()`, `CONTEXT_INK` for canvases and SVG strings); `panel-widths.js` (`PANEL_LIMITS` per draggable edge, px or `share` of the area, `clampPanel()`, `readPanelWidths()`); `range-picker.js` (the Timeline's date control: `monthChoices()`, `yearRange()`, stepping and naming a range, cut to the ink's bounds); `task-strip.js` (the Tasks strip: `withWrittenDays()` a task's own day where the index knows it and links are trusted, `waitingFor(row, today)` days waiting from the day written, "N+" when only the page's last day is known, `countByDay()`, `rowsOnDays()`, `TASK_STRIP_MODES`, zoom from `timeline-range.js`); `feed-tasks.js` (`taskRowsByPage()`, `entryTasks()`, `withOpenSeen()` returning the same set when nothing is new, `entryKey()`, `withLiveTasks()`); `library-facts.js` (per notebook its projects, open tasks and sketches, per tag its open tasks, from memory in one pass); `canvas-labels.js` (`labelFontPx()` 11 to 15 px at any zoom, `fitLabel()` the fullest form that fits its sheet); `canvas-keep-view.js` (`viewForWidth({left, right, from, to})` → pan or refit when the Editor's canvas changes width); `viewer/feed-lines.js` (a sitting's lines beside its ink; whole text on an untrusted page), `viewer/feed-columns.js` (the feed's margin / text / ink / Points to widths, `PANEL_MIN_PANE` 1000), `viewer/focus-mode.js` (`FOCUS_PARTS`, `parseFocusParts()`, keys, layout), `viewer/pages-panel.js` (the pages panel's rows from records, `pageTitleFromText()`), `viewer/portal.js` (a Svelte action that moves an element into another and back). `tasks.js` gained `pageProjectFallback` (inside `buildTaskRows`, the project of a task in no project's block), `stateCountText()`, `TASK_GROUPS` `none`, `TASK_SORTS` `oldest`; `recordOpenTasks()` is gone
 - `volumes.js` - **Book keys** (pure). `pageInfo.book` is a *string* everywhere in memory: `"388"` = volume 1, `"388v2"` = volume 2 of the same physical NCode book. `makeBookKey`/`parseBookKey` (rejects non-canonical spellings — `"388v1"`, `"0388"` — via a round-trip check, so one spelling per notebook), `compareBookKeys` (NCode book then volume; **required** — naive string sort puts `"388v2"` after `"3880"`), `bookDirName`/`parseBookDirName`, `pageInfoForDisk`/`pageInfoWithBookKey` (the disk↔memory boundary), `BOOK_KEY_FRAGMENT` (**use this to build any regex matching a page key — never hand-write `\d+` for the book**), `volumeSuffix`/`volumeBadge`
 - `pen-sdk.js` - NeoSmartpen SDK wrapper and BLE communication
+- `sheets/` - Sheets, all pure: `sizes.js` (paper, margin area), `inches.js` (typed lengths), `ink.js` (`prepareInk()`, `visibleStrokes()`, `inkPaths()`: one path per width; the line styles), `layout.js` (an item's box, move, scale, fit, center, `inkTransform()`, `itemAt()`), `normalize.js` (the file format), `edits.js` (every change; refuses locked and frozen), `history.js`, `autosave.js`, `html.js` (the print document), `view.js` (zoom, pan, keys), `thumb.js`. `storage/sheet-files.js` is the IPC facade, `electron/sheet-store.cjs` the disk
 - `live-ink.js` - the live pen window's rules (pure): dots to drawing steps, the painter, `followView()`, `liveInkRoute()`, the page's frame and turn, `liveSitting()`, `livePhase()`, `livePill()`, `isCoveredByLive()`, `liveTranscribePlan()`; `viewer/live-sheet.js` drives its two canvases
 - `canvas-renderer.js` - Canvas drawing engine for stroke visualization
 - `myscript-api.js` - MyScript API client for handwriting recognition (proxied via IPC in Electron)

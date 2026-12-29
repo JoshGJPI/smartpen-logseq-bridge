@@ -20,6 +20,7 @@ import {
   isPanelToggleKey,
   panelUsesHeading,
   tabsFor,
+  frameFor,
   resolvePanelTab,
   LIBRARY_NAV_LABELS
 } from '$lib/left-panel.js';
@@ -263,5 +264,15 @@ describe('panelUsesHeading (V4-23)', () => {
   });
   it('the Tasks view heading reads Task groups', () => {
     expect(LIBRARY_NAV_LABELS.tasks).toBe('Task groups');
+  });
+});
+
+describe('frameFor: Sheets', () => {
+  it('has the panel beside an open sheet only', () => {
+    expect(frameFor({ destination: 'sheets' })).toMatchObject({ panel: false, toolbar: false, fullWidth: true });
+    expect(frameFor({ destination: 'sheets', search: true }).tabs).toEqual(['search']);
+    expect(frameFor({ destination: 'sheets', sheetOpen: true, activeTab: 'sheet-items' }))
+      .toMatchObject({ panel: true, toolbar: false, tabs: ['sheet-add', 'sheet-items'], tab: 'sheet-items' });
+    expect(frameFor({ destination: 'sheets', sheetOpen: true, activeTab: 'strokes' }).tab).toBe('sheet-add');
   });
 });

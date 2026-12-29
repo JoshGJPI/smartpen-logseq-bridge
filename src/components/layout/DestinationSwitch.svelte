@@ -1,13 +1,15 @@
 <!--
-  DestinationSwitch.svelte: the header's "where" (v4.0.0, V4-23): Library · Timeline · Editor · Tasks, as text tabs
+  DestinationSwitch.svelte: the header's "where" (v4.0.0, V4-23): Library · Timeline · Editor · Sheets · Tasks, as text tabs
   (Field Book). Every route goes through navigateTo (stores/viewer.js), which asks before dropping unsaved transcript
   edits. Clicking Library while in the Library goes home (`onHome`, App's BookViewer).
+  Clicking Sheets while a sheet is open goes to the list of sheets.
   Tasks opens Library › Tasks (openLibraryView, which asks the same way) and carries the open count, TODO and WAITING
-  (V4-12); while it shows, Library isn't the one lit. Ctrl 1 / 2 / 3 (App.svelte) match the order.
+  (V4-12); while it shows, Library isn't the one lit. Ctrl 1 / 2 / 3 / 4 (App.svelte) match the order.
 -->
 <script>
   import { destination, navigateTo, libraryView, openLibraryView, viewerSelection } from '$stores';
   import { openTaskCount, taskCountsStore } from '$stores/tasks.js';
+  import { openSheetId } from '$stores/sheets.js';
   import { openTasksTitle } from '$lib/tasks.js';
   import { DESTINATIONS, DESTINATION_LABELS } from '$lib/navigation.js';
   import TextTabs from '../ui/TextTabs.svelte';
@@ -29,6 +31,7 @@
   function select(id) {
     if (id === 'tasks') openLibraryView({ kind: 'tasks' });
     else if (id === 'library' && $destination === 'library') onHome();
+    else if (id === 'sheets' && $destination === 'sheets') openSheetId.set(null);
     else navigateTo(id);
   }
 </script>

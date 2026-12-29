@@ -22,6 +22,7 @@
   import AppToast from './components/layout/AppToast.svelte';
   import ReviewRequestHost from './components/transcription/ReviewRequestHost.svelte';
   import { initMcpEdits } from '$stores/mcp-edits.js';
+  import { openSheetId, flushSheets, sheetSave } from '$stores/sheets.js';
   import { panelWidths } from '$stores/panel-widths.js';
 
   // Canvas components
@@ -30,6 +31,7 @@
   // Book viewer
   import BookViewer from './components/viewer/BookViewer.svelte';
   import TimelineFeed from './components/viewer/TimelineFeed.svelte';
+  import SheetsView from './components/sheets/SheetsView.svelte';
   import PaneToolbar from './components/layout/PaneToolbar.svelte';
   import SpreadToolbar from './components/viewer/SpreadToolbar.svelte';
 
@@ -110,9 +112,9 @@
   // close, which is exactly what made the window appear unable to close while
   // leaving the user no warning. Pushing the real dirty state here means the
   // warning appears only when there are genuinely unsaved strokes or transcript
-  // edits, and the close can never be silently blocked.
+  // edits (or a sheet whose save failed), and the close can never be silently blocked.
   $: if (typeof window !== 'undefined' && window.electronAPI?.setUnsavedState) {
-    window.electronAPI.setUnsavedState($unsavedChanges || $viewerDirty);
+    window.electronAPI.setUnsavedState($unsavedChanges || $viewerDirty || $sheetSave.state === 'failed');
   }
 
   // Release the BLE GATT link as the page is actually being torn down (reload,
@@ -121,6 +123,7 @@
   // disconnectAllPens() calls gatt.disconnect() directly. Skipping this leaves
   // a stale GATT handle that blocks reconnection on Windows until a restart.
   function handlePageHide() {
+    flushSheets(); // a reload: a sheet change still waiting for its save
     try {
       disconnectAllPens();
     } catch (e) {
@@ -139,14 +142,14 @@
   let bookViewerOpenBook = null;
 
   // The Timeline and Tasks use the full width: no left panel (but while the Search tab is open), no pane toolbar.
-  $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open });
+  $: frame = frameFor({ destination: $destination, view: $libraryView, pageOpen: !!$viewerSelection, search: $panelSearch.open, sheetOpen: $openSheetId !== null });
 
   // A left panel you dragged to a size (ui/Resizer.svelte), the Editor's apart from the reading views'.
   $: panelW = $panelWidths[$destination === 'editor' ? 'left-editor' : 'left-reading'];
 
   // Window keys the shell owns: Ctrl L and `[` fold the left panel to its rail and back (isPanelToggleKey keeps
-  // it out of text fields and modifier chords), `?` opens the Keyboard shortcuts sheet and Ctrl 1 / 2 / 3
-  // go to Library / Timeline / Editor (v4.0.0, V4-24, lib/shortcuts.js). Ctrl Shift F opens the Search tab
+  // it out of text fields and modifier chords), `?` opens the Keyboard shortcuts sheet and Ctrl 1 / 2 / 3 / 4
+  // go to Library / Timeline / Editor / Sheets (v4.0.0, V4-24, lib/shortcuts.js). Ctrl Shift F opens the Search tab
   // outside the Editor, whose canvas handles it itself. All stand down under a modal.
   function handleGlobalKeydown(e) {
     if (modalOpen()) return;
@@ -224,7 +227,8 @@
         } catch (e) {
           // best-effort during shutdown
         }
-        window.electronAPI.notifyDisconnectComplete();
+        // Sheets save as they are changed: write what is waiting, then go (main's grace period still caps this).
+        flushSheets().finally(() => window.electronAPI.notifyDisconnectComplete());
       });
     }
   });
@@ -255,7 +259,7 @@
      changes the frame's width. The canvas follows its pane (ResizeObserver). -->
 <div class="app" class:focus-mode={$focusMode}>
   <Header>
-    <!-- Primary navigation: the three destinations. navigateTo (stores/viewer.js)
+    <!-- Primary navigation: the four destinations. navigateTo (stores/viewer.js)
          asks before dropping unsaved transcript edits, for this and every other
          route between them. -->
     <DestinationSwitch slot="nav" onHome={() => bookViewer?.goHome()} />
@@ -306,6 +310,8 @@
           bind:zoomLabel={bookViewerZoom}
           bind:openBook={bookViewerOpenBook}
         />
+      {:else if $destination === 'sheets'}
+        <SheetsView />
       {:else}
         <StrokeCanvas />
       {/if}

@@ -2,11 +2,11 @@
  * view-history — Back / Forward between views (v3.13.0). Pure: no stores, no DOM.
  *
  * An entry is a snapshot of where the right pane is:
- *   { dest, notebook, view, selection, sequence, order }
+ *   { dest, notebook, view, selection, sequence, order, sheet }
  * (`destination`, `libraryNotebook`, `libraryView`, `viewerSelection`,
  * `readerSequence`, `readerOrder`; stores/view-history.js takes it). Two
  * entries are the same view when their `viewKey()`s match: the Editor and the
- * Timeline are one view each, the Library is its home, a notebook's grid, a
+ * Timeline are one view each, Sheets is its list or an open sheet, the Library is its home, a notebook's grid, a
  * libraryView (tag, Untagged, suggestions, tag manager, Tasks) or an open page.
  * The reading order and sequence ride along but don't make a new view.
  *
@@ -29,10 +29,11 @@ export function emptyHistory() {
 
 /**
  * The view an entry shows, as a string: equal strings are the same view.
- * @param {{dest?: string, notebook?: string|null, view?: {kind: string, tag?: string}|null, selection?: {book: string, pageId: string}|null}} e
+ * @param {{dest?: string, notebook?: string|null, view?: {kind: string, tag?: string}|null, selection?: {book: string, pageId: string}|null, sheet?: string|null}} e
  */
 export function viewKey(e) {
   if (!e || !e.dest) return '';
+  if (e.dest === 'sheets' && e.sheet) return `sheet:${e.sheet}`;
   if (e.dest !== 'library') return e.dest;
   if (e.selection) return `page:${e.selection.book}/${e.selection.pageId}`;
   if (e.notebook) return `notebook:${e.notebook}`;
@@ -88,6 +89,7 @@ export function viewLabel(e, bookName = (b) => `B${b}`) {
   if (!e) return '';
   if (e.dest === 'editor') return 'Editor';
   if (e.dest === 'timeline') return 'Timeline';
+  if (e.dest === 'sheets') return e.sheet ? 'Sheet' : 'Sheets';
   if (e.selection) return `${bookName(e.selection.book)} · P${e.selection.pageId}`;
   if (e.notebook) return bookName(e.notebook);
   if (e.view) {

@@ -189,6 +189,7 @@ describe('liveInkRoute', () => {
     expect(liveInkRoute({ destination: 'library' })).toBe('editor');
     expect(liveInkRoute({ destination: 'library', viewerDirty: true })).toBe('blocked');
     expect(liveInkRoute({ destination: 'editor' })).toBe('stay');
+    expect(liveInkRoute({ destination: 'sheets' })).toBe('editor');
   });
 
   it('is not used for a stroke dated another day', () => {

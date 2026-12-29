@@ -1,6 +1,6 @@
 /**
  * shortcuts.js: the one list of keyboard shortcuts (v4.0.0, V4-24), and the two keys the app shell
- * owns itself: `?` (the Keyboard shortcuts sheet) and Ctrl 1 / 2 / 3 (Library / Timeline / Editor).
+ * owns itself: `?` (the Keyboard shortcuts sheet) and Ctrl 1 / 2 / 3 / 4 (Library / Timeline / Editor / Sheets).
  *
  * The sheet (layout/ShortcutsSheet.svelte) renders SHORTCUT_GROUPS and nothing else, so a key added
  * anywhere in the app is listed here or nowhere. The handlers live with their views (App, the reader,
@@ -25,7 +25,7 @@ export const SHORTCUT_GROUPS = [
       { combos: [['Ctrl', 'Shift', 'F']], label: 'Open the Search tab' },
       { combos: [['Ctrl', 'Enter']], label: 'In search: list every page in the Search tab' },
       { combos: [['Alt', '←'], ['Alt', '→']], label: 'Back / Forward' },
-      { combos: [['Ctrl', '1'], ['Ctrl', '2'], ['Ctrl', '3']], label: 'Library / Timeline / Editor' },
+      { combos: [['Ctrl', '1'], ['Ctrl', '2'], ['Ctrl', '3'], ['Ctrl', '4']], label: 'Library / Timeline / Editor / Sheets' },
       { combos: [['Ctrl', 'L'], ['[']], label: 'Fold / unfold the left panel' },
       { combos: [['Ctrl', 'Z']], label: 'Undo, while a message offers Undo' },
       { combos: [['?']], label: 'This list' }
@@ -69,6 +69,17 @@ export const SHORTCUT_GROUPS = [
     ]
   },
   {
+    id: 'sheets',
+    title: 'Sheets',
+    items: [
+      { combos: [['Ctrl', 'Z'], ['Ctrl', 'Y']], label: 'Undo / Redo on the sheet' },
+      { combos: [['+'], ['−']], label: 'Zoom in / out (or Ctrl and the wheel)' },
+      { combos: [['0']], label: 'Fit the sheet' },
+      { combos: [['Delete'], ['Backspace']], label: 'Remove the selected item from the sheet' },
+      { combos: [['Esc']], label: 'Select nothing' }
+    ]
+  },
+  {
     id: 'dialogs',
     title: 'Dialogs',
     items: [
@@ -102,10 +113,10 @@ export function isShortcutsKey(e) {
   return !(e.ctrlKey || e.altKey || e.metaKey);
 }
 
-const DESTINATION_KEYS = { 1: 'library', 2: 'timeline', 3: 'editor' };
+const DESTINATION_KEYS = { 1: 'library', 2: 'timeline', 3: 'editor', 4: 'sheets' };
 
 /**
- * Ctrl 1 / 2 / 3 → 'library' | 'timeline' | 'editor', else null. Never with Shift / Alt (Ctrl Shift 1
+ * Ctrl 1 / 2 / 3 / 4 → 'library' | 'timeline' | 'editor' | 'sheets', else null. Never with Shift / Alt (Ctrl Shift 1
  * types `!` on many layouts) and never while typing. Reads `code` too, so a layout whose digit row
  * needs Shift (AZERTY) still works.
  * @param {KeyboardEvent} e
@@ -115,6 +126,6 @@ export function destinationKey(e) {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return null;
   const fromKey = DESTINATION_KEYS[e.key];
   if (fromKey) return fromKey;
-  const m = /^Digit([123])$/.exec(e.code || '');
+  const m = /^Digit([1234])$/.exec(e.code || '');
   return m ? DESTINATION_KEYS[m[1]] : null;
 }

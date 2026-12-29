@@ -147,7 +147,11 @@ function createWindow() {
   // mainWindow.destroy() force-closes without waiting on a (possibly pegged)
   // renderer, so the app can never get stuck open requiring Task Manager.
   mainWindow.on('close', (event) => {
-    if (isQuitting) return; // already confirmed — allow the close to proceed
+    // Already closing (a double-click on ✕): wait for the renderer's last sheet save. destroy() below ends it either way.
+    if (isQuitting) {
+      event.preventDefault();
+      return;
+    }
 
     event.preventDefault();
     if (!confirmDiscardUnsaved()) return; // user chose to stay

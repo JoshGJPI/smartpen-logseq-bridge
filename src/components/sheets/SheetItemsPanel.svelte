@@ -1,0 +1,81 @@
+<!--
+  SheetItemsPanel.svelte: the left panel's On this sheet: every item, the top of the stack first, with what shows of it.
+  A row selects its item and a click on the sheet lights its row. An item whose page is gone is listed too, saying so.
+-->
+<script>
+  import { sheet, selectedItems, selectItem, editSheet } from '$stores/sheets.js';
+  import { placedItems } from '$stores/sheet-ink.js';
+  import { removeFromSheet } from '$stores/sheet-actions.js';
+  import { bookAliases } from '$stores/book-aliases.js';
+  import { openPageInLibrary } from '$stores';
+  import { canEditItem, setLocked } from '$lib/sheets/edits.js';
+  import { visibleStrokes } from '$lib/sheets/ink.js';
+  import { itemThumb } from '$lib/sheets/thumb.js';
+  import { pageLabel } from '../../utils/formatting.js';
+  import TextButton from '../ui/TextButton.svelte';
+  import Icon from '../ui/Icon.svelte';
+
+  const STATE = { loading: 'Loading…', missing: 'Its page is gone', failed: 'Its page can’t be read', unknown: 'Needs a newer version of the app' };
+
+  $: rows = [...$placedItems].reverse().map((p) => {
+    const { item, ink } = p;
+    const page = item.source.kind === 'page' ? item.source : null;
+    const from = page ? pageLabel(page.book, page.page, $bookAliases) : 'Another kind of source';
+    return {
+      id: item.id, item, page, from, name: item.title || from, svg: itemThumb(ink, item), problem: STATE[p.state],
+      waiting: p.state === 'loading', hidden: ink ? ink.strokes.length - visibleStrokes(ink, item).length : 0
+    };
+  });
+
+  /** Bring the row of an item picked on the sheet into view. */
+  function reveal(node, on) {
+    const show = (is) => { if (is) node.scrollIntoView({ block: 'nearest' }); };
+    show(on);
+    return { update: show };
+  }
+</script>
+
+{#if $sheet && !rows.length}
+  <p class="note">Nothing on this sheet yet. Pick a page under Add.</p>
+{/if}
+<ul>
+  {#each rows as r (r.id)}
+    {@const picked = $selectedItems.has(r.id)}
+    <li class:picked use:reveal={picked}>
+      <button type="button" class="row" aria-pressed={picked} on:click={() => selectItem(r.id)}>
+        <span class="thumb" aria-hidden="true">{@html r.svg}</span>
+        <span class="words">
+          <b>{r.name}</b>
+          {#if r.item.title}<small>{r.from}</small>{/if}
+          {#if r.hidden}<small>{r.hidden} hidden</small>{/if}
+          {#if r.problem}<small class:bad={!r.waiting}>{r.problem}</small>{/if}
+        </span>
+      </button>
+      <div class="acts">
+        <TextButton tone="soft" disabled={!!$sheet.frozen} title={r.item.locked ? 'Let it be changed again' : 'Keep it from being moved, changed or removed'}
+          on:click={() => editSheet((s) => setLocked(s, r.id, !r.item.locked))}><Icon name={r.item.locked ? 'lock' : 'unlock'} size={16} />{r.item.locked ? 'Unlock' : 'Lock'}</TextButton>
+        <TextButton tone="soft" disabled={!canEditItem($sheet, r.item)} title={r.item.locked ? 'Unlock it first' : 'Take it off this sheet. The page is not touched'}
+          on:click={() => removeFromSheet(r.id)}>Remove</TextButton>
+        {#if r.page && r.problem !== STATE.missing}
+          <TextButton tone="soft" title="Open {r.from} in the Library" on:click={() => openPageInLibrary(r.page.book, r.page.page)}>Open page</TextButton>
+        {/if}
+      </div>
+    </li>
+  {/each}
+</ul>
+
+<style>
+  .note { margin: 6px 0; line-height: 1.5; color: var(--text-soft); }
+  ul { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+  li { padding: 6px 6px 4px; border-bottom: 1px solid var(--rule-soft); }
+  li.picked { background: var(--select); box-shadow: inset 3px 0 0 var(--cover); }
+  .row { display: flex; gap: 10px; width: 100%; padding: 4px; border: none; background: none; color: var(--text); font-size: 13.5px; text-align: left; cursor: pointer; }
+  .row:hover b { text-decoration: underline; }
+  .thumb { flex: none; display: flex; align-items: center; justify-content: center; width: 84px; height: 64px; overflow: hidden; border: 1px solid var(--rule); background: var(--paper); }
+  .thumb :global(svg) { max-width: 100%; max-height: 100%; }
+  .words { min-width: 0; line-height: 1.4; }
+  b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+  small { display: block; font-size: 13px; color: var(--text-soft); }
+  .bad { color: var(--attention); }
+  .acts { display: flex; flex-wrap: wrap; gap: 0 4px; }
+</style>

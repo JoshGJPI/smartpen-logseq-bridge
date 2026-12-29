@@ -1,0 +1,220 @@
+/** The Sheets stores: route, edits, undo, saves to the right folder, following pages, live ink. */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { get } from 'svelte/store';
+
+const docs = {};
+vi.mock('$lib/storage/local-store.js', async (orig) => ({ ...(await orig()), getPage: vi.fn(async (b, p) => {
+  const d = docs[`${b}/${p}`];
+  if (d instanceof Error) throw d;
+  return d || null;
+}) }));
+
+import { dataRoot, dataFolderReady } from '$stores/settings.js';
+import { viewerMode, destination, navigateTo, showEditorForLiveInk, notePagesWritten } from '$stores/viewer.js';
+import { unsavedChanges } from '$stores/storage.js';
+import { toast, undoToast } from '$stores/toast.js';
+import { confirmRequest, answerConfirm, registerConfirmHost } from '$stores/confirm.js';
+import * as S from '$stores/sheets.js';
+import * as A from '$stores/sheet-actions.js';
+import { placedItems } from '$stores/sheet-ink.js';
+import { startViewHistory, stopViewHistory, clearViewHistory, goBack } from '$stores/view-history.js';
+import { setTitle, setLocked } from '$lib/sheets/edits.js';
+
+registerConfirmHost();
+let files;
+const ok = (result) => ({ ok: true, result });
+const page = (...ids) => ({ strokes: ids.map((id, n) => ({ id, points: [[10 + n, 10], [20 + n * 5, 30]] })) });
+const settle = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
+const onDisk = (root = '/a') => JSON.parse(files[`${root}|${get(S.openSheetId)}`]);
+
+beforeEach(async () => {
+  files = {};
+  for (const k of Object.keys(docs)) delete docs[k];
+  docs['1211/17'] = page('s1', 's2');
+  window.sheetsAPI = {
+    list: async (root) => ok(Object.keys(files).filter((k) => k.startsWith(`${root}|`)).map((k) => ({ id: k.split('|')[1], state: 'ok', name: JSON.parse(files[k]).name }))),
+    read: async (root, id) => ok(files[`${root}|${id}`] ?? null),
+    save: vi.fn(async (root, id, text) => { files[`${root}|${id}`] = text; return ok(true); }),
+    trash: async (root, id) => { delete files[`${root}|${id}`]; return ok(true); }
+  };
+  dataRoot.set('/a');
+  dataFolderReady.set(true);
+  S.openSheetId.set(null);
+  viewerMode.set('sheets');
+  await A.createSheet({ name: 'One', size: 'p1824', landscape: false });
+  await settle();
+});
+afterEach(async () => { await S.flushSheets(); stopViewHistory(); clearViewHistory(); });
+
+describe('the open sheet', () => {
+  it('opens what was made, adds a page, saves on flush, sets nothing unsaved', async () => {
+    expect(get(S.sheet).name).toBe('One');
+    await A.addPageToSheet('1211', '17');
+    expect(get(S.selectedItems)).toEqual(new Set(['i1']));
+    expect(get(placedItems)[0]).toMatchObject({ state: 'ok' });
+    expect(get(S.sheetSave).state).toBe('pending');
+    await S.flushSheets();
+    expect(onDisk().items).toHaveLength(1);
+    expect(get(S.sheetSave).state).toBe('saved');
+    expect(get(unsavedChanges)).toBe(false);
+  });
+  it('does not add a page that is gone', async () => {
+    await A.addPageToSheet('1211', '99');
+    expect(get(S.sheet).items).toHaveLength(0);
+    expect(get(toast).kind).toBe('error');
+  });
+  it('undoes and redoes; Remove’s toast undoes only the removal', async () => {
+    await A.addPageToSheet('1211', '17');
+    A.removeFromSheet('i1');
+    expect(get(S.sheet).items).toHaveLength(0);
+    expect(get(S.selectedItems).size).toBe(0);
+    await undoToast();
+    expect(get(S.sheet).items).toHaveLength(1);
+    A.removeFromSheet('i1');
+    S.undoSheet();
+    expect(get(toast)).toBeNull(); // its Undo would now undo the wrong step
+    S.redoSheet();
+    expect(get(S.sheet).items).toHaveLength(0);
+  });
+  it('a locked item stays', async () => {
+    await A.addPageToSheet('1211', '17');
+    S.editSheet((s) => setLocked(s, 'i1', true));
+    A.removeFromSheet('i1');
+    expect(S.editSheet((s) => setTitle(s, 'i1', 'x'))).toBe(false);
+    expect(get(S.sheet).items).toHaveLength(1);
+  });
+  it('says so when the file is damaged, and writes nothing', async () => {
+    files['/a|sbad0001'] = '{ half';
+    window.sheetsAPI.save.mockClear();
+    S.openSheetId.set('sbad0001');
+    await settle();
+    expect(get(S.sheet)).toBeNull();
+    expect(get(S.sheetProblem)).toMatch(/damaged/);
+    await S.flushSheets();
+    expect(window.sheetsAPI.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('saves', () => {
+  it('are flushed when the view is left', async () => {
+    await A.addPageToSheet('1211', '17');
+    navigateTo('library');
+    await settle();
+    expect(onDisk().items).toHaveLength(1);
+  });
+  it('go to the folder the sheet came from when the data folder changes', async () => {
+    await A.addPageToSheet('1211', '17');
+    const id = get(S.openSheetId);
+    dataRoot.set('/b');
+    await S.clearSheets();
+    expect(JSON.parse(files[`/a|${id}`]).items).toHaveLength(1);
+    expect(Object.keys(files).some((k) => k.startsWith('/b'))).toBe(false);
+    expect(get(S.openSheetId)).toBeNull();
+  });
+  it('that fail are kept, shown, and still there when the sheet is opened again', async () => {
+    const id = get(S.openSheetId);
+    window.sheetsAPI.save.mockResolvedValue({ ok: false, error: 'disk full' });
+    await A.addPageToSheet('1211', '17');
+    expect(await S.flushSheets()).toBe(false);
+    expect(get(S.sheetSave)).toEqual({ state: 'failed', error: 'disk full' });
+    S.openSheetId.set(null);
+    S.openSheetId.set(id);
+    await settle();
+    expect(get(S.sheet).items).toHaveLength(1);
+    window.sheetsAPI.save.mockImplementation(async (root, i, text) => { files[`${root}|${i}`] = text; return ok(true); });
+    expect(await S.flushSheets()).toBe(true);
+  });
+});
+
+describe('following pages', () => {
+  it('reads a page again when it is written; the ink there keeps its place', async () => {
+    await A.addPageToSheet('1211', '17');
+    const before = get(placedItems)[0];
+    docs['1211/17'] = { strokes: [...page('s1', 's2').strokes, { id: 's3', points: [[0, 0], [5, 5]] }] };
+    notePagesWritten([{ book: '1211', pageId: '17' }]);
+    await settle();
+    const after = get(placedItems)[0];
+    expect(after.ink.strokes).toHaveLength(3);
+    expect(after.box.x).toBeLessThan(before.box.x);
+    expect(after.item).toBe(before.item); // looking writes nothing
+  });
+  it('frozen, it keeps its ink and takes no edit; Unfreeze follows the page again', async () => {
+    await A.addPageToSheet('1211', '17');
+    await A.freezeOpenSheet();
+    expect(get(S.sheet).frozen.pages['1211/17'].strokes).toHaveLength(2);
+    docs['1211/17'] = page('s1');
+    notePagesWritten([{ book: '1211', pageId: '17' }]);
+    await settle();
+    expect(get(placedItems)[0].ink.strokes).toHaveLength(2);
+    A.removeFromSheet('i1');
+    expect(S.undoSheet()).toBe(false);
+    expect(get(S.sheet).items).toHaveLength(1);
+    const asked = A.unfreezeOpenSheet();
+    await settle();
+    expect(get(confirmRequest).title).toMatch(/Unfreeze/);
+    answerConfirm(true);
+    await asked;
+    await settle();
+    expect(get(S.sheet).frozen).toBeNull();
+    expect(get(placedItems)[0].ink.strokes).toHaveLength(1);
+  });
+  it('is not frozen while a page can’t be read', async () => {
+    await A.addPageToSheet('1211', '17');
+    docs['1211/17'] = new Error('locked');
+    await A.freezeOpenSheet();
+    expect(get(S.sheet).frozen).toBeNull();
+    expect(get(toast).kind).toBe('error');
+  });
+  it('shows a page that went away as missing, with its box', async () => {
+    await A.addPageToSheet('1211', '17');
+    const { box } = get(placedItems)[0];
+    delete docs['1211/17'];
+    notePagesWritten([{ book: '1211', pageId: '17' }]);
+    await settle();
+    expect(get(placedItems)[0]).toMatchObject({ state: 'missing', ink: null });
+    expect(get(placedItems)[0].box.w).toBeCloseTo(box.w, 9);
+  });
+});
+
+describe('getting about', () => {
+  it('live ink written on Sheets brings the Editor up and saves the sheet', async () => {
+    await A.addPageToSheet('1211', '17');
+    expect(showEditorForLiveInk({ isToday: true })).toBe('switched');
+    await settle();
+    expect(get(destination)).toBe('editor');
+    expect(onDisk().items).toHaveLength(1);
+  });
+  it('Back goes from a sheet to the list, and from another view to the sheet', async () => {
+    const id = get(S.openSheetId);
+    S.openSheetId.set(null);
+    startViewHistory();
+    await settle();
+    S.openSheetId.set(id);
+    await settle();
+    navigateTo('timeline');
+    await settle();
+    goBack();
+    await settle();
+    expect([get(destination), get(S.openSheetId)]).toEqual(['sheets', id]);
+    goBack();
+    await settle();
+    expect([get(destination), get(S.openSheetId)]).toEqual(['sheets', null]);
+  });
+});
+
+describe('the list', () => {
+  it('duplicates, renames, deletes to the bin after asking', async () => {
+    const id = get(S.openSheetId);
+    await A.duplicateSheet(id);
+    expect(get(S.sheetList).map((s) => s.name).sort()).toEqual(['One', 'One copy']);
+    const copy = get(S.sheetList).find((s) => s.name === 'One copy').id;
+    await A.renameSheetFile(copy, 'Two');
+    expect(JSON.parse(files[`/a|${copy}`]).name).toBe('Two');
+    const asked = A.deleteSheet(copy, 'Two');
+    await settle();
+    answerConfirm(true);
+    await asked;
+    expect(get(S.sheetList).map((s) => s.id)).toEqual([id]);
+    expect(A.nextSheetName()).toBe('Sheet 1');
+  });
+});

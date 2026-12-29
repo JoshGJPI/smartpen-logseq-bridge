@@ -168,3 +168,12 @@ describe('openPageInLibrary', () => {
     expect(get(viewerDirty)).toBe(true);
   });
 });
+
+describe('Sheets (a fourth viewerMode)', () => {
+  it('maps both ways and leaves the reading view as it was', () => {
+    expect(destinationOf('sheets', 'books')).toBe('sheets');
+    expect(modesFor('sheets')).toEqual({ viewerMode: 'sheets', bookViewMode: null });
+    expect(planNavigation({ from: 'library', to: 'sheets', viewerDirty: true })).toBe('confirm');
+    expect(planNavigation({ from: 'sheets', to: 'library' })).toBe('go');
+  });
+});

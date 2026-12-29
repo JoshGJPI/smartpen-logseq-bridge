@@ -150,6 +150,9 @@ MCP server tests (in `mcp/__tests__/`, synthetic data built in a temp folder; se
 | `dst.test.js` | America/Chicago fall-back (25 h, both 01:30s) and spring-forward (23 h) days, 23:59:59 vs local midnight, across `days_summary` and `render_days` |
 
 | `live-ink.test.js`, `live-sheet.test.js` | The live pen window's rules and canvases: steps, one segment per dot on a full page, following, routing, sitting, phases, frames past 66 units, turned pages |
+| `sheet-store.test.js` | `electron/sheet-store.cjs`: ids and paths, create / save rules, corrupt and newer files left alone, listing, trash |
+| `sheets-layout.test.js`, `sheets-ink.test.js`, `sheets-edits.test.js` | The pure Sheets modules: inches, boxes that keep the ink in place, paths per width, the file format round trip, locked / frozen refusals, undo, autosave, the print document |
+| `sheets-store.test.js` | The Sheets stores: saves on leaving and to the right folder, failed saves kept, following and frozen pages, live ink, Back |
 | `live-ink-pen.test.js` | The window against the real `pen-sdk.js` (only the SDK faked): what it draws is what is stored, nothing in a store per dot, disconnect, midnight |
 | `live-transcribe.test.js` | The window's Transcribe from press to file (MyScript and disk faked): what is sent, runs before and after Save, refusals, the dialog opening by itself, a same-worded line from a second batch |
 
@@ -217,6 +220,16 @@ When writing new tests follow the patterns in the existing files:
 - Test boundary conditions explicitly (empty input, zero bounds, null values)
 
 ## Manual testing scenarios
+
+### Sheets, slice 1 (unreleased)
+
+1. Sheets → New sheet… → 18 × 24. Add a page; it fills the margins. Type W `10 1/2`; X, Y stay. Fit to margins, Center.
+2. Lock it: Delete, the boxes and Remove do nothing. Unlock, Remove, then Undo in the message.
+3. Add ink to that page in the Editor and save: it shows on the sheet, and the old ink hasn't moved.
+4. Freeze, change the page again: the sheet doesn't change. Unfreeze asks, then it does.
+5. Save PDF: check the page size in the PDF viewer, then **print one at 100 % and measure a length with a ruler**.
+6. With a pen connected, write while Sheets shows: the Editor comes up with the strokes, the sheet is as you left it.
+7. Type a caption and close the app at once: it is there on the next start.
 
 ### Field Book (v5.0.0)
 

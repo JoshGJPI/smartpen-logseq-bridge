@@ -123,14 +123,16 @@ export const CONTEXT_TABS = {
   // which have no other home yet. Dates left the Editor in v3.10.0: loading by
   // date (session, day, range) is the Timeline's, which then opens the Editor,
   // and the canvas order it set is on the bar below the canvas.
-  editor: ['strokes', 'transcription', 'saved-pages']
+  editor: ['strokes', 'transcription', 'saved-pages'],
+  // Beside an open sheet (docs/SHEETS-SPEC.md); the list of sheets has none.
+  sheets: ['sheet-add', 'sheet-items']
 };
 
 /**
  * The panel's tabs for a destination. `search` (v4.1.0): the Search tab (every page the header search
  * matches, beside the page) is added at the end, in every destination, while it is open; it closes
  * from its own ✕, so a destination without a search keeps its heading.
- * @param {string} destination 'library' | 'timeline' | 'editor'
+ * @param {string} destination 'library' | 'timeline' | 'editor' | 'sheets'
  * @param {{search?: boolean}} [opts]
  */
 export function tabsFor(destination, { search = false } = {}) {
@@ -184,13 +186,14 @@ export function panelUsesHeading(tabs) {
  * The frame around the right pane (Field Book look). The Timeline and the Tasks view use the full
  * width: no left panel and no pane toolbar, except that the panel shows while the Search tab is open,
  * with that one tab, and goes when it closes. The Editor and the rest of the Library keep their panel,
- * and the toolbar is the Library's. The one place this is decided: App.svelte and LeftPanel both read it.
- * @param {{destination: string, view?: {kind: string}|null, pageOpen?: boolean, search?: boolean, activeTab?: string}} s
+ * and the toolbar is the Library's. The list of sheets has the full width; an open sheet has the panel. The one place this is decided: App.svelte and LeftPanel both read it.
+ * @param {{destination: string, view?: {kind: string}|null, pageOpen?: boolean, search?: boolean, activeTab?: string, sheetOpen?: boolean}} s
  *   `view` is `libraryView`; `pageOpen`: a page is open in the reader (it can be opened from Tasks)
  * @returns {{fullWidth: boolean, panel: boolean, toolbar: boolean, tabs: string[], tab: string|undefined}}
  */
-export function frameFor({ destination, view = null, pageOpen = false, search = false, activeTab = '' }) {
+export function frameFor({ destination, view = null, pageOpen = false, search = false, activeTab = '', sheetOpen = false }) {
   const fullWidth = destination === 'timeline'
+    || (destination === 'sheets' && !sheetOpen)
     || (destination === 'library' && !pageOpen && libraryNavKind(view) === 'tasks');
   const tabs = fullWidth ? (search ? ['search'] : []) : tabsFor(destination, { search });
   return {

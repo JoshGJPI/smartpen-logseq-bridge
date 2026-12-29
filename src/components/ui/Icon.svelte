@@ -29,6 +29,9 @@
     warning: '<path d="M10 3.5 17.5 16h-15zM10 8.5v3.5M10 14h.01"/>',
     trash: '<path d="M4 6h12M8 6V4h4v2M5.5 6l.7 10.5h7.6L14.5 6"/>',
     import: '<path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 16h12"/>',
+    plus: '<path d="M10 4v12M4 10h12"/>',
+    lock: '<path d="M5 9h10v7.5H5zM7 9V6.5a3 3 0 0 1 6 0V9"/>',
+    unlock: '<path d="M5 9h10v7.5H5zM7 9V6.5a3 3 0 0 1 5.8-1"/>',
     edit: '<path d="m4 16 1-3.5L13.5 4 16 6.5 7.5 15z"/>'
   };
 </script>

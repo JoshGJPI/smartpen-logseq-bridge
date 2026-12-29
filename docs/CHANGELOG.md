@@ -6,6 +6,30 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Sheets, slice 1: sheet, pages, PDF (December 2026)
+
+Spec and mockup: [SHEETS-SPEC.md](SHEETS-SPEC.md), [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html). A fourth view beside the
+Editor: notebook pages laid out on paper from 8 × 10 to 36 × 48 in and saved as a true-size vector PDF. Built for the
+finished drawings; hiding strokes, dragging and snapping, smoothing and architectural sheets are later slices.
+
+- **Its own destination** (`viewerMode` `'sheets'`, Ctrl 4; Ctrl 1 / 2 / 3 unchanged), never a mode of the Editor: moving
+  or enlarging Editor strokes would mean rewriting their points. Ink written while it shows brings the Editor up, as from
+  the Library; the sheet is saved on the way out.
+- **Items are references** (page, place, look), so a sheet follows its pages. An item also stores `shown`, the part of the
+  page that lay at its x, y when it was last placed: when the page gains ink the box grows but the ink that was there
+  stays put, nothing is written just by looking, and an item whose page is gone still has its box.
+- **Saved as they are changed**, half a second later, and at once on leaving, closing or a folder change (to the folder
+  the sheet came from). A failed save is kept, shown with Try again, and counts for the close warning. A damaged file, or
+  one from a newer version, is shown and never written over; unknown fields survive a save. Delete uses the Recycle Bin.
+- **Closing waits for that save.** Main let a second close event (a double-click on ✕) end the app before the window had
+  answered the first; it now ignores the second. The 1.2 s limit still ends it whatever happens.
+- **One path per line width**: 24 paths for a page of 4,665 strokes. Widths in 0.04 mm steps keep them few.
+- **Its own pressure styles** (Fine, Medium, Brush): the app's default is made for handwriting and fills hatching solid.
+- **Freeze** copies the ink into the sheet file. Rejected: the undo stack covering it; Undo waits until Unfreeze.
+- **Ctrl Z is the sheet's own** (100 steps, `lib/sheets/history.js`), apart from the Editor's stack of unsaved strokes.
+- Measured from the app's own Save PDF: 24.000 × 18.000 in, one page, no images, an item set to X 2", Y 3 1/4", W 10 1/2"
+  measured 2.000, 3.250 and 10.500 in.
+
 ## v5.1.0 — Projects by number or name; project page print (December 2026)
 
 ### Timeline: project by number or by name; Points to pills open the tag page
