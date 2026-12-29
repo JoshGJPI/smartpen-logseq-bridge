@@ -126,9 +126,9 @@ export const boxesOverlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y 
 export const shiftBox = (b, { dx = 0, dy = 0, k = 1, ax = 0, ay = 0 }) =>
   withUnder({ x: ax + (b.x - ax) * k + dx, y: ay + (b.y - ay) * k + dy, w: b.w * k, h: b.h * k }, b.under);
 
-/** The same as a CSS `transform` for a group drawn in SHEET_UNITS. */
-export const shiftCss = ({ dx = 0, dy = 0, k = 1, ax = 0, ay = 0 }) =>
-  `translate(${((ax * (1 - k) + dx) * SHEET_UNITS).toFixed(2)}px, ${((ay * (1 - k) + dy) * SHEET_UNITS).toFixed(2)}px)${k === 1 ? '' : ` scale(${k})`}`;
+/** The same as a CSS `transform`; `u`: px (or units) per inch where it is used. */
+export const shiftCss = ({ dx = 0, dy = 0, k = 1, ax = 0, ay = 0 }, u = SHEET_UNITS) =>
+  `translate(${((ax * (1 - k) + dx) * u).toFixed(2)}px, ${((ay * (1 - k) + dy) * u).toFixed(2)}px)${k === 1 ? '' : ` scale(${k})`}`;
 
 /** The SVG `transform` that puts inkPaths() on the sheet, in SHEET_UNITS. */
 export function inkTransform(item, geo) {

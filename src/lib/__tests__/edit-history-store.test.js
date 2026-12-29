@@ -5,11 +5,12 @@ import { get, writable } from 'svelte/store';
  * The undo stack against the real strokes / deletion stores: every save-later
  * edit goes through recordEdit(), and undo / redo put markers back exactly.
  */
-let strokes, deletedIndices, selectedIndices, hist, edits, toasts, storage, pasted;
+let strokes, deletedIndices, selectedIndices, hist, edits, toasts, dismissed, storage, pasted;
 
 beforeEach(async () => {
   vi.resetModules();
   toasts = [];
+  dismissed = [];
   let marks = 0;
   const unsavedChanges = writable(false);
   storage = {
@@ -20,7 +21,7 @@ beforeEach(async () => {
     storageStatus: writable({ savedPages: new Set() })
   };
   vi.doMock('../../stores/storage.js', () => storage);
-  vi.doMock('../../stores/toast.js', () => ({ showToast: (t) => toasts.push(t) }));
+  vi.doMock('../../stores/toast.js', () => ({ showToast: (t) => toasts.push(t), dismissToast: (id) => dismissed.push(id) }));
   vi.doMock('../../stores/ui.js', () => ({ log: vi.fn() }));
   vi.doMock('../../stores/editor-actions.js', () => ({ requestSaveDialog: vi.fn() }));
   ({ strokes } = await import('../../stores/strokes.js'));
@@ -189,6 +190,18 @@ describe('edit history store', () => {
     expect(hist.undoEdit()).toBe(true);
     // The save left page 1 unsaved, so the dot stays.
     expect(get(storage.unsavedChanges)).toBe(true);
+  });
+
+  it('a save takes the “not saved” toast of what it wrote, and only that', () => {
+    edits.setSelectionPressure(true); // on page 1; its toast is number 1
+    hist.afterCanvasSave(new Set(['388-2']));
+    expect(dismissed).toEqual([]);
+    hist.undoEdit();
+    hist.redoEdit(); // number 3
+    hist.afterCanvasSave(new Set(['388-1']));
+    expect(dismissed).toEqual([3]);
+    hist.afterCanvasSave(new Set(['388-1']));
+    expect(dismissed).toEqual([3]);
   });
 
   it('review fix: delete mark, Transcribe, Ctrl Z keeps the dot (a pending run is unsaved work)', async () => {

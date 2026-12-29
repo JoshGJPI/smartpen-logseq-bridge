@@ -33,7 +33,7 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   picker's client-number match takes any standalone 4-digit number in the block, so a year can offer that year's
   `####-###` jobs. No history of past assignments is kept, by decision (D4).
 - **Page tags (v3.1.0).** Suggestions are pattern-only: no check that a number is a real project, and letters read
-  for digits (`P2O26-141`) are missed. Tags don't follow a *partial* volume move (they stay on the source page).
+  for digits (`P2O26-141`) are missed. Tags don't follow a *partial* volume move (they stay on the source page). Nor does the transcript, so ink moved in parts is unlinked on its new page.
   Project names aren't shown on chips; no tags on Timeline cards; tags aren't exported to LogSeq. The Editor
   (v3.19.0) tags pages from the toolbar's 🏷 Tags (at most six pages listed at once) and the Pages tab cards of pages on
   the canvas.
@@ -185,7 +185,8 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - A title's words are the item's title on one line; long ones run on past the drawing.
 - Measure gives real lengths only when both points are on one item with a known length.
 
-- Zooming repaints every item: about a second a step with two of the densest pages (P56) all with pressure, and a press right after it can wait as long. Above 12 items a press, a drop and a pan repaint too.
+- After a zoom, or a long pan far in, the ink is stretched or missing at the edge for a moment, up to a second or so on the densest pages, until its picture is drawn. The window doesn't wait for it.
+- Zoomed out, the ink on screen has fewer steps between line widths than the print. PDF, PNG and SVG are always drawn in full.
 - While resizing, the ink is a stretched picture; it is drawn sharp on release.
 - The X / Y / W / H boxes change when a drag ends; until then the numbers are under the item and on the rulers.
 - The paper doesn't scroll by itself when a drag reaches the pane's edge; the wheel works in the middle of one.

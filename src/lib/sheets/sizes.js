@@ -5,8 +5,10 @@
 export const SHEET_SIZES = Object.freeze([
   { id: 'p810', group: 'Prints', name: '8 × 10', short: 8, long: 10 },
   { id: 'p1114', group: 'Prints', name: '11 × 14', short: 11, long: 14 },
+  { id: 'p1117', group: 'Prints', name: '11 × 17', short: 11, long: 17 },
   { id: 'p1620', group: 'Prints', name: '16 × 20', short: 16, long: 20 },
   { id: 'p1824', group: 'Prints', name: '18 × 24', short: 18, long: 24 },
+  { id: 'p2224', group: 'Prints', name: '22 × 24', short: 22, long: 24 },
   { id: 'p2436', group: 'Prints', name: '24 × 36', short: 24, long: 36 },
   { id: 'ansiB', group: 'Architectural', name: 'Tabloid', short: 11, long: 17 },
   { id: 'archB', group: 'Architectural', name: 'ARCH B', short: 12, long: 18 },

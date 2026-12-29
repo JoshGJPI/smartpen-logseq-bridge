@@ -858,7 +858,7 @@ describe('finalizePageMoves', () => {
 
   it('does nothing when there are no moves', async () => {
     const out = await finalizePageMoves([]);
-    expect(out).toEqual({ transcriptsMoved: 0, pagesDeleted: 0, errors: [], emptied: [] });
+    expect(out).toEqual({ transcriptsMoved: 0, pagesDeleted: 0, errors: [], emptied: [], linked: [] });
     expect(getPage).not.toHaveBeenCalled();
   });
 
@@ -877,6 +877,20 @@ describe('finalizePageMoves', () => {
       transcript: { lastTranscribed: null, lines: [{ id: 'l1', text: 'notes' }] }
     }));
     expect(deletePage).toHaveBeenCalledWith('3017', 42);
+  });
+
+  it('links the moved ink to its lines again, and nothing else', async () => {
+    const lines = [{ id: 'l1', text: 'notes' }, { id: 'k1', kind: 'sketch', text: 'Plan', bounds: null }];
+    getPage.mockImplementation(async (book) => (book === '3017' ? doc([], lines) : doc([
+      { id: 's1', lineId: null, points: [[1, 2]] }, { id: 's2', lineId: null, points: [[3, 4], [5, 6]] },
+      { id: 's3', lineId: null, textless: true, points: [] }, { id: 's4', lineId: null, points: [] }, { id: 's5', lineId: null, points: [] }
+    ], [])));
+    const links = { s1: 'l1', s2: 'k1', s3: 'l1', s4: 'gone' };
+    const out = await finalizePageMoves([{ fromBook: '3017', fromPage: 42, toBook: '3017v2', toPage: 42, links }]);
+    const written = savePage.mock.calls[0][2];
+    expect(written.strokes.map((s) => s.lineId)).toEqual(['l1', 'k1', null, null, null]);
+    expect(written.transcript.lines[1].bounds).toEqual({ minX: 3, maxX: 5, minY: 4, maxY: 6 });
+    expect(out.linked).toEqual([{ book: '3017v2', page: 42, links: { s1: 'l1', s2: 'k1' }, strokes: written.strokes }]);
   });
 
   it('leaves a partially-moved source alone', async () => {
@@ -919,7 +933,7 @@ describe('finalizePageMoves', () => {
     const out = await finalizePageMoves([
       { fromBook: '3017', fromPage: 42, toBook: '3017v2', toPage: 42 }
     ]);
-    expect(out).toEqual({ transcriptsMoved: 0, pagesDeleted: 0, errors: [], emptied: [] });
+    expect(out).toEqual({ transcriptsMoved: 0, pagesDeleted: 0, errors: [], emptied: [], linked: [] });
   });
 
   // Page tags live in _tags.json, so the whole-page moves are reported for
@@ -1469,7 +1483,8 @@ describe('savePageToFolder — sketch lines survive every transcript path', () =
 
   it('recomputes a sketch\'s bounds when one of its strokes is deleted', async () => {
     getPage.mockResolvedValue(page());
-    await savePageToFolder({ book: '3017', page: 42, activeStrokes: [], deletedStrokeIds: new Set(['s2000']) });
+    const saved = await savePageToFolder({ book: '3017', page: 42, activeStrokes: [], deletedStrokeIds: new Set(['s2000']) });
+    expect(saved.removedLinks).toEqual({ s2000: 'SK' }); // a move takes them along
     expect(written().transcript.lines[1].bounds).toEqual({ minX: 30, maxX: 31, minY: 55, maxY: 60 });
   });
 });

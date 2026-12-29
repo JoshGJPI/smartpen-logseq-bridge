@@ -32,14 +32,14 @@ const widestLine = (sheet, { item, ink }) =>
 
 const pathsSvg = (paths) => paths.map((p) => `<path stroke-width="${p.width}" d="${p.d}"/>`).join('');
 
-/** The ink, in SHEET_UNITS. `strokesOf`: which of an item's strokes, for a part of the sheet. */
-function inkSvg(sheet, items, strokesOf = null) {
+/** The ink, in SHEET_UNITS. `strokesOf`: which of an item's strokes, for a part of the sheet; `detail`: inkPaths()'s. */
+function inkSvg(sheet, items, strokesOf = null, detail = 0) {
   let body = '';
   for (const { item, ink, geo } of items) {
     // A part is given as an item with nothing hidden, at the place of the whole.
     const paths = strokesOf
       ? inkPaths({ ...ink, strokes: strokesOf(item, ink, geo) }, { ...item, hidden: undefined, only: undefined }, sheet.lineWidthMm)
-      : inkPaths(ink, item, sheet.lineWidthMm);
+      : inkPaths(ink, item, sheet.lineWidthMm, detail);
     if (paths.length) body += `<g transform="${inkTransform(item, geo)}">${pathsSvg(paths)}</g>`;
   }
   return `<g fill="none" stroke="${PRINT_INK}" stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
@@ -72,15 +72,16 @@ const svgOpen = ({ x, y, w, h }, size, more = '') =>
 /**
  * The sheet as an SVG file at true size, or, with `px`, for a picture of that many pixels.
  * @param {(item: object) => object|null} inkOf  an item's ink, or null when it can't be drawn
- * @param {{ only?: Set<string>|null, paper?: boolean, px?: {w: number, h: number}|null }} [o]  `paper`: white behind it
+ * @param {{ only?: Set<string>|null, paper?: boolean, px?: {w: number, h: number}|null, detail?: number }} [o]  `paper`: white behind it; `detail`:
+ *   only for a small picture on the screen (screenDetail)
  */
-export function sheetSvgFile(sheet, inkOf, { only = null, paper = true, px = null } = {}) {
+export function sheetSvgFile(sheet, inkOf, { only = null, paper = true, px = null, detail = 0 } = {}) {
   const area = pictureArea(sheet, inkOf, only);
   const items = drawnItems(sheet, inkOf, only);
   const size = px ? `width="${px.w}" height="${px.h}" preserveAspectRatio="none"` : `width="${round4(area.w)}in" height="${round4(area.h)}in"`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n${svgOpen(area, size, 'version="1.1" ')}<title>${escapeHtml(sheet.name)}</title>`
     + (paper ? `<rect x="${units(area.x)}" y="${units(area.y)}" width="${units(area.w)}" height="${units(area.h)}" fill="#fff"/>` : '')
-    + `${inkSvg(sheet, items)}${allWordsSvg(sheet, items, { frame: !only })}</svg>\n`;
+    + `${inkSvg(sheet, items, null, detail)}${allWordsSvg(sheet, items, { frame: !only })}</svg>\n`;
 }
 const round4 = (n) => Math.round(n * 1e4) / 1e4;
 

@@ -30,7 +30,7 @@ import { deletedIndices } from './pending-changes.js';
 import { selectedIndices } from './selection.js';
 import { pastedStrokes, pastedSelection } from './pasted-strokes.js';
 import { markUnsavedChanges, clearUnsavedChanges, unsavedChanges, unsavedMarkCount } from './storage.js';
-import { showToast } from './toast.js';
+import { showToast, dismissToast } from './toast.js';
 import { log } from './ui.js';
 import { requestSaveDialog } from './editor-actions.js';
 import { pageTranscriptions } from './transcription.js';
@@ -52,6 +52,8 @@ export const redoEntry = derived(editHistory, ($h) => $h.redo[$h.redo.length - 1
  */
 export const lastEdit = writable(null);
 let tick = 0;
+/** The toast of the last edit or step, and the entry it is about: { id, entry }. */
+let said = null;
 
 function signal(kind, direction) {
   lastEdit.set({ kind, direction, tick: ++tick });
@@ -126,12 +128,13 @@ export function recordEdit({ kind, run, describe, recordSelection = false }) {
   signal(kind, 'do');
   const saveLater = !savesNothing(entry);
   log(saveLater ? `${text.done}. Not saved yet.` : `${text.done}.`, 'info');
-  showToast({
+  const id = showToast({
     text: saveLater ? `${text.done} · not saved` : text.done,
     kind: 'info',
     undo: () => undoEdit(),
     actions: saveLater ? [{ label: 'Save…', run: requestSaveDialog }] : []
   });
+  said = { id, entry };
   return result;
 }
 
@@ -179,7 +182,7 @@ function step(direction) {
   const done = direction === 'undo' ? 'Undid' : 'Redid';
   log(`${done} ${entry.label}`, 'info');
   const status = !saveLater ? '' : backToSaved ? ' · nothing left unsaved' : ' · not saved';
-  showToast({
+  const id = showToast({
     text: `${done} ${entry.label}${status}`,
     kind: 'info',
     actions: [
@@ -189,6 +192,7 @@ function step(direction) {
       ...(saveLater && !backToSaved ? [{ label: 'Save…', run: requestSaveDialog }] : [])
     ]
   });
+  said = { id, entry };
   return true;
 }
 
@@ -215,12 +219,17 @@ export function redoEdit() {
 
 /**
  * After a canvas save: drop the entries of the pages it wrote (lib dropEntriesForPages). The clean
- * point is forgotten; if the save left nothing unsaved, clearing the flag sets a new one.
+ * point is forgotten, and a toast still offering to undo or save a dropped one goes; if the save left nothing unsaved, clearing the flag sets a new one.
  * @param {Set<string>} savedKeys  `savePageKey` keys of the pages written
  */
 export function afterCanvasSave(savedKeys) {
   editHistory.update((h) => dropEntriesForPages(h, savedKeys));
   clean = null;
+  const { undo, redo } = get(editHistory);
+  if (said && !undo.includes(said.entry) && !redo.includes(said.entry)) {
+    dismissToast(said.id);
+    said = null;
+  }
 }
 
 /** Forget every entry (the canvas was emptied). */

@@ -16,6 +16,7 @@ import { sourceKey, inkOfSource } from '$lib/sheets/source.js';
 import { isSketchLine } from '$lib/line-kinds.js';
 import { prepareInk } from '$lib/sheets/ink.js';
 import { isWords, wordsInk } from '$lib/sheets/words.js';
+import { forgetInk } from '$lib/sheets/ink-painter.js';
 import { writtenIds } from '$lib/sheets/hide.js';
 import { inkGeo, itemBox, withUnder } from '$lib/sheets/layout.js';
 import { underHeight } from '$lib/sheets/titles.js';
@@ -61,6 +62,7 @@ export async function readSheetPages(s) {
 
 openSheetId.subscribe(() => {
   generation++;
+  forgetInk();
   pages.set({});
 });
 

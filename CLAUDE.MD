@@ -631,7 +631,8 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   unanchored `/B(\d+)/` matches *inside* `B388v2`) and never do arithmetic on a book.
 - Reassigning a volume is a **move**: it rewrites `pageInfo.book`, clears `blockUuid`, and stamps `movedFrom`;
   `getMovedAwayStrokeIdsForPage()` feeds the source page's deletions, and move-source pages are force-included in
-  the save dialog. Without this the stroke ends up in both volumes.
+  the save dialog. Without this the stroke ends up in both volumes. When the whole transcript goes along, so do its links:
+  the source's save returns `removedLinks`, `finalizePageMoves()` writes them and the canvas copies take them.
 - `applyActiveVolume()` is the single pen→app boundary and is idempotent. The remap stays out of the transport
   layer (`normalizeBookId`, transfer matching and pen-memory keys use the raw NCode id), but the Timeline's
   live pen window (`liveInkDot`) gets its dots with the same remap as capture. The Editor has no live dots: it draws a
@@ -697,14 +698,17 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   shows never moves. Not `textless`, not a delete: the page never knows. The last ink that shows can't be hidden.
 - **Pointer → page** is `layout.js` `toInk()`, the inverse of `inkTransform()`; hit tests (`pick.js`) work in upright Ncode
   units only. The hide mode (`stores/sheet-hide.js` `hidingPlaced`) ends itself when its item, view or sheet can't go on.
-- The loop is drawn in an svg of its own and the faded items keep `will-change: opacity`: without them following the pointer,
-  or each loop, repaints every item.
+- The loop is drawn in an svg of its own, so that following the pointer repaints nothing below it.
 - **A drag never touches the sheet until it ends** (slice 3, `stores/sheet-move.js`): `moving` says how far, `SheetPaper` shifts
-  the items' layers with a CSS transform, and `finishDrag()` is one `editSheet()`. The same for a resize, held arrow keys
+  the items' pictures with a CSS transform, and `finishDrag()` is one `editSheet()`. The same for a resize, held arrow keys
   (written on release; presses under 1 s apart merge) and a page carried from Add. Read boxes under way through
   `layout.js` `shiftBox(box, $moving)`; `placedItems` still has the old ones.
-- **Each item has its own layer** (`will-change: transform`, up to `MAX_LAYERS` items; not while hiding). Taking it away brings
-  back 150 to 500 ms repaints on every press, drop and pan. What follows the pointer goes in `SheetOverlay`, never `SheetPaper`.
+- **The ink on screen is a picture per item, drawn in a worker** (`SheetInk` → `ink-painter.js` → `ink-worker.js`, geometry in
+  `picture.js`). Never put its paths in the window's own SVG again: two dense pages froze it 2 to 10 s at every zoom step. Until
+  the next picture is there the old one is moved and stretched, and it is redrawn once the zoom rests. What follows the
+  pointer goes in `SheetOverlay`, never `SheetPaper`.
+- **`inkPaths(…, detail)` is coarser for the screen only** (`screenDetail()`; the list's cards too). Files and prints leave
+  `detail` out: `html.js` passes it only for `cardSvg()`.
 - **Snapping is `lib/sheets/snap.js`**, inches in, offset (or factor) and guides out; `reach` = 8 px / zoom. A new kind of
   snap is a new entry in `targets()`, so moving, resizing and the guides all get it. Resizing measures by the corner's travel.
 - **Locked items** never move but are snapped to, and are what the others align to; Tidy up packs round them. The rules for

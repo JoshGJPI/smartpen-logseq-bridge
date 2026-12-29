@@ -20,6 +20,9 @@ describe('sizes', () => {
     const s = { size: 'p810', landscape: false, marginIn: 50 };
     expect(drawArea(s).x1 - drawArea(s).x0).toBeGreaterThanOrEqual(8 / 3);
     expect(maxMargin(s)).toBeLessThanOrEqual(8 / 3);
+    expect(sheetDims({ size: 'p1117', landscape: true })).toEqual({ w: 17, h: 11 });
+    expect(sheetDims({ size: 'p2224', landscape: false })).toEqual({ w: 22, h: 24 });
+    expect(['p1117', 'p2224'].map(sizeLabel)).toEqual(['11 × 17 in', '22 × 24 in']);
     expect(sizeLabel('archD')).toBe('ARCH D (24 × 36 in)');
     expect(new Set(SHEET_SIZES.map((x) => x.id)).size).toBe(SHEET_SIZES.length);
   });

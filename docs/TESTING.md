@@ -155,6 +155,7 @@ MCP server tests (in `mcp/__tests__/`, synthetic data built in a temp folder; se
 | `sheets-snap.test.js` | Snapping, pure: each kind moving and resizing, the nearest wins, reach by zoom, Ctrl, straight drags, turned pages, hidden strokes |
 | `sheets-arrange.test.js` | Align, space evenly, Tidy up round locked items, stacking order, the edits that write a drag, handles, rulers, arrow keys |
 | `sheets-move-store.test.js` | Drags, resizes, arrow runs and pages from Add as one step and one save; locked and frozen refusals |
+| `sheets-screen.test.js` | Ink for the screen: coarser zoomed out, print unchanged, nothing lost; the pictures' place through pans, moves and resizes; the list's cards |
 | `sheets-hide.test.js` | Hiding strokes, pure: pointer → page on turned, whole-page and changed items, loops, clicks, the `hidden` / `only` rules, ink that stays put, one-line ids in the file |
 | `sheets-hide-store.test.js` | The hide mode: loops and clicks as undo steps, every way it ends, no page write and nothing unsaved |
 | `sheets-store.test.js` | The Sheets stores: saves on leaving and to the right folder, failed saves kept, following and frozen pages, live ink, Back |

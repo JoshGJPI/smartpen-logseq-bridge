@@ -7,7 +7,7 @@
  *   inkPaths()        ONE path per line width. A dense page is 4,700 strokes; an element each would make moving it slow
  *
  * Lines are curves through the recorded points (curve.js). How fine the curves and the steps between widths are goes by
- * detailOf(), so neither shows at the size the item prints.
+ * detailOf(), so neither shows at the size the item prints. The screen asks for less while zoomed out (screenDetail).
  *
  * Widths follow lib/sketch-width.js, the app's one pressure → width mapping. Ink whose force never varies (some pages
  * hold a constant 127) has no pressure to follow and gets an even line.
@@ -20,7 +20,7 @@ import { curveHandles, bulge, partOfCubic } from './curve.js';
 /** Path units per Ncode unit. */
 export const INK_UNITS = 100;
 
-const MM_PER_NCODE = NCODE_INCH * 25.4;
+export const MM_PER_NCODE = NCODE_INCH * 25.4;
 
 /** An ordinary line at life size, mm. */
 export const PLAIN_LINE_MM = 0.4;
@@ -207,26 +207,74 @@ export function detailOf(item, lineWidthMm) {
   return { shape: upTo(item.scale, 1), width: upTo(weight * (thickens ? item.scale : lineWidthMm / PLAIN_LINE_MM), 2) };
 }
 
+/**
+ * On the screen, px: how true a curve is, how near two points may be, the shortest run between two widths, and a piece's
+ * side. A page of 4,665 pressed strokes is 70,000 runs at print detail, which took seconds to paint at every zoom step.
+ */
+const CURVE_PX = 0.25;
+const POINT_PX = 1;
+const SHORTEST_PX = 2.5;
+const PIECE_PX = 800;
+/** Steps between widths on the screen go by the square root: 0.15 px apart at 0.2 px, 0.7 at 4 px. */
+const ROOT_STEPS = 6;
+const powerOf2 = (v) => 2 ** Math.ceil(Math.log2(v) - 1e-9);
+
+/** px on the screen per mm of paper, rounded up to a power of two so that zooming makes paths again only now and then; 8 = print detail. */
+export const screenDetail = (pxPerInch) => Math.min(8, powerOf2(Math.max(pxPerInch, 1) / 25.4));
+
 /** What the paths' shapes depend on besides the strokes. Their widths also go by weight and size, which costs nothing. */
 function shapeKey(item, detail) {
   const k = item.ink;
-  return JSON.stringify([k.pressure, k.pressure === 'off' ? 0 : k.profile, detail.shape, detail.width]);
+  return JSON.stringify([k.pressure, k.pressure === 'off' ? 0 : k.profile, detail.shape, detail.width, detail.screen || 0]);
+}
+
+/** detailOf(), and for the screen `screen`: px per life-size mm of shape and of line width, and a piece's side in mm. */
+function detailFor(item, lineWidthMm, pxPerMm) {
+  const detail = detailOf(item, lineWidthMm);
+  if (!pxPerMm) return detail;
+  const { weight, grow: thickens } = item.ink;
+  return { ...detail, screen: {
+    rough: pxPerMm < 8,
+    shape: powerOf2(pxPerMm * item.scale),
+    width: powerOf2(pxPerMm * weight * (thickens ? item.scale : lineWidthMm / PLAIN_LINE_MM)),
+    piece: PIECE_PX / powerOf2(pxPerMm * item.scale)
+  } };
 }
 
 /** What inkPaths() depends on besides visibleStrokes(); equal keys draw the same. */
-export function pathsKey(item, lineWidthMm) {
+export function pathsKey(item, lineWidthMm, pxPerMm = 0) {
   const k = item.ink;
-  return `${shapeKey(item, detailOf(item, lineWidthMm))}${JSON.stringify([k.weight, k.grow ? 0 : [item.scale, lineWidthMm]])}`;
+  return `${shapeKey(item, detailFor(item, lineWidthMm, pxPerMm))}${JSON.stringify([k.weight, k.grow ? 0 : [item.scale, lineWidthMm]])}`;
 }
 
-/** The strokes as path data by width step (`stepMm` each, life size). */
+/** The points far enough apart to tell on the screen, with their widths; the first and the last always. */
+function thinned(xy, widths, near) {
+  const n = xy.length / 2;
+  if (n < 3) return { xy, widths };
+  const out = [xy[0], xy[1]];
+  const w = widths && [widths[0]];
+  for (let i = 1; i < n; i++) {
+    if (i < n - 1 && Math.hypot(xy[2 * i] - out.at(-2), xy[2 * i + 1] - out.at(-1)) < near) continue;
+    out.push(xy[2 * i], xy[2 * i + 1]);
+    if (w) w.push(widths[i]);
+  }
+  return { xy: out, widths: w };
+}
+
+/** The strokes as path data by width: `width`, life-size mm. On the screen in pieces, so that what is out of sight isn't painted. */
 function makeShapes(strokes, { pressure, profile: raw }, detail) {
   const profile = normalizeProfile(raw);
   const stepMm = WIDTH_STEP_MM / detail.width;
-  const tol = ((CURVE_MM / detail.shape) / MM_PER_NCODE) * INK_UNITS;
-  const shortest = ((SHORTEST_MM / detail.shape) / MM_PER_NCODE) * INK_UNITS;
-  const plain = PLAIN_LINE_MM / stepMm;
-  const byStep = new Map();
+  const { screen } = detail;
+  const rough = screen?.rough ? screen : null;
+  const units = (mm) => (mm / MM_PER_NCODE) * INK_UNITS;
+  const tol = units(rough ? CURVE_PX / rough.shape : CURVE_MM / detail.shape);
+  const shortest = units(rough ? SHORTEST_PX / rough.shape : SHORTEST_MM / detail.shape);
+  const stepOf = rough ? (mm) => Math.sqrt(mm * rough.width) * ROOT_STEPS : (mm) => mm / stepMm;
+  const widthOf = rough ? (step) => (step / ROOT_STEPS) ** 2 / rough.width : (step) => step * stepMm;
+  const plain = stepOf(PLAIN_LINE_MM);
+  const pieces = new Map();
+  let byStep = null;
   const p = pen();
   const put = (step) => {
     const d = p.drawn();
@@ -236,9 +284,16 @@ function makeShapes(strokes, { pressure, profile: raw }, detail) {
   };
 
   for (const s of strokes) {
-    const { xy } = s;
-    const widths = pressing(s, pressure) ? widthsForPressures(s.force, profile).map((w) => (w * MM_PER_NCODE) / stepMm) : null;
-    let step = Math.max(1, Math.round(widths ? widths[0] : plain));
+    const side = screen ? screen.piece / MM_PER_NCODE : Infinity;
+    const piece = `${Math.floor((s.box.x0 + s.box.x1) / 2 / side)},${Math.floor((s.box.y0 + s.box.y1) / 2 / side)}`;
+    if (!pieces.has(piece)) pieces.set(piece, { steps: new Map(), reach: box() });
+    const its = pieces.get(piece);
+    byStep = its.steps;
+    grow(its.reach, s.box.x0, s.box.y0, s.box.x1, s.box.y1);
+    let { xy } = s;
+    let widths = pressing(s, pressure) ? widthsForPressures(s.force, profile).map((w) => stepOf(w * MM_PER_NCODE)) : null;
+    if (rough) ({ xy, widths } = thinned(xy, widths, units(POINT_PX / rough.shape)));
+    let step = widths ? Math.max(1, Math.round(widths[0])) : plain;
     p.move(xy[0], xy[1]);
     if (isDot(s)) p.line(xy[0], xy[1]); // no length and a round cap: a round dot
     eachPiece(xy, tol, (i, c) => {
@@ -268,10 +323,12 @@ function makeShapes(strokes, { pressure, profile: raw }, detail) {
     });
     put(step);
   }
-  return { stepMm, runs: [...byStep].sort((a, b) => a[0] - b[0]).map(([step, ds]) => ({ step, d: ds.join('') })) };
+  return [...pieces.values()].flatMap(({ steps, reach }) => [...steps].sort((a, b) => a[0] - b[0])
+    .map(([step, ds]) => ({ width: widthOf(step), d: ds.join(''), reach })));
 }
 
-const made = new WeakMap(); // strokes shown → their shapes as last made
+const made = new WeakMap(); // strokes shown → their shapes by key, the last few made: a zoom goes back and forth
+const KEPT = 3;
 
 /**
  * An item's ink as one path per width, thin to thick. Coordinates and widths are in INK_UNITS per Ncode unit, for a
@@ -279,16 +336,21 @@ const made = new WeakMap(); // strokes shown → their shapes as last made
  * @param {ReturnType<typeof prepareInk>} ink
  * @param {{scale: number, ink: {pressure: string, profile: Object, weight: number, grow: boolean}}} item
  * @param {number} lineWidthMm  an ordinary line on paper when enlarging keeps line widths
- * @returns {Array<{width: number, d: string}>}
+ * @param {number} [pxPerMm]  screenDetail() when it is only looked at: no finer than shows, and in pieces; 0 = to print
+ * @returns {Array<{width: number, d: string, reach: Object}>}  `reach`: the box round a piece's points, Ncode units
  */
-export function inkPaths(ink, item, lineWidthMm) {
+export function inkPaths(ink, item, lineWidthMm, pxPerMm = 0) {
   const { weight, grow: thickens } = item.ink;
   const strokes = visibleStrokes(ink, item);
-  const detail = detailOf(item, lineWidthMm);
+  const detail = detailFor(item, lineWidthMm, pxPerMm);
   const key = shapeKey(item, detail);
-  if (made.get(strokes)?.key !== key) made.set(strokes, { key, ...makeShapes(strokes, item.ink, detail) });
-  const { stepMm, runs } = made.get(strokes);
+  if (!made.has(strokes)) made.set(strokes, new Map());
+  const known = made.get(strokes);
+  const runs = known.get(key) || makeShapes(strokes, item.ink, detail);
+  known.delete(key);
+  known.set(key, runs); // the last used last
+  if (known.size > KEPT) known.delete(known.keys().next().value);
   const factor = weight * (thickens ? 1 : lineWidthMm / PLAIN_LINE_MM / item.scale);
-  const unit = (stepMm / MM_PER_NCODE) * INK_UNITS * factor;
-  return runs.map(({ step, d }) => ({ width: Math.round(step * unit * 1000) / 1000, d }));
+  const unit = (INK_UNITS / MM_PER_NCODE) * factor;
+  return runs.map(({ width, d, reach }) => ({ width: Math.round(width * unit * 1000) / 1000, d, reach }));
 }

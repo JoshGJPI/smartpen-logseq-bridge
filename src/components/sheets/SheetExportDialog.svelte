@@ -92,7 +92,7 @@
   </div>
   <svelte:fragment slot="footer">
     <SolidButton kind="outline" disabled={busy} on:click={onClose}>Cancel</SolidButton>
-    <SolidButton disabled={busy || !ready} on:click={save}>{!busy ? 'Save…' : $sheetBusy === 'export' && kind === 'png' && $exportProgress ? `Saving… ${Math.round($exportProgress * 100)}%` : 'Saving…'}</SolidButton>
+    <SolidButton disabled={busy || !ready} on:click={save}>{!busy ? kind === 'pdf' ? 'Save PDF…' : 'Save…' : $sheetBusy === 'export' && kind === 'png' && $exportProgress ? `Saving… ${Math.round($exportProgress * 100)}%` : 'Saving…'}</SolidButton>
   </svelte:fragment>
 </Dialog>
 

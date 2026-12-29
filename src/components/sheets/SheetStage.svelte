@@ -55,8 +55,6 @@
   // Until it is moved by hand, the paper stays fitted: another size, the window, a panel folded.
   $: refit(dims.w, dims.h, w, h);
   $: if (view) zoom = view.z / 96;
-  // From the press on, so that their layers are ready for the first move.
-  $: lifted = $moving?.ids || (act?.kind === 'press' && act.ids) || null;
   $: picked = unionBox($placedItems.filter((p) => $selectedItems.has(p.item.id)).map((p) => ($moving?.ids.has(p.item.id) ? shiftBox(p.box, $moving) : p.box)));
   $: carryOver($carried);
   $: cursor = act?.kind === 'pan' ? 'grabbing' : space ? 'grab' : $moving?.kind === 'move' ? 'move' : landing ? 'copy' : over;
@@ -252,7 +250,7 @@
     on:wheel|preventDefault|nonpassive={onWheel} on:pointerdown={onDown} on:pointermove={onMove} on:pointerup={onUp} on:pointercancel={() => act && endAct(true)}
     on:pointerenter={() => { inside = true; }} on:pointerleave={() => { inside = false; }}>
     {#if view}
-      <SheetPaper {view} width={w} height={h} {lifted} {visit} />
+      <SheetPaper {view} width={w} height={h} {visit} />
       <SheetOverlay {view} width={w} height={h} {picked} {visit} rubber={act?.kind === 'box' ? act : null} />
       {#if $hidingPlaced}
         <HideLayer bind:this={layer} {view} width={w} height={h} {space} />

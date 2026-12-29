@@ -6,11 +6,11 @@
   import { sheetList, sheetListError, openSheetId, loadSheetList, flushSheets } from '$stores/sheets.js';
   import { createSheet, duplicateSheet, renameSheetFile, deleteSheet, nextSheetName } from '$stores/sheet-actions.js';
   import { dataRoot, dataFolderReady } from '$stores/settings.js';
-  import { sheetDims, sizeLabel, isSheetSize } from '$lib/sheets/sizes.js';
+  import { sizeLabel, isSheetSize } from '$lib/sheets/sizes.js';
   import { plural } from '$lib/plural.js';
-  import PageThumb from '../viewer/PageThumb.svelte';
   import OverflowMenu from '../viewer/OverflowMenu.svelte';
   import SolidButton from '../ui/SolidButton.svelte';
+  import SheetCard from './SheetCard.svelte';
   import SheetDialog from './SheetDialog.svelte';
 
   /** null | { sheet: null (new) | a list row } */
@@ -27,11 +27,6 @@
   const day = (ms) => new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
   const factsOf = (s) => [isSheetSize(s.size) ? `${sizeLabel(s.size)}${s.landscape ? ', landscape' : ''}` : null, `${s.items} ${plural(s.items, 'item')}`, s.frozen && 'Frozen']
     .filter(Boolean).join(' · ');
-  function paper(s) {
-    const { w, h } = sheetDims(s);
-    const k = 150 / Math.max(w, h);
-    return { w: Math.round(w * k), h: Math.round(h * k) };
-  }
   const menuOf = (s) => [
     ...(s.state === 'ok' ? [
       { label: 'Rename…', onSelect: () => { dialog = { sheet: s }; }, disabled: s.frozen, title: s.frozen ? 'Unfreeze it first' : undefined },
@@ -68,11 +63,8 @@
       {#each $sheetList as s (s.id)}
         <li>
           {#if s.state === 'ok'}
-            {@const p = paper(s)}
             <button type="button" class="card" on:click={() => openSheetId.set(s.id)}>
-              <span class="desk"><span class="paper" style:width="{p.w}px" style:height="{p.h}px">
-                {#if s.first}<PageThumb book={s.first.book} pageId={s.first.page} lineId={s.first.line ?? null} height="{p.h}px" />{/if}
-              </span></span>
+              <span class="desk"><SheetCard row={s} /></span>
               <b>{s.name || 'Untitled sheet'}</b>
               <small>{factsOf(s)}</small>
               <small>Changed {day(s.updated)}</small>
@@ -107,7 +99,6 @@
   button.card { cursor: pointer; }
   .desk { display: flex; align-items: center; justify-content: center; height: 182px; margin-bottom: 8px; background: var(--desk); }
   button.card:hover .desk { outline: 2px solid var(--link); }
-  .paper { display: block; overflow: hidden; background: var(--paper); box-shadow: var(--shadow-page); }
   b { display: block; padding-right: 34px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
   small { display: block; font-size: 13px; line-height: 1.45; color: var(--text-soft); }
   small.bad { color: var(--error); }

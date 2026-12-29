@@ -24,7 +24,7 @@ import { afterCanvasSave } from './edit-history.js';
 import { pageTranscriptions, clearPageTranscription } from './transcription.js';
 import { forgetReset } from './transcript-reset.js';
 import { recordRetimesFor } from './retimed.js';
-import { applySavedDeletedInk, clearTextlessMarkers } from './textless.js';
+import { applySavedDeletedInk, clearTextlessMarkers, syncCanvasAfterPageWrite } from './textless.js';
 import { carryTagsForMoves } from './tags.js';
 import { noteInkChanges, followSavedInk } from './sheet-follow.js';
 import { carryRotationsForMoves } from './orientation.js';
@@ -35,6 +35,7 @@ import {
 import { log } from './ui.js';
 import { pageNameNow } from './book-aliases.js';
 import { savePageToFolder, finalizePageMoves } from '$lib/storage/save-page.js';
+import { strokeDiskId } from '$lib/retime.js';
 import { refreshAfterSave } from '$lib/storage/refresh.js';
 import {
   groupPagesToSave, settledDeletionIndices, describePageSave, transcriptionPageKey
@@ -161,9 +162,11 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
         // behind would re-delete ids that are no longer there.
         if (movedAwayIds.size > 0) {
           for (const target of (moveSources.get(key)?.targets.values() || [])) {
-            const ids = get(strokes).filter((s) => s.movedFrom && String(s.movedFrom.book) === String(book) && String(s.movedFrom.page) === String(page)
-              && String(s.pageInfo.book) === String(target.book) && String(s.pageInfo.page) === String(target.page)).map((s) => `s${s.startTime}`);
-            completedMoves.push({ fromBook: book, fromPage: page, toBook: target.book, toPage: target.page, ids });
+            const moved = get(strokes).filter((s) => s.movedFrom && String(s.movedFrom.book) === String(book) && String(s.movedFrom.page) === String(page)
+              && String(s.pageInfo.book) === String(target.book) && String(s.pageInfo.page) === String(target.page));
+            const ids = moved.map((s) => `s${s.startTime}`);
+            const links = Object.fromEntries(moved.map((s) => [`s${s.startTime}`, result.removedLinks?.[strokeDiskId(s)]]).filter(([, line]) => line));
+            completedMoves.push({ fromBook: book, fromPage: page, toBook: target.book, toPage: target.page, ids, links });
           }
           clearMovedFromMarkers(book, page);
         }
@@ -189,6 +192,8 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
       if (tidy.pagesDeleted > 0) {
         log(`Removed ${tidy.pagesDeleted} emptied page ${plural(tidy.pagesDeleted, 'file')}`, 'info');
       }
+      // The canvas copies too, or Transcribe would send the moved ink again.
+      for (const { book, page, ...written } of tidy.linked) syncCanvasAfterPageWrite(book, page, written);
       for (const err of tidy.errors) log(`Move cleanup: ${err}`, 'warning');
       // Page tags live in _tags.json, so a whole-page move carries them too.
       const tagsMoved = await carryTagsForMoves(tidy.emptied);

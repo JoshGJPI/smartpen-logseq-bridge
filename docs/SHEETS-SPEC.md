@@ -171,7 +171,7 @@ As built (slice 3):
 
 ### Templates
 
-- Prints: plain margin, or margin and caption, for 8×10, 11×14, 16×20, 18×24 and 24×36.
+- Prints: plain margin, or margin and caption, for 8×10, 11×14, 11×17, 16×20, 18×24, 22×24 and 24×36.
 - Architectural: border, or border and title strip (project, title, date, number), for ARCH B to E1, Tabloid, ANSI D.
 - **Your own title block as SVG**, kept as vector. Placeholders such as `{{project}}` are filled in. Imported SVG is
   cleaned first: no scripts, no outside links.

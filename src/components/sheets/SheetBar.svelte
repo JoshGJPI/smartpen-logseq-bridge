@@ -1,8 +1,7 @@
-<!-- SheetBar.svelte: the open sheet's bar: back to the list, its name, how its save stands, undo, zoom, Freeze, Export and Save PDF. -->
+<!-- SheetBar.svelte: the open sheet's bar: back to the list, its name, how its save stands, undo, zoom, Freeze and Export. -->
 <script>
   import { openSheetId, sheet, sheetSave, canUndoSheet, canRedoSheet, undoSheet, redoSheet, flushSheets } from '$stores/sheets.js';
   import { renameSheetFile, freezeOpenSheet, unfreezeOpenSheet, sheetBusy } from '$stores/sheet-actions.js';
-  import { saveSheetPdf } from '$stores/sheet-export.js';
   import TextButton from '../ui/TextButton.svelte';
   import SolidButton from '../ui/SolidButton.svelte';
   import SheetDialog from './SheetDialog.svelte';
@@ -46,8 +45,7 @@
     <TextButton disabled={!!$sheetBusy || !$sheet.items.length} title="For a finished print: keep the ink as it is now, whatever happens to the pages"
       on:click={freezeOpenSheet}>{$sheetBusy === 'freeze' ? 'Freezing…' : 'Freeze'}</TextButton>
   {/if}
-  <TextButton disabled={!!$sheetBusy || !$sheet.items.length} title="Half size, Letter pages, PNG or SVG" on:click={() => { exporting = true; }}>Export…</TextButton>
-  <SolidButton small disabled={!!$sheetBusy || !$sheet.items.length} on:click={() => saveSheetPdf()}>{$sheetBusy === 'pdf' ? 'Saving PDF…' : 'Save PDF…'}</SolidButton>
+  <SolidButton small disabled={!!$sheetBusy || !$sheet.items.length} title="A PDF to print, a PNG picture or an SVG drawing" on:click={() => { exporting = true; }}>Export…</SolidButton>
 </div>
 
 {#if exporting}<SheetExportDialog onClose={() => { exporting = false; }} />{/if}

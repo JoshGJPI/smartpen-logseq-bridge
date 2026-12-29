@@ -6,6 +6,20 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Sheets: smooth zoom, and the open issues (December 2026)
+
+- **The ink on screen is drawn in a worker, as a picture per item.** Two copies of the densest page (P56, 4,665 strokes) are 142,000 runs at
+  print detail; as SVG every zoom step took 4 to 10 s to show on a busy machine and the window froze meanwhile. Now the picture
+  is stretched while zooming and drawn again when the zoom rests: the longest gap between frames went from 4 s to 0.14 s.
+- Tried first and not enough: less detail for the size shown (3× fewer runs, kept), and stretching the SVG with layers of
+  their own (smooth while zooming, then a 2 s freeze: the browser holds frames until the new tiles are painted).
+- Fifteen items no longer lose their layers: the 12-item limit is gone. With the pane covered over four times, pictures hold only what shows.
+- **Volume moves keep the transcript linked.** The links went when the strokes left the page; they are now taken from the source's save.
+- **A save takes away the "not saved" toast** of an edit it wrote; its Undo no longer applied either.
+- **One Export… button.** Save PDF and Export overlapped; Export opens on a full-size PDF.
+- **The list's cards show the whole sheet**, not its first drawing.
+- **Sizes 11 × 17 and 22 × 24** among the prints (Josh's request; 11 × 17 was there only as Tabloid). An older build can't open a sheet of these sizes.
+
 ## Unreleased — Sheets: your own ink as the title block (December 2026)
 
 Josh wants title blocks in his own hand and has no Ncode paper near 24 × 36. A sheet can now be another sheet's title block, with typed fields

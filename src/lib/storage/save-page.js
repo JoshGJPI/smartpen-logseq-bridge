@@ -895,6 +895,8 @@ export async function savePageToFolder(input) {
       // (stores/canvas-save.js): flagged textless, or only unlinked.
       textlessIds: [...textlessIds],
       unlinkedIds: [...unlinkedIds],
+      // Which line each removed stroke was in, by its id on disk: a move takes its links along (finalizePageMoves).
+      ...(deletedCount ? { removedLinks: Object.fromEntries(existingStrokes.filter(s => deletedStrokeIds.has(s.id) && s.lineId).map(s => [s.id, s.lineId])) } : {}),
       ...(relink ? { relinked, strokes: merged, links: relinkLinks } : {}),
       // A transcription linked ink: the canvas copies take the links too, or Transcribe would send
       // the same ink again after the save.
@@ -924,7 +926,8 @@ export async function savePageToFolder(input) {
  *
  *   1. **The transcript.** Lines live in `doc.transcript.lines`, not on strokes,
  *      so moving every stroke off a page leaves the recognised text behind, with
- *      the strokes' lineIds already scrubbed. Nothing links them any more.
+ *      the strokes' lineIds already scrubbed. A carried transcript is linked again from
+ *      the move's `links`.
  *   2. **The file.** A page emptied of strokes is still written, so it lingers as
  *      a 0-stroke ghost in Saved Pages and Book View.
  *
@@ -966,11 +969,13 @@ export function planPageMove(source, target, targetCount) {
  * fed exactly one target), so page tags, which live outside the PageDoc in
  * `_tags.json`, can follow them (stores/tags.js carryTagsForMoves).
  *
- * @param {Array<{fromBook: string, fromPage: number|string, toBook: string, toPage: number|string}>} moves
- * @returns {Promise<{transcriptsMoved: number, pagesDeleted: number, errors: string[], emptied: Array}>}
+ * @param {Array<{fromBook: string, fromPage: number|string, toBook: string, toPage: number|string, links?: Object<string, string>}>} moves
+ *   `links`: the line each moved stroke was in on the source page, by the stroke's id on the target
+ * @returns {Promise<{transcriptsMoved: number, pagesDeleted: number, errors: string[], emptied: Array, linked: Array}>}
+ *   `linked`: `{ book, page, links, strokes }` of each page that got its links back, for its copy on the canvas
  */
 export async function finalizePageMoves(moves) {
-  const out = { transcriptsMoved: 0, pagesDeleted: 0, errors: [], emptied: [] };
+  const out = { transcriptsMoved: 0, pagesDeleted: 0, errors: [], emptied: [], linked: [] };
   if (!Array.isArray(moves) || moves.length === 0) return out;
 
   // How many distinct targets each source fed — a source split across two
@@ -1005,12 +1010,22 @@ export async function finalizePageMoves(moves) {
       }
 
       if (plan.carryTranscript && targetDoc) {
+        const lineIds = new Set(sourceDoc.transcript.lines.map((l) => l.id));
+        const links = {};
+        const strokes = (targetDoc.strokes || []).map((s) => {
+          const line = m.links?.[s.id];
+          if (!line || s.lineId || s.textless || !lineIds.has(line)) return s;
+          links[s.id] = line;
+          return { ...s, lineId: line };
+        });
         await savePage(m.toBook, m.toPage, {
           ...targetDoc,
-          transcript: sourceDoc.transcript,
+          transcript: { ...sourceDoc.transcript, lines: withKindBounds(sourceDoc.transcript.lines, strokes) },
+          strokes,
           metadata: { ...(targetDoc.metadata || {}), lastUpdated: new Date().toISOString() }
         });
         out.transcriptsMoved++;
+        if (Object.keys(links).length) out.linked.push({ book: m.toBook, page: m.toPage, links, strokes });
       }
 
       if (plan.deleteSource) {
