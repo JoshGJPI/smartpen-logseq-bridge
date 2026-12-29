@@ -352,6 +352,9 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   (`storage:patchTags`, `electron/tags-sidecar.cjs`); the format and every edit belong to `lib/tags.js`.
 - **Tags are keyed by page key** (`tagKey()` = the orientation key), so a volume move must carry them:
   `finalizePageMoves().emptied` → `carryTagsForMoves()` (whole-page moves only, never onto a page that has tags).
+  A page's rotation follows its moved strokes too (`stores/orientation.js` `carryRotationsForMoves()`, rule
+  `lib/page-orientation.js` `planRotationCarry()`; a partial move onto a new page as well), never onto a page with ink or
+  a rotation of its own. Until Save the Editor reads `stores/canvas-orientations.js`, not `pageOrientations`.
 - **Suggestions are never stored**, only dismissals; they are computed from stored transcript text
   (`record.transcriptionText`, so no page read) and never applied without a click.
 - **Every page-tag change is undoable where it is made** (v3.31.0): `commit(…, label, { toast: true })` sets `tagUndo`

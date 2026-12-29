@@ -10,7 +10,8 @@
 -->
 <script>
   import { get } from 'svelte/store';
-  import { pageOrientations, setPageRotation } from '$stores/orientation.js';
+  import { setPageRotation } from '$stores/orientation.js';
+  import { canvasOrientations } from '$stores/canvas-orientations.js';
   import { ROTATIONS, rotationFor, rotateBy, rotationLabel } from '$lib/page-orientation.js';
   import { bookAliases } from '$stores/book-aliases.js';
   import { pageLabel } from '$utils/formatting.js';
@@ -30,13 +31,13 @@
   const CHOICES = [0, 90, 270, 180].filter((r) => ROTATIONS.includes(r));
 
   $: enabled = book != null && pageId != null && pageId !== '';
-  $: rotation = enabled ? rotationFor($pageOrientations, book, pageId) : 0;
+  $: rotation = enabled ? rotationFor($canvasOrientations, book, pageId) : 0;
   $: where = enabled ? pageLabel(book, pageId, $bookAliases) : '';
 
   // Steps from the store, not from `rotation`: a `$:` value updates only at the
   // next flush, so two quick clicks would both start from the same angle.
   function turn(dir) {
-    if (enabled) setPageRotation(book, pageId, rotateBy(rotationFor(get(pageOrientations), book, pageId), dir));
+    if (enabled) setPageRotation(book, pageId, rotateBy(rotationFor(get(canvasOrientations), book, pageId), dir));
   }
 
   function pick(e) {

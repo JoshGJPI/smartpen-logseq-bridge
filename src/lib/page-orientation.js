@@ -156,6 +156,46 @@ export function rotationFor(map, bookKey, pageId) {
 }
 
 /* ============================================================
+ *  Volume moves
+ * ============================================================ */
+
+/**
+ * The turns of pages whose strokes move to another volume. Ink written sideways stays sideways wherever it goes, so the
+ * new page takes the old one's rotation, unless it has a claim of its own: ink that was there already, a rotation, or one
+ * picked by hand (`chosen`, Portrait too). Ink arriving from pages turned differently decides nothing.
+ *
+ * @param {Record<string, number>} map  normalised orientations before the move
+ * @param {Array<{from: string, to: string}>} moves  orientation keys
+ * @param {{ ownInk?: (key: string) => boolean, emptied?: (key: string) => boolean, chosen?: Set<string> }} [o]
+ *   `ownInk`: the page holds ink the move didn't bring; `emptied`: the page has no ink left
+ * @returns {{ set: Record<string, number>, clear: string[] }}  rotations the new pages take, and the emptied pages whose
+ *   rotation went with their ink
+ */
+export function planRotationCarry(map, moves, { ownInk = () => false, emptied = () => false, chosen = new Set() } = {}) {
+  const sources = new Map(); // new page → the pages its ink came from
+  for (const { from, to } of moves || []) {
+    if (!from || !to || from === to) continue;
+    if (!sources.has(to)) sources.set(to, new Set());
+    sources.get(to).add(from);
+  }
+  const all = new Set([...sources.values()].flatMap((s) => [...s]));
+  // A page whose ink all left and others' ink arrived on (two volumes swapped): its rotation left with its ink.
+  const vacated = (key) => all.has(key) && !ownInk(key);
+  const set = {};
+  const went = new Set();
+  for (const [to, froms] of sources) {
+    if (ownInk(to) || chosen.has(to) || (map[to] && !vacated(to))) continue;
+    const turns = new Set([...froms].map((f) => normalizeRotation(map[f])));
+    if (turns.size !== 1) continue;
+    const [r] = turns;
+    if (r !== normalizeRotation(map[to])) set[to] = r;
+    froms.forEach((f) => went.add(f));
+  }
+  const clear = [...went].filter((f) => map[f] && emptied(f) && !sources.has(f));
+  return { set, clear };
+}
+
+/* ============================================================
  *  Geometry
  * ============================================================ */
 

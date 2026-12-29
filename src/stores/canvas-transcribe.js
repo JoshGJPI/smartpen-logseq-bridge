@@ -7,7 +7,7 @@
 import { writable, get } from 'svelte/store';
 import { setPageTranscription, setIsTranscribing } from './transcription.js';
 import { hasMyScriptCredentials, getMyScriptCredentials } from './settings.js';
-import { pageOrientations } from './orientation.js';
+import { canvasOrientations } from './canvas-orientations.js';
 import { contextInkPageKeys } from './context-ink.js';
 import { log, setActiveTab, revealLeftPanel } from './ui.js';
 import { viewerMode } from './viewer.js';
@@ -106,7 +106,7 @@ export async function transcribeCanvas(strokesToSend, { selection = false, keepT
         // so the turned copies are also what the batch origin is measured on,
         // and the rotation rides on the transcription for the save-time
         // stroke match (save-page.js strokesInTranscriptionFrame).
-        const rotation = rotationFor(get(pageOrientations), book, page);
+        const rotation = rotationFor(get(canvasOrientations), book, page);
         const sentStrokes = rotateCanvasStrokes(pageData.untranscribedStrokes, rotation);
 
         noteMyScriptRequest();

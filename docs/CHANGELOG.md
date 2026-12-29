@@ -125,6 +125,22 @@ finished drawings; hiding strokes, dragging and snapping, smoothing and architec
 - Measured from the app's own Save PDF: 24.000 × 18.000 in, one page, no images, an item set to X 2", Y 3 1/4", W 10 1/2"
   measured 2.000, 3.250 and 10.500 in.
 
+## Unreleased
+
+### A page's rotation follows its strokes to another volume
+
+`_orientation.json` is keyed by book key and page, and nothing carried an entry when strokes moved volume, so a page
+turned to landscape came back on its side in every view. The save now carries it (`carryRotationsForMoves()`), beside
+the tags.
+
+- **When**: the page the ink lands on had no ink, no rotation, and no orientation picked by hand this session (Portrait
+  included). Ink from pages turned differently decides nothing. The old entry is cleared only once the new one is
+  written and the old page has no ink left.
+- **A partial move too**, unlike tags: ink written sideways is sideways wherever it goes. The old page keeps its own.
+- **Before Save** the Editor shows, transcribes and prints the moved strokes turned (`stores/canvas-orientations.js`);
+  otherwise a Transcribe between the move and the save sent them sideways.
+- Pages moved before this fix keep the orientation they have; turn them once by hand.
+
 ## v5.1.0 — Projects by number or name; project page print (December 2026)
 
 ### Timeline: project by number or by name; Points to pills open the tag page

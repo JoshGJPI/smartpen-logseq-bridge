@@ -27,6 +27,7 @@ import { recordRetimesFor } from './retimed.js';
 import { applySavedDeletedInk, clearTextlessMarkers } from './textless.js';
 import { carryTagsForMoves } from './tags.js';
 import { noteInkChanges, followSavedInk } from './sheet-follow.js';
+import { carryRotationsForMoves } from './orientation.js';
 import { dataRoot, dataFolderReady } from './settings.js';
 import {
   setStorageSaving, recordSuccessfulSave, recordStorageError, clearUnsavedChanges
@@ -160,7 +161,9 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
         // behind would re-delete ids that are no longer there.
         if (movedAwayIds.size > 0) {
           for (const target of (moveSources.get(key)?.targets.values() || [])) {
-            completedMoves.push({ fromBook: book, fromPage: page, toBook: target.book, toPage: target.page });
+            const ids = get(strokes).filter((s) => s.movedFrom && String(s.movedFrom.book) === String(book) && String(s.movedFrom.page) === String(page)
+              && String(s.pageInfo.book) === String(target.book) && String(s.pageInfo.page) === String(target.page)).map((s) => `s${s.startTime}`);
+            completedMoves.push({ fromBook: book, fromPage: page, toBook: target.book, toPage: target.page, ids });
           }
           clearMovedFromMarkers(book, page);
         }
@@ -190,6 +193,8 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
       // Page tags live in _tags.json, so a whole-page move carries them too.
       const tagsMoved = await carryTagsForMoves(tidy.emptied);
       if (tagsMoved > 0) log(`Moved the tags of ${tagsMoved} ${plural(tagsMoved, 'page')} to follow their strokes`, 'info');
+      const turned = await carryRotationsForMoves(completedMoves);
+      if (turned > 0) log(`Kept the rotation of ${turned} moved ${plural(turned, 'page')}`, 'info');
     }
 
     // Sheets name strokes by id and page: they follow, whatever becomes of that (it never throws).
