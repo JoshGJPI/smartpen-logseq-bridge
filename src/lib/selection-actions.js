@@ -76,6 +76,9 @@ export function buildSelectionActions(state) {
     { type: 'item', id: 'make-sketch', label: 'Make sketch…', savedNow: true, disabled: none,
       title: none ? 'Select the strokes of a drawing to make it a sketch'
         : `Make the ${strokes} a sketch line in the transcript (one per page); ${SAVED_NOW_TIP}. Save the strokes first.` },
+    { type: 'item', id: 'add-to-sheet', label: 'Add to sheet…', savedNow: true, disabled: none,
+      title: none ? 'Select the strokes to put on a print sheet'
+        : `Put the ${strokes} on a print sheet (Sheets), one item per page; ${SAVED_NOW_TIP}. Save the strokes first.` },
     { type: 'item', id: 'relink', label: 'Relink selection…', savedNow: true, disabled: tl.off === 0,
       title: tl.off === 0 ? 'Select strokes that are not Not text'
         : `Send only these strokes (one page) to MyScript and link them to the stored lines they belong to; ${SAVED_NOW_TIP}. Save the page first.` },

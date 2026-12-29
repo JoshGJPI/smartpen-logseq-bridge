@@ -6,6 +6,34 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Sheets, slice 4: smooth lines, dots, sketches, exports (December 2026)
+
+Enlarged ink is drawn smooth, single taps of the pen print as dots, marked sketches and Editor selections can go on a sheet,
+sheets follow Set time and volume moves, and Export… writes PNG, SVG, half size and Letter tiles beside Save PDF.
+
+- **Curves through the recorded points** (`curve.js`), never moving one, and straight at a sharp turn, so hatching and corners
+  stay sharp and nothing swings past its points. Screen and files share the paths, and an item's box still goes by the points.
+- **Pressure widths change along the line**, in steps of at most 0.13 mm on paper up to 4×, none shorter than 0.4 mm. Finer
+  steps (0.08, then 0.1 mm) looked the same and made zooming three to four times slower: the time goes into the number of
+  separate runs, hardly into the curves.
+- Cost, two copies of the densest page (P56, 4,665 strokes) all with pressure: dragging unchanged (95 % of frames within 8.5 ms),
+  a zoom step 0.6 to 1.1 s where slice 3 took 0.25 to 0.6 s. A saved 24 × 36 SVG of it is 2.3 MB.
+- **A tap is a round dot** as wide as its force (or the plain line). Only on sheets. **An item placed before stays where it was**:
+  a dot outside its old ink makes the box larger, and `settle()` holds the ink.
+- **References follow a save** (`follow.js`, `stores/sheet-follow.js`): what a page save will change is noted before it, applied
+  after it succeeds, to the open sheet's own state and to files under the sheet lock. It can't fail the page save; a sheet that
+  could not be updated is named in a toast. A moved **sketch** becomes the strokes it was made of, because a volume move drops line links.
+  When only part of a page moves, page items stay with the old page and lose that ink; when the last of it goes, they go along, with
+  what had left before hidden, so the sheet looks the same.
+- Undo steps from before such a save are carried along too, or Ctrl Z would bring dead ids back.
+- **PNG is written here** (`png.js`), not by the canvas: grayscale rows straight into the file with its resolution set. A canvas of
+  24 × 36 in at 600 dpi doesn't fit in memory. Limits: 600 dpi, 320 megapixels, 30,000 pixels a side; the dialog offers what fits.
+- **Letter tiles** (`tiles.js`): 1/2" margins, 1/2" overlap, cut marks at the middle of it, each page numbered; empty pages are printed
+  too, so the grid stays plain to follow. **Half size** scales everything, line widths included.
+- Fixed on the way: two saves of one sheet sent together could be written in the wrong order (the folder check ran before the lock).
+- Measured: PDF 18 × 24 and 9 × 12 in, the tiles put together equal the full PDF pixel for pixel; PNG 7,200 × 10,800 for 24 × 36 at 300;
+  a 14 in item 14.05 in with its line width, in the PNG and the PDF; dots equal in both.
+
 ## Unreleased — Sheets, slice 3: drag, resize, snap (December 2026)
 
 Items are moved and resized on the sheet itself, several together, with snapping close to Excalidraw's (what Josh is used

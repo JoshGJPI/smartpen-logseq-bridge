@@ -1,6 +1,6 @@
 # Sheets: ink laid out for large prints — spec
 
-Status: **slices 1 to 3 built 2026-12-29 (unreleased); slices 4 and 5 not started.** Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
+Status: **slices 1 to 4 built 2026-12-29 (unreleased); slice 5 not started.** Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
 drawings; it works: bring in a page, hide strokes, set the lines, drag, snap, measure).
 
 ## Goal
@@ -57,6 +57,8 @@ An item is a reference plus a place: a sketch line, a whole page, a tag's block,
 It keeps proportions. Its ink is read from the page each time, so added strokes show up on the sheet.
 
 - If a source is gone, the item stays as an outlined box saying what is missing. It is never removed silently.
+- As built (slice 4): pages, sketches (Add → Sketches) and Editor selections (⋯ → Add to sheet…, saved strokes of one page an item).
+  A tag's block is not offered; Keep only or an Editor selection does the same. A kind this version doesn't know keeps its place and data.
 - Hidden and selected strokes are stored by id. Ids change on Set time and book keys on a volume move, so both saves must also
   carry sheet references, as `carryTagsForMoves()` does for tags.
 
@@ -114,7 +116,10 @@ Per item, never written to the page:
   marked sketches).
 
 Drawing: strokes are grouped into one path per width, about 15 to 40 paths a page instead of thousands. That is what
-keeps dragging fast. Curves are smoothed through the recorded points on large prints only.
+keeps dragging fast.
+
+As built (slice 4): curves pass through every recorded point and stay straight at sharp turns; always on, finer as an item is
+enlarged, up to 4× and no further. A one-point stroke is a round dot.
 
 ### Two scales
 
@@ -165,6 +170,10 @@ As built (slice 3):
 Full size; half size (24×36 becomes 12×18, with printed scale titles halved to match); or tiles on Letter with crop
 marks. White paper and black ink, as now. PDF only at first: the plotter's own dialog takes it from there.
 
+As built (slice 4), Export…: PDF (full, half, Letter tiles), PNG (100 to 600 dpi, white or transparent) and SVG (inches,
+strokes as lines, not outlines). PNG and SVG take the sheet or only the selected items, cropped to them. A frozen sheet exports its copy.
+Slice 5: scale titles must be halved at half size (`sheetHtml(sheet, inkOf, k)` knows `k`).
+
 ### Storage
 
 `<dataRoot>/sheets/<id>.json`, beside `pages/`, so page scans never read it. Written by main with `writeFileAtomic`
@@ -176,11 +185,15 @@ under a lock. Edits save as they are made, with an undo stack belonging to the s
   "fields": { "caption": "Man with bag, 2026" }, "marginIn": 2, "frozen": null,
   "spacing": 1, "lineWidthMm": 0.5,
   "items": [{ "id": "…", "source": { "kind": "page", "book": "1211", "page": "17" },
+              // or { "kind": "sketch", "book", "page", "line" }, { "kind": "strokes", "book", "page", "ids" }
               "x": 4.5, "y": 2.2, "scale": 2.4, "crop": "ink", "locked": false,
               "hidden": ["s1765…"],            // or "only": [ids] after Keep only
               "ink": { "pressure": "marked", "profile": { }, "weight": 1, "grow": true },
               "known": null }] }               // a marked real length, for drawing scale
 ```
+
+A frozen sheet has `"frozen": { "at", "pages": { "1211/17": … }, "items": { "<item id>": [stroke ids] } }`: the ink, and which of it a
+sketch had then. `source` still follows Set time and volume moves while frozen; the copy never changes.
 
 ## Slices
 
@@ -192,7 +205,7 @@ Each can ship alone.
    `lib/sheets/`: sizes, layout, ink paths, html.
 2. **Hiding strokes.** Loop, click, Bring back, Keep only, Hide written lines, undo.
 3. **Drag, resize, snap.** (Built.) `lib/sheets/snap.js`, pure and unit tested; guides, rulers, align, Tidy up, keyboard. Largest.
-4. **Finish.** Smoothed curves, marked sketches and Editor selections as sources, following Set time and volume moves,
+4. **Finish.** (Built.) Smoothed curves, marked sketches and Editor selections as sources, following Set time and volume moves,
    half size, tiles on Letter, PNG and SVG export.
 5. **Architectural.** Border and title strip, your title block, known lengths, drawing scales, Measure.
 

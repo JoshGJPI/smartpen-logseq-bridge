@@ -1,17 +1,16 @@
 /**
- * Moving things on the open sheet: a drag, a resize, a run of arrow keys, a page carried over from Add.
+ * Moving things on the open sheet: a drag, a resize, a run of arrow keys, a page or sketch carried over from Add.
  *
  * While one goes on the sheet itself is not touched: `moving` says how far, and the stage shifts those items' layers. The
  * end of it is one `editSheet()`, so one undo step and one save. The rules are lib/sheets/snap.js and edits.js.
  */
 import { writable, derived, get } from 'svelte/store';
 import { sheet, selectedItems, editSheet } from './sheets.js';
-import { placedItems, readSheetPage, inkOfPage } from './sheet-ink.js';
-import { addPageToSheet } from './sheet-actions.js';
-import { pageOrientations } from './orientation.js';
-import { rotationFor } from '$lib/page-orientation.js';
+import { placedItems, readSheetPage, readInk } from './sheet-ink.js';
+import { addToSheet } from './sheet-actions.js';
 import { readJson, write, isPlainObject } from '$lib/safe-storage.js';
-import { addPage, editable, shiftItems } from '$lib/sheets/edits.js';
+import { addItem, editable, shiftItems } from '$lib/sheets/edits.js';
+import { pageKey } from '$lib/sheets/source.js';
 import { inkGeo, itemBox, unionBox, shiftBox, MIN_SCALE, MAX_SCALE } from '$lib/sheets/layout.js';
 import { prepareSnap, snapMove, snapResize, flipSnaps, SNAP_KINDS, DEFAULT_SNAPS } from '$lib/sheets/snap.js';
 import { sheetDims, drawArea } from '$lib/sheets/sizes.js';
@@ -137,23 +136,23 @@ export function endNudge() {
   editSheet((s) => shiftItems(s, by.ids, geoOf(), by), { merge: `nudge:${steps.no}` });
 }
 
-/* ---------- a page from Add ---------- */
+/* ---------- a page or sketch from Add ---------- */
 
-/** `{ book, page, name, x, y, placed }`: `x`, `y` where the pointer is in the window; `placed` once its page is read. */
+/** `{ source, title, name, x, y, placed }`: `x`, `y` where the pointer is in the window; `placed` once its page is read. */
 export const carried = writable(null);
 let carrySnap = null;
 
-export async function startCarry({ book, page, name, x, y }) {
+export async function startCarry({ source, title = '', name, x, y }) {
   if (!get(sheet) || get(sheet).frozen) return;
   endNudge();
-  const mine = { book, page, name, x, y, placed: null };
+  const mine = { source, title, name, x, y, placed: null };
   carrySnap = snapsAgainst(get(placedItems).map((p) => p.box));
   carried.set(mine);
-  const rec = await readSheetPage(`${book}/${page}`);
+  const rec = await readSheetPage(pageKey(source.book, source.page));
   const now = get(carried);
-  if (!now || now.book !== book || now.page !== page || rec.state !== 'ok' || !get(sheet)) return;
-  const ink = inkOfPage(rec, rotationFor(get(pageOrientations), book, page));
-  const item = addPage(get(sheet), { book, page }, ink).sheet.items.at(-1);
+  const { ink } = readInk(rec, source);
+  if (now?.source !== source || !ink || !get(sheet)) return;
+  const item = addItem(get(sheet), source, ink).sheet.items.at(-1);
   const geo = inkGeo(ink, item);
   carried.set({ ...now, placed: { item, ink, geo, box: itemBox(item, geo) } });
 }
@@ -171,5 +170,5 @@ export function carriedAt(placed, x, y, { reach, flip = false }) {
 export function dropCarried(place) {
   const c = get(carried);
   carried.set(null);
-  if (c) return addPageToSheet(c.book, c.page, place);
+  if (c) return addToSheet(c.source, { title: c.title, place });
 }

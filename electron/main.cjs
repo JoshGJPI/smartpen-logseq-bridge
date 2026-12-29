@@ -1161,7 +1161,7 @@ ipcMain.handle('print:toPrinter', ipcSafe(async (html, sheet) => {
   });
 }));
 
-// The PDF Save PDF wrote last (print:showSavedPdf).
+// The file saved last (print:showSavedPdf).
 let lastSavedPdf = null;
 
 ipcMain.handle('print:savePdf', ipcSafe(async (html, suggestedName, open) => {
@@ -1181,6 +1181,39 @@ ipcMain.handle('print:savePdf', ipcSafe(async (html, suggestedName, open) => {
     if (err) console.warn('[print] could not open the PDF:', err);
   }
   return { path: filePath, bytes: pdf.length };
+}));
+
+// A sheet's PNG or SVG in two steps, as a large picture takes a while to make: ask where, then write. Main keeps
+// the path, so the renderer can only write to a file the user just chose.
+const PICTURE_KINDS = {
+  png: { title: 'Save PNG', name: 'PNG picture', isOne: (b) => b.length > 8 && b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG' },
+  svg: { title: 'Save SVG', name: 'SVG drawing', isOne: (b) => b.toString('latin1', 0, 5) === '<?xml' }
+};
+let pickedPicture = null;
+
+ipcMain.handle('sheets:pickPicture', ipcSafe(async (kind, suggestedName) => {
+  if (!Object.hasOwn(PICTURE_KINDS, kind)) throw new Error('Not a kind of picture');
+  pickedPicture = null;
+  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+    title: PICTURE_KINDS[kind].title,
+    defaultPath: path.join(lastPrintDir || app.getPath('documents'), safePdfName(suggestedName).replace(/\.pdf$/i, `.${kind}`)),
+    filters: [{ name: PICTURE_KINDS[kind].name, extensions: [kind] }]
+  });
+  if (canceled || !filePath) return { canceled: true };
+  lastPrintDir = path.dirname(filePath);
+  pickedPicture = { kind, filePath };
+  return { path: filePath };
+}));
+
+ipcMain.handle('sheets:writePicture', ipcSafe(async (data) => {
+  if (!pickedPicture) throw new Error('No file chosen');
+  const { kind, filePath } = pickedPicture;
+  pickedPicture = null;
+  const bytes = Buffer.from(data);
+  if (!PICTURE_KINDS[kind].isOne(bytes)) throw new Error('Nothing to save');
+  await fsp.writeFile(filePath, bytes);
+  lastSavedPdf = filePath;
+  return { path: filePath, bytes: bytes.length };
 }));
 
 // The Save PDF toast's "Open folder": shows the PDF main saved last in Explorer. It takes no path

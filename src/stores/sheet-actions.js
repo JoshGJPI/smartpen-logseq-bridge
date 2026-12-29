@@ -1,5 +1,6 @@
 /**
- * What the Sheets buttons do: make, copy, rename and delete sheets, bring a page in, take items off, line them up, Freeze, Save PDF.
+ * What the Sheets buttons do: make, copy, rename and delete sheets, bring pages, sketches and strokes in, take items off, line
+ * them up, Freeze. Files are made by stores/sheet-export.js.
  * Single edits of an item call `editSheet()` with lib/sheets/edits.js straight from their component.
  */
 import { get, writable } from 'svelte/store';
@@ -7,35 +8,35 @@ import { dataRoot } from './settings.js';
 import { confirmAction } from './confirm.js';
 import { showToast } from './toast.js';
 import { log } from './ui.js';
-import { savedPdfToast } from './print.js';
 import { pageNameNow } from './book-aliases.js';
 import {
-  sheet, sheetList, openSheetId, loadSheetList, editSheet, replaceSheet, undoSheet, noteUndoToast, selectItem, selectedItems, flushSheets, dropSheetSave
+  sheet, sheetList, openSheetId, loadSheetList, editSheet, replaceSheet, undoSheet, noteUndoToast, selectItem, selectedItems, flushSheets, dropSheetSave, changeSheet
 } from './sheets.js';
-import { placedItems, readSheetPage, readSheetPages, inkOfPage } from './sheet-ink.js';
+import { placedItems, readSheetPage, readSheetPages, readPageRecord, readInk } from './sheet-ink.js';
 import { pageOrientations } from './orientation.js';
 import { rotationFor } from '$lib/page-orientation.js';
 import { readSheet, newSheet, newSheetId, serializeSheet } from '$lib/sheets/normalize.js';
-import { addPage, removeItems, placeItems, restack, freezeSheet, unfreezeSheet, renameSheet, sourceKey } from '$lib/sheets/edits.js';
+import { addItem, removeItems, placeItems, restack, freezeSheet, unfreezeSheet, renameSheet } from '$lib/sheets/edits.js';
+import { sourceKey, pageKey, sourceText, sourceProblem } from '$lib/sheets/source.js';
 import { alignPlaces, spreadPlaces, tidyPlaces } from '$lib/sheets/arrange.js';
 import { inkGeo, itemBox } from '$lib/sheets/layout.js';
 import { drawArea } from '$lib/sheets/sizes.js';
 import { formatInches } from '$lib/sheets/inches.js';
-import { sheetHtml } from '$lib/sheets/html.js';
 import { readSheetFile, writeSheetFile, trashSheetFile } from '$lib/storage/sheet-files.js';
-import { plural } from '$lib/plural.js';
 
-/** 'freeze' | 'pdf' while one runs, else ''. */
+/** 'freeze' | 'pdf' | 'export' while one runs, else ''. */
 export const sheetBusy = writable('');
 
-const fail = (what, err) => {
+export const fail = (what, err) => {
   const text = `${what}: ${err?.message || err}`;
   log(text, 'error');
   showToast({ text, kind: 'error' });
 };
 
-/** An item's name: its own title, else its page. */
-export const itemName = (item) => item.title || (sourceKey(item) ? pageNameNow(item.source.book, item.source.page) : 'Item');
+/** A source in words, "Sketch on JPI Dotted · P42". */
+export const sourceName = (source) => sourceText(source, pageNameNow(source.book, source.page));
+/** An item's name: its own title, else where it comes from. */
+export const itemName = (item) => item.title || sourceName(item.source);
 
 /* ---------- the list ---------- */
 
@@ -78,14 +79,8 @@ export async function duplicateSheet(id) {
 
 /** From the list, or the open sheet (then an undo step like any other). */
 export async function renameSheetFile(id, name) {
-  if (get(openSheetId) === id && get(sheet)) {
-    editSheet((s) => renameSheet(s, name));
-    return;
-  }
   try {
-    const doc = await readForChange(id);
-    const next = renameSheet(doc, name);
-    if (next !== doc) await writeSheetFile(get(dataRoot), id, serializeSheet(next));
+    await changeSheet(get(dataRoot), id, (s) => renameSheet(s, name));
     await loadSheetList();
   } catch (err) {
     fail('Sheet not renamed', err);
@@ -121,28 +116,58 @@ export function nextSheetName() {
 
 /* ---------- items ---------- */
 
-/** @param {((placed: { box: object }) => {x: number, y: number})|null} [place]  where its corner goes, given the size it comes at */
-export async function addPageToSheet(book, page, place = null) {
+/** A source's ink from its page's record, or throws saying why it has none. */
+function inkToAdd(rec, source) {
+  const st = readInk(rec, source);
+  if (!st.ink) throw new Error(st.error || sourceProblem(st, source));
+  return st.ink;
+}
+
+/**
+ * Put something on the open sheet.
+ * @param {{ title?: string, place?: ((placed: { box: object }) => {x: number, y: number})|null }} [o]  `place`: where its
+ *   corner goes, given the size it comes at
+ */
+export async function addToSheet(source, { title = '', place = null } = {}) {
   const id = get(openSheetId);
   if (!get(sheet) || get(sheet).frozen) return;
-  const rec = await readSheetPage(`${book}/${page}`);
+  const rec = await readSheetPage(pageKey(source.book, source.page));
   if (get(openSheetId) !== id) return;
-  if (rec.state !== 'ok') {
-    fail(`${pageNameNow(book, page)} not added`, rec.error || 'the page is gone');
-    return;
-  }
-  const ink = inkOfPage(rec, rotationFor(get(pageOrientations), book, page));
   let added = null;
-  editSheet((s) => {
-    let res = addPage(s, { book, page }, ink);
-    if (place) {
-      const item = res.sheet.items.at(-1);
-      res = addPage(s, { book, page }, ink, place({ item, box: itemBox(item, inkGeo(ink, item)) }));
-    }
-    added = res.id;
-    return res.sheet;
-  });
+  try {
+    const ink = inkToAdd(rec, source);
+    editSheet((s) => {
+      let res = addItem(s, source, ink, { title });
+      if (place) {
+        const item = res.sheet.items.at(-1);
+        res = addItem(s, source, ink, { title, at: place({ item, box: itemBox(item, inkGeo(ink, item)) }) });
+      }
+      added = res.id;
+      return res.sheet;
+    });
+  } catch (err) {
+    fail(`${sourceName(source)} not added`, err);
+  }
   if (added) selectItem(added);
+}
+
+/**
+ * Put several sources on a sheet that need not be open (the Editor's Add to sheet).
+ * @param {string|{name: string, size: string, landscape: boolean}} target  a sheet's id, or a new sheet
+ * @returns {Promise<string|null>} the sheet's id, or null when it failed (and was said)
+ */
+export async function addToSheetFile(target, sources) {
+  try {
+    const recs = await Promise.all(sources.map((s) => readPageRecord(pageKey(s.book, s.page))));
+    const inks = sources.map((s, i) => inkToAdd(recs[i], s));
+    const addAll = (s) => sources.reduce((now, source, i) => addItem(now, source, inks[i]).sheet, s);
+    if (typeof target !== 'string') return await writeNew(addAll(newSheet(target)));
+    if (!(await changeSheet(get(dataRoot), target, addAll))) throw new Error('the sheet is frozen');
+    return target;
+  } catch (err) {
+    fail('Not added to the sheet', err);
+    return null;
+  }
 }
 
 /** One step, however many; locked ones stay. */
@@ -225,34 +250,4 @@ export async function unfreezeOpenSheet() {
   if (!ok || get(openSheetId) !== id || !get(sheet)) return;
   replaceSheet(unfreezeSheet(get(sheet)));
   await readSheetPages(get(sheet)); // read before the freeze, or never
-}
-
-/* ---------- PDF ---------- */
-
-export async function saveSheetPdf() {
-  const id = get(openSheetId);
-  if (get(sheetBusy) || !get(sheet)) return;
-  sheetBusy.set('pdf');
-  try {
-    if (!get(sheet).frozen) await readSheetPages(get(sheet));
-    if (get(openSheetId) !== id) return;
-    const s = get(sheet);
-    const placed = new Map(get(placedItems).map((p) => [p.item.id, p]));
-    const empty = [...placed.values()].filter((p) => !p.ink);
-    if (empty.length && !(await confirmAction({
-      title: 'Save without them?',
-      message: `${empty.length} ${plural(empty.length, 'item')} can’t be drawn and won’t print: ${empty.map((p) => itemName(p.item)).join(', ')}.`,
-      confirmLabel: 'Save PDF',
-      destructive: false
-    }))) return;
-    const api = typeof window !== 'undefined' ? window.printAPI : null;
-    if (!api) throw new Error('it needs the desktop app');
-    const res = await api.savePdf(sheetHtml(s, (item) => placed.get(item.id).ink), s.name, false);
-    if (!res || res.ok === false) throw new Error((res && res.error) || 'it could not be made');
-    if (!res.result.canceled) showToast(savedPdfToast(`“${s.name}”`, res.result.path));
-  } catch (err) {
-    fail('PDF not saved', err);
-  } finally {
-    sheetBusy.set('');
-  }
 }

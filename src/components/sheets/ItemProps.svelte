@@ -2,6 +2,7 @@
 <script>
   import { sheet, editSheet } from '$stores/sheets.js';
   import { bookAliases } from '$stores/book-aliases.js';
+  import { sourceText } from '$lib/sheets/source.js';
   import { canEditItem, editItem, setLocked, setTitle, setCrop } from '$lib/sheets/edits.js';
   import { moveTo, rescale, resizeTo, centerIn, fitTo, isInside } from '$lib/sheets/layout.js';
   import { drawArea } from '$lib/sheets/sizes.js';
@@ -16,7 +17,7 @@
   $: ({ item, geo, box } = placed);
   $: off = !canEditItem($sheet, item);
   $: area = drawArea($sheet);
-  $: from = item.source.kind === 'page' ? pageLabel(item.source.book, item.source.page, $bookAliases) : 'Another kind of source';
+  $: from = sourceText(item.source, pageLabel(item.source.book, item.source.page, $bookAliases));
   const edit = (fn) => editSheet((s) => editItem(s, item.id, fn));
 </script>
 

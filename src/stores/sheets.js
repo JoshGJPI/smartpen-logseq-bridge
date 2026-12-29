@@ -87,14 +87,25 @@ export async function loadSheetList() {
 
 /* ---------- open ---------- */
 
-async function load(id) {
+let turn = Promise.resolve();
+/** Opening a sheet and changing one that isn't open go one at a time, so neither works from a file the other is about to write. */
+function inTurn(fn) {
+  const done = turn.then(fn);
+  turn = done.catch(() => {});
+  return done;
+}
+
+function load(id) {
   const n = ++loads;
   dismissUndoToast();
   sheet.set(null);
   sheetProblem.set('');
   selectedItems.set(new Set());
   history.set(emptySheetHistory());
-  if (!id) return;
+  if (id) inTurn(() => (n === loads ? read(id, n) : null));
+}
+
+async function read(id, n) {
   const root = get(dataRoot);
   try {
     await flushSheets();
@@ -172,6 +183,42 @@ export function replaceSheet(next) {
   history.update(endMerge);
   put(next);
 }
+
+/**
+ * Change a sheet whether it is open or not: an open one like any edit, another by its file.
+ * @param {(sheet: object) => object} fn  hands back the same sheet for no change
+ * @param {{ refs?: boolean }} [opts]  `refs`: what the sheet points at was renamed (stores/sheet-follow.js). Not a step of
+ *   its own, and the steps there are follow too, or an undo would bring the old names back.
+ * @returns {Promise<boolean>} whether it changed; throws when it can't be read or written
+ */
+export const changeSheet = (root, id, fn, { refs = false } = {}) => inTurn(async () => {
+  const key = saveKey(root, id);
+  if (id === get(openSheetId) && root === openRoot && get(sheet)) {
+    if (!refs) {
+      if (!editSheet(fn)) return false;
+    } else {
+      history.update((h) => ({ ...h, past: h.past.map(fn), future: h.future.map(fn) }));
+      const next = fn(get(sheet));
+      if (next === get(sheet)) return false;
+      put(next);
+    }
+  } else {
+    let doc = saves.peek(key)?.sheet;
+    if (!doc) {
+      const text = await readSheetFile(root, id);
+      if (text === null) throw new Error('the sheet is gone');
+      const res = readSheet(text);
+      if (!res.ok) throw new Error(res.message);
+      doc = res.sheet;
+    }
+    const next = fn(doc);
+    if (next === doc) return false;
+    saves.schedule(key, { root, id, sheet: next });
+  }
+  await flushSheets();
+  if (saves.peek(key)) throw new Error(get(sheetSave).error || 'it could not be written');
+  return true;
+});
 
 function step(dir) {
   const now = get(sheet);

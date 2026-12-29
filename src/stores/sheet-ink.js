@@ -12,12 +12,13 @@ import { pageOrientations } from './orientation.js';
 import { resolvePagePaper } from './backgrounds.js';
 import { getPage } from '$lib/storage/local-store.js';
 import { rotationFor } from '$lib/page-orientation.js';
-import { sourceKey } from '$lib/sheets/edits.js';
+import { sourceKey, inkOfSource } from '$lib/sheets/source.js';
+import { isSketchLine } from '$lib/line-kinds.js';
 import { prepareInk } from '$lib/sheets/ink.js';
 import { writtenIds } from '$lib/sheets/hide.js';
 import { inkGeo, itemBox } from '$lib/sheets/layout.js';
 
-/** `{ "<book>/<page>": { state: 'loading'|'ok'|'missing'|'failed', strokes?, paper?, written?, error? } }`; `written`: writtenIds() */
+/** `{ "<book>/<page>": { state: 'loading'|'ok'|'missing'|'failed', strokes?, paper?, written?, sketches?, error? } }`; `written`: writtenIds(); `sketches`: the ids of its sketch lines */
 const pages = writable({});
 let generation = 0;
 
@@ -26,18 +27,25 @@ const splitKey = (key) => {
   return { book: key.slice(0, at), page: key.slice(at + 1) };
 };
 
-/** Read one page. Never throws; what was there stays on screen until the answer comes. */
-export async function readSheetPage(key) {
-  const gen = generation;
+/** One page's record, for a sheet that isn't open. Never throws. */
+export async function readPageRecord(key) {
   const { book, page } = splitKey(key);
-  pages.update((p) => (p[key] ? p : { ...p, [key]: { state: 'loading' } }));
-  let rec;
   try {
     const [doc, paper] = await Promise.all([getPage(book, page), resolvePagePaper(book, page)]);
-    rec = doc ? { state: 'ok', strokes: doc.strokes || [], paper: paper ? paper.frame : null, written: writtenIds(doc) } : { state: 'missing' };
+    return doc ? {
+      state: 'ok', strokes: doc.strokes || [], paper: paper ? paper.frame : null, written: writtenIds(doc),
+      sketches: new Set((doc.transcript?.lines || []).filter(isSketchLine).map((l) => l.id))
+    } : { state: 'missing' };
   } catch (err) {
-    rec = { state: 'failed', error: err?.message || String(err) };
+    return { state: 'failed', error: err?.message || String(err) };
   }
+}
+
+/** Read one page of the open sheet. Never throws; what was there stays on screen until the answer comes. */
+export async function readSheetPage(key) {
+  const gen = generation;
+  pages.update((p) => (p[key] ? p : { ...p, [key]: { state: 'loading' } }));
+  const rec = await readPageRecord(key);
   if (gen === generation) pages.update((p) => ({ ...p, [key]: rec }));
   return rec;
 }
@@ -76,21 +84,29 @@ export function inkOfPage(rec, rotation) {
   return ink;
 }
 
-/** An item's ink and how that went: `{ state, ink, error }`; 'unknown' = a source this version can't draw. */
+/** A source's part of its page. A sketch whose line is still there but has no ink is empty, not gone. */
+function partOf(rec, rotation, source) {
+  const ink = inkOfSource(inkOfPage(rec, rotation), source);
+  if (source.kind !== 'page' && !ink.strokes.length && !rec.sketches?.has(source.line)) return { state: 'missing', ink: null };
+  return { state: 'ok', ink, written: rec.written };
+}
+
+/** A source's ink from its page's record as read: `{ state, ink, error, gone }`; `gone`: the page itself is. */
+export function readInk(rec, source, orientations = get(pageOrientations)) {
+  if (!rec || rec.state !== 'ok') return { state: rec ? rec.state : 'loading', ink: null, error: rec?.error, gone: rec?.state === 'missing' };
+  return partOf(rec, rotationFor(orientations, source.book, source.page), source);
+}
+
+/** An item's ink and how that went; 'unknown' = a source this version can't draw. */
 function inkState(s, item, $pages, $orientations) {
   const key = sourceKey(item);
   if (!key) return { state: 'unknown', ink: null };
-  if (s.frozen) {
-    const rec = s.frozen.pages[key];
-    return rec ? { state: 'ok', ink: inkOfPage(rec, rec.rotation || 0) } : { state: 'missing', ink: null };
-  }
-  const rec = $pages[key];
-  if (!rec || rec.state !== 'ok') return { state: rec ? rec.state : 'loading', ink: null, error: rec?.error };
-  const { book, page } = splitKey(key);
-  return { state: 'ok', ink: inkOfPage(rec, rotationFor($orientations, book, page)), written: rec.written };
+  if (!s.frozen) return readInk($pages[key], item.source, $orientations);
+  const rec = s.frozen.pages[key];
+  return rec ? partOf(rec, rec.rotation || 0, item.source) : { state: 'missing', ink: null, gone: true };
 }
 
-/** The items, bottom first, each with its ink and place: `{ item, state, ink, written, error, geo, box }`. */
+/** The items, bottom first, each with its ink and place: `{ item, state, ink, written, error, gone, geo, box }`. */
 export const placedItems = derived([sheet, pages, pageOrientations], ([s, $pages, $orientations]) => (s ? s.items.map((item) => {
   const st = inkState(s, item, $pages, $orientations);
   const geo = inkGeo(st.ink, item);

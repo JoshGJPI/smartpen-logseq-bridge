@@ -15,6 +15,7 @@
   import { snaps, moving, carried } from '$stores/sheet-move.js';
   import { sheetDims, drawArea } from '$lib/sheets/sizes.js';
   import { visibleStrokes } from '$lib/sheets/ink.js';
+  import { sourceProblem } from '$lib/sheets/source.js';
   import { SHEET_UNITS as U, shiftCss } from '$lib/sheets/layout.js';
   import { captionPlace, CAPTION_FONT } from '$lib/sheets/html.js';
   import SheetItem from './SheetItem.svelte';
@@ -38,7 +39,6 @@
   $: layers = !$hidingPlaced && $placedItems.length <= MAX_LAYERS;
 
   const isBlank = (p) => !!p.ink && !visibleStrokes(p.ink, p.item).length;
-  const NOTE = { ok: 'None of its ink shows', loading: 'Loading…', missing: 'Its page is gone', failed: 'Its page can’t be read', unknown: 'Needs a newer version of the app' };
 </script>
 
 <svg {width} {height} aria-hidden="true">
@@ -66,7 +66,7 @@
       {#if !p.ink || isBlank(p)}
         <g style:transform={$moving?.ids.has(p.item.id) ? shift : null}>
           <rect class="empty" x={p.box.x * U} y={p.box.y * U} width={p.box.w * U} height={p.box.h * U} />
-          <text class="note" x={(p.box.x + p.box.w / 2) * U} y={(p.box.y + p.box.h / 2) * U} font-size={(13 / view.z) * U}>{itemName(p.item)}: {NOTE[p.state]}</text>
+          <text class="note" x={(p.box.x + p.box.w / 2) * U} y={(p.box.y + p.box.h / 2) * U} font-size={(13 / view.z) * U}>{itemName(p.item)}: {sourceProblem(p, p.item.source) || 'None of its ink shows'}</text>
         </g>
       {/if}
     {/each}

@@ -4,9 +4,9 @@ import { prepareInk, visibleStrokes, inkPaths, profileForStyle, outlinePath, INK
 import { inkGeo, itemBox, toInk, inkLength, inkTransform, moveTo, SHEET_UNITS } from '../sheets/layout.js';
 import { strokesInLoop, strokeNear, halfWidths } from '../sheets/pick.js';
 import { hideStrokes, bringBack, keepOnly, showAll, hiddenStrokes, hasRule, writtenIds } from '../sheets/hide.js';
-import { setShown, setLocked, setCrop, addPage } from '../sheets/edits.js';
+import { setShown, setLocked, setCrop, addItem } from '../sheets/edits.js';
 import { newSheet, readSheet, serializeSheet } from '../sheets/normalize.js';
-import { sheetSvg } from '../sheets/html.js';
+import { sheetSvgFile } from '../sheets/html.js';
 import { isDoublePress, sheetKey } from '../sheets/view.js';
 import { MYSCRIPT_INK_ORIGIN_MM, NCODE_TO_MM } from '../myscript-api.js';
 
@@ -15,7 +15,7 @@ const A = st('a', [10, 10], [20, 10]); // the title
 const B = st('b', [10, 30], [30, 50]);
 const C = st('c', [40, 60], [40, 60.01]); // a dot
 const page = (opts) => prepareInk([A, B, C], opts);
-const sheetWith = (ink) => addPage(newSheet({ name: 'x', size: 'p1824' }), { book: '1211', page: '17' }, ink).sheet;
+const sheetWith = (ink) => addItem(newSheet({ name: 'x', size: 'p1824' }), { kind: 'page', book: '1211', page: '17' }, ink).sheet;
 const ids = (strokes) => strokes.map((s) => s.id);
 const box = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
 /** Where a stroke's first point is drawn, sheet inches: through the transform the screen and the PDF use. */
@@ -205,10 +205,10 @@ describe('setShown', () => {
     expect(readSheet(text).sheet).toEqual(next);
     const frozen = { ...next, frozen: { at: '', pages: { '1211/17': { strokes: [A] } } } };
     expect(readSheet(serializeSheet(frozen)).sheet).toEqual(frozen);
-    const svg = sheetSvg(next, () => ink);
-    expect(svg).toContain('M1000 3000L3000 5000');
+    const svg = sheetSvgFile(next, () => ink);
+    expect(svg).toContain('M1000 3000l2000 2000');
     expect(svg).not.toContain('M1000 1000');
-    expect(outlinePath(hiddenStrokes(ink, next.items[0]))).toContain('M1000 1000L2000 1000');
+    expect(outlinePath(hiddenStrokes(ink, next.items[0]))).toContain('M1000 1000l1000 0');
   });
 });
 

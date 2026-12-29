@@ -37,7 +37,7 @@ beforeEach(async () => {
   viewerMode.set('sheets');
   await A.createSheet({ name: 'One', size: 'p1824', landscape: false });
   await settle();
-  for (const p of ['1', '2', '3']) await A.addPageToSheet('1211', p);
+  for (const p of ['1', '2', '3']) await A.addToSheet({ kind: 'page', book: '1211', page: p });
   await S.flushSheets();
   writes = 0;
 });
@@ -158,7 +158,7 @@ describe('several at once', () => {
 describe('a page from Add', () => {
   it('lands where it is let go, as one step', async () => {
     const start = get(S.sheet);
-    await M.startCarry({ book: '1211', page: '4', name: 'P4', x: 0, y: 0 });
+    await M.startCarry({ source: { kind: 'page', book: '1211', page: '4' }, name: 'P4', x: 0, y: 0 });
     const { placed } = get(M.carried);
     const by = M.carriedAt(placed, 9.3, 5.7, FREE);
     await M.dropCarried((p) => { const b = M.carriedAt(p, 9.3, 5.7, FREE); return { x: p.box.x + b.dx, y: p.box.y + b.dy }; });
@@ -170,10 +170,10 @@ describe('a page from Add', () => {
   });
   it('dropped elsewhere, or its page gone: nothing', async () => {
     const start = get(S.sheet);
-    await M.startCarry({ book: '1211', page: '4', name: 'P4', x: 0, y: 0 });
+    await M.startCarry({ source: { kind: 'page', book: '1211', page: '4' }, name: 'P4', x: 0, y: 0 });
     M.cancelCarry();
     await M.dropCarried(() => ({ x: 0, y: 0 }));
-    await M.startCarry({ book: '1211', page: '99', name: 'P99', x: 0, y: 0 });
+    await M.startCarry({ source: { kind: 'page', book: '1211', page: '99' }, name: 'P99', x: 0, y: 0 });
     expect(get(M.carried).placed).toBeNull();
     await M.dropCarried(() => ({ x: 0, y: 0 }));
     expect(get(S.sheet)).toBe(start);

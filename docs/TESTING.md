@@ -158,6 +158,10 @@ MCP server tests (in `mcp/__tests__/`, synthetic data built in a temp folder; se
 | `sheets-hide.test.js` | Hiding strokes, pure: pointer → page on turned, whole-page and changed items, loops, clicks, the `hidden` / `only` rules, ink that stays put, one-line ids in the file |
 | `sheets-hide-store.test.js` | The hide mode: loops and clicks as undo steps, every way it ends, no page write and nothing unsaved |
 | `sheets-store.test.js` | The Sheets stores: saves on leaving and to the right folder, failed saves kept, following and frozen pages, live ink, Back |
+| `sheets-curve.test.js` | Curves through the points: no overshoot, sharp turns stay sharp, cutting a piece |
+| `sheets-source.test.js` | The three kinds of source: their ink, names, what is missing, unknown kinds kept |
+| `sheets-follow.test.js`, `sheets-follow-store.test.js` | Set time and volume moves carried into sheets: the rules, then a real Editor save with an open, a closed and a frozen sheet, a waiting autosave and failures |
+| `sheets-files.test.js` | PNG bytes and limits, SVG and half-size documents, Letter tiles |
 | `live-ink-pen.test.js` | The window against the real `pen-sdk.js` (only the SDK faked): what it draws is what is stored, nothing in a store per dot, disconnect, midnight |
 | `live-transcribe.test.js` | The window's Transcribe from press to file (MyScript and disk faked): what is sent, runs before and after Save, refusals, the dialog opening by itself, a same-worded line from a second batch |
 
@@ -257,6 +261,16 @@ When writing new tests follow the patterns in the existing files:
 6. Space and drag, middle button, wheel: the paper moves, also while hiding strokes. Double-click still starts hiding.
 7. Two dense pages, one over the other: dragging follows the pointer.
 8. Print a sheet with a 1" gap at 100 % and measure it.
+
+### Sheets, slice 4: smooth lines, dots, sketches, exports (unreleased)
+
+1. A page with fast strokes at 400 %, zoomed in: no straight pieces, hatching and corners sharp. Stippled pages show their dots.
+2. Add → Sketches: click one, drag one. Its line width stays when enlarged.
+3. Editor: select strokes on two pages, ⋯ → Add to sheet…: an item each. With unsaved strokes among them it says so.
+4. Hide some strokes of a page on a sheet. Set time on the page, then move some strokes to another volume, then the rest, saving each
+   time: the sheet looks the same after the Set time and after the last move.
+5. Export… → each kind, the sheet and only the selected. Open the SVG in Illustrator: the size is right.
+6. Print the Letter tiles at 100 %, cut at the marks, tape: a 10" length measures 10".
 
 ### Field Book (v5.0.0)
 

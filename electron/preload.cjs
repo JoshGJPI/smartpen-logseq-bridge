@@ -135,6 +135,9 @@ contextBridge.exposeInMainWorld('sheetsAPI', {
   read:  (root, id)             => ipcRenderer.invoke('sheets:read', root, id),
   save:  (root, id, text, opts) => ipcRenderer.invoke('sheets:save', root, id, text, opts),
   trash: (root, id)             => ipcRenderer.invoke('sheets:trash', root, id),
+  // A PNG or SVG of a sheet: ask where to save it, then write its bytes there.
+  pickPicture:  (kind, suggestedName) => ipcRenderer.invoke('sheets:pickPicture', kind, suggestedName),
+  writePicture: (bytes)               => ipcRenderer.invoke('sheets:writePicture', bytes),
 });
 
 // Print to PDF or a printer: main asks where to save, renders the document in a hidden

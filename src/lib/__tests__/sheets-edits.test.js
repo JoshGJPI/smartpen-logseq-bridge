@@ -12,7 +12,7 @@ import { SHEET_ID_RE } from '../../../electron/sheet-store.cjs';
 const strokes = [{ id: 's1', points: [[10, 10, 1, 100], [30, 40, 2, 300]], sketch: true, lineId: 'x' }, { id: 's2', points: [[5, 5], [6, 9]] }];
 const ink = prepareInk(strokes);
 const base = () => newSheet({ name: 'Print', size: 'p1824' });
-const withPage = (n = 1) => { let s = base(); for (let i = 0; i < n; i++) s = E.addPage(s, { book: '1211', page: '17' }, ink).sheet; return s; };
+const withPage = (n = 1) => { let s = base(); for (let i = 0; i < n; i++) s = E.addItem(s, { kind: 'page', book: '1211', page: '17' }, ink).sheet; return s; };
 
 describe('readSheet', () => {
   it('fills defaults and keeps unknown fields at every level through a round trip', () => {
@@ -48,7 +48,7 @@ describe('items', () => {
     expect(boxes[1].h).toBeCloseTo(boxes[0].h / 2, 6);
     expect(boxes[2].x).not.toBeCloseTo(boxes[1].x, 3);
     expect(s.items.map((i) => i.id)).toEqual(['i1', 'i2', 'i3']);
-    expect(new Set(E.addPage(E.removeItem(s, 'i2'), { book: 1, page: 1 }, ink).sheet.items.map((i) => i.id)).size).toBe(3);
+    expect(new Set(E.addItem(E.removeItem(s, 'i2'), { kind: 'page', book: 1, page: 1 }, ink).sheet.items.map((i) => i.id)).size).toBe(3);
   });
   it('a locked item takes no edit but Unlock', () => {
     const s = E.setLocked(withPage(), 'i1', true);
@@ -81,7 +81,7 @@ describe('freeze', () => {
     const s = withPage(2);
     const f = E.freezeSheet(s, src, '2026-12-29T00:00:00Z');
     expect(f.frozen.pages['1211/17'].strokes[0]).toEqual({ id: 's1', sketch: true, points: strokes[0].points });
-    for (const next of [E.removeItem(f, 'i1'), E.setLocked(f, 'i1', true), E.setPaper(f, { size: 'p810' }), E.renameSheet(f, 'x'), E.addPage(f, { book: 1, page: 1 }, ink).sheet, E.freezeSheet(f, {}, 'x')]) expect(next).toBe(f);
+    for (const next of [E.removeItem(f, 'i1'), E.setLocked(f, 'i1', true), E.setPaper(f, { size: 'p810' }), E.renameSheet(f, 'x'), E.addItem(f, { kind: 'page', book: 1, page: 1 }, ink).sheet, E.freezeSheet(f, {}, 'x')]) expect(next).toBe(f);
     const text = serializeSheet(f);
     expect(text).toContain('{"id":"s2","points":[[5,5],[6,9]]}');
     expect(readSheet(text).sheet).toEqual(f);

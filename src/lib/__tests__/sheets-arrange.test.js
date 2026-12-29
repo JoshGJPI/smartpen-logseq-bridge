@@ -78,7 +78,7 @@ const strokes = [{ id: 's1', points: [[10, 10], [30, 40]] }, { id: 's2', points:
 const ink = prepareInk(strokes);
 const geoOf = (i) => inkGeo(ink, i);
 const boxOf = (i) => itemBox(i, geoOf(i));
-const sheetOf = (n) => { let s = newSheet({ name: 'P', size: 'p1824' }); for (let i = 0; i < n; i++) s = E.addPage(s, { book: 1, page: 1 }, ink).sheet; return s; };
+const sheetOf = (n) => { let s = newSheet({ name: 'P', size: 'p1824' }); for (let i = 0; i < n; i++) s = E.addItem(s, { kind: 'page', book: 1, page: 1 }, ink).sheet; return s; };
 
 describe('writing a drag down', () => {
   it('moves several, never a locked one', () => {
@@ -119,7 +119,7 @@ describe('writing a drag down', () => {
     expect(n.items[0].x).toBeCloseTo(s.items[0].x + 1, 9);
   });
   it('a page dropped has its corner there', () => {
-    const s = E.addPage(sheetOf(1), { book: 1, page: 2 }, ink, { x: 5, y: 6 }).sheet;
+    const s = E.addItem(sheetOf(1), { kind: 'page', book: 1, page: 2 }, ink, { at: { x: 5, y: 6 } }).sheet;
     expect(boxOf(s.items[1])).toMatchObject({ x: 5, y: 6 });
   });
 });

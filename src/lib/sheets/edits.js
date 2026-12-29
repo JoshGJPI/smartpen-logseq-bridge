@@ -6,6 +6,7 @@
 import { isSheetSize, drawArea, maxMargin, MAX_SPACING, MIN_GRID, MAX_GRID } from './sizes.js';
 import { TEMPLATES } from './normalize.js';
 import { profileForStyle } from './ink.js';
+import { sourceKey } from './source.js';
 import { inkGeo, fitTo, moveTo, settle, itemBox, rescale, shiftBox, boxesOverlap } from './layout.js';
 
 export const MIN_WEIGHT = 0.5;
@@ -14,9 +15,6 @@ export const MAX_WEIGHT = 2.5;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export const canEditItem = (sheet, item) => !!sheet && !!item && !sheet.frozen && !item.locked;
-
-/** The key of a page an item shows, "1211/17", or null for another kind of source. */
-export const sourceKey = (item) => (item.source.kind === 'page' ? `${item.source.book}/${item.source.page}` : null);
 
 /** One item changed by `fn`; refused on a locked item unless `evenLocked`. */
 export function editItem(sheet, id, fn, { evenLocked = false } = {}) {
@@ -127,16 +125,17 @@ const nextItemId = (sheet) => {
 };
 
 /**
- * A whole page brought in, on top. The first one fills the margins; later ones come at half that, each a little further
- * down, so none lands exactly on another. `at`: its corner instead, for one dropped on the sheet.
+ * Something brought in (source.js), on top. The first item fills the margins; later ones come at half that, each a little
+ * further down, so none lands exactly on another. A marked sketch keeps its line width when enlarged. `ink`: the source's
+ * own (inkOfSource). `at`: its corner instead, for one dropped on the sheet.
  * @returns {{ sheet: object, id: string|null }}
  */
-export function addPage(sheet, { book, page }, ink, at = null) {
+export function addItem(sheet, source, ink, { at = null, title = '' } = {}) {
   if (sheet.frozen) return { sheet, id: null };
   const id = nextItemId(sheet);
   const item = {
-    id, source: { kind: 'page', book: String(book), page: String(page) }, title: '', x: 0, y: 0, scale: 1, crop: 'ink',
-    locked: false, shown: null, ink: { pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 1, grow: true }
+    id, source, title: title.trim(), x: 0, y: 0, scale: 1, crop: 'ink', locked: false, shown: null,
+    ink: { pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 1, grow: source.kind !== 'sketch' }
   };
   const geo = inkGeo(ink, item);
   const n = sheet.items.length;
@@ -173,6 +172,7 @@ export function renameSheet(sheet, name) {
 export function freezeSheet(sheet, sources, at) {
   if (sheet.frozen) return sheet;
   const pages = {};
+  const lines = new Set(sheet.items.map((i) => i.source.kind === 'sketch' && i.source.line));
   for (const item of sheet.items) {
     const key = sourceKey(item);
     if (!key || key in pages) continue;
@@ -180,10 +180,13 @@ export function freezeSheet(sheet, sources, at) {
     pages[key] = s ? {
       rotation: s.rotation || 0,
       paper: s.paper || null,
-      strokes: s.strokes.map(({ id, points, sketch }) => ({ id, ...(sketch ? { sketch: true } : {}), points }))
+      strokes: s.strokes.map(({ id, points, sketch, lineId }) => ({
+        id, ...(lines.has(lineId) ? { lineId } : {}), ...(sketch ? { sketch: true } : {}), points
+      }))
     } : null;
   }
   return { ...sheet, frozen: { at, pages } };
 }
 
-export const unfreezeSheet = (sheet) => (sheet.frozen ? { ...sheet, frozen: null } : sheet);
+/** `frozen.items`: what its items became while it was frozen (follow.js), as their pages were changed. */
+export const unfreezeSheet = (sheet) => (sheet.frozen ? { ...sheet, items: sheet.frozen.items || sheet.items, frozen: null } : sheet);

@@ -8,6 +8,7 @@
  */
 import { isSheetSize, defaultMargin, defaultSpacing, DEFAULT_SIZE, DEFAULT_GRID } from './sizes.js';
 import { profileForStyle } from './ink.js';
+import { SOURCE_FIELDS, isKnownSource } from './source.js';
 
 export const SHEET_VERSION = 1;
 
@@ -61,16 +62,24 @@ function readInk(raw) {
   };
 }
 
+/** A known kind has all it needs; another is kept as it is. */
+function readSource(raw) {
+  if (!isObject(raw) || !isText(raw.kind)) damaged('an item’s source');
+  if (!isKnownSource(raw)) return raw;
+  if (!has(raw, 'book') || !has(raw, 'page')) damaged('an item’s page');
+  for (const k of SOURCE_FIELDS[raw.kind]) if (!(k === 'ids' ? isIds : isText)(raw[k])) damaged(`an item’s ${k}`);
+  return { ...raw, book: String(raw.book), page: String(raw.page) };
+}
+
 function readItem(raw, seen) {
   if (!isObject(raw) || !isText(raw.id) || !raw.id || seen.has(raw.id)) damaged('an item');
   seen.add(raw.id);
-  if (!isObject(raw.source) || !isText(raw.source.kind)) damaged('an item’s source');
-  if (raw.source.kind === 'page' && (!has(raw.source, 'book') || !has(raw.source, 'page'))) damaged('an item’s page');
+  const source = readSource(raw.source);
   const crop = field(raw, 'crop', 'ink', isText);
   if (!CROPS.includes(crop)) newer('a crop');
   const item = {
     ...raw,
-    source: raw.source.kind === 'page' ? { ...raw.source, book: String(raw.source.book), page: String(raw.source.page) } : raw.source,
+    source,
     x: field(raw, 'x', 0, isNumber),
     y: field(raw, 'y', 0, isNumber),
     scale: field(raw, 'scale', 1, isPositive),
@@ -85,10 +94,15 @@ function readItem(raw, seen) {
   return item;
 }
 
+function readItems(list) {
+  const seen = new Set();
+  return list.map((i) => readItem(i, seen));
+}
+
 function readFrozen(raw) {
   if (!isObject(raw) || !isObject(raw.pages)) damaged('its frozen ink');
   for (const p of Object.values(raw.pages)) if (p !== null && (!isObject(p) || !Array.isArray(p.strokes))) damaged('its frozen ink');
-  return raw;
+  return has(raw, 'items') ? { ...raw, items: readItems(field(raw, 'items', [], Array.isArray)) } : raw;
 }
 
 /**
@@ -107,7 +121,6 @@ export function readSheet(input) {
     if (!isSheetSize(size)) newer('a paper size');
     const template = field(raw, 'template', 'margin', isText);
     if (!TEMPLATES.some((t) => t.id === template)) newer('a template');
-    const seen = new Set();
     return {
       ok: true,
       sheet: {
@@ -122,7 +135,7 @@ export function readSheet(input) {
         grid: field(raw, 'grid', DEFAULT_GRID, isPositive),
         lineWidthMm: field(raw, 'lineWidthMm', DEFAULT_LINE_MM, isPositive),
         frozen: has(raw, 'frozen') ? readFrozen(raw.frozen) : null,
-        items: field(raw, 'items', [], Array.isArray).map((i) => readItem(i, seen))
+        items: readItems(field(raw, 'items', [], Array.isArray))
       }
     };
   } catch (err) {
@@ -148,11 +161,10 @@ export function serializeSheet(sheet) {
   // These are written as marks, then swapped in. A mark holds a control character JSON always escapes in real text.
   const lines = [];
   const oneLine = (v) => { lines.push(JSON.stringify(v)); return `\u0001${lines.length - 1}`; };
-  const items = sheet.items.map((item) => {
-    const lists = ['hidden', 'only'].filter((k) => Array.isArray(item[k]));
-    return lists.length ? { ...item, ...Object.fromEntries(lists.map((k) => [k, oneLine(item[k])])) } : item;
-  });
-  const frozen = sheet.frozen && { ...sheet.frozen, pages: Object.fromEntries(Object.entries(sheet.frozen.pages)
+  const short = (o, keys) => ({ ...o, ...Object.fromEntries(keys.filter((k) => Array.isArray(o[k])).map((k) => [k, oneLine(o[k])])) });
+  const write = (list) => list.map((item) => ({ ...short(item, ['hidden', 'only']), source: short(item.source, ['ids']) }));
+  const items = write(sheet.items);
+  const frozen = sheet.frozen && { ...sheet.frozen, ...(sheet.frozen.items ? { items: write(sheet.frozen.items) } : {}), pages: Object.fromEntries(Object.entries(sheet.frozen.pages)
     .map(([key, p]) => [key, p && { ...p, strokes: p.strokes.map(oneLine) }])) };
   const text = JSON.stringify({ ...sheet, items, frozen }, null, 2);
   return `${text.replace(/"\\u0001(\d+)"/g, (_, i) => lines[i])}\n`;

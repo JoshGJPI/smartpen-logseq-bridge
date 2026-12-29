@@ -1,10 +1,12 @@
-<!-- SheetBar.svelte: the open sheet's bar: back to the list, its name, how its save stands, undo, zoom, Freeze and Save PDF. -->
+<!-- SheetBar.svelte: the open sheet's bar: back to the list, its name, how its save stands, undo, zoom, Freeze, Export and Save PDF. -->
 <script>
   import { openSheetId, sheet, sheetSave, canUndoSheet, canRedoSheet, undoSheet, redoSheet, flushSheets } from '$stores/sheets.js';
-  import { renameSheetFile, freezeOpenSheet, unfreezeOpenSheet, saveSheetPdf, sheetBusy } from '$stores/sheet-actions.js';
+  import { renameSheetFile, freezeOpenSheet, unfreezeOpenSheet, sheetBusy } from '$stores/sheet-actions.js';
+  import { saveSheetPdf } from '$stores/sheet-export.js';
   import TextButton from '../ui/TextButton.svelte';
   import SolidButton from '../ui/SolidButton.svelte';
   import SheetDialog from './SheetDialog.svelte';
+  import SheetExportDialog from './SheetExportDialog.svelte';
 
   /** 1 = the size it prints. */
   export let zoom = 1;
@@ -12,6 +14,7 @@
   export let onZoom;
   export let onFit;
 
+  let exporting = false;
   let renaming = false;
   async function rename({ name }) {
     await renameSheetFile($openSheetId, name);
@@ -43,9 +46,11 @@
     <TextButton disabled={!!$sheetBusy || !$sheet.items.length} title="For a finished print: keep the ink as it is now, whatever happens to the pages"
       on:click={freezeOpenSheet}>{$sheetBusy === 'freeze' ? 'Freezing…' : 'Freeze'}</TextButton>
   {/if}
-  <SolidButton small disabled={!!$sheetBusy || !$sheet.items.length} on:click={saveSheetPdf}>{$sheetBusy === 'pdf' ? 'Saving PDF…' : 'Save PDF…'}</SolidButton>
+  <TextButton disabled={!!$sheetBusy || !$sheet.items.length} title="Half size, Letter pages, PNG or SVG" on:click={() => { exporting = true; }}>Export…</TextButton>
+  <SolidButton small disabled={!!$sheetBusy || !$sheet.items.length} on:click={() => saveSheetPdf()}>{$sheetBusy === 'pdf' ? 'Saving PDF…' : 'Save PDF…'}</SolidButton>
 </div>
 
+{#if exporting}<SheetExportDialog onClose={() => { exporting = false; }} />{/if}
 {#if renaming}<SheetDialog rename name={$sheet.name} onSubmit={rename} onClose={() => { renaming = false; }} />{/if}
 
 <style>

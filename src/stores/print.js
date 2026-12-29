@@ -377,11 +377,11 @@ export async function renderPreviewPdf(items, options, onProgress = () => {}) {
  * @param {string} what  "4 pages"
  * @param {string} filePath  where main saved it
  */
-export function savedPdfToast(what, filePath) {
+export function savedPdfToast(what, filePath, kind = 'PDF') {
   const name = String(filePath || '').split(/[\\/]/).pop();
   const api = typeof window !== 'undefined' ? window.printAPI : null;
   return {
-    text: `Saved PDF of ${what}${name ? ` · ${name}` : ''}`,
+    text: `Saved ${kind} of ${what}${name ? ` · ${name}` : ''}`,
     kind: 'success',
     actions: api?.showSavedPdf
       ? [{ label: 'Open folder', run: () => api.showSavedPdf().catch(() => {}) }]

@@ -101,7 +101,7 @@ export function strokesInLoop(strokes, poly) {
 
 /** From a point to a stroke's middle line. */
 function distanceTo(xy, x, y) {
-  let best = Infinity;
+  let best = xy.length === 2 ? Math.hypot(x - xy[0] / INK_UNITS, y - xy[1] / INK_UNITS) : Infinity;
   for (let i = 2; i < xy.length; i += 2) {
     const ax = xy[i - 2] / INK_UNITS;
     const ay = xy[i - 1] / INK_UNITS;

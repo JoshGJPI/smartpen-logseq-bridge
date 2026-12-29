@@ -71,7 +71,7 @@
             {@const p = paper(s)}
             <button type="button" class="card" on:click={() => openSheetId.set(s.id)}>
               <span class="desk"><span class="paper" style:width="{p.w}px" style:height="{p.h}px">
-                {#if s.first}<PageThumb book={s.first.book} pageId={s.first.page} height="{p.h}px" />{/if}
+                {#if s.first}<PageThumb book={s.first.book} pageId={s.first.page} lineId={s.first.line ?? null} height="{p.h}px" />{/if}
               </span></span>
               <b>{s.name || 'Untitled sheet'}</b>
               <small>{factsOf(s)}</small>

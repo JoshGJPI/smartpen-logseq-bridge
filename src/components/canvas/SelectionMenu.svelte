@@ -39,9 +39,9 @@
     at = place(r.left, r.bottom + 4);
   }
 
-  // Kept on screen: the menu is ~250 × 330 px.
+  // Kept on screen: the menu is ~250 × 360 px.
   function place(x, y) {
-    return { x: Math.max(8, Math.min(x, window.innerWidth - 258)), y: Math.max(8, Math.min(y, window.innerHeight - 340)) };
+    return { x: Math.max(8, Math.min(x, window.innerWidth - 258)), y: Math.max(8, Math.min(y, window.innerHeight - 370)) };
   }
 
   function pick(a, arg) {

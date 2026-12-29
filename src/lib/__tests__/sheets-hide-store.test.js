@@ -45,7 +45,7 @@ beforeEach(async () => {
   viewerMode.set('sheets');
   await A.createSheet({ name: 'One', size: 'p1824', landscape: false });
   await settle();
-  await A.addPageToSheet('1211', '17');
+  await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
   H.startHiding('i1');
 });
 afterEach(async () => { H.stopHiding(); await S.flushSheets(); });

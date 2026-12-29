@@ -16,6 +16,7 @@
   import RelinkDialog from './components/dialog/RelinkDialog.svelte';
   import TagBlockDialog from './components/tags/TagBlockDialog.svelte';
   import MakeSketchDialog from './components/dialog/MakeSketchDialog.svelte';
+  import AddToSheetDialog from './components/sheets/AddToSheetDialog.svelte';
   import ShortcutsSheet from './components/layout/ShortcutsSheet.svelte';
   import DestinationSwitch from './components/layout/DestinationSwitch.svelte';
   import ConfirmHost from './components/dialog/ConfirmHost.svelte';
@@ -325,6 +326,7 @@
   <RelinkDialog />
   <TagBlockDialog />
   <MakeSketchDialog />
+  <AddToSheetDialog />
   <ReviewRequestHost />
   <AppToast />
   <ShortcutsSheet />

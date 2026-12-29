@@ -173,9 +173,9 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   with Show only these pages; there is no "Clear canvas first").
 - Over-300-line components remain (CLAUDE.md "Known limitations").
 
-## Sheets (slices 1 to 3, unreleased)
+## Sheets (slices 1 to 4, unreleased)
 
-- Zooming repaints every item: 230 to 580 ms with five dense pages, and a press right after it can wait as long. Above 12 items a press, a drop and a pan repaint too.
+- Zooming repaints every item: about a second a step with two of the densest pages (P56) all with pressure, and a press right after it can wait as long. Above 12 items a press, a drop and a pan repaint too.
 - While resizing, the ink is a stretched picture; it is drawn sharp on release.
 - The X / Y / W / H boxes change when a drag ends; until then the numbers are under the item and on the rulers.
 - The paper doesn't scroll by itself when a drag reaches the pane's edge; the wheel works in the middle of one.
@@ -183,12 +183,15 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - Snaps can't be set per sheet; `spacing` and `grid` can.
 - Strokes that share an id (old duplicates, see Clean up duplicate strokes) are hidden together.
 - A loop doesn't light what it is about to take; Keep only takes loops, not clicks.
-- One-point strokes are drawn nowhere in the app, so they can't be hidden and aren't counted.
-- Set time and a volume move don't carry sheet references yet (slice 4): a moved page shows as gone on its sheets, and
-  `hidden` / `only` ids would go stale.
+- One-point strokes (pen dots) are drawn on sheets only; the Library, Timeline, Editor and Print still leave them out.
+- A volume move doesn't take a page's rotation along (`_orientation.json`, in every view), so a turned page moved as a whole
+  comes back unturned on its sheets.
+- Undoing a saved Set time or volume move means doing it the other way; sheets follow that save too. A moved sketch stays "strokes".
+- Sheets of another data folder, or files from a newer version of the app, are not followed; the newer ones are named in a toast.
+- An SVG's lines are strokes with a width, so a program that scales a drawing without its line widths changes the look.
+- Checked in Chromium and MuPDF only: Illustrator and Inkscape were not tried.
 - A page file changed outside the app shows on an open sheet only when the sheet is opened again, or a PDF is saved.
 - The line width under "Keeps line width" is fixed at 0.5 mm × weight; `lineWidthMm` is in the file but has no control.
-- Straight pieces show between fast strokes' points at 4× and more; smoothing is slice 4.
 - Two running copies of the app on one data folder: the last save of a sheet wins.
 
 ## v5.0.0 (Field Book)

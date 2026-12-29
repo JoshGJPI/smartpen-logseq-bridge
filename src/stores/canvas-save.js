@@ -26,6 +26,7 @@ import { forgetReset } from './transcript-reset.js';
 import { recordRetimesFor } from './retimed.js';
 import { applySavedDeletedInk, clearTextlessMarkers } from './textless.js';
 import { carryTagsForMoves } from './tags.js';
+import { noteInkChanges, followSavedInk } from './sheet-follow.js';
 import { dataRoot, dataFolderReady } from './settings.js';
 import {
   setStorageSaving, recordSuccessfulSave, recordStorageError, clearUnsavedChanges
@@ -70,6 +71,7 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
     log(`Saving ${pagesToSave.size} selected ${plural(pagesToSave.size, 'page')} to the data folder…`, 'info');
 
     const completedMoves = [];   // for the post-save transcript carry / ghost-file cleanup
+    const inkMoved = [];         // strokes with other ids or pages, for the sheets that show them
     const writtenPages = [];     // so the Library, search and Timeline can catch up
     const savedKeys = new Set(); // pages whose deletion marks the save settled
 
@@ -111,6 +113,8 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
         const pageKey = transcriptionPageKey({ ...pageInfo, book, page });
         const pageTranscription = get(pageTranscriptions).get(pageKey) || null;
 
+        const inkChanges = await noteInkChanges(book, page); // while the markers are there
+
         // Strokes and transcript merge in one atomic write.
         const result = await savePageToFolder({
           book, page, activeStrokes, deletedStrokeIds: deletedIds, pageTranscription
@@ -123,6 +127,7 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
           continue;
         }
 
+        inkMoved.push(...inkChanges);
         recordSuccessfulSave(label, result);
         if (result.reIded) {
           log(`${name}: ${result.reIded} ${plural(result.reIded, 'stroke')} shared a start time with another and ${result.reIded === 1 ? 'was' : 'were'} saved 1 ms later`, 'warning');
@@ -186,6 +191,9 @@ export async function saveCanvasPages(selectedPageKeys, { leftUnsaved = [] } = {
       const tagsMoved = await carryTagsForMoves(tidy.emptied);
       if (tagsMoved > 0) log(`Moved the tags of ${tagsMoved} ${plural(tagsMoved, 'page')} to follow their strokes`, 'info');
     }
+
+    // Sheets name strokes by id and page: they follow, whatever becomes of that (it never throws).
+    await followSavedInk(inkMoved);
 
     if (savedPagesCount > 0) {
       log(savedTranscriptionCount > 0

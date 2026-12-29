@@ -12,6 +12,7 @@ export function itemThumb(ink, item) {
     kept.set(shown, generateThumbnailSVG(shown.map(({ xy }) => {
       const points = [];
       for (let i = 0; i < xy.length; i += 2) points.push([xy[i] / INK_UNITS, xy[i + 1] / INK_UNITS]);
+      if (points.length === 1) points.push(points[0]); // a dot
       return { points };
     }), 104, 78));
   }

@@ -68,6 +68,7 @@ import {
   import { showInkRoles, canvasKindLines } from '$stores/ink-roles.js';
   import { inkRole, inkRolePageKey } from '$lib/ink-roles.js';
   import { openMakeSketchFromSelection } from '$stores/sketch-lines.js';
+  import { openAddToSheet } from '$stores/sheet-add.js';
   import { openRelinkSelection } from '$stores/relink.js';
   import { shownPages } from '$stores/canvas-pages.js';
   import { deleteSelection, setSelectionPressure, setSelectionNotText, moveSelectionToVolume, duplicateSelection, deleteSelectedCopies, deselectDecorative } from '$stores/editor-edits.js';
@@ -434,6 +435,7 @@ import {
       case 'set-time': if ($selectionCount > 0) showRetimeDialog = true; break;
       case 'volume': moveSelectionToVolume(arg); break;
       case 'make-sketch': openMakeSketchFromSelection(); break;
+      case 'add-to-sheet': openAddToSheet(); break;
       case 'relink': openRelinkSelection(); break;
       case 'not-text-on': setSelectionNotText(true); break;
       case 'not-text-off': setSelectionNotText(false); break;

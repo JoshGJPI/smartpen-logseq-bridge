@@ -11,19 +11,19 @@
   import { openPageInLibrary } from '$stores';
   import { canEditItem, setLocked } from '$lib/sheets/edits.js';
   import { hiddenStrokes } from '$lib/sheets/hide.js';
+  import { isKnownSource, sourceText, sourceProblem } from '$lib/sheets/source.js';
   import { itemThumb } from '$lib/sheets/thumb.js';
   import { pageLabel } from '../../utils/formatting.js';
   import TextButton from '../ui/TextButton.svelte';
   import Icon from '../ui/Icon.svelte';
 
-  const STATE = { loading: 'Loading…', missing: 'Its page is gone', failed: 'Its page can’t be read', unknown: 'Needs a newer version of the app' };
-
   $: rows = [...$placedItems].reverse().map((p) => {
     const { item, ink } = p;
-    const page = item.source.kind === 'page' ? item.source : null;
-    const from = page ? pageLabel(page.book, page.page, $bookAliases) : 'Another kind of source';
+    const from = sourceText(item.source, pageLabel(item.source.book, item.source.page, $bookAliases));
+    // A frozen sheet's page may have moved since.
+    const now = $sheet.frozen?.items?.find((i) => i.id === item.id) || item;
     return {
-      id: item.id, item, page, from, name: item.title || from, svg: itemThumb(ink, item), problem: STATE[p.state],
+      id: item.id, item, page: isKnownSource(now.source) && !p.gone ? now.source : null, from, name: item.title || from, svg: itemThumb(ink, item), problem: sourceProblem(p, item.source),
       waiting: p.state === 'loading', hidden: ink ? hiddenStrokes(ink, item).length : 0, canHide: canHide($sheet, p)
     };
   });
@@ -51,7 +51,7 @@
 </script>
 
 {#if $sheet && !rows.length}
-  <p class="note">Nothing on this sheet yet. Pick a page under Add.</p>
+  <p class="note">Nothing on this sheet yet. Pick a page or a sketch under Add.</p>
 {/if}
 <ul>
   {#each rows as r (r.id)}
@@ -76,8 +76,8 @@
           on:click={() => editSheet((s) => setLocked(s, r.id, !r.item.locked))}><Icon name={r.item.locked ? 'lock' : 'unlock'} size={16} />{r.item.locked ? 'Unlock' : 'Lock'}</TextButton>
         <TextButton tone="soft" disabled={!canEditItem($sheet, r.item)} title={r.item.locked ? 'Unlock it first' : 'Take it off this sheet. The page is not touched'}
           on:click={() => removeFromSheet(r.id)}>Remove</TextButton>
-        {#if r.page && r.problem !== STATE.missing}
-          <TextButton tone="soft" title="Open {r.from} in the Library" on:click={() => openPageInLibrary(r.page.book, r.page.page)}>Open page</TextButton>
+        {#if r.page}
+          <TextButton tone="soft" title="Open {pageLabel(r.page.book, r.page.page, $bookAliases)} in the Library" on:click={() => openPageInLibrary(r.page.book, r.page.page)}>Open page</TextButton>
         {/if}
       </div>
     </li>

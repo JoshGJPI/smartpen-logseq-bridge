@@ -49,7 +49,7 @@ afterEach(async () => { await S.flushSheets(); stopViewHistory(); clearViewHisto
 describe('the open sheet', () => {
   it('opens what was made, adds a page, saves on flush, sets nothing unsaved', async () => {
     expect(get(S.sheet).name).toBe('One');
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     expect(get(S.selectedItems)).toEqual(new Set(['i1']));
     expect(get(placedItems)[0]).toMatchObject({ state: 'ok' });
     expect(get(S.sheetSave).state).toBe('pending');
@@ -59,12 +59,12 @@ describe('the open sheet', () => {
     expect(get(unsavedChanges)).toBe(false);
   });
   it('does not add a page that is gone', async () => {
-    await A.addPageToSheet('1211', '99');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '99' });
     expect(get(S.sheet).items).toHaveLength(0);
     expect(get(toast).kind).toBe('error');
   });
   it('undoes and redoes; Remove’s toast undoes only the removal', async () => {
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     A.removeFromSheet('i1');
     expect(get(S.sheet).items).toHaveLength(0);
     expect(get(S.selectedItems).size).toBe(0);
@@ -77,7 +77,7 @@ describe('the open sheet', () => {
     expect(get(S.sheet).items).toHaveLength(0);
   });
   it('a locked item stays', async () => {
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     S.editSheet((s) => setLocked(s, 'i1', true));
     A.removeFromSheet('i1');
     expect(S.editSheet((s) => setTitle(s, 'i1', 'x'))).toBe(false);
@@ -97,13 +97,13 @@ describe('the open sheet', () => {
 
 describe('saves', () => {
   it('are flushed when the view is left', async () => {
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     navigateTo('library');
     await settle();
     expect(onDisk().items).toHaveLength(1);
   });
   it('go to the folder the sheet came from when the data folder changes', async () => {
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     const id = get(S.openSheetId);
     dataRoot.set('/b');
     await S.clearSheets();
@@ -114,7 +114,7 @@ describe('saves', () => {
   it('that fail are kept, shown, and still there when the sheet is opened again', async () => {
     const id = get(S.openSheetId);
     window.sheetsAPI.save.mockResolvedValue({ ok: false, error: 'disk full' });
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     expect(await S.flushSheets()).toBe(false);
     expect(get(S.sheetSave)).toEqual({ state: 'failed', error: 'disk full' });
     S.openSheetId.set(null);
@@ -128,7 +128,7 @@ describe('saves', () => {
 
 describe('following pages', () => {
   it('reads a page again when it is written; the ink there keeps its place', async () => {
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     const before = get(placedItems)[0];
     docs['1211/17'] = { strokes: [...page('s1', 's2').strokes, { id: 's3', points: [[0, 0], [5, 5]] }] };
     notePagesWritten([{ book: '1211', pageId: '17' }]);
@@ -139,7 +139,7 @@ describe('following pages', () => {
     expect(after.item).toBe(before.item); // looking writes nothing
   });
   it('frozen, it keeps its ink and takes no edit; Unfreeze follows the page again', async () => {
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     await A.freezeOpenSheet();
     expect(get(S.sheet).frozen.pages['1211/17'].strokes).toHaveLength(2);
     docs['1211/17'] = page('s1');
@@ -159,14 +159,14 @@ describe('following pages', () => {
     expect(get(placedItems)[0].ink.strokes).toHaveLength(1);
   });
   it('is not frozen while a page can’t be read', async () => {
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     docs['1211/17'] = new Error('locked');
     await A.freezeOpenSheet();
     expect(get(S.sheet).frozen).toBeNull();
     expect(get(toast).kind).toBe('error');
   });
   it('shows a page that went away as missing, with its box', async () => {
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     const { box } = get(placedItems)[0];
     delete docs['1211/17'];
     notePagesWritten([{ book: '1211', pageId: '17' }]);
@@ -178,7 +178,7 @@ describe('following pages', () => {
 
 describe('getting about', () => {
   it('live ink written on Sheets brings the Editor up and saves the sheet', async () => {
-    await A.addPageToSheet('1211', '17');
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     expect(showEditorForLiveInk({ isToday: true })).toBe('switched');
     await settle();
     expect(get(destination)).toBe('editor');

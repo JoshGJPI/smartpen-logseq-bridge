@@ -51,7 +51,10 @@ function summarize(id, text, mtimeMs) {
   const { state, doc } = parseSheetText(text);
   if (!doc) return { id, state, updated: mtimeMs, name: '', items: 0, frozen: false, first: null };
   const items = Array.isArray(doc.items) ? doc.items : [];
-  const src = items.map((i) => i && i.source).find((s) => s && s.kind === 'page' && parseBookKey(s.book) && s.page != null);
+  // Where a frozen sheet's pages are now, when they moved since (src/lib/sheets/follow.js).
+  const now = doc.frozen && Array.isArray(doc.frozen.items) ? doc.frozen.items : items;
+  const src = now.map((i) => i && i.source)
+    .find((s) => s && ['page', 'sketch', 'strokes'].includes(s.kind) && parseBookKey(s.book) && s.page != null);
   return {
     id,
     state,
@@ -61,7 +64,7 @@ function summarize(id, text, mtimeMs) {
     landscape: doc.landscape === true,
     items: items.length,
     frozen: !!doc.frozen,
-    first: src ? { book: String(src.book), page: String(src.page) } : null
+    first: src ? { book: String(src.book), page: String(src.page), ...(src.kind === 'sketch' ? { line: String(src.line) } : {}) } : null
   };
 }
 
@@ -117,9 +120,9 @@ function withSheetLock(file, fn) {
 async function saveSheetText(root, id, text, { create = false } = {}) {
   const file = sheetPath(root, id);
   if (typeof text !== 'string' || parseSheetText(text).state !== 'ok') throw new Error('Not saved: this is not a sheet');
-  // Never make the data folder itself: a drive that went away must fail, not come back as an empty folder.
-  await fsp.access(root);
-  return withSheetLock(file, async () => {
+  return withSheetLock(file, async () => { // before anything is awaited, or saves could pass each other
+    // Never make the data folder itself: a drive that went away must fail, not come back as an empty folder.
+    await fsp.access(root);
     const onDisk = await readSheetText(root, id);
     if (create && onDisk !== null) throw new Error('Not saved: a sheet with this id exists');
     if (!create && onDisk === null) throw new Error('Not saved: the sheet file is gone');
