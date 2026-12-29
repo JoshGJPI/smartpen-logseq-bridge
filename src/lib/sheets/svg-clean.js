@@ -90,10 +90,11 @@ function readLength(text) {
 
 /**
  * @param {string} text  the file's text
+ * @param {{ empty?: boolean }} [o]  `empty`: a drawing with nothing in it will do
  * @returns {{ ok: true, svg: string, viewBox: number[], width: {inches}|{px}, height: {inches}|{px}, leftOut: string[] } |
  *   { ok: false, message: string }}  `svg`: what goes inside an <svg> of that viewBox; `leftOut`: in words
  */
-export function cleanSvg(text) {
+export function cleanSvg(text, { empty = false } = {}) {
   try {
     if (text.length > MAX_SVG * 4) throw new SvgProblem('It is too large.');
     const root = readXml(text.replace(/^\uFEFF/, ''), MAX_ELEMENTS);
@@ -168,7 +169,7 @@ export function cleanSvg(text) {
     for (const k of ['x', 'y', 'width', 'height', 'viewBox', 'preserveAspectRatio']) top.attrs.delete(k);
     if (countDrawn(top) > MAX_ELEMENTS) throw new SvgProblem(`It is too detailed: more than ${MAX_ELEMENTS.toLocaleString()} parts.`);
     const drawn = (n) => typeof n !== 'string' && (['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'image', 'use'].includes(n.name) || n.children.some(drawn));
-    if (!drawn(top)) throw new SvgProblem('There is nothing in it that can be drawn.');
+    if (!empty && !drawn(top)) throw new SvgProblem('There is nothing in it that can be drawn.');
 
     const [w, h] = [readLength(attribute(root, 'width')), readLength(attribute(root, 'height'))];
     let viewBox = (attribute(root, 'viewBox') || '').trim().split(/[\s,]+/).map(Number);

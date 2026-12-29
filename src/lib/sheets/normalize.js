@@ -10,13 +10,15 @@ import { isSheetSize, defaultMargin, defaultSpacing, DEFAULT_SIZE, DEFAULT_GRID 
 import { profileForStyle } from './ink.js';
 import { SOURCE_FIELDS, isKnownSource } from './source.js';
 import { recleanBlock } from './title-block.js';
+import { ALIGNS } from './words.js';
 
 /**
  * 1, or 2 once an item has a title under it: version 1 apps would keep `under` and print the sheet without it, so they
- * must refuse the file. A sheet without one is still written as 1. (electron/sheet-store.cjs has the same number.)
+ * must refuse the file. 3 once its title block has words of its own (`block.texts`), for the same reason. A sheet without
+ * either is still written as 1; one with typed words among its items too, as those show as an empty box. (electron/sheet-store.cjs has the same number.)
  */
-export const SHEET_VERSION = 2;
-const versionFor = (sheet) => ([...sheet.items, ...(sheet.frozen?.items || [])].some((i) => i.under) ? 2 : 1);
+export const SHEET_VERSION = 3;
+const versionFor = (sheet) => (sheet.block?.texts ? 3 : [...sheet.items, ...(sheet.frozen?.items || [])].some((i) => i.under) ? 2 : 1);
 
 /** On paper, when enlarging keeps line widths. */
 export const DEFAULT_LINE_MM = 0.5;
@@ -74,9 +76,23 @@ function readInk(raw) {
   };
 }
 
+/** Typed words, on the sheet or in its title block. */
+function checkWords(raw, what) {
+  if (!isObject(raw) || !isText(raw.text) || !isPositive(raw.width) || !isPositive(raw.height)) damaged(what);
+  if (!Number.isInteger(raw.lines) || raw.lines < 1 || !isBool(raw.bold) || !isText(raw.align)) damaged(what);
+  if (!ALIGNS.includes(raw.align)) newer('a way to set text');
+  return raw;
+}
+function readBlockText(raw) {
+  checkWords(raw, 'its title block');
+  if (!isPoint(raw) || !isPositive(raw.scale)) damaged('its title block');
+  return raw;
+}
+
 /** A known kind has all it needs; another is kept as it is. */
 function readSource(raw) {
   if (!isObject(raw) || !isText(raw.kind)) damaged('an item’s source');
+  if (raw.kind === 'text') return checkWords(raw, 'an item’s words');
   if (!isKnownSource(raw)) return raw;
   if (!has(raw, 'book') || !has(raw, 'page')) damaged('an item’s page');
   for (const k of SOURCE_FIELDS[raw.kind]) if (!(k === 'ids' ? isIds : isText)(raw[k])) damaged(`an item’s ${k}`);
@@ -121,6 +137,8 @@ function readBlock(raw) {
   const what = 'its title block';
   if (!isObject(raw) || !isText(raw.svg) || !isRoom(raw.room) || !isPositive(raw.w) || !isPositive(raw.h)) damaged(what);
   if (!Array.isArray(raw.viewBox) || raw.viewBox.length !== 4 || !raw.viewBox.every(isNumber)) damaged(what);
+  field(raw, 'from', null, isText);
+  field(raw, 'texts', [], Array.isArray).forEach(readBlockText);
   return { ...raw, name: field(raw, 'name', '', isText), svg: recleanBlock(raw) ?? damaged(what) };
 }
 

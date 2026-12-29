@@ -1,15 +1,17 @@
 <!--
   SheetFrame.svelte: what goes round the drawing: a margin, a caption, a border, the title strip or a title block of one's
-  own, and the words in it. "My title block" asks for the SVG file, which is copied into the sheet (lib/sheets/title-block.js).
+  own, and the words in it. "My title block" asks where it comes from (BlockDialog): another sheet or an SVG file.
 -->
 <script>
-  import { sheet, editSheet, endSheetMerge } from '$stores/sheets.js';
+  import { sheet, sheetList, editSheet, endSheetMerge } from '$stores/sheets.js';
+  import { takeBlockSheet } from '$stores/sheet-block.js';
   import { setPaper } from '$lib/sheets/edits.js';
   import { TEMPLATES } from '$lib/sheets/normalize.js';
   import { borderRule, hasBorder } from '$lib/sheets/sizes.js';
-  import { STRIP_FIELDS, blockFields, blockSize, blockTooLarge, readBlock } from '$lib/sheets/title-block.js';
+  import { STRIP_FIELDS, blockFields, blockSize, blockTooLarge } from '$lib/sheets/title-block.js';
   import { formatInches } from '$lib/sheets/inches.js';
   import TextButton from '../ui/TextButton.svelte';
+  import BlockDialog from './BlockDialog.svelte';
   import InchField from './InchField.svelte';
 
   $: off = !!$sheet.frozen;
@@ -20,36 +22,32 @@
     : template === 'block' ? blockFields(block) : [];
   const set = (patch, merge) => editSheet((s) => setPaper(s, patch), { merge });
 
-  let input;
-  let said = null; // { bad, text } about the last file
+  let asking = false; // where the title block is to come from
+  let said = null; // { bad, text } about the last one taken
+  let busy = false;
+
+  $: maker = block?.from ? { id: block.from, name: $sheetList?.find((s) => s.id === block.from)?.name || block.name } : null;
 
   function choose(e) {
     const to = e.currentTarget.value;
     said = null;
     if (to !== 'block' || block) set({ template: to });
     else {
-      e.currentTarget.value = template; // until there is a file
-      input.click();
+      e.currentTarget.value = template; // until there is one
+      asking = true;
     }
   }
-  async function take() {
-    const [file] = input.files;
-    input.value = ''; // the same file can be chosen again
-    if (!file) return;
-    const on = $sheet;
-    let res;
-    try {
-      res = readBlock(await file.text(), file.name, on);
-    } catch (err) {
-      res = { ok: false, message: `It can’t be read: ${err?.message || err}` };
-    }
-    if ($sheet !== on) return; // another sheet, or changed under the reading
-    if (!res.ok) {
-      said = { bad: true, text: `${file.name} can’t be used. ${res.message}` };
-      return;
-    }
-    set({ block: res.block, template: 'block' });
-    said = res.leftOut.length ? { bad: true, text: `Left out: ${res.leftOut.join(', ')}.` } : null;
+  function taken(message) {
+    asking = false;
+    said = message ? { bad: true, text: message } : null;
+  }
+  /** What was changed on the sheet it was made from since. */
+  async function again() {
+    if (busy) return;
+    busy = true;
+    const { ok, message } = await takeBlockSheet(maker.id, maker.name, { keepRoom: true });
+    busy = false;
+    said = message ? { bad: true, text: message } : ok ? { bad: false, text: 'It is as that sheet is now.' } : null;
   }
   const setRoom = (side, v) => set({ block: { ...block, room: { ...block.room, [side]: Math.max(0, v) } } });
 </script>
@@ -60,16 +58,20 @@
     {#each TEMPLATES as t (t.id)}<option value={t.id}>{t.label}{t.id === 'block' && !block ? '…' : ''}</option>{/each}
   </select>
 </label>
-<input type="file" accept=".svg,image/svg+xml" class="file" tabindex="-1" aria-hidden="true" bind:this={input} on:change={take} />
 
 {#if template === 'block'}
-  <p class="hint name">{block.name}, {blockSize(block)}, true to size. The sheet has its own copy.</p>
-  {#if !off}<div class="acts"><TextButton tone="link" on:click={() => input.click()}>Choose another file…</TextButton></div>{/if}
+  <p class="hint name">{maker ? `From the sheet “${maker.name}”` : block.name}, {blockSize(block)}, true to size. This sheet has its own copy.</p>
+  {#if !off}
+    <div class="acts">
+      {#if maker}<TextButton tone="link" disabled={busy} title="Copy that sheet again as it is now. What you typed here stays" on:click={again}>Update it</TextButton>{/if}
+      <TextButton tone="link" on:click={() => { asking = true; }}>Choose another…</TextButton>
+    </div>
+  {/if}
   {#if blockTooLarge($sheet)}<p class="bad">It is larger than this paper.</p>{/if}
 {:else if hasBorder($sheet)}
   <p class="hint name">{formatInches(rule.left)} at the left for binding, {formatInches(rule.edge)} on the other sides.</p>
 {/if}
-{#if said}<p class="bad" role="alert">{said.text}</p>{/if}
+{#if said}<p class={said.bad ? 'bad' : 'hint name'} role={said.bad ? 'alert' : 'status'}>{said.text}</p>{/if}
 
 {#each fields as f (`${template}:${f.id}`)}
   <label class="wide">{f.label}
@@ -79,7 +81,7 @@
 {/each}
 
 {#if template === 'block'}
-  {#if !fields.length}<p class="hint name">Text such as {'{{title}}'} in the file would be filled in here.</p>{/if}
+  {#if !fields.length}<p class="hint name">{maker ? 'Fields added to that sheet (Add → Text) would be filled in here.' : `Text such as {{title}} in the file would be filled in here.`}</p>{/if}
   <span class="lab">Room it needs (dashed line)</span>
   <div class="pairs">
     {#each [['left', 'Left'], ['right', 'Right'], ['top', 'Top'], ['bottom', 'Bottom']] as [side, label] (side)}
@@ -88,8 +90,9 @@
   </div>
 {/if}
 
+{#if asking}<BlockDialog onTaken={taken} onClose={() => { asking = false; }} />{/if}
+
 <style>
-  .file { display: none; }
   p.hint.name { margin: -4px 0 12px; overflow-wrap: anywhere; }
   .bad { margin: 0 0 12px; color: var(--error); line-height: 1.45; overflow-wrap: anywhere; }
   .acts { margin: -8px 0 12px -6px; }

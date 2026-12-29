@@ -15,6 +15,7 @@ import { rotationFor } from '$lib/page-orientation.js';
 import { sourceKey, inkOfSource } from '$lib/sheets/source.js';
 import { isSketchLine } from '$lib/line-kinds.js';
 import { prepareInk } from '$lib/sheets/ink.js';
+import { isWords, wordsInk } from '$lib/sheets/words.js';
 import { writtenIds } from '$lib/sheets/hide.js';
 import { inkGeo, itemBox, withUnder } from '$lib/sheets/layout.js';
 import { underHeight } from '$lib/sheets/titles.js';
@@ -100,11 +101,21 @@ export function readInk(rec, source, orientations = get(pageOrientations)) {
 
 /** An item's ink and how that went; 'unknown' = a source this version can't draw. */
 function inkState(s, item, $pages, $orientations) {
+  if (isWords(item)) return { state: 'ok', ink: wordsInk(item.source) };
   const key = sourceKey(item);
   if (!key) return { state: 'unknown', ink: null };
   if (!s.frozen) return readInk($pages[key], item.source, $orientations);
   const rec = s.frozen.pages[key];
   return rec ? partOf(rec, rec.rotation || 0, item.source) : { state: 'missing', ink: null, gone: true };
+}
+
+/** The ink of a sheet that isn't open, its pages read now, for lib/sheets/html.js. */
+export async function inkOfSheet(s) {
+  const keys = s.frozen ? [] : [...new Set(s.items.map(sourceKey).filter(Boolean))];
+  const recs = await Promise.all(keys.map(readPageRecord));
+  const read = Object.fromEntries(keys.map((k, i) => [k, recs[i]]));
+  const inks = new Map(s.items.map((i) => [i.id, inkState(s, i, read, get(pageOrientations)).ink]));
+  return (item) => inks.get(item.id) || null;
 }
 
 /** The items, bottom first, each with its ink and place: `{ item, state, ink, written, error, gone, geo, box }`. */

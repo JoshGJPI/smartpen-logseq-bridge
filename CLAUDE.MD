@@ -722,7 +722,12 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   again on every open, because the file sits in a synced folder. Never put a file's own SVG text into the window or a print.
 - **A drawing scale is never stored**: it is worked out from `item.known` (two points of the unturned page, and feet) and
   `item.scale` (`drawing-scale.js`). Real lengths always say "about". A half-size print states its own scale.
-- **The file is version 2 only while an item has a title under it** (`versionFor`), so older apps refuse what they would print wrong.
+- **The file is version 2 only while an item has a title under it, 3 while its title block has `texts`** (`versionFor`), so older apps refuse
+  what they would print wrong.
+- **Typed words are items** (`words.js`, source kind `text`) with an ink of no strokes (`wordsInk`): ask `isWords()` before treating an item's
+  empty ink as a problem. Change them through `edits.js` `setWords()`. Screen, files and blocks all draw `wordsSvg()`.
+- **A sheet used as a title block is a copy** (`block-from-sheet.js`, `stores/sheet-block.js`): its ink goes through the same cleaner as a file, its
+  words go in `block.texts` so that filled-in fields still wrap. `block.from` is only for Update it; never read the maker sheet to draw.
 - **Files come from `html.js`, never from the DOM**; the picked path stays in main (`sheets:pickPicture` / `writePicture`). PNG is 8-bit gray.
 - **The left button never pans**: Space + drag, the middle button or the wheel. `SheetStage` owns Space (a button keeps it only
   when reached by Tab) and hands it to `HideLayer`.

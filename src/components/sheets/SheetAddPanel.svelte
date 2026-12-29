@@ -1,6 +1,6 @@
 <!--
   SheetAddPanel.svelte: the left panel's Add: a notebook's pages, or its marked sketches (from the scan records, so no page is
-  read); a click puts one on the open sheet, a drag where it is let go. One can be on it more than once.
+  read); a click puts one on the open sheet, a drag where it is let go. One can be on it more than once. Text (SheetAddWords) adds typed words.
 -->
 <script>
   import { pagesByBook, bookIds } from '$stores';
@@ -12,6 +12,7 @@
   import { SKETCH_DEFAULT_LABEL } from '$lib/line-kinds.js';
   import { notebookName, pageLabel } from '../../utils/formatting.js';
   import PageThumb from '../viewer/PageThumb.svelte';
+  import SheetAddWords from './SheetAddWords.svelte';
   import Segmented from '../ui/Segmented.svelte';
 
   $: lastBook = $sheet?.items.filter(sourceKey).at(-1)?.source.book;
@@ -55,6 +56,14 @@
 
 {#if $sheet?.frozen}
   <p class="note">This sheet is frozen. Unfreeze it to add pages.</p>
+{:else}
+  <div class="show"><Segmented label="Show" value={show} onChange={(v) => { show = v; }}
+    items={[{ id: 'pages', label: 'Pages' }, { id: 'sketches', label: `Sketches (${sketches.length})` }, { id: 'text', label: 'Text' }]} /></div>
+{/if}
+{#if $sheet?.frozen}
+  <!-- said above -->
+{:else if show === 'text'}
+  <SheetAddWords />
 {:else if !book}
   <p class="note">No saved pages yet.</p>
 {:else}
@@ -63,8 +72,6 @@
       {#each $bookIds as b (b)}<option value={b}>{notebookName(b, $bookAliases)}</option>{/each}
     </select>
   </label>
-  <div class="show"><Segmented label="Show" value={show} onChange={(v) => { show = v; }}
-    items={[{ id: 'pages', label: 'Pages' }, { id: 'sketches', label: `Sketches (${sketches.length})` }]} /></div>
   {#if show === 'sketches' && !sketches.length}
     <p class="note">No drawing in this notebook is marked as a sketch. Make sketch in the Editor, or Mark sketch in the Library, does that.</p>
   {/if}

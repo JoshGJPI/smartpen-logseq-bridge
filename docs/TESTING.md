@@ -164,6 +164,7 @@ MCP server tests (in `mcp/__tests__/`, synthetic data built in a temp folder; se
 | `sheets-files.test.js` | PNG bytes and limits, SVG and half-size documents, Letter tiles |
 | `sheets-scale.test.js` | Feet and inches, known lengths on turned pages, standard scales, titles, half-size scale text, file version, border and strip on every size, `fitText`, Measure |
 | `sheets-svg.test.js` | Title block SVGs: hostile files, bombs, style sheets, true size, placeholders, cleaning again on opening |
+| `sheets-words.test.js` | Typed words: placing, size, wrapping, limits, every file kind; a sheet as a title block: same place, fields, versions, refusals (the store side is in `sheets-store.test.js`) |
 | `sheets-measure-store.test.js` | Measure and marking: what ends them, one undo step, no page write |
 | `live-ink-pen.test.js` | The window against the real `pen-sdk.js` (only the SDK faked): what it draws is what is stored, nothing in a store per dot, disconnect, midnight |
 | `live-transcribe.test.js` | The window's Transcribe from press to file (MyScript and disk faked): what is sent, runs before and after Save, refusals, the dialog opening by itself, a same-worded line from a second batch |
@@ -283,6 +284,13 @@ When writing new tests follow the patterns in the existing files:
 3. Print a title under it; State the scale. Save full and half size: half size states half the scale. Put a scale on both prints.
 4. Measure (M) along the dimension line; Escape twice leaves. Try it on a frozen sheet.
 5. My title block… with a real SVG from Illustrator: size, fonts, colors, and what the panel says was left out.
+
+### Sheets: your own title block (unreleased)
+
+1. New sheet, ARCH D, landscape. Draw a title block on a notebook page, add that page, hide what isn't part of it, enlarge it into the corner.
+2. Add → Text → Project, Title, Date, Sheet number; drag each into its box, set Room across and Letter height.
+3. On another ARCH D landscape sheet: Template → My title block… → that sheet. Type the fields, one of them long. Save the PDF and print it at 100 %.
+4. Change the first sheet, then Update it on the second: the block changes, the typed words stay. Freeze the second; change the first: nothing changes.
 
 ### Field Book (v5.0.0)
 

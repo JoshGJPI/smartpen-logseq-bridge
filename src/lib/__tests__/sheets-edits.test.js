@@ -24,7 +24,7 @@ describe('readSheet', () => {
     expect(r.sheet.items[0]).toMatchObject({ source: { book: '1211', page: '17', extra: 1 }, wipe: 3, scale: 1, locked: false, ink: { hue: 'x', pressure: 'marked', grow: true } });
     expect(readSheet(serializeSheet(r.sheet)).sheet).toEqual(r.sheet);
   });
-  it.each([['{', 'damaged'], ['[]', 'damaged'], ['{"version":3}', 'newer'], ['{"version":1,"size":"a0"}', 'newer'], ['{"version":1,"template":"title"}', 'newer'],
+  it.each([['{', 'damaged'], ['[]', 'damaged'], ['{"version":99}', 'newer'], ['{"version":1,"size":"a0"}', 'newer'], ['{"version":1,"template":"title"}', 'newer'],
     ['{"version":1,"items":[{"id":"a","source":{"kind":"page","book":1,"page":1},"crop":"box"}]}', 'newer'], ['{"version":1,"items":[{"id":"a"}]}', 'damaged'],
     ['{"version":1,"items":{}}', 'damaged'], ['{"version":1,"frozen":{}}', 'damaged']])('refuses %s', (t, reason) => {
     expect(readSheet(t)).toMatchObject({ ok: false, reason });

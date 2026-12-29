@@ -3,11 +3,12 @@
  * change. The rules live here, so no key, button or later tool can get round them: a frozen sheet takes no edit, and a
  * locked item none but Unlock.
  */
-import { isSheetSize, drawArea, maxMargin, MAX_SPACING, MIN_GRID, MAX_GRID } from './sizes.js';
+import { isSheetSize, sheetDims, drawArea, maxMargin, MAX_SPACING, MIN_GRID, MAX_GRID } from './sizes.js';
 import { TEMPLATES } from './normalize.js';
 import { profileForStyle } from './ink.js';
 import { sourceKey } from './source.js';
 import { nextNumber } from './titles.js';
+import { isWords, wordsSource, wordsInk, wordsSize } from './words.js';
 import { inkGeo, fitTo, moveTo, settle, itemBox, rescale, shiftBox, boxesOverlap } from './layout.js';
 
 export const MIN_WEIGHT = 0.5;
@@ -163,6 +164,33 @@ export function addItem(sheet, source, ink, { at = null, title = '' } = {}) {
   else if (n) placed = moveTo(placed, geo, { x: placed.x + ((n - 1) % 6) * 0.5, y: placed.y + ((n - 1) % 6) * 0.5 });
   return { sheet: { ...sheet, items: [...sheet.items, placed] }, id };
 }
+
+/** Typed words (words.js), at their own size: below the last ones on the sheet, as a title block is built up; the first in the middle. */
+export function addWords(sheet, words) {
+  if (sheet.frozen) return { sheet, id: null };
+  const id = nextItemId(sheet);
+  const source = wordsSource(words);
+  const area = drawArea(sheet);
+  const { w, h } = wordsSize(source);
+  const last = sheet.items.filter(isWords).at(-1);
+  const box = last && itemBox(last, inkGeo(wordsInk(last.source), last));
+  let at = box && { x: box.x, y: box.y + box.h + source.height };
+  if (!at || at.y + h > sheetDims(sheet).h || at.x + w > sheetDims(sheet).w) at = { x: (area.x0 + area.x1 - w) / 2, y: (area.y0 + area.y1 - h) / 2 };
+  const item = {
+    id, source, title: '', ...at, scale: 1, crop: 'page', locked: false, shown: null,
+    ink: { pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 1, grow: true }
+  };
+  return { sheet: { ...sheet, items: [...sheet.items, settle(item, inkGeo(wordsInk(source), item))] }, id };
+}
+
+/** The words themselves and how they are set: `{ text, width, height, lines, bold, align }`, lengths as printed. The corner stays. */
+export const setWords = (sheet, id, patch) => editItem(sheet, id, (i) => {
+  if (!isWords(i)) return i;
+  const was = i.source;
+  const source = wordsSource({ ...was, width: was.width * i.scale, height: was.height * i.scale, ...patch });
+  const next = settle({ ...i, source: { ...was, ...source }, scale: 1, shown: null }, inkGeo(wordsInk(source), i));
+  return same(source, wordsSource(was)) && i.scale === 1 ? i : next;
+});
 
 const LONGEST_FIELD = 500;
 

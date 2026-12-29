@@ -1,17 +1,21 @@
 /**
  * A sheet's own title block (pure): an SVG file brought into the sheet, `sheet.block`:
- *   { name, svg, viewBox: [x, y, w, h], w, h, room: { left, top, right, bottom } }
+ *   { name, svg, viewBox: [x, y, w, h], w, h, room: { left, top, right, bottom }, texts?, from? }
  * `svg` is the cleaned drawing (svg-clean.js) inside that viewBox, `w` × `h` its true size in inches. The sheet holds it, so
  * nothing is lost when the file it came from moves, and a copy of the sheet has it too. `room`: what is left free for it at
  * each side, which only the user can know.
  *
  * Words in double braces in its text, {{title}}, are filled in from the sheet's fields.
+ *
+ * One made from a sheet (block-from-sheet.js) also has `from`, that sheet's id, and `texts`: its words (words.js), each with
+ * `x`, `y` in inches from the block's corner and `scale`. They are fitted to their boxes with the fields filled in.
  */
 import { cleanSvg } from './svg-clean.js';
 import { SHEET_SIZES, sheetDims, borderRule } from './sizes.js';
 import { formatInches } from './inches.js';
 import { SHEET_UNITS as U } from './layout.js';
 import { escapeHtml } from '../print/print-html.js';
+import { wordsSvg } from './words.js';
 
 /** The fields of the built-in strip. A block may ask for others by any name. */
 export const STRIP_FIELDS = Object.freeze([
@@ -31,22 +35,26 @@ const fieldId = (name) => {
 /** The text between the tags, where alone a placeholder counts. */
 const inText = (svg, fn) => svg.replace(/>([^<]+)</g, (_, text) => `>${fn(text)}<`);
 
-/** The fields a drawing asks for, in its order: `{ id, label }`. */
+/** The fields some words ask for, in their order: `{ id, label }`. */
+export function fieldsIn(text, out = new Map()) {
+  for (const [, name] of text.matchAll(BRACES)) {
+    const id = fieldId(name);
+    if (!out.has(id)) out.set(id, STRIP_FIELDS.find((f) => f.id === id) || { id, label: name[0].toUpperCase() + name.slice(1) });
+  }
+  return [...out.values()];
+}
+/** The fields a block asks for: its drawing's, then its own words'. */
 export function blockFields(block) {
   const out = new Map();
-  inText(block.svg, (text) => {
-    for (const [, name] of text.matchAll(BRACES)) {
-      const id = fieldId(name);
-      if (!out.has(id)) out.set(id, STRIP_FIELDS.find((f) => f.id === id) || { id, label: name[0].toUpperCase() + name.slice(1) });
-    }
-    return text;
-  });
+  inText(block.svg, (text) => { fieldsIn(text, out); return text; });
+  for (const t of block.texts || []) fieldsIn(t.text, out);
   return [...out.values()];
 }
 
 /** A field's words. */
 export const fieldOf = (sheet, id) => (Object.hasOwn(sheet.fields, id) && typeof sheet.fields[id] === 'string' ? sheet.fields[id].trim() : '');
 
+const fill = (sheet, text) => text.replace(BRACES, (_, name) => fieldOf(sheet, fieldId(name)));
 const filled = (sheet) => inText(sheet.block.svg, (text) => text.replace(BRACES, (_, name) => escapeHtml(fieldOf(sheet, fieldId(name)))));
 
 /** Lengths in px: a CSS px is 1/96", but drawing programs also write points as px, so a file that is a sheet's size in those is one. */
@@ -91,15 +99,15 @@ function roomFor(sheet, { w, h }) {
 }
 
 /**
- * A file's text as this sheet's title block.
+ * A file's text as this sheet's title block. `texts`: words that go with it; there may then be nothing else.
  * @returns {{ ok: true, block: object, leftOut: string[] } | { ok: false, message: string }}
  */
-export function readBlock(text, name, sheet) {
-  const res = cleanSvg(text);
+export function readBlock(text, name, sheet, { texts = [] } = {}) {
+  const res = cleanSvg(text, { empty: texts.length > 0 });
   if (!res.ok) return res;
   const size = inchesOf(res);
   if (!size) return { ok: false, message: 'Its width and height are in different kinds of units, so its size isn’t certain.' };
-  const block = { name, svg: res.svg, viewBox: res.viewBox, ...size };
+  const block = { name, svg: res.svg, viewBox: res.viewBox, ...size, ...(texts.length ? { texts } : {}) };
   if (blockTooLarge({ ...sheet, block })) return { ok: false, message: `It is ${by(size)}, larger than this sheet (${by(sheetDims(sheet))}). Choose that paper first, or turn it.` };
   if (Math.min(size.w, size.h) < 0.25) return { ok: false, message: `It is only ${by(size)}. Save it again at its true size.` };
   return { ok: true, block: { ...block, room: roomFor(sheet, size) }, leftOut: res.leftOut };
@@ -107,7 +115,7 @@ export function readBlock(text, name, sheet) {
 
 /** A stored block's drawing, cleaned again: the file is in a synced folder. Null when it isn't one. */
 export function recleanBlock(block) {
-  const res = cleanSvg(`<svg viewBox="${block.viewBox.join(' ')}">${block.svg}</svg>`);
+  const res = cleanSvg(`<svg viewBox="${block.viewBox.join(' ')}">${block.svg}</svg>`, { empty: !!block.texts?.length });
   return res.ok ? res.svg : null;
 }
 
@@ -116,5 +124,6 @@ export function blockSvg(sheet) {
   const { x, y, w, h } = blockPlace(sheet);
   const n = (v) => Number((v * U).toFixed(2));
   return `<svg x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" viewBox="${sheet.block.viewBox.join(' ')}" fill="#000" stroke="none" stroke-width="1" `
-    + `stroke-linecap="butt" stroke-linejoin="miter" font-family="'Times New Roman', serif" font-size="16" font-weight="400" font-style="normal" text-anchor="start">${filled(sheet)}</svg>`;
+    + `stroke-linecap="butt" stroke-linejoin="miter" font-family="'Times New Roman', serif" font-size="16" font-weight="400" font-style="normal" text-anchor="start">${filled(sheet)}</svg>`
+    + (sheet.block.texts || []).map((t) => wordsSvg(t, { x: x + t.x, y: y + t.y, scale: t.scale }, fill(sheet, t.text))).join('');
 }

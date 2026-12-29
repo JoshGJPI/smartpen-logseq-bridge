@@ -175,8 +175,11 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Sheets (unreleased)
 
-- **Title block SVG**: text doesn't wrap or shrink, so a long project name runs past its box. Masks, effects, fill patterns, line-end markers (arrowheads) and embedded fonts are left out; export
+- **Title block SVG file**: text doesn't wrap or shrink, so a long project name runs past its box (fields placed on a sheet used as the block do). Masks, effects, fill patterns, line-end markers (arrowheads) and embedded fonts are left out; export
   text with a common font or as outlines. Its colors print in PDF and SVG; a PNG is gray. No real title block has been tried yet.
+- **A sheet as a title block** is laid at its own size: made on 24 × 36 it can't be used on another size, and a smaller sheet goes bottom right. "Room it
+  needs" is guessed for a strip at the right; set it by hand for another shape. Sheets using a block don't follow it until Update it is pressed on each.
+- Typed text is Arial, one paragraph, with no line breaks of one's own; it isn't edited on the sheet itself but in the properties.
 - Strip text is fitted with Arial's widths; other scripts are estimated.
 - A known length scales the whole item by one number, so a sketch drawn out of proportion is right only along that length.
 - A title's words are the item's title on one line; long ones run on past the drawing.

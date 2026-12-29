@@ -12,6 +12,7 @@
   import { shiftBox, unionBox, onSheet } from '$lib/sheets/layout.js';
   import { scaleOf, scaleText, knownPoints, formatFeet } from '$lib/sheets/drawing-scale.js';
   import { formatInches, formatPercent } from '$lib/sheets/inches.js';
+  import { isWords } from '$lib/sheets/words.js';
   import { CORNERS, sizeText } from '$lib/sheets/view.js';
 
   export let view;
@@ -34,7 +35,7 @@
   $: box = visit ? shiftBox($carried.placed.box, visit) : $moving ? unionBox($selectedMovable.filter((p) => $moving.ids.has(p.item.id)).map((p) => shiftBox(p.box, $moving))) : null;
   $: grip = !$hidingPlaced && !$measuring && !visit && $selectedMovable.length ? box || unionBox($selectedMovable.map((p) => p.box)) : null;
   $: says = !box ? '' : $moving?.kind === 'size'
-    ? `${sizeText(box)}${$selectedMovable.length === 1 ? ` · ${enlarged($selectedMovable[0].item, $moving.k)}` : ''}`
+    ? `${sizeText(box)}${$selectedMovable.length === 1 && !isWords($selectedMovable[0].item) ? ` · ${enlarged($selectedMovable[0].item, $moving.k)}` : ''}`
     : `${formatInches(box.x)}, ${formatInches(box.y)}`;
   $: guides = (now?.guides || []).map((g) => ({ ...g, path: g.type === 'line' ? line(g, X, Y) : gap(g, X, Y), label: g.type === 'gap' ? formatInches(g.to - g.from) : '' }));
 

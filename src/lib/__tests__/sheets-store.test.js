@@ -18,7 +18,8 @@ import * as S from '$stores/sheets.js';
 import * as A from '$stores/sheet-actions.js';
 import { placedItems } from '$stores/sheet-ink.js';
 import { startViewHistory, stopViewHistory, clearViewHistory, goBack } from '$stores/view-history.js';
-import { setTitle, setLocked } from '$lib/sheets/edits.js';
+import { takeBlockSheet } from '$stores/sheet-block.js';
+import { setTitle, setLocked, setPaper, setWords } from '$lib/sheets/edits.js';
 
 registerConfirmHost();
 let files;
@@ -216,5 +217,47 @@ describe('the list', () => {
     await asked;
     expect(get(S.sheetList).map((s) => s.id)).toEqual([id]);
     expect(A.nextSheetName()).toBe('Sheet 1');
+  });
+});
+
+describe('another sheet as the title block', () => {
+  const words = () => get(S.sheet).block.texts.map((t) => t.text);
+  /** "One" gets ink and a field, then "Two" is made and opened. @returns {Promise<string>} One's id */
+  async function twoSheets() {
+    const maker = get(S.openSheetId);
+    await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
+    A.addWordsToSheet({ id: 'project', label: 'Project', text: '{{project}}' });
+    await A.createSheet({ name: 'Two', size: 'p1824', landscape: false }); // One's save still waits
+    await settle();
+    return maker;
+  }
+  it('is taken in one step, with what was last changed there, and taken again keeps the room and the words typed', async () => {
+    const maker = await twoSheets();
+    expect(await takeBlockSheet(maker, 'One')).toEqual({ ok: true, message: '' });
+    expect(get(S.sheet)).toMatchObject({ template: 'block', block: { name: 'One', from: maker } });
+    expect(get(S.sheet).block.svg).toContain('<path');
+    expect(words()).toEqual(['{{project}}']);
+    S.undoSheet();
+    expect(get(S.sheet).block).toBeUndefined();
+    S.redoSheet();
+
+    const room = { left: 1, top: 1, right: 5, bottom: 1 };
+    S.editSheet((s) => setPaper(s, { block: { ...s.block, room }, fields: { project: 'Annex' } }));
+    await S.changeSheet('/a', maker, (s) => setWords(s, 'i2', { text: 'FOR {{project}}' }));
+    expect(words()).toEqual(['{{project}}']); // a copy
+    await takeBlockSheet(maker, 'One', { keepRoom: true });
+    expect(words()).toEqual(['FOR {{project}}']);
+    expect(get(S.sheet)).toMatchObject({ block: { room }, fields: { project: 'Annex' } });
+    expect(get(unsavedChanges)).toBe(false);
+  });
+  it('says why it can’t be, and changes nothing', async () => {
+    const maker = await twoSheets();
+    const was = get(S.sheet);
+    delete docs['1211/17'];
+    expect((await takeBlockSheet(maker, 'One')).message).toMatch(/^“One” can’t be used. 1 of its items/);
+    await S.flushSheets();
+    delete files[`/a|${maker}`];
+    expect((await takeBlockSheet(maker, 'One')).message).toMatch(/the sheet is gone/);
+    expect(get(S.sheet)).toBe(was);
   });
 });

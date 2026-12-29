@@ -16,7 +16,8 @@ import { placedItems, readSheetPage, readSheetPages, readPageRecord, readInk } f
 import { pageOrientations } from './orientation.js';
 import { rotationFor } from '$lib/page-orientation.js';
 import { readSheet, newSheet, newSheetId, serializeSheet } from '$lib/sheets/normalize.js';
-import { addItem, removeItems, placeItems, restack, freezeSheet, unfreezeSheet, renameSheet } from '$lib/sheets/edits.js';
+import { addItem, addWords, removeItems, placeItems, restack, freezeSheet, unfreezeSheet, renameSheet } from '$lib/sheets/edits.js';
+import { isWords } from '$lib/sheets/words.js';
 import { sourceKey, pageKey, sourceText, sourceProblem } from '$lib/sheets/source.js';
 import { alignPlaces, spreadPlaces, tidyPlaces } from '$lib/sheets/arrange.js';
 import { inkGeo, itemBox } from '$lib/sheets/layout.js';
@@ -58,8 +59,8 @@ export async function createSheet(o) {
   }
 }
 
-/** A sheet from its file, or throws saying why it can't be used. */
-async function readForChange(id) {
+/** A sheet from its file, its last change included, or throws saying why it can't be used. */
+export async function readSheetNow(id) {
   await flushSheets();
   const text = await readSheetFile(get(dataRoot), id);
   if (text === null) throw new Error('the sheet is gone');
@@ -70,7 +71,7 @@ async function readForChange(id) {
 
 export async function duplicateSheet(id) {
   try {
-    const doc = await readForChange(id);
+    const doc = await readSheetNow(id);
     await writeNew({ ...doc, name: `${doc.name} copy` });
   } catch (err) {
     fail('Sheet not duplicated', err);
@@ -170,14 +171,26 @@ export async function addToSheetFile(target, sources) {
   }
 }
 
+/** Typed words, or a field. @param {object} words  of lib/sheets/words.js WORDS_CHOICES */
+export function addWordsToSheet({ id: _, label: __, ...words }) {
+  let added = null;
+  editSheet((s) => {
+    const res = addWords(s, words);
+    added = res.id;
+    return res.sheet;
+  });
+  if (added) selectItem(added);
+}
+
 /** One step, however many; locked ones stay. */
 export function removeFromSheet(...ids) {
   const before = get(sheet);
   if (!before || !editSheet((s) => removeItems(s, new Set(ids)))) return;
   const gone = before.items.filter((i) => !get(sheet).items.includes(i));
+  const pages = gone.some((i) => !isWords(i));
   noteUndoToast(showToast({
-    text: gone.length === 1 ? `Removed ${itemName(gone[0])} from the sheet. Its page is not touched.`
-      : `Removed ${gone.length} items from the sheet. Their pages are not touched.`,
+    text: gone.length === 1 ? `Removed ${itemName(gone[0])} from the sheet.${pages ? ' Its page is not touched.' : ''}`
+      : `Removed ${gone.length} items from the sheet.${pages ? ' Their pages are not touched.' : ''}`,
     undo: undoSheet
   }));
 }

@@ -12,6 +12,8 @@
   import { canEditItem, setLocked } from '$lib/sheets/edits.js';
   import { hiddenStrokes } from '$lib/sheets/hide.js';
   import { isKnownSource, sourceText, sourceProblem } from '$lib/sheets/source.js';
+  import { isWords, wordsSvg } from '$lib/sheets/words.js';
+  import { SHEET_UNITS as U } from '$lib/sheets/layout.js';
   import { itemThumb } from '$lib/sheets/thumb.js';
   import { pageLabel } from '../../utils/formatting.js';
   import TextButton from '../ui/TextButton.svelte';
@@ -23,10 +25,13 @@
     // A frozen sheet's page may have moved since.
     const now = $sheet.frozen?.items?.find((i) => i.id === item.id) || item;
     return {
-      id: item.id, item, page: isKnownSource(now.source) && !p.gone ? now.source : null, from, name: item.title || from, svg: itemThumb(ink, item), problem: sourceProblem(p, item.source),
+      id: item.id, item, page: isKnownSource(now.source) && !p.gone ? now.source : null, from, name: item.title || from, words: isWords(item), svg: isWords(item) ? wordsThumb(p) : itemThumb(ink, item), problem: sourceProblem(p, item.source),
       waiting: p.state === 'loading', hidden: ink ? hiddenStrokes(ink, item).length : 0, canHide: canHide($sheet, p)
     };
   });
+
+  const wordsThumb = ({ item, box: b }) =>
+    `<svg viewBox="0 0 ${b.w * U} ${b.h * U}" width="76" height="56">${wordsSvg(item.source, { x: 0, y: 0, scale: item.scale })}</svg>`;
 
   let anchor = null; // the last row clicked without Shift, where a run of rows starts
   /** As in any list: Ctrl one more or one less, Shift all from the last one clicked. */
@@ -71,11 +76,13 @@
           <TextButton tone="link" disabled={!canEditItem($sheet, r.item)} title="Bring every hidden stroke back" on:click={() => showAllStrokes(r.id)}>Show all</TextButton></p>
       {/if}
       <div class="acts">
-        <TextButton tone="soft" disabled={!r.canHide} title={r.item.locked ? 'Unlock it first' : 'Leave strokes out on this sheet. The page is not touched'}
-          on:click={() => startHiding(r.id)}>Hide strokes…</TextButton>
+        {#if !r.words}
+          <TextButton tone="soft" disabled={!r.canHide} title={r.item.locked ? 'Unlock it first' : 'Leave strokes out on this sheet. The page is not touched'}
+            on:click={() => startHiding(r.id)}>Hide strokes…</TextButton>
+        {/if}
         <TextButton tone="soft" disabled={!!$sheet.frozen} title={r.item.locked ? 'Let it be changed again' : 'Keep it from being moved, changed or removed'}
           on:click={() => editSheet((s) => setLocked(s, r.id, !r.item.locked))}><Icon name={r.item.locked ? 'lock' : 'unlock'} size={16} />{r.item.locked ? 'Unlock' : 'Lock'}</TextButton>
-        <TextButton tone="soft" disabled={!canEditItem($sheet, r.item)} title={r.item.locked ? 'Unlock it first' : 'Take it off this sheet. The page is not touched'}
+        <TextButton tone="soft" disabled={!canEditItem($sheet, r.item)} title={r.item.locked ? 'Unlock it first' : r.words ? 'Take it off this sheet' : 'Take it off this sheet. The page is not touched'}
           on:click={() => removeFromSheet(r.id)}>Remove</TextButton>
         {#if r.page}
           <TextButton tone="soft" title="Open {pageLabel(r.page.book, r.page.page, $bookAliases)} in the Library" on:click={() => openPageInLibrary(r.page.book, r.page.page)}>Open page</TextButton>

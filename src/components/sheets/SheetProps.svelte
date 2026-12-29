@@ -3,6 +3,8 @@
   import { sheet, selectedItems } from '$stores/sheets.js';
   import { selectedPlaced } from '$stores/sheet-ink.js';
   import SheetSetup from './SheetSetup.svelte';
+  import { isWords } from '$lib/sheets/words.js';
+  import WordsProps from './WordsProps.svelte';
   import ItemProps from './ItemProps.svelte';
   import ItemArrange from './ItemArrange.svelte';
   import ManyProps from './ManyProps.svelte';
@@ -19,10 +21,15 @@
   {#if $selectedPlaced}
     <!-- A box being typed in belongs to its item, so another item gets new ones. -->
     {#key $selectedPlaced.item.id}
-      <ItemProps placed={$selectedPlaced} />
-      <ItemArrange />
-      <ItemStrokes placed={$selectedPlaced} />
-      <ItemLines placed={$selectedPlaced} />
+      {#if isWords($selectedPlaced.item)}
+        <WordsProps placed={$selectedPlaced} />
+        <ItemArrange />
+      {:else}
+        <ItemProps placed={$selectedPlaced} />
+        <ItemArrange />
+        <ItemStrokes placed={$selectedPlaced} />
+        <ItemLines placed={$selectedPlaced} />
+      {/if}
     {/key}
   {:else if $selectedItems.size > 1}
     <ManyProps />

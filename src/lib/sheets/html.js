@@ -12,6 +12,7 @@ import { escapeHtml } from '../print/print-html.js';
 import { sheetDims } from './sizes.js';
 import { frameSvg } from './frame.js';
 import { titleSvg, titleBox } from './titles.js';
+import { isWords, wordsSvg } from './words.js';
 import { NCODE_INCH } from '../print/print-layout.js';
 import { inkGeo, inkTransform, itemBox, toInk, unionBox, SHEET_UNITS as U } from './layout.js';
 import { INK_UNITS, inkPaths, visibleStrokes } from './ink.js';
@@ -44,9 +45,12 @@ function inkSvg(sheet, items, strokesOf = null) {
   return `<g fill="none" stroke="${PRINT_INK}" stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
 }
 
-/** What is printed besides the ink: what the template has, unless only some items are drawn, and the titles under them. `k`: how large the print is. */
-const wordsSvg = (sheet, items, { frame = true, k = 1 } = {}) =>
-  (frame ? frameSvg(sheet) : '') + items.map(({ item, geo }) => titleSvg(item, itemBox(item, geo), k)).join('');
+/** What is printed besides the ink: what the template has, unless only some items are drawn, the titles under them and typed words. `k`: how large the print is. */
+const allWordsSvg = (sheet, items, { frame = true, k = 1 } = {}) =>
+  (frame ? frameSvg(sheet) : '') + items.map(({ item, geo }) => {
+    const box = itemBox(item, geo);
+    return isWords(item) ? wordsSvg(item.source, { ...box, scale: item.scale }) : titleSvg(item, box, k);
+  }).join('');
 
 /** What a picture takes in, inches: the paper, or the items `only` names with their lines' whole width. */
 export function pictureArea(sheet, inkOf, only = null) {
@@ -76,7 +80,7 @@ export function sheetSvgFile(sheet, inkOf, { only = null, paper = true, px = nul
   const size = px ? `width="${px.w}" height="${px.h}" preserveAspectRatio="none"` : `width="${round4(area.w)}in" height="${round4(area.h)}in"`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n${svgOpen(area, size, 'version="1.1" ')}<title>${escapeHtml(sheet.name)}</title>`
     + (paper ? `<rect x="${units(area.x)}" y="${units(area.y)}" width="${units(area.w)}" height="${units(area.h)}" fill="#fff"/>` : '')
-    + `${inkSvg(sheet, items)}${wordsSvg(sheet, items, { frame: !only })}</svg>\n`;
+    + `${inkSvg(sheet, items)}${allWordsSvg(sheet, items, { frame: !only })}</svg>\n`;
 }
 const round4 = (n) => Math.round(n * 1e4) / 1e4;
 
@@ -90,7 +94,7 @@ export function sheetHtml(sheet, inkOf, k = 1) {
   const [w, h] = [d.w * k, d.h * k];
   const items = drawnItems(sheet, inkOf, null);
   return documentOf(sheet, w, h, `body{position:relative;width:${w}in;height:${h}in;overflow:hidden}`,
-    `${svgOpen({ x: 0, y: 0, ...d }, `width="${w}in" height="${h}in"`)}${inkSvg(sheet, items)}${wordsSvg(sheet, items, { k })}</svg>`);
+    `${svgOpen({ x: 0, y: 0, ...d }, `width="${w}in" height="${h}in"`)}${inkSvg(sheet, items)}${allWordsSvg(sheet, items, { k })}</svg>`);
 }
 
 /* ---------- Letter pages ---------- */
@@ -120,7 +124,7 @@ export function tiledHtml(sheet, inkOf) {
   const { page, live } = plan;
   const items = drawnItems(sheet, inkOf, null);
   const size = `width="${page.w}in" height="${page.h}in"`;
-  const words = wordsSvg(sheet, items);
+  const words = allWordsSvg(sheet, items);
   const once = words && `<defs><g id="words">${words}</g></defs>`;
   const body = tilesOf(dims, plan).map((t, i) => {
     const strokesOf = (item, ink, geo) => {

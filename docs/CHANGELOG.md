@@ -6,6 +6,18 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Sheets: your own ink as the title block (December 2026)
+
+Josh wants title blocks in his own hand and has no Ncode paper near 24 × 36. A sheet can now be another sheet's title block, with typed fields
+placed on it. Before, it took Export → SVG and importing that, and handwriting can't hold a project name that changes.
+
+- **Fields are items on the sheet**, not a form in the title block: they are dragged to the box drawn for them, with the snaps, locks and undo there are.
+- **The words go beside the drawing, not into its SVG** (`block.texts`), so a long name still wraps and shrinks. That needs file version 3.
+- **A copy with Update it**, not a live link: a printed set must not change because its title block was edited, and a frozen sheet must be whole by itself.
+- The ink still goes through the SVG cleaner: one way in for every block, and it is cleaned again on opening like the rest.
+- Rejected: showing a field's value on the sheet that defines it (it would look like a finished sheet); a separate list of templates (a sheet already is one).
+- Measured, 24 × 36: the saved PDF is 36.0 × 24.0 in with the block where it lay and its words as text; half size 18 × 12; SVG, PNG and Letter tiles alike.
+
 ## Unreleased — Sheets, slice 5: architectural sheets (December 2026)
 
 A border, a title strip or one's own SVG title block round the drawing; a known length in a sketch gives it a drawing scale; titles

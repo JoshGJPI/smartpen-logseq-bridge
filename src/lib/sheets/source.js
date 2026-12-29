@@ -3,7 +3,7 @@
  *   { kind: 'page', book, page }
  *   { kind: 'sketch', book, page, line }   a marked sketch: the ink linked to that transcript line
  *   { kind: 'strokes', book, page, ids }   strokes picked in the Editor
- * or a kind a later version made, which is kept and drawn as an empty box. `hidden` / `only` (hide.js) work on top.
+ * or typed words (words.js), or a kind a later version made, which is kept and drawn as an empty box. `hidden` / `only` (hide.js) work on top.
  */
 import { plural } from '../plural.js';
 
@@ -37,6 +37,7 @@ export function inkOfSource(ink, source) {
 
 /** Where an item comes from, in words. `pageName`: its page's name. */
 export function sourceText(source, pageName) {
+  if (source.kind === 'text') return source.text.trim() || 'Empty text';
   if (source.kind === 'page') return pageName;
   if (source.kind === 'sketch') return `Sketch on ${pageName}`;
   if (source.kind === 'strokes') return `${source.ids.length.toLocaleString()} ${plural(source.ids.length, 'stroke')} from ${pageName}`;

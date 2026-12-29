@@ -193,6 +193,16 @@ As built (slice 5), "Around the drawing" on any paper size:
 - True size from its width and height (in, mm, pt; px at 96 to the inch, or 72 when only that gives a paper size). A full sheet covers the paper;
   a smaller block goes bottom right, by the border's edges. "Room it needs" sets the dashed line.
 - `{{project}}`, `{{title}}`, `{{date}}`, `{{drawn by}}`, `{{sheet number}}`; any other name becomes a field of its own. Text in the file doesn't wrap.
+- **One of your sheets as the title block**: a title block made of your own ink needs no 24 × 36 paper and no other program. Lay it out on a sheet
+  of that size, add its fields (Add → Text), and on any other sheet choose Template → My title block → that sheet. It lies exactly where it lay.
+  - It is a copy, so changing the first sheet later changes no other. **Update it** copies it again and keeps the words typed and the room set.
+  - Refused with the reason: nothing on it, an item that can't be drawn, a title block of its own, larger than the paper, too much ink.
+
+### Text
+
+Add → Text puts typed words on a sheet: plain ones, or a field such as `{{project}}`. They are items, so moving, resizing, snapping, locking and
+undo are the same. A box has room across, a letter height (of a capital, as on drawings), at most so many lines, a side and a weight. Longer words wrap, then
+shrink; on one line they keep their baseline, so they stay on a line ruled by hand. Arial, black. On the sheet itself a field prints as typed.
 
 ### Printing
 
@@ -216,15 +226,19 @@ under a lock. Edits save as they are made, with an undo stack belonging to the s
   "spacing": 1, "lineWidthMm": 0.5,
   "items": [{ "id": "…", "source": { "kind": "page", "book": "1211", "page": "17" },
               // or { "kind": "sketch", "book", "page", "line" }, { "kind": "strokes", "book", "page", "ids" }
+              // or { "kind": "text", "text", "width", "height", "lines", "bold", "align" }   inches at scale 1; height: a capital's
               "x": 4.5, "y": 2.2, "scale": 2.4, "crop": "ink", "locked": false,
               "hidden": ["s1765…"],            // or "only": [ids] after Keep only
               "ink": { "pressure": "marked", "profile": { }, "weight": 1, "grow": true },
               "known": { "a": { "x": 10.2, "y": 41.33 }, "b": { "x": 32.21, "y": 41.28 }, "feet": 12.5 },  // page units, unturned; absent when none
               "under": { "number": "1", "scale": true } }],                       // the title under it; absent when none
-  "block": { "name", "svg", "viewBox", "w", "h", "room": { "left", "top", "right", "bottom" } } }   // your title block, cleaned
+  "block": { "name", "svg", "viewBox", "w", "h", "room": { "left", "top", "right", "bottom" },
+             // made from a sheet: "from": its id, "texts": [{ a text source without "kind", "x", "y", "scale" }]
+             } }   // your title block, cleaned
 ```
 
-`version` is 2 only while an item has `under`, which an older app would leave off the print without a word; it refuses such a file. It also
+`version` is 2 only while an item has `under`, and 3 while the title block has `texts`, which an older app would leave off the print without a word; it refuses such a file.
+Typed words among the items need neither: an older app shows an empty box and asks before it prints. It also
 refuses the new templates. `known` alone prints nothing, so it stays version 1.
 
 A frozen sheet has `"frozen": { "at", "pages": { "1211/17": … }, "items": { "<item id>": [stroke ids] } }`: the ink, and which of it a

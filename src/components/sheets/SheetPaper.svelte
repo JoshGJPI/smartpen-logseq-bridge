@@ -18,6 +18,7 @@
   import { sourceProblem } from '$lib/sheets/source.js';
   import { SHEET_UNITS as U, shiftCss } from '$lib/sheets/layout.js';
   import { frameSvg } from '$lib/sheets/frame.js';
+  import { isWords, wordsSvg } from '$lib/sheets/words.js';
   import SheetItem from './SheetItem.svelte';
   import ItemTitle from './ItemTitle.svelte';
   import SheetGrid from './SheetGrid.svelte';
@@ -39,7 +40,7 @@
   const MAX_LAYERS = 12;
   $: layers = !$hidingPlaced && $placedItems.length <= MAX_LAYERS;
 
-  const isBlank = (p) => !!p.ink && !visibleStrokes(p.ink, p.item).length;
+  const isBlank = (p) => (isWords(p.item) ? !p.item.source.text.trim() : !!p.ink && !visibleStrokes(p.ink, p.item).length);
 </script>
 
 <svg {width} {height} aria-hidden="true">
@@ -49,7 +50,7 @@
     <rect class="margin" x={area.x0 * U} y={area.y0 * U} width={(area.x1 - area.x0) * U} height={(area.y1 - area.y0) * U} />
     <g class="ink">
       {#each $placedItems as p (p.item.id)}
-        {#if p.ink}
+        {#if p.ink && !isWords(p.item)}
           <g class:faded={$hidingPlaced && $hidingPlaced.item.id !== p.item.id} class:layer={layers || lifted?.has(p.item.id)} style:transform={$moving?.ids.has(p.item.id) ? shift : null}>
             {#if $hidingPlaced && $hidingPlaced.item.id === p.item.id}<HiddenInk ink={p.ink} item={p.item} geo={p.geo} />{/if}
             <SheetItem ink={p.ink} item={p.item} geo={p.geo} lineWidthMm={$sheet.lineWidthMm} />
@@ -64,12 +65,15 @@
     <g class:faded={$hidingPlaced}>
       {@html frame}
       {#each $placedItems as p (p.item.id)}{#if p.item.under && p.ink}<ItemTitle {p} moving={$moving} />{/if}{/each}
+      {#each $placedItems as p (p.item.id)}
+        {#if isWords(p.item)}<g style:transform={$moving?.ids.has(p.item.id) ? shift : null}>{@html wordsSvg(p.item.source, { ...p.box, scale: p.item.scale })}</g>{/if}
+      {/each}
     </g>
     {#each $placedItems as p (p.item.id)}
       {#if !p.ink || isBlank(p)}
         <g style:transform={$moving?.ids.has(p.item.id) ? shift : null}>
           <rect class="empty" x={p.box.x * U} y={p.box.y * U} width={p.box.w * U} height={p.box.h * U} />
-          <text class="note" x={(p.box.x + p.box.w / 2) * U} y={(p.box.y + p.box.h / 2) * U} font-size={(13 / view.z) * U}>{itemName(p.item)}: {sourceProblem(p, p.item.source) || 'None of its ink shows'}</text>
+          <text class="note" x={(p.box.x + p.box.w / 2) * U} y={(p.box.y + p.box.h / 2) * U} font-size={(13 / view.z) * U}>{isWords(p.item) ? itemName(p.item) : `${itemName(p.item)}: ${sourceProblem(p, p.item.source) || 'None of its ink shows'}`}</text>
         </g>
       {/if}
     {/each}

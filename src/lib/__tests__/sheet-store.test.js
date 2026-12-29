@@ -35,13 +35,13 @@ describe('saveSheetText', () => {
   });
   it('leaves a corrupt or a newer file as it is', async () => {
     put('s123456', '{ half');
-    put('s654321', text({ version: 3 }));
+    put('s654321', text({ version: 99 }));
     await expect(saveSheetText(root, 's123456', text())).rejects.toThrow(/left as it is/);
     await expect(saveSheetText(root, 's654321', text())).rejects.toThrow(/newer/);
     expect(await readSheetText(root, 's123456')).toBe('{ half');
   });
   it('refuses text that is no sheet, and a data folder that went away', async () => {
-    for (const bad of ['', '[]', '{}', '{"version":"1"}', '{"version":3}']) {
+    for (const bad of ['', '[]', '{}', '{"version":"1"}', '{"version":99}']) {
       await expect(saveSheetText(root, 's123456', bad, { create: true })).rejects.toThrow(/not a sheet/);
     }
     const gone = path.join(root, 'gone');
