@@ -5,11 +5,12 @@
   import { sourceText } from '$lib/sheets/source.js';
   import { canEditItem, editItem, setLocked, setTitle, setCrop } from '$lib/sheets/edits.js';
   import { moveTo, rescale, resizeTo, centerIn, fitTo, isInside } from '$lib/sheets/layout.js';
-  import { drawArea } from '$lib/sheets/sizes.js';
+  import { drawArea, hasBorder } from '$lib/sheets/sizes.js';
   import { pageLabel } from '../../utils/formatting.js';
   import Segmented from '../ui/Segmented.svelte';
   import TextButton from '../ui/TextButton.svelte';
   import InchField from './InchField.svelte';
+  import ItemScale from './ItemScale.svelte';
 
   /** One of stores/sheet-ink.js placedItems. */
   export let placed;
@@ -17,6 +18,8 @@
   $: ({ item, geo, box } = placed);
   $: off = !canEditItem($sheet, item);
   $: area = drawArea($sheet);
+  // With room below for the title under it.
+  $: room = { ...area, y1: area.y1 - (box.under || 0) };
   $: from = sourceText(item.source, pageLabel(item.source.book, item.source.page, $bookAliases));
   const edit = (fn) => editSheet((s) => editItem(s, item.id, fn));
 </script>
@@ -38,17 +41,19 @@
 </div>
 <div class="enlarged"><InchField label="Enlarged" value={item.scale} percent disabled={off} onCommit={(v) => edit((i) => rescale(i, geo, v))} /></div>
 <p class="hint">100% is the size it was drawn.</p>
-{#if !isInside(box, area)}<p class="outside">It goes past the margin.</p>{/if}
+{#if !isInside(box, area)}<p class="outside">It goes past the {hasBorder($sheet) ? 'dashed line' : 'margin'}.</p>{/if}
 
 <div class="place">
-  <TextButton tone="link" disabled={off} on:click={() => edit((i) => fitTo(i, geo, area))}>Fit to margins</TextButton>
-  <TextButton tone="link" disabled={off} on:click={() => edit((i) => centerIn(i, geo, area))}>Center</TextButton>
+  <TextButton tone="link" disabled={off} on:click={() => edit((i) => fitTo(i, geo, room))}>{hasBorder($sheet) ? 'Fit inside' : 'Fit to margins'}</TextButton>
+  <TextButton tone="link" disabled={off} on:click={() => edit((i) => centerIn(i, geo, room))}>Center</TextButton>
   <TextButton tone="link" disabled={off} on:click={() => edit((i) => centerIn(i, geo, area, { down: false }))}>Center across</TextButton>
 </div>
 
 <h4>Crop to</h4>
 <Segmented label="Crop to" value={item.crop} onChange={(v) => editSheet((s) => setCrop(s, item.id, v))}
   items={[{ id: 'ink', label: 'Shown ink', disabled: off }, { id: 'page', label: 'Whole page', disabled: off }]} />
+
+<ItemScale {placed} />
 
 <style>
   h3 { overflow-wrap: anywhere; }

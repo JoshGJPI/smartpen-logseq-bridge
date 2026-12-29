@@ -40,28 +40,31 @@ export const isDoublePress = (a, b) => !!a && a.id === b.id && b.t - a.t < 500 &
 
 /**
  * A key on the Sheets view, or null. The caller has already stood down for typing, dialogs and handled keys.
- * `hiding`: strokes are being hidden, where Escape is Done and Delete does nothing (it would take the whole item off).
- * @returns {'undo'|'redo'|'zoom-in'|'zoom-out'|'fit'|'remove'|'deselect'|'start-hiding'|'hide'|'show'|'only'|'done'
+ * `mode`: 'hide' while strokes are being hidden, 'measure' while measuring; there Escape is Done and Delete does nothing (it
+ * would take the whole item off).
+ * @returns {'undo'|'redo'|'zoom-in'|'zoom-out'|'fit'|'remove'|'deselect'|'start-hiding'|'measure'|'hide'|'show'|'only'|'done'
  *   |'all'|'forward'|'back'|'front'|'bottom'|null}
  */
-export function sheetKey(e, hiding = false) {
+export function sheetKey(e, mode = '') {
   if (e.altKey) return null;
   const k = String(e.key || '').toLowerCase();
   if (e.ctrlKey || e.metaKey) {
     if (k === 'z') return e.shiftKey ? 'redo' : 'undo';
     if (k === 'y' && !e.shiftKey) return 'redo';
-    if (hiding) return null;
+    if (mode) return null;
     if (k === 'a' && !e.shiftKey) return 'all';
     // By `code` too: with Shift these keys type { and }.
     if (k === ']' || e.code === 'BracketRight') return e.shiftKey ? 'front' : 'forward';
     if (k === '[' || e.code === 'BracketLeft') return e.shiftKey ? 'bottom' : 'back';
     return null;
   }
-  if (hiding) {
+  if (k === 'm') return 'measure';
+  if (mode) {
     if (k === 'delete' || k === 'backspace') return null;
-    const tool = { h: 'hide', b: 'show', k: 'only', escape: 'done' }[k];
-    if (tool) return tool;
-  } else if (k === 'h') return 'start-hiding';
+    if (k === 'escape') return 'done';
+  }
+  if (k === 'h') return mode === 'hide' ? 'hide' : 'start-hiding';
+  if (mode === 'hide' && (k === 'b' || k === 'k')) return k === 'b' ? 'show' : 'only';
   return { '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out', '−': 'zoom-out', 0: 'fit', delete: 'remove', backspace: 'remove', escape: 'deselect' }[k] || null;
 }
 

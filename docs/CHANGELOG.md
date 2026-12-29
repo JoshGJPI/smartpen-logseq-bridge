@@ -6,6 +6,26 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Sheets, slice 5: architectural sheets (December 2026)
+
+A border, a title strip or one's own SVG title block round the drawing; a known length in a sketch gives it a drawing scale; titles
+under items; Measure (M). Sizes and rules: [SHEETS-SPEC.md](SHEETS-SPEC.md) "Two scales" and "Templates". On a plain sheet only the
+Template list, the Measure button and a folded "Title and scale" are new.
+
+- **The known length is two points of the unturned page in Ncode plus feet**, not stroke ids: moving, resizing, hiding, Set time, a volume
+  move and turning the page all leave it right without any code of their own.
+- **Half size states its own scale** (1-1/2" becomes 3/4"). Rejected: "at full size", which is easily missed on the paper in hand.
+- **The file says version 2 only when an item has a title under it**; an older app would print it without. Everything else opens as before.
+- **An imported SVG is rebuilt, not filtered**: our own XML reader, then a writer that knows only drawing elements and attributes. Its
+  style sheet is written onto the elements and dropped. It ends up in a document we rasterize and in the window itself, so nothing unknown
+  passes. `<use>` bombs, nesting and made-to-be-slow style sheets are refused by count. Rejected: DOMParser plus a block list, and a library.
+- **The title block is kept in the sheet file**, so moving the original never breaks a sheet; duplicate a sheet to use its block again.
+- **Dashed line 1/2" inside the border** for Fit and snapping, so that a fitted drawing doesn't touch the border.
+- Letter tiles draw the frame and titles once and refer to them, or an SVG logo would be in the file sixteen times.
+- A ticked checkbox no longer takes the sheet's keys (M, Ctrl Z) until something else is clicked.
+- Measured in saved files, 24 × 36: border at 1.500 / 0.750 / 35.250 / 23.250 in; 12'-6" at 1-1/2" = 1'-0" is 18.768 in over the ink, 18.75 plus
+  the line's 0.018; half size 9.385 in, stated 3/4"; the Letter pages put together equal the PDF pixel for pixel; text stays text.
+
 ## Unreleased — Sheets, slice 4: smooth lines, dots, sketches, exports (December 2026)
 
 Enlarged ink is drawn smooth, single taps of the pen print as dots, marked sketches and Editor selections can go on a sheet,

@@ -1,5 +1,5 @@
 <!--
-  SheetPaper.svelte: the paper with its margins, grid, ink and caption, all in SHEET_UNITS inside one transform, so looking
+  SheetPaper.svelte: the paper with its margins, grid and ink, and what the template and the titles print, all in SHEET_UNITS inside one transform, so looking
   around redraws no ink. The PDF (lib/sheets/html.js) draws the same paths with the same transforms.
 
   Each item has a layer of its own, so nothing but its own ink is painted again when it changes, and a drag (a CSS
@@ -17,8 +17,9 @@
   import { visibleStrokes } from '$lib/sheets/ink.js';
   import { sourceProblem } from '$lib/sheets/source.js';
   import { SHEET_UNITS as U, shiftCss } from '$lib/sheets/layout.js';
-  import { captionPlace, CAPTION_FONT } from '$lib/sheets/html.js';
+  import { frameSvg } from '$lib/sheets/frame.js';
   import SheetItem from './SheetItem.svelte';
+  import ItemTitle from './ItemTitle.svelte';
   import SheetGrid from './SheetGrid.svelte';
   import HiddenInk from './HiddenInk.svelte';
 
@@ -32,7 +33,7 @@
 
   $: dims = sheetDims($sheet);
   $: area = drawArea($sheet);
-  $: caption = captionPlace($sheet);
+  $: frame = frameSvg($sheet);
   $: shift = $moving ? shiftCss($moving) : '';
 
   const MAX_LAYERS = 12;
@@ -59,9 +60,11 @@
         <g class="layer" style:transform={shiftCss(visit)}><SheetItem ink={$carried.placed.ink} item={$carried.placed.item} geo={$carried.placed.geo} lineWidthMm={$sheet.lineWidthMm} /></g>
       {/if}
     </g>
-    {#if caption}
-      <text class="caption" x={caption.x} y={caption.y} font-size={caption.size} style:font-family={CAPTION_FONT}>{caption.text}</text>
-    {/if}
+    <!-- Made by the app from the sheet's fields, and a title block cleaned by lib/sheets/svg-clean.js. -->
+    <g class:faded={$hidingPlaced}>
+      {@html frame}
+      {#each $placedItems as p (p.item.id)}{#if p.item.under && p.ink}<ItemTitle {p} moving={$moving} />{/if}{/each}
+    </g>
     {#each $placedItems as p (p.item.id)}
       {#if !p.ink || isBlank(p)}
         <g style:transform={$moving?.ids.has(p.item.id) ? shift : null}>
@@ -82,7 +85,6 @@
   /* In layers of their own, or every loop repaints them too (58 ms instead of 158 on a page of 4,665 strokes over another). */
   .faded { opacity: 0.16; will-change: opacity; }
   .layer { will-change: transform; }
-  .caption { fill: var(--ink); font-style: italic; text-anchor: middle; }
   rect.empty { stroke: var(--attention); stroke-dasharray: 5 4; }
   .note { fill: var(--attention); font-family: var(--font-body); text-anchor: middle; }
 </style>

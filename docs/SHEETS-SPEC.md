@@ -1,6 +1,6 @@
 # Sheets: ink laid out for large prints — spec
 
-Status: **slices 1 to 4 built 2026-12-29 (unreleased); slice 5 not started.** Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
+Status: **all five slices built 2026-12-29 (unreleased).** What each one built is under [Slices](#slices) and in the "As built" notes. Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
 drawings; it works: bring in a page, hide strokes, set the lines, drag, snap, measure).
 
 ## Goal
@@ -129,6 +129,16 @@ enlarged, up to 4× and no further. A one-point stroke is a round dot.
 
 Freehand ink is not to scale throughout, so real lengths say "about" and titles say "(approx.)" or "NTS".
 
+As built (slice 5), the item's **Title and scale**, folded away until used:
+
+- **Mark a known length…**: click its two ends (points snap to stroke ends and points within 10 px; Shift: straight across or down), type
+  `12'-6"`. A bare number is feet; `12-6` is refused, since it could be read two ways. Marking never changes the item's size.
+- The list then shows the scale it has ("about 2.37" = 1'-0"") and sizes the item to a standard one: jpi-tools' list and names, with 3/32",
+  3/16", 3/8" and the engineering scales 1" = 10' to 100' added. Resizing by a corner snaps to them, with the scale beside the pointer.
+- **A title under it**: number, the item's title in capitals, and NTS, or "SCALE: … (APPROX.)" once switched on, which needs a known length.
+- **Measure** (M): two points, in sheet inches, across and down; on an item with a known length also about the real length. Both points
+  must be on that item. It works on locked and frozen items, changes nothing and prints nothing.
+
 ### Snapping
 
 Excalidraw's rules, read from the 0.17.6 build jpi-tools uses, and what changes here:
@@ -155,7 +165,9 @@ As built (slice 3):
 - While resizing, "near" is how far the corner under the pointer would jump, so a long flat item doesn't leap for a match
   of its short side.
 - Tidy up keeps reading order, or packs the tallest first when that doesn't fit; when neither fits it changes nothing and says so.
-- Not built: 6" modules, and snapping to drawing scales (slice 5). Titles aren't drawn under items yet, so gaps go by the ink.
+- Not built: 6" modules.
+- Slice 5: with a known length, resizing snaps to the drawing scales instead of percentages. The title under an item (0.55") counts in
+  gaps, Tidy up, Fit and the margin warning; aligning goes by the ink.
 
 ### Templates
 
@@ -165,6 +177,23 @@ As built (slice 3):
   cleaned first: no scripts, no outside links.
 - PDF title blocks would be turned into an image by the current route. Keeping them vector needs a PDF library, so later.
 
+As built (slice 5), "Around the drawing" on any paper size:
+
+| | Short side 18" and up | Smaller |
+|---|---|---|
+| Border, left (binding) / other sides | 1 1/2" / 3/4" | 3/4" / 1/2" |
+| Title strip, inside the right edge | 3" | 2" |
+| Kept clear inside the border (the dashed line) | 1/2" | 1/4" |
+
+- Fit, Center, Tidy up and snapping use the dashed line, so ink never sits on the border itself.
+- Strip fields: project, title, date, drawn by, sheet number. All free text; the app never fills in a project number. Long text wraps, then shrinks.
+- **My title block…** copies the SVG into the sheet file. It is read by our own strict XML reader and written out again from a list of allowed
+  elements and attributes, on import and again each time the sheet opens; what was left out is named. Pictures inside the file (PNG,
+  JPEG) stay. Refused with the reason: not an SVG, damaged, no size, larger than the paper, too detailed.
+- True size from its width and height (in, mm, pt; px at 96 to the inch, or 72 when only that gives a paper size). A full sheet covers the paper;
+  a smaller block goes bottom right, by the border's edges. "Room it needs" sets the dashed line.
+- `{{project}}`, `{{title}}`, `{{date}}`, `{{drawn by}}`, `{{sheet number}}`; any other name becomes a field of its own. Text in the file doesn't wrap.
+
 ### Printing
 
 Full size; half size (24×36 becomes 12×18, with printed scale titles halved to match); or tiles on Letter with crop
@@ -172,7 +201,8 @@ marks. White paper and black ink, as now. PDF only at first: the plotter's own d
 
 As built (slice 4), Export…: PDF (full, half, Letter tiles), PNG (100 to 600 dpi, white or transparent) and SVG (inches,
 strokes as lines, not outlines). PNG and SVG take the sheet or only the selected items, cropped to them. A frozen sheet exports its copy.
-Slice 5: scale titles must be halved at half size (`sheetHtml(sheet, inkOf, k)` knows `k`).
+As built (slice 5): **a stated scale is the one true for that print**: 1-1/2" = 1'-0" reads 3/4" = 1'-0" at half size. Someone puts a scale on
+the paper in hand, and "at full size" is easily missed. Letter tiles are true size, so theirs stays.
 
 ### Storage
 
@@ -189,8 +219,13 @@ under a lock. Edits save as they are made, with an undo stack belonging to the s
               "x": 4.5, "y": 2.2, "scale": 2.4, "crop": "ink", "locked": false,
               "hidden": ["s1765…"],            // or "only": [ids] after Keep only
               "ink": { "pressure": "marked", "profile": { }, "weight": 1, "grow": true },
-              "known": null }] }               // a marked real length, for drawing scale
+              "known": { "a": { "x": 10.2, "y": 41.33 }, "b": { "x": 32.21, "y": 41.28 }, "feet": 12.5 },  // page units, unturned; absent when none
+              "under": { "number": "1", "scale": true } }],                       // the title under it; absent when none
+  "block": { "name", "svg", "viewBox", "w", "h", "room": { "left", "top", "right", "bottom" } } }   // your title block, cleaned
 ```
+
+`version` is 2 only while an item has `under`, which an older app would leave off the print without a word; it refuses such a file. It also
+refuses the new templates. `known` alone prints nothing, so it stays version 1.
 
 A frozen sheet has `"frozen": { "at", "pages": { "1211/17": … }, "items": { "<item id>": [stroke ids] } }`: the ink, and which of it a
 sketch had then. `source` still follows Set time and volume moves while frozen; the copy never changes.
@@ -207,7 +242,10 @@ Each can ship alone.
 3. **Drag, resize, snap.** (Built.) `lib/sheets/snap.js`, pure and unit tested; guides, rulers, align, Tidy up, keyboard. Largest.
 4. **Finish.** (Built.) Smoothed curves, marked sketches and Editor selections as sources, following Set time and volume moves,
    half size, tiles on Letter, PNG and SVG export.
-5. **Architectural.** Border and title strip, your title block, known lengths, drawing scales, Measure.
+5. **Architectural.** (Built.) Border and title strip, your title block, known lengths, drawing scales, titles under items, Measure.
+   `lib/sheets/`: frame, title-block, svg-read / svg-style / svg-clean, drawing-scale, titles, text, measure.
+
+Not built: a tag's block as a source, 6" modules, PDF title blocks, colored PNG.
 
 Touches: `lib/navigation.js`, `DestinationSwitch`, view history, `lib/shortcuts.js`, `electron/main.cjs`, `preload.cjs`.
 The mockup's snap and loop code is a starting point, not finished code.
@@ -221,5 +259,5 @@ The mockup's snap and loop code is a starting point, not finished code.
 | S3 | Pressure on a page nothing is marked on: even lines, or use the recorded pressure? | As marked, one click to All ink |
 | S4 | Colored ink or paper tint on prints? | **Decided: black on white** |
 | S5 | PNG or SVG as well as PDF, for sharing? | **Decided: yes, in slice 4** |
-| S6 | "SCALE: … (approx.)" under freehand sketches, or always NTS? | NTS unless switched on (slice 5) |
-| S7 | Which title block, as SVG? | Later (slice 5) |
+| S6 | "SCALE: … (approx.)" under freehand sketches, or always NTS? | **Decided: NTS unless switched on** (built) |
+| S7 | Which title block, as SVG? | **Josh's own, later**: import is built, his file is still to be tried |

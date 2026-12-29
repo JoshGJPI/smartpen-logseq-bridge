@@ -173,7 +173,14 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   with Show only these pages; there is no "Clear canvas first").
 - Over-300-line components remain (CLAUDE.md "Known limitations").
 
-## Sheets (slices 1 to 4, unreleased)
+## Sheets (unreleased)
+
+- **Title block SVG**: text doesn't wrap or shrink, so a long project name runs past its box. Masks, filters, patterns and embedded fonts are left out; export
+  text with a common font or as outlines. Its colors print in PDF and SVG; a PNG is gray. No real title block has been tried yet.
+- Strip text is fitted with Arial's widths; other scripts are estimated.
+- A known length scales the whole item by one number, so a sketch drawn out of proportion is right only along that length.
+- A title's words are the item's title on one line; long ones run on past the drawing.
+- Measure gives real lengths only when both points are on one item with a known length.
 
 - Zooming repaints every item: about a second a step with two of the densest pages (P56) all with pressure, and a press right after it can wait as long. Above 12 items a press, a drop and a pan repaint too.
 - While resizing, the ink is a stretched picture; it is drawn sharp on release.

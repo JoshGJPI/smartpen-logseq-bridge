@@ -7,8 +7,10 @@
   import { selectedItems } from '$stores/sheets.js';
   import { placedItems } from '$stores/sheet-ink.js';
   import { hidingPlaced } from '$stores/sheet-hide.js';
+  import { measuring } from '$stores/sheet-measure.js';
   import { moving, selectedMovable, carried } from '$stores/sheet-move.js';
-  import { shiftBox, unionBox } from '$lib/sheets/layout.js';
+  import { shiftBox, unionBox, onSheet } from '$lib/sheets/layout.js';
+  import { scaleOf, scaleText, knownPoints, formatFeet } from '$lib/sheets/drawing-scale.js';
   import { formatInches, formatPercent } from '$lib/sheets/inches.js';
   import { CORNERS, sizeText } from '$lib/sheets/view.js';
 
@@ -26,14 +28,24 @@
   $: X = (x) => view.x + x * view.z;
   $: Y = (y) => view.y + y * view.z;
 
-  $: chosen = $placedItems.filter((p) => $selectedItems.has(p.item.id));
+  // Nothing lies over the ink whose ends are being picked.
+  $: chosen = $measuring ? [] : $placedItems.filter((p) => $selectedItems.has(p.item.id));
   $: now = visit || $moving;
   $: box = visit ? shiftBox($carried.placed.box, visit) : $moving ? unionBox($selectedMovable.filter((p) => $moving.ids.has(p.item.id)).map((p) => shiftBox(p.box, $moving))) : null;
-  $: grip = !$hidingPlaced && !visit && $selectedMovable.length ? box || unionBox($selectedMovable.map((p) => p.box)) : null;
+  $: grip = !$hidingPlaced && !$measuring && !visit && $selectedMovable.length ? box || unionBox($selectedMovable.map((p) => p.box)) : null;
   $: says = !box ? '' : $moving?.kind === 'size'
-    ? `${sizeText(box)}${$selectedMovable.length === 1 ? ` · ${formatPercent($selectedMovable[0].item.scale * $moving.k)}` : ''}`
+    ? `${sizeText(box)}${$selectedMovable.length === 1 ? ` · ${enlarged($selectedMovable[0].item, $moving.k)}` : ''}`
     : `${formatInches(box.x)}, ${formatInches(box.y)}`;
   $: guides = (now?.guides || []).map((g) => ({ ...g, path: g.type === 'line' ? line(g, X, Y) : gap(g, X, Y), label: g.type === 'gap' ? formatInches(g.to - g.from) : '' }));
+
+  const enlarged = (item, k) => (item.known ? scaleText(scaleOf(item) * k) : formatPercent(item.scale * k));
+
+  // The length marked on the one item selected, while it lies still.
+  $: marked = !$moving && !visit && !$hidingPlaced && chosen.length === 1 && chosen[0].geo && chosen[0].item.known ? markOf(chosen[0], X, Y) : null;
+  function markOf(p, X, Y) {
+    const [a, b] = knownPoints(p.item.known, p.geo.rotation).map((q) => onSheet(p.item, p.geo, q)).map((q) => ({ x: X(q.x), y: Y(q.y) }));
+    return { a, b, text: formatFeet(p.item.known.feet, 1 / 16) };
+  }
 
   const line = (g, X, Y) => (g.axis === 'x' ? `M${X(g.at)} ${Y(g.from)}V${Y(g.to)}` : `M${X(g.from)} ${Y(g.at)}H${X(g.to)}`);
   /** A length with a tick at each end. */
@@ -53,6 +65,10 @@
   {/each}
   {#if picked && chosen.length > 1}<rect class="all" {...px(picked, view)} />{/if}
   {#if visit}<rect class="picked" {...px(box, view)} />{/if}
+  {#if marked}
+    <path class="known" d="M{marked.a.x} {marked.a.y}L{marked.b.x} {marked.b.y}" />
+    <text class="says" x={(marked.a.x + marked.b.x) / 2} y={(marked.a.y + marked.b.y) / 2 - 8}>{marked.text}</text>
+  {/if}
   {#if grip}
     {#each CORNERS as c}
       <rect class="handle" x={X(grip.x + (c.x > 0 ? grip.w : 0)) - 4.5} y={Y(grip.y + (c.y > 0 ? grip.h : 0)) - 4.5} width="9" height="9" />
@@ -80,6 +96,7 @@
   .all { stroke: var(--link); stroke-width: 1; stroke-dasharray: 3 3; }
   .handle { fill: var(--paper); stroke: var(--link); stroke-width: 1.6; }
   .rubber { fill: var(--link); fill-opacity: 0.08; stroke: var(--link); stroke-width: 1; }
+  .known { fill: none; stroke: var(--link); stroke-width: 1.6; stroke-dasharray: 6 4; }
   .guide { fill: none; stroke: var(--hidden-ink); stroke-width: 1.2; }
   .sheet { stroke-dasharray: 7 4; }
   text { font-family: var(--font-body); font-size: 12px; font-weight: 600; text-anchor: middle; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--paper); stroke-width: 4; stroke-linejoin: round; }

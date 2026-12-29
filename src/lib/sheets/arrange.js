@@ -6,6 +6,9 @@ import { unionBox } from './layout.js';
 
 const SAME = 1e-6;
 
+/** With the title under it as part of its height. */
+const whole = (i) => (i.box.under ? { ...i, box: { ...i.box, h: i.box.h + i.box.under } } : i);
+
 const ALIGN = {
   left: (b, r) => ({ x: r.x, y: b.y }),
   center: (b, r) => ({ x: r.x + (r.w - b.w) / 2, y: b.y }),
@@ -21,7 +24,7 @@ const ALIGN = {
  */
 export function alignPlaces(items, how, area) {
   const fixed = items.filter((i) => i.fixed);
-  const to = items.length === 1 ? { x: area.x0, y: area.y0, w: area.x1 - area.x0, h: area.y1 - area.y0 }
+  const to = items.length === 1 ? { x: area.x0, y: area.y0, w: area.x1 - area.x0, h: area.y1 - area.y0 - (items[0].box.under || 0) }
     : unionBox((fixed.length ? fixed : items).map((i) => i.box));
   return new Map(items.filter((i) => !i.fixed).map((i) => [i.id, ALIGN[how](i.box, to)]));
 }
@@ -32,7 +35,7 @@ export function alignPlaces(items, how, area) {
  */
 export function spreadPlaces(items, axis) {
   const [at, size] = axis === 'x' ? ['x', 'w'] : ['y', 'h'];
-  const row = [...items].sort((a, b) => a.box[at] + a.box[size] / 2 - (b.box[at] + b.box[size] / 2));
+  const row = items.map(whole).sort((a, b) => a.box[at] + a.box[size] / 2 - (b.box[at] + b.box[size] / 2));
   const places = new Map();
   let from = 0;
   for (let to = 1; to < row.length; to++) {
@@ -97,7 +100,8 @@ function packRows(items, blocks, area, spacing) {
  * the tallest first, which packs closer. Locked items stay, with nothing over them.
  * @returns {Map<string, {x, y}>|null} null when they don't fit at all
  */
-export function tidyPlaces(items, area, spacing) {
+export function tidyPlaces(all, area, spacing) {
+  const items = all.map(whole);
   const free = items.filter((i) => !i.fixed);
   const blocks = items.filter((i) => i.fixed).map((i) => i.box);
   const byHeight = [...free].sort((a, b) => b.box.h - a.box.h);

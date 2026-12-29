@@ -7,6 +7,7 @@
   import { openSheetId, sheet, sheetProblem, selectedItems, selectItem, selectItems, undoSheet, redoSheet } from '$stores/sheets.js';
   import { removeFromSheet, restackSelected } from '$stores/sheet-actions.js';
   import { hidingPlaced, startHiding, stopHiding, setHideTool } from '$stores/sheet-hide.js';
+  import { measuring, startMeasuring, stopMeasuring } from '$stores/sheet-measure.js';
   import { nudge, endNudge } from '$stores/sheet-move.js';
   import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
   import { sheetKey, arrowMove } from '$lib/sheets/view.js';
@@ -36,17 +37,23 @@
     hide: () => setHideTool('hide'),
     show: () => setHideTool('show'),
     only: () => setHideTool('only'),
-    done: () => { if (!stage?.drop()) stopHiding(); }
+    measure: () => { if ($measuring) stopMeasuring(); else startMeasuring(); },
+    done: () => {
+      if (stage?.drop()) return;
+      stopHiding();
+      stopMeasuring();
+    }
   };
 
   function onKey(e) {
-    if (!$sheet || e.defaultPrevented || e.isComposing || isTypingTarget(e.target) || modalOpen()) return;
-    const by = !$hidingPlaced && arrowMove(e);
+    if (!$sheet || e.defaultPrevented || e.isComposing || (isTypingTarget(e.target) && e.target.type !== 'checkbox') || modalOpen()) return;
+    const mode = $hidingPlaced ? 'hide' : $measuring ? 'measure' : '';
+    const by = !mode && arrowMove(e);
     if (by) {
       if (stage?.busy() || nudge(by.dx, by.dy)) e.preventDefault();
       return;
     }
-    const key = sheetKey(e, !!$hidingPlaced);
+    const key = sheetKey(e, mode);
     if (!key) return;
     e.preventDefault();
     if (stage?.busy() && e.key !== 'Escape') return; // in the middle of a drag

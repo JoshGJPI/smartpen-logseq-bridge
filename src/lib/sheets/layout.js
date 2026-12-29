@@ -94,10 +94,17 @@ export function fitTo(item, geo, area, share = 1) {
   return centerIn(rescale(item, geo, s), geo, area);
 }
 
+/**
+ * A box may carry `under`: the height of the title printed below it (titles.js). What keeps things apart or inside counts
+ * it (gaps, Tidy up, Fit); lining up goes by the ink alone.
+ */
+export const withUnder = (b, under) => (under ? { ...b, under } : b);
+export const bottomOf = (b) => b.y + b.h + (b.under || 0);
+
 /** Is the box inside the area, to a hundredth of an inch? */
 export function isInside(b, area) {
   const e = 0.01;
-  return b.x >= area.x0 - e && b.y >= area.y0 - e && b.x + b.w <= area.x1 + e && b.y + b.h <= area.y1 + e;
+  return b.x >= area.x0 - e && b.y >= area.y0 - e && b.x + b.w <= area.x1 + e && bottomOf(b) <= area.y1 + e;
 }
 
 /** The box round boxes, or null with none. */
@@ -105,7 +112,9 @@ export function unionBox(boxes) {
   if (!boxes.length) return null;
   const x = Math.min(...boxes.map((b) => b.x));
   const y = Math.min(...boxes.map((b) => b.y));
-  return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
+  const h = Math.max(...boxes.map((b) => b.y + b.h)) - y;
+  const titled = boxes.some((b) => b.under) ? Math.max(...boxes.map(bottomOf)) - y - h : 0;
+  return withUnder({ x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h }, titled);
 }
 
 /** Is `b` wholly inside `outer`? */
@@ -114,7 +123,8 @@ export const holdsBox = (outer, b) => b.x >= outer.x && b.y >= outer.y && b.x + 
 export const boxesOverlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** A change of place under way: `k` times the size about the point (ax, ay), then moved by dx, dy. */
-export const shiftBox = (b, { dx = 0, dy = 0, k = 1, ax = 0, ay = 0 }) => ({ x: ax + (b.x - ax) * k + dx, y: ay + (b.y - ay) * k + dy, w: b.w * k, h: b.h * k });
+export const shiftBox = (b, { dx = 0, dy = 0, k = 1, ax = 0, ay = 0 }) =>
+  withUnder({ x: ax + (b.x - ax) * k + dx, y: ay + (b.y - ay) * k + dy, w: b.w * k, h: b.h * k }, b.under);
 
 /** The same as a CSS `transform` for a group drawn in SHEET_UNITS. */
 export const shiftCss = ({ dx = 0, dy = 0, k = 1, ax = 0, ay = 0 }) =>
@@ -136,6 +146,13 @@ export function toInk(item, geo, x, y) {
   const b = itemBox(item, geo);
   const k = NCODE_INCH * item.scale;
   return { x: geo.x0 + (x - b.x) / k, y: geo.y0 + (y - b.y) / k };
+}
+
+/** toInk() the other way: a point of the item's upright page on the sheet. */
+export function onSheet(item, geo, p) {
+  const b = itemBox(item, geo);
+  const k = NCODE_INCH * item.scale;
+  return { x: b.x + (p.x - geo.x0) * k, y: b.y + (p.y - geo.y0) * k };
 }
 
 /** A length on the sheet (inches) in Ncode units of the item's page. */

@@ -5,6 +5,7 @@
   import { placedItems } from '$stores/sheet-ink.js';
   import { saveSheetPdf, saveSheetPicture, inkNow, exportProgress } from '$stores/sheet-export.js';
   import { sheetDims } from '$lib/sheets/sizes.js';
+  import { scaleOf } from '$lib/sheets/drawing-scale.js';
   import { formatInches } from '$lib/sheets/inches.js';
   import { pictureArea } from '$lib/sheets/html.js';
   import { planTiles } from '$lib/sheets/tiles.js';
@@ -32,6 +33,7 @@
   // The resolution asked for, or the finest this size allows.
   $: px = sizes.find((s) => s.dpi === dpi && s.ok) || sizes.filter((s) => s.ok).at(-1);
   $: busy = $sheetBusy !== '';
+  $: stated = $sheet.items.some((i) => i.under?.scale && scaleOf(i));
   $: ready = kind === 'pdf' || !!area && (kind === 'svg' || !!px);
 
   const PDF_HINT = {
@@ -57,7 +59,7 @@
         <Segmented label="Size" value={pages} onChange={(v) => { pages = v; }}
           items={[{ id: 'full', label: 'Full size' }, { id: 'half', label: 'Half size' }, { id: 'letter', label: 'On Letter pages' }]} />
       </div>
-      <p>{PDF_HINT[pages](tiles)}</p>
+      <p>{PDF_HINT[pages](tiles)}{pages === 'half' && stated ? ' Scales under the drawings are the ones of this half-size print.' : ''}</p>
     {:else}
       <div>
         <h4>What</h4>
@@ -81,6 +83,7 @@
       {:else if kind === 'svg'}
         <p>{by(area)}, true to size, for Illustrator, Inkscape or a browser.</p>
       {:else if px}
+        {#if $sheet.template === 'block' && !only}<p>A PNG is black, white and gray. Colors in your title block print in a PDF or SVG.</p>{/if}
         <p>{px.w.toLocaleString()} × {px.h.toLocaleString()} pixels, {by(area)}.{px.dpi < dpi ? ` ${dpi} dots per inch is too large for this size.` : ''}</p>
       {:else}
         <p class="bad">Too large for a picture.</p>

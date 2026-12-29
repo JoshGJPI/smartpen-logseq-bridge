@@ -238,10 +238,11 @@ describe('presses and keys', () => {
     expect(isDoublePress(null, a)).toBe(false);
   });
   it('while hiding, Delete never takes the item off and Escape is Done', () => {
-    const k = (key, hiding, over = {}) => sheetKey({ key, ...over }, hiding);
+    const k = (key, hiding, over = {}) => sheetKey({ key, ...over }, hiding ? 'hide' : '');
     expect(['Delete', 'Escape', 'h', 'b', 'K', '0'].map((x) => k(x, true))).toEqual([null, 'done', 'hide', 'show', 'only', 'fit']);
     expect(['Delete', 'Escape', 'h', 'b', 'k'].map((x) => k(x, false))).toEqual(['remove', 'deselect', 'start-hiding', null, null]);
     expect(k('z', true, { ctrlKey: true })).toBe('undo');
     expect(k('h', true, { ctrlKey: true })).toBeNull();
+    expect(['Delete', 'Escape', 'm', 'b', '0'].map((key) => sheetKey({ key }, 'measure'))).toEqual([null, 'done', 'measure', null, 'fit']);
   });
 });

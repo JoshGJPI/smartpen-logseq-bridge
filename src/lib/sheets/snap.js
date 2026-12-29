@@ -7,10 +7,12 @@
  *   snapMove()      a box being moved    → { dx, dy, guides }
  *   snapResize()    a box being resized from a corner, in proportion → { k, guides }
  *
- * Boxes are `{ x, y, w, h }`: what an item shows (layout.js itemBox), so hidden strokes don't count.
+ * Boxes are `{ x, y, w, h, under? }`: what an item shows (layout.js itemBox), so hidden strokes don't count. Gaps count the
+ * title below it (`under`); edges and centers don't.
  * Guides, to be drawn: `{ type: 'line', axis, at, from, to, sheet }`, a line across the axis at `at`; and
  * `{ type: 'gap', axis, from, to, at, size? }`, a length along it (`size`: a width or height that is the same).
  */
+import { withUnder } from './layout.js';
 
 /** How near counts, px on screen. */
 export const SNAP_PX = 8;
@@ -35,6 +37,9 @@ const AXES = { x: { at: 'x', size: 'w', cross: 'y', crossSize: 'h' }, y: { at: '
 const lo = (b, A) => b[A.at];
 const hi = (b, A) => b[A.at] + b[A.size];
 const mid = (b, A) => b[A.at] + b[A.size] / 2;
+/** Where an item ends for whatever is below it: the title under it counts. */
+const under = (b, A) => (A.at === 'y' ? b.under || 0 : 0);
+const tail = (b, A) => hi(b, A) + under(b, A);
 const FEATURE = { lo, hi, mid };
 
 /** Do two boxes face each other along the axis? */
@@ -48,9 +53,9 @@ function neighborPairs(others, area, A) {
   const pairs = [];
   for (const a of all) {
     for (const b of all) {
-      const gap = lo(b, A) - hi(a, A);
+      const gap = lo(b, A) - tail(a, A);
       if (a === b || (a.wall && b.wall) || gap < MIN_GAP || !beside(a, b, A)) continue;
-      if (others.some((c) => c !== a && c !== b && lo(c, A) < lo(b, A) && hi(c, A) > hi(a, A) && beside(c, a, A) && beside(c, b, A))) continue;
+      if (others.some((c) => c !== a && c !== b && lo(c, A) < lo(b, A) && tail(c, A) > tail(a, A) && beside(c, a, A) && beside(c, b, A))) continue;
       pairs.push({ a, b, gap });
     }
   }
@@ -84,7 +89,7 @@ function targets(ctx, axis, box, on) {
     const [end, start, stop, across] = axis === 'x' ? [dims.w, area.x0, area.x1, dims.h] : [dims.h, area.y0, area.y1, dims.w];
     const line = (at) => () => [{ type: 'line', axis, at, from: 0, to: across, sheet: true }];
     for (const v of new Set([0, start])) add('lo', v, line(v));
-    for (const v of new Set([end, stop])) add('hi', v, line(v));
+    for (const v of new Set([end, stop])) add('hi', v - under(box, A), line(v));
     add('mid', end / 2, line(end / 2));
   }
 
@@ -96,20 +101,21 @@ function targets(ctx, axis, box, on) {
       at: (Math.max(p[A.cross], q[A.cross]) + Math.min(p[A.cross] + p[A.crossSize], q[A.cross] + q[A.crossSize])) / 2
     });
     const s = ctx.spacing;
+    const u = under(box, A);
     if (s > 0) {
       for (const o of near) {
-        add('lo', hi(o, A) + s, (m) => [between(hi(o, A), hi(o, A) + s, o, m)]);
-        add('hi', lo(o, A) - s, (m) => [between(lo(o, A) - s, lo(o, A), o, m)]);
+        add('lo', tail(o, A) + s, (m) => [between(tail(o, A), tail(o, A) + s, o, m)]);
+        add('hi', lo(o, A) - s - u, (m) => [between(lo(o, A) - s, lo(o, A), o, m)]);
       }
     }
     for (const { a, b, gap } of ctx.pairs[axis]) {
       const [faceA, faceB] = [beside(a, box, A), beside(b, box, A)];
-      const [from, to] = [hi(a, A), lo(b, A)];
-      if (faceA && faceB && gap > box[A.size] && !near.some((c) => lo(c, A) < to - SAME && hi(c, A) > from + SAME)) {
-        add('mid', (from + to) / 2, (m) => [between(from, lo(m, A), a, m), between(hi(m, A), to, b, m)]);
+      const [from, to] = [tail(a, A), lo(b, A)];
+      if (faceA && faceB && gap > box[A.size] + u && !near.some((c) => lo(c, A) < to - SAME && tail(c, A) > from + SAME)) {
+        add('mid', (from + to - u) / 2, (m) => [between(from, lo(m, A), a, m), between(tail(m, A), to, b, m)]);
       }
-      if (faceB && !b.wall) add('lo', hi(b, A) + gap, (m) => [between(from, to, a, b), between(hi(b, A), hi(b, A) + gap, b, m)]);
-      if (faceA && !a.wall) add('hi', lo(a, A) - gap, (m) => [between(from, to, a, b), between(lo(a, A) - gap, lo(a, A), a, m)]);
+      if (faceB && !b.wall) add('lo', tail(b, A) + gap, (m) => [between(from, to, a, b), between(tail(b, A), tail(b, A) + gap, b, m)]);
+      if (faceA && !a.wall) add('hi', lo(a, A) - gap - u, (m) => [between(from, to, a, b), between(lo(a, A) - gap, lo(a, A), a, m)]);
     }
   }
   return out;
@@ -159,17 +165,17 @@ export function snapMove(ctx, box, { reach, on, hold = null }) {
 export function scaleFrom(box, corner, k) {
   const w = box.w * k;
   const h = box.h * k;
-  return { x: corner.x > 0 ? box.x : box.x + box.w - w, y: corner.y > 0 ? box.y : box.y + box.h - h, w, h };
+  return withUnder({ x: corner.x > 0 ? box.x : box.x + box.w - w, y: corner.y > 0 ? box.y : box.y + box.h - h, w, h }, box.under);
 }
 
 /**
  * In proportion there is one thing to choose, so every target is a factor and the nearest wins, measured by how far the
  * corner under the pointer would jump.
  * @param {number} k  the factor the pointer asks for
- * @param {{ reach: number, on: object, min?: number, max?: number, scale?: number|null }} o  `scale`: a single item's own,
- *   for the round percentages
+ * @param {{ reach: number, on: object, min?: number, max?: number, steps?: number[] }} o  `steps`: the factors that take a
+ *   single item to a round percentage or a standard drawing scale
  */
-export function snapResize(ctx, box, corner, k, { reach, on, min = 0, max = Infinity, scale = null }) {
+export function snapResize(ctx, box, corner, k, { reach, on, min = 0, max = Infinity, steps = [] }) {
   const raw = Math.min(max, Math.max(min, k));
   const diagonal = Math.hypot(box.w, box.h);
   const far = (f) => Math.abs(f - raw) * diagonal;
@@ -184,7 +190,7 @@ export function snapResize(ctx, box, corner, k, { reach, on, min = 0, max = Infi
   const all = [];
   for (const axis of ['x', 'y']) for (const t of targets(ctx, axis, now, on)) if (moves[axis].includes(t.f)) all.push(factor(axis, t.f, t.v));
   if (on.objects) for (const o of ctx.others) all.push(o.w / box.w, o.h / box.h);
-  if (on.sheet && scale) all.push(...SCALE_STEPS.map((s) => s / scale));
+  if (on.sheet) all.push(...steps);
   const allowed = (f) => f > 0 && f >= min && f <= max;
   const nearest = (list) => list.filter(allowed).reduce((a, b) => (a === null || far(b) < far(a) ? b : a), null);
 

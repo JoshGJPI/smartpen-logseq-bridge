@@ -1,8 +1,8 @@
 <!--
   SheetStage.svelte: the paper on the desk, between its rulers. The left button selects (click, Shift-click, a box drawn on
   empty paper), moves items and resizes them by a corner; a double-click hides strokes. Space with a drag, the middle button
-  and the wheel move the paper, Ctrl and the wheel zooms. While strokes are hidden HideLayer lies on top and takes the left
-  button; the rest still comes here.
+  and the wheel move the paper, Ctrl and the wheel zooms. While strokes are hidden, or something is measured,
+  HideLayer or MeasureLayer lies on top and takes the left button; the rest still comes here.
 
   SheetPaper draws the paper, SheetOverlay what follows the pointer, each in an svg of its own.
 -->
@@ -11,6 +11,7 @@
   import { sheet, selectedItems, selectItem, selectItems, toggleItem } from '$stores/sheets.js';
   import { placedItems } from '$stores/sheet-ink.js';
   import { hidingPlaced, startHiding } from '$stores/sheet-hide.js';
+  import { measuring } from '$stores/sheet-measure.js';
   import { moving, selectedMovable, startMove, startResize, dragBy, finishDrag, cancelDrag, endNudge, carried, carryTo, cancelCarry, carriedAt, dropCarried } from '$stores/sheet-move.js';
   import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
   import { sheetDims } from '$lib/sheets/sizes.js';
@@ -24,6 +25,8 @@
   import SheetTools from './SheetTools.svelte';
   import HideLayer from './HideLayer.svelte';
   import HideBar from './HideBar.svelte';
+  import MeasureLayer from './MeasureLayer.svelte';
+  import MeasureBar from './MeasureBar.svelte';
 
   /** Out: 1 = the size it prints (96 px an inch). */
   export let zoom = 1;
@@ -47,6 +50,7 @@
   let visit = null; // where it would land
   let layer;
 
+  $: covered = !!$hidingPlaced || !!$measuring;
   $: dims = sheetDims($sheet);
   // Until it is moved by hand, the paper stays fitted: another size, the window, a panel folded.
   $: refit(dims.w, dims.h, w, h);
@@ -117,7 +121,7 @@
     return { ids: id ? new Set(e.shiftKey ? [...$selectedItems, id] : [id]) : null };
   }
   function hover(e) {
-    if (!view || $hidingPlaced) return;
+    if (!view || covered) return;
     const { corner, ids } = grab(e);
     over = corner ? (corner.x === corner.y ? 'nwse-resize' : 'nesw-resize') : ids ? 'move' : '';
   }
@@ -129,8 +133,8 @@
     endNudge();
     el.setPointerCapture(e.pointerId);
     const start = { x: e.clientX, y: e.clientY, t: e.timeStamp };
-    // While strokes are being hidden the left button gets here only with Space held.
-    act = e.button === 1 || space || $hidingPlaced ? { kind: 'pan', ...start, from: view } : { kind: 'press', ...start, at: onSheet(e), ...grab(e) };
+    // Under a layer the left button gets here only with Space held.
+    act = e.button === 1 || space || covered ? { kind: 'pan', ...start, from: view } : { kind: 'press', ...start, at: onSheet(e), ...grab(e) };
   }
 
   function onMove(e) {
@@ -253,6 +257,9 @@
       {#if $hidingPlaced}
         <HideLayer bind:this={layer} {view} width={w} height={h} {space} />
         <HideBar />
+      {:else if $measuring}
+        <MeasureLayer bind:this={layer} {view} width={w} height={h} {space} />
+        <MeasureBar />
       {/if}
     {/if}
   </div>

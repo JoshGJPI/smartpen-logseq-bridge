@@ -1,5 +1,5 @@
 /**
- * Sheet sizes and the area inside the margin (pure; inches). `short` × `long`, so a size reads the same way whichever
+ * Sheet sizes, the border and the area to draw in (pure; inches). `short` × `long`, so a size reads the same way whichever
  * way it is turned. Ids are stored in sheet files: never rename one.
  */
 export const SHEET_SIZES = Object.freeze([
@@ -53,9 +53,48 @@ export const MAX_GRID = 12;
 /** The most a margin may be, so at least a third of the short side is left to draw in. */
 export const maxMargin = (sheet) => Math.floor((Math.min(...Object.values(sheetDims(sheet))) / 3) * 16) / 16;
 
-/** The rectangle inside the margin, `{ x0, y0, x1, y1 }` in inches. */
+/* ---------- architectural sheets ---------- */
+
+/** Templates with a border: the margin setting has no say in them. */
+export const hasBorder = (sheet) => ['border', 'strip', 'block'].includes(sheet.template);
+
+/**
+ * A border's lines for a size, inches: `left` is the binding margin, `edge` the other three; `strip` the title strip's
+ * width, and `clear` the room kept between a line and the drawing.
+ */
+export function borderRule(sheet) {
+  const large = (BY_ID.get(sheet.size) || BY_ID.get(DEFAULT_SIZE)).short >= 18;
+  return large ? { left: 1.5, edge: 0.75, strip: 3, clear: 0.5 } : { left: 0.75, edge: 0.5, strip: 2, clear: 0.25 };
+}
+
+/** The border as a rectangle, and `strip`: where the title strip begins, or null. */
+export function borderOf(sheet) {
+  const { w, h } = sheetDims(sheet);
+  const r = borderRule(sheet);
+  return { x0: r.left, y0: r.edge, x1: w - r.edge, y1: h - r.edge, strip: sheet.template === 'strip' ? w - r.edge - r.strip : null };
+}
+
+/** The room left at each side for the sheet's own title block (title-block.js); a tenth is always left to draw in. */
+function insideBlock(sheet, { w, h }) {
+  const { left, top, right, bottom } = sheet.block.room;
+  const fit = (a, b, size) => {
+    const k = Math.min(1, (size * 0.9) / Math.max(a + b, 1e-9));
+    return [a * k, size - b * k];
+  };
+  const [x0, x1] = fit(left, right, w);
+  const [y0, y1] = fit(top, bottom, h);
+  return { x0, y0, x1, y1 };
+}
+
+/** The rectangle to draw in, `{ x0, y0, x1, y1 }` in inches: inside the margin, the border or the title block. */
 export function drawArea(sheet) {
   const { w, h } = sheetDims(sheet);
+  if (sheet.template === 'block') return insideBlock(sheet, { w, h });
+  if (hasBorder(sheet)) {
+    const b = borderOf(sheet);
+    const { clear } = borderRule(sheet);
+    return { x0: b.x0 + clear, y0: b.y0 + clear, x1: (b.strip ?? b.x1) - clear, y1: b.y1 - clear };
+  }
   const m = Math.min(sheet.marginIn, maxMargin(sheet));
   return { x0: m, y0: m, x1: w - m, y1: h - m };
 }

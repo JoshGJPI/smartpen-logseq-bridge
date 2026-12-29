@@ -10,24 +10,14 @@
  */
 import { escapeHtml } from '../print/print-html.js';
 import { sheetDims } from './sizes.js';
-import { captionOf } from './normalize.js';
+import { frameSvg } from './frame.js';
+import { titleSvg, titleBox } from './titles.js';
 import { NCODE_INCH } from '../print/print-layout.js';
 import { inkGeo, inkTransform, itemBox, toInk, unionBox, SHEET_UNITS as U } from './layout.js';
 import { INK_UNITS, inkPaths, visibleStrokes } from './ink.js';
 import { planTiles, tilesOf, TILE_MARGIN } from './tiles.js';
 
 export const PRINT_INK = '#000';
-export const CAPTION_FONT = "Georgia, 'Times New Roman', serif";
-
-/** The caption's place in SHEET_UNITS, centered in the bottom margin; null with none. The screen draws the same. */
-export function captionPlace(sheet) {
-  const text = captionOf(sheet);
-  if (!text) return null;
-  const { w, h } = sheetDims(sheet);
-  const size = Math.max(0.16, Math.min(w, h) * 0.016);
-  const mid = Math.max(sheet.marginIn, size * 2) / 2;
-  return { text, x: (w / 2) * U, y: (h - mid + size * 0.3) * U, size: size * U };
-}
 
 /** A sheet's items that can be drawn: `{ item, ink, geo }`. @param {Set<string>|null} only  ids */
 function drawnItems(sheet, inkOf, only) {
@@ -41,8 +31,8 @@ const widestLine = (sheet, { item, ink }) =>
 
 const pathsSvg = (paths) => paths.map((p) => `<path stroke-width="${p.width}" d="${p.d}"/>`).join('');
 
-/** The drawing itself, in SHEET_UNITS. `strokesOf`: which of an item's strokes, for a part of the sheet. */
-function drawing(sheet, items, { caption = true, strokesOf = null } = {}) {
+/** The ink, in SHEET_UNITS. `strokesOf`: which of an item's strokes, for a part of the sheet. */
+function inkSvg(sheet, items, strokesOf = null) {
   let body = '';
   for (const { item, ink, geo } of items) {
     // A part is given as an item with nothing hidden, at the place of the whole.
@@ -51,19 +41,22 @@ function drawing(sheet, items, { caption = true, strokesOf = null } = {}) {
       : inkPaths(ink, item, sheet.lineWidthMm);
     if (paths.length) body += `<g transform="${inkTransform(item, geo)}">${pathsSvg(paths)}</g>`;
   }
-  const c = caption ? captionPlace(sheet) : null;
-  return `<g fill="none" stroke="${PRINT_INK}" stroke-linecap="round" stroke-linejoin="round">${body}</g>`
-    + (c ? `<text x="${c.x}" y="${c.y}" font-size="${c.size}" font-family="${CAPTION_FONT}" font-style="italic" text-anchor="middle" fill="${PRINT_INK}">${escapeHtml(c.text)}</text>` : '');
+  return `<g fill="none" stroke="${PRINT_INK}" stroke-linecap="round" stroke-linejoin="round">${body}</g>`;
 }
+
+/** What is printed besides the ink: what the template has, unless only some items are drawn, and the titles under them. `k`: how large the print is. */
+const wordsSvg = (sheet, items, { frame = true, k = 1 } = {}) =>
+  (frame ? frameSvg(sheet) : '') + items.map(({ item, geo }) => titleSvg(item, itemBox(item, geo), k)).join('');
 
 /** What a picture takes in, inches: the paper, or the items `only` names with their lines' whole width. */
 export function pictureArea(sheet, inkOf, only = null) {
   const { w, h } = sheetDims(sheet);
   if (!only) return { x: 0, y: 0, w, h };
-  const boxes = drawnItems(sheet, inkOf, only).map((d) => {
+  const boxes = drawnItems(sheet, inkOf, only).flatMap((d) => {
     const b = itemBox(d.item, d.geo);
     const line = widestLine(sheet, d);
-    return { x: b.x - line / 2, y: b.y - line / 2, w: b.w + line, h: b.h + line };
+    const title = titleBox(d.item, b);
+    return [{ x: b.x - line / 2, y: b.y - line / 2, w: b.w + line, h: b.h + line }, ...(title ? [title] : [])];
   });
   return boxes.length ? unionBox(boxes) : null;
 }
@@ -79,22 +72,25 @@ const svgOpen = ({ x, y, w, h }, size, more = '') =>
  */
 export function sheetSvgFile(sheet, inkOf, { only = null, paper = true, px = null } = {}) {
   const area = pictureArea(sheet, inkOf, only);
+  const items = drawnItems(sheet, inkOf, only);
   const size = px ? `width="${px.w}" height="${px.h}" preserveAspectRatio="none"` : `width="${round4(area.w)}in" height="${round4(area.h)}in"`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n${svgOpen(area, size, 'version="1.1" ')}<title>${escapeHtml(sheet.name)}</title>`
     + (paper ? `<rect x="${units(area.x)}" y="${units(area.y)}" width="${units(area.w)}" height="${units(area.h)}" fill="#fff"/>` : '')
-    + `${drawing(sheet, drawnItems(sheet, inkOf, only), { caption: !only })}</svg>\n`;
+    + `${inkSvg(sheet, items)}${wordsSvg(sheet, items, { frame: !only })}</svg>\n`;
 }
 const round4 = (n) => Math.round(n * 1e4) / 1e4;
 
 const documentOf = (sheet, w, h, css, body) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(sheet.name)}</title><style>`
   + `@page{size:${w}in ${h}in;margin:0}html,body{margin:0;padding:0;background:#fff}svg{position:absolute;left:0;top:0;display:block}${css}</style></head><body>${body}</body></html>`;
 
-/** One page, the sheet itself. @param {number} [k]  0.5 = half size: half of every length, line widths too */
+/** One page, the sheet itself. @param {number} [k]  0.5 = half size: half of every length, line widths too; a scale
+ *   stated under an item is that print's */
 export function sheetHtml(sheet, inkOf, k = 1) {
   const d = sheetDims(sheet);
   const [w, h] = [d.w * k, d.h * k];
+  const items = drawnItems(sheet, inkOf, null);
   return documentOf(sheet, w, h, `body{position:relative;width:${w}in;height:${h}in;overflow:hidden}`,
-    `${svgOpen({ x: 0, y: 0, ...d }, `width="${w}in" height="${h}in"`)}${drawing(sheet, drawnItems(sheet, inkOf, null))}</svg>`);
+    `${svgOpen({ x: 0, y: 0, ...d }, `width="${w}in" height="${h}in"`)}${inkSvg(sheet, items)}${wordsSvg(sheet, items, { k })}</svg>`);
 }
 
 /* ---------- Letter pages ---------- */
@@ -117,13 +113,15 @@ function marks({ page, across, down }, t, name) {
     + `<text x="${at(bar + 1.08)}" y="${at(y)}">1 in</text></g>`;
 }
 
-/** The sheet at true size over Letter pages (tiles.js). Each page holds only the strokes that reach it. */
+/** The sheet at true size over Letter pages (tiles.js). Each page holds only the strokes that reach it; the rest is held once. */
 export function tiledHtml(sheet, inkOf) {
   const dims = sheetDims(sheet);
   const plan = planTiles(dims);
   const { page, live } = plan;
   const items = drawnItems(sheet, inkOf, null);
   const size = `width="${page.w}in" height="${page.h}in"`;
+  const words = wordsSvg(sheet, items);
+  const once = words && `<defs><g id="words">${words}</g></defs>`;
   const body = tilesOf(dims, plan).map((t, i) => {
     const strokesOf = (item, ink, geo) => {
       const pad = widestLine(sheet, { item, ink });
@@ -131,8 +129,8 @@ export function tiledHtml(sheet, inkOf) {
       const b = toInk(item, geo, t.x + live.w + pad, t.y + live.h + pad);
       return visibleStrokes(ink, item).filter(({ box }) => box.x1 >= a.x && box.x0 <= b.x && box.y1 >= a.y && box.y0 <= b.y);
     };
-    return `<div>${svgOpen({ x: 0, y: 0, ...page }, size)}<clipPath id="t${i}"><rect x="${at(TILE_MARGIN)}" y="${at(TILE_MARGIN)}" width="${at(live.w)}" height="${at(live.h)}"/></clipPath>`
-      + `<g clip-path="url(#t${i})"><g transform="translate(${at(TILE_MARGIN - t.x)} ${at(TILE_MARGIN - t.y)})">${drawing(sheet, items, { strokesOf })}</g></g>${marks(plan, t, sheet.name)}</svg></div>`;
+    return `<div>${svgOpen({ x: 0, y: 0, ...page }, size)}${i ? '' : once}<clipPath id="t${i}"><rect x="${at(TILE_MARGIN)}" y="${at(TILE_MARGIN)}" width="${at(live.w)}" height="${at(live.h)}"/></clipPath>`
+      + `<g clip-path="url(#t${i})"><g transform="translate(${at(TILE_MARGIN - t.x)} ${at(TILE_MARGIN - t.y)})">${inkSvg(sheet, items, strokesOf)}${words && '<use href="#words"/>'}</g></g>${marks(plan, t, sheet.name)}</svg></div>`;
   }).join('');
   return documentOf(sheet, page.w, page.h, `div{position:relative;width:${page.w}in;height:${page.h}in;overflow:hidden;break-after:page}div:last-child{break-after:auto}`, body);
 }

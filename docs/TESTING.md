@@ -162,6 +162,9 @@ MCP server tests (in `mcp/__tests__/`, synthetic data built in a temp folder; se
 | `sheets-source.test.js` | The three kinds of source: their ink, names, what is missing, unknown kinds kept |
 | `sheets-follow.test.js`, `sheets-follow-store.test.js` | Set time and volume moves carried into sheets: the rules, then a real Editor save with an open, a closed and a frozen sheet, a waiting autosave and failures |
 | `sheets-files.test.js` | PNG bytes and limits, SVG and half-size documents, Letter tiles |
+| `sheets-scale.test.js` | Feet and inches, known lengths on turned pages, standard scales, titles, half-size scale text, file version, border and strip on every size, `fitText`, Measure |
+| `sheets-svg.test.js` | Title block SVGs: hostile files, bombs, style sheets, true size, placeholders, cleaning again on opening |
+| `sheets-measure-store.test.js` | Measure and marking: what ends them, one undo step, no page write |
 | `live-ink-pen.test.js` | The window against the real `pen-sdk.js` (only the SDK faked): what it draws is what is stored, nothing in a store per dot, disconnect, midnight |
 | `live-transcribe.test.js` | The window's Transcribe from press to file (MyScript and disk faked): what is sent, runs before and after Save, refusals, the dialog opening by itself, a same-worded line from a second batch |
 
@@ -271,6 +274,15 @@ When writing new tests follow the patterns in the existing files:
    time: the sheet looks the same after the Set time and after the last move.
 5. Export… → each kind, the sheet and only the selected. Open the SVG in Illustrator: the size is right.
 6. Print the Letter tiles at 100 %, cut at the marks, tape: a 10" length measures 10".
+
+### Sheets, slice 5: architectural sheets (unreleased)
+
+1. ARCH D, landscape, Border and title strip; fill in the fields. Fit inside keeps the drawing off the border.
+2. Select a sketch with a dimension line → Title and scale → Mark a known length…: click its ends, type `12'-6"`. Choose 1/2" = 1'-0".
+   Drag a corner: it stops at the standard scales. Hide strokes, move it, Undo: the scale stays right.
+3. Print a title under it; State the scale. Save full and half size: half size states half the scale. Put a scale on both prints.
+4. Measure (M) along the dimension line; Escape twice leaves. Try it on a frozen sheet.
+5. My title block… with a real SVG from Illustrator: size, fonts, colors, and what the panel says was left out.
 
 ### Field Book (v5.0.0)
 

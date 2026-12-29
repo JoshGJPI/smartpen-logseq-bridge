@@ -3,7 +3,8 @@ import { readSheet, newSheet, newSheetId, serializeSheet, captionOf } from '../s
 import * as E from '../sheets/edits.js';
 import { emptySheetHistory, recordSheet, endMerge, stepSheet, SHEET_UNDO_MAX } from '../sheets/history.js';
 import { createAutosave } from '../sheets/autosave.js';
-import { sheetHtml, captionPlace } from '../sheets/html.js';
+import { sheetHtml } from '../sheets/html.js';
+import { captionPlace } from '../sheets/frame.js';
 import { prepareInk } from '../sheets/ink.js';
 import { inkGeo, itemBox, isInside } from '../sheets/layout.js';
 import { drawArea } from '../sheets/sizes.js';
@@ -23,7 +24,7 @@ describe('readSheet', () => {
     expect(r.sheet.items[0]).toMatchObject({ source: { book: '1211', page: '17', extra: 1 }, wipe: 3, scale: 1, locked: false, ink: { hue: 'x', pressure: 'marked', grow: true } });
     expect(readSheet(serializeSheet(r.sheet)).sheet).toEqual(r.sheet);
   });
-  it.each([['{', 'damaged'], ['[]', 'damaged'], ['{"version":2}', 'newer'], ['{"version":1,"size":"a0"}', 'newer'], ['{"version":1,"template":"title"}', 'newer'],
+  it.each([['{', 'damaged'], ['[]', 'damaged'], ['{"version":3}', 'newer'], ['{"version":1,"size":"a0"}', 'newer'], ['{"version":1,"template":"title"}', 'newer'],
     ['{"version":1,"items":[{"id":"a","source":{"kind":"page","book":1,"page":1},"crop":"box"}]}', 'newer'], ['{"version":1,"items":[{"id":"a"}]}', 'damaged'],
     ['{"version":1,"items":{}}', 'damaged'], ['{"version":1,"frozen":{}}', 'damaged']])('refuses %s', (t, reason) => {
     expect(readSheet(t)).toMatchObject({ ok: false, reason });
@@ -171,7 +172,7 @@ describe('autosave', () => {
 
 describe('sheetHtml', () => {
   it('is the exact sheet, white and black, with the caption escaped', () => {
-    const s = E.setPaper(withPage(), { landscape: true, caption: 'Tom & "Jo" <3' });
+    const s = E.setPaper(withPage(), { landscape: true, fields: { caption: 'Tom & "Jo" <3' } });
     const html = sheetHtml(s, () => ink);
     expect(html.startsWith('<!doctype html>')).toBe(true);
     expect(html).toContain('@page{size:24in 18in;margin:0}');

@@ -1,6 +1,6 @@
 /** Snapping: each kind, the nearest winning, zoom, resizing, Ctrl. Boxes in inches on an 18 × 24 sheet with 2" margins. */
 import { describe, it, expect } from 'vitest';
-import { prepareSnap, snapMove, snapResize, scaleFrom, flipSnaps, DEFAULT_SNAPS } from '../sheets/snap.js';
+import { prepareSnap, snapMove, snapResize, scaleFrom, flipSnaps, DEFAULT_SNAPS, SCALE_STEPS } from '../sheets/snap.js';
 import { prepareInk } from '../sheets/ink.js';
 import { inkGeo, itemBox } from '../sheets/layout.js';
 import { NCODE_INCH } from '../print/print-layout.js';
@@ -127,7 +127,7 @@ describe('resizing', () => {
     expect(gaps(even)).toEqual([1.6, 1.6]);
   });
   it('to a round percentage of life size, one item only', () => {
-    expect(size([], box(4, 4, 1, 1), BR, 1.62, only('sheet'), { scale: 1.25 }).k * 1.25).toBeCloseTo(2, 9);
+    expect(size([], box(4, 4, 1, 1), BR, 1.62, only('sheet'), { steps: SCALE_STEPS.map((s) => s / 1.25) }).k * 1.25).toBeCloseTo(2, 9);
     expect(size([], box(4, 4, 1, 1), BR, 1.62, only('sheet')).k).toBe(1.62);
   });
   it('measured by the corner: a flat item does not jump', () => {

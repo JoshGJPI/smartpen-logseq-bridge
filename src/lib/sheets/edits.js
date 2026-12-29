@@ -7,11 +7,13 @@ import { isSheetSize, drawArea, maxMargin, MAX_SPACING, MIN_GRID, MAX_GRID } fro
 import { TEMPLATES } from './normalize.js';
 import { profileForStyle } from './ink.js';
 import { sourceKey } from './source.js';
+import { nextNumber } from './titles.js';
 import { inkGeo, fitTo, moveTo, settle, itemBox, rescale, shiftBox, boxesOverlap } from './layout.js';
 
 export const MIN_WEIGHT = 0.5;
 export const MAX_WEIGHT = 2.5;
 
+const without = (o, key) => { const { [key]: _, ...rest } = o; return rest; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export const canEditItem = (sheet, item) => !!sheet && !!item && !sheet.frozen && !item.locked;
@@ -104,6 +106,23 @@ export function setInk(sheet, id, patch, own = null) {
 
 export const setTitle = (sheet, id, title) => editItem(sheet, id, (i) => ({ ...i, title: String(title || '').trim() }));
 
+/**
+ * The title printed under an item (titles.js): `{ number, scale }`, with only what changes, or null to take it off. A new
+ * one takes the next number. A scale can be stated only with a length known.
+ */
+export const setUnder = (sheet, id, patch) => editItem(sheet, id, (i) => {
+  if (!patch) return without(i, 'under');
+  const under = { number: nextNumber(sheet), scale: false, ...i.under, ...patch };
+  return { ...i, under: { ...under, number: String(under.number).trim().slice(0, 6), scale: !!under.scale && !!i.known } };
+});
+
+/** The length known in an item (drawing-scale.js knownFrom), or null for none: it is then not to scale. */
+export const setKnown = (sheet, id, known) => editItem(sheet, id, (i) => {
+  if (known) return { ...i, known };
+  const next = without(i, 'known');
+  return next.under ? { ...next, under: { ...next.under, scale: false } } : next;
+});
+
 /** 'ink' or 'page'. The drawing keeps its place: only the box round it changes. */
 export const setCrop = (sheet, id, crop) => editItem(sheet, id, (i) => ({ ...i, crop: crop === 'page' ? 'page' : 'ink' }));
 
@@ -145,19 +164,26 @@ export function addItem(sheet, source, ink, { at = null, title = '' } = {}) {
   return { sheet: { ...sheet, items: [...sheet.items, placed] }, id };
 }
 
-/** The paper: `{ size, landscape, template, marginIn, caption, spacing, grid }`. Items keep their inches. */
+const LONGEST_FIELD = 500;
+
+/**
+ * The paper: `{ size, landscape, template, marginIn, spacing, grid }`, `fields` (the caption's words, the title strip's), and
+ * `block` (title-block.js). Items keep their inches.
+ */
 export function setPaper(sheet, patch) {
   if (sheet.frozen) return sheet;
   const next = { ...sheet };
   if (isSheetSize(patch.size)) next.size = patch.size;
   if (typeof patch.landscape === 'boolean') next.landscape = patch.landscape;
-  if (TEMPLATES.some((t) => t.id === patch.template)) next.template = patch.template;
+  if (patch.block) next.block = patch.block;
+  if (TEMPLATES.some((t) => t.id === patch.template) && (patch.template !== 'block' || next.block)) next.template = patch.template;
   if (Number.isFinite(patch.marginIn)) next.marginIn = Math.max(0, patch.marginIn);
   next.marginIn = Math.min(next.marginIn, maxMargin(next));
   if (Number.isFinite(patch.spacing)) next.spacing = Math.min(MAX_SPACING, Math.max(0, patch.spacing));
   if (Number.isFinite(patch.grid)) next.grid = Math.min(MAX_GRID, Math.max(MIN_GRID, patch.grid));
-  if (typeof patch.caption === 'string') next.fields = { ...sheet.fields, caption: patch.caption };
-  return same(next, sheet) ? sheet : next;
+  if (patch.fields) next.fields = { ...sheet.fields, ...Object.fromEntries(Object.entries(patch.fields).map(([k, v]) => [k, String(v).slice(0, LONGEST_FIELD)])) };
+  // Field by field: a title block is too long to be written out for every letter typed.
+  return Object.keys(next).every((k) => next[k] === sheet[k] || (k !== 'block' && same(next[k], sheet[k]))) ? sheet : next;
 }
 
 export function renameSheet(sheet, name) {

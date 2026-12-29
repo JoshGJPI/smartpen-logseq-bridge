@@ -83,8 +83,9 @@ export const SHORTCUT_GROUPS = [
       { combos: [['Delete'], ['Backspace']], label: 'Remove what is selected from the sheet' },
       { combos: [['H']], label: 'Hide strokes on the selected item (or double-click it); then, the Hide tool' },
       { combos: [['B'], ['K']], label: 'While hiding strokes: Bring back / Keep only' },
+      { combos: [['M']], label: 'Measure on the sheet: click two points (Shift: straight across or down; Ctrl: not on the ink). Again: done' },
       { combos: [['Space']], label: 'Hold it and drag to look around the sheet (or the middle button, or the wheel)' },
-      { combos: [['Esc']], label: 'Drop the drag or loop under way, else done hiding, else select nothing' }
+      { combos: [['Esc']], label: 'Drop the drag, loop or point under way, else done hiding or measuring, else select nothing' }
     ]
   },
   {

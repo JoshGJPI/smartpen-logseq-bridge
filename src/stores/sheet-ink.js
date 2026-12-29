@@ -16,7 +16,8 @@ import { sourceKey, inkOfSource } from '$lib/sheets/source.js';
 import { isSketchLine } from '$lib/line-kinds.js';
 import { prepareInk } from '$lib/sheets/ink.js';
 import { writtenIds } from '$lib/sheets/hide.js';
-import { inkGeo, itemBox } from '$lib/sheets/layout.js';
+import { inkGeo, itemBox, withUnder } from '$lib/sheets/layout.js';
+import { underHeight } from '$lib/sheets/titles.js';
 
 /** `{ "<book>/<page>": { state: 'loading'|'ok'|'missing'|'failed', strokes?, paper?, written?, sketches?, error? } }`; `written`: writtenIds(); `sketches`: the ids of its sketch lines */
 const pages = writable({});
@@ -110,7 +111,7 @@ function inkState(s, item, $pages, $orientations) {
 export const placedItems = derived([sheet, pages, pageOrientations], ([s, $pages, $orientations]) => (s ? s.items.map((item) => {
   const st = inkState(s, item, $pages, $orientations);
   const geo = inkGeo(st.ink, item);
-  return { item, ...st, geo, box: itemBox(item, geo) };
+  return { item, ...st, geo, box: withUnder(itemBox(item, geo), underHeight(item)) };
 }) : []));
 
 /** The one item selected, as in placedItems, or null (none, or several). */

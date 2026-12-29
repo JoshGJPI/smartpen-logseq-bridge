@@ -13,7 +13,7 @@ const path = require('path');
 const fsp = require('fs').promises;
 const { writeFileAtomic, createLock, parseBookKey } = require('./page-store.cjs');
 
-const SHEET_VERSION = 1;
+const SHEET_VERSION = 2; // as in src/lib/sheets/normalize.js
 
 // "s" first, so an id is never a Windows device name; no dots or separators, so it can't leave the folder.
 const SHEET_ID_RE = /^s[0-9a-z]{6,40}$/;

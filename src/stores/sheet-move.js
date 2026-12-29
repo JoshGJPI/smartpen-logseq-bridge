@@ -13,6 +13,7 @@ import { addItem, editable, shiftItems } from '$lib/sheets/edits.js';
 import { pageKey } from '$lib/sheets/source.js';
 import { inkGeo, itemBox, unionBox, shiftBox, MIN_SCALE, MAX_SCALE } from '$lib/sheets/layout.js';
 import { prepareSnap, snapMove, snapResize, flipSnaps, SNAP_KINDS, DEFAULT_SNAPS } from '$lib/sheets/snap.js';
+import { resizeSteps } from '$lib/sheets/drawing-scale.js';
 import { sheetDims, drawArea } from '$lib/sheets/sizes.js';
 
 /* ---------- what snaps ---------- */
@@ -91,7 +92,7 @@ export function dragBy(dx, dy, { reach, flip = false, straight = false }) {
   const k = 1 + (dx * corner.x * box.w + dy * corner.y * box.h) / (box.w ** 2 + box.h ** 2);
   const scales = mine.map((p) => p.item.scale);
   const s = snapResize(run.snap, box, corner, k, {
-    reach, on, min: MIN_SCALE / Math.min(...scales), max: MAX_SCALE / Math.max(...scales), scale: scales.length === 1 ? scales[0] : null
+    reach, on, min: MIN_SCALE / Math.min(...scales), max: MAX_SCALE / Math.max(...scales), steps: mine.length === 1 ? resizeSteps(mine[0].item) : []
   });
   moving.set({ kind: 'size', ids: run.ids, dx: 0, dy: 0, k: s.k, ax: corner.x > 0 ? box.x : box.x + box.w, ay: corner.y > 0 ? box.y : box.y + box.h, guides: s.guides });
 }
