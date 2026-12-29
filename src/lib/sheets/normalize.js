@@ -141,14 +141,17 @@ export function newSheetId(now = Date.now(), random = Math.random) {
   return `s${now.toString(36)}${Math.floor(random() * 36 ** 4).toString(36).padStart(4, '0')}`;
 }
 
-/** The sheet as its file's text: easy to read, with each frozen stroke on one line as in a PageDoc. */
+/** The sheet as its file's text: easy to read, with an item's stroke ids, and each frozen stroke as in a PageDoc, on one line. */
 export function serializeSheet(sheet) {
-  if (!sheet.frozen) return `${JSON.stringify(sheet, null, 2)}\n`;
-  // Strokes are written as marks, then swapped in. A mark holds a control character JSON always escapes in real text.
+  // These are written as marks, then swapped in. A mark holds a control character JSON always escapes in real text.
   const lines = [];
-  const pages = Object.fromEntries(Object.entries(sheet.frozen.pages).map(([key, p]) => [key, p && {
-    ...p, strokes: p.strokes.map((s) => { lines.push(JSON.stringify(s)); return `\u0001${lines.length - 1}`; })
-  }]));
-  const text = JSON.stringify({ ...sheet, frozen: { ...sheet.frozen, pages } }, null, 2);
+  const oneLine = (v) => { lines.push(JSON.stringify(v)); return `\u0001${lines.length - 1}`; };
+  const items = sheet.items.map((item) => {
+    const lists = ['hidden', 'only'].filter((k) => Array.isArray(item[k]));
+    return lists.length ? { ...item, ...Object.fromEntries(lists.map((k) => [k, oneLine(item[k])])) } : item;
+  });
+  const frozen = sheet.frozen && { ...sheet.frozen, pages: Object.fromEntries(Object.entries(sheet.frozen.pages)
+    .map(([key, p]) => [key, p && { ...p, strokes: p.strokes.map(oneLine) }])) };
+  const text = JSON.stringify({ ...sheet, items, frozen }, null, 2);
   return `${text.replace(/"\\u0001(\d+)"/g, (_, i) => lines[i])}\n`;
 }

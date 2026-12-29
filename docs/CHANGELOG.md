@@ -6,6 +6,27 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Sheets, slice 2: hiding strokes (December 2026)
+
+Double-click an item (or Hide strokes…, or H) and loop or click what should not print: a title beside a drawing, or all but
+one drawing of a page. Bring back, Keep only, Hide written lines, Show all.
+
+- **Ids on the sheet item, nothing on the page**: `hidden`, or `only` after Keep only. They differ in ink written later. Hide
+  and Bring back keep the item's rule; bringing the last stroke back drops it, or later ink would stay hidden unexplained.
+- **The ink that shows never moves**: `setShown()` writes the place down before the change and again after it, so an item
+  whose page is later turned or gone is right too.
+- **70 % of the length**, cut exactly at the loop. By points a slow start outweighed a long fast line. Nonzero winding, so a
+  loop drawn round twice holds what it circles.
+- **Refused: hiding the last ink that shows.** It would leave an item nobody can see. A page that loses its ink later gives an
+  outlined box saying so.
+- **The double-click is timed from two presses**: the sheet redraws between them and the browser's `dblclick` is lost. The
+  350 ms after it take no press, or a third click hid a stroke.
+- **Delete does nothing while hiding**: after a loop it reads as "delete these", and would have removed the item.
+- **Faded items in layers of their own**: a loop repainted them too. Median longest frame on P56 (4,665 strokes) over
+  another page: 158 ms before, 58 ms after. Following the pointer: 8.3 ms a frame (120 Hz). The strokes a loop is about to
+  take are not lit: the path would be rebuilt with every move.
+- Measured in a saved PDF: 15 strokes of a title gone, no other line segment moved (0.001 pt).
+
 ## Unreleased — Sheets, slice 1: sheet, pages, PDF (December 2026)
 
 Spec and mockup: [SHEETS-SPEC.md](SHEETS-SPEC.md), [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html). A fourth view beside the

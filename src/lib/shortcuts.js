@@ -76,7 +76,10 @@ export const SHORTCUT_GROUPS = [
       { combos: [['+'], ['−']], label: 'Zoom in / out (or Ctrl and the wheel)' },
       { combos: [['0']], label: 'Fit the sheet' },
       { combos: [['Delete'], ['Backspace']], label: 'Remove the selected item from the sheet' },
-      { combos: [['Esc']], label: 'Select nothing' }
+      { combos: [['H']], label: 'Hide strokes on the selected item (or double-click it); then, the Hide tool' },
+      { combos: [['B'], ['K']], label: 'While hiding strokes: Bring back / Keep only' },
+      { combos: [['Space']], label: 'While hiding strokes: hold it and drag to move the sheet (or the wheel)' },
+      { combos: [['Esc']], label: 'Done hiding, else select nothing' }
     ]
   },
   {

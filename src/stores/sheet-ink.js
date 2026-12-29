@@ -14,9 +14,10 @@ import { getPage } from '$lib/storage/local-store.js';
 import { rotationFor } from '$lib/page-orientation.js';
 import { sourceKey } from '$lib/sheets/edits.js';
 import { prepareInk } from '$lib/sheets/ink.js';
+import { writtenIds } from '$lib/sheets/hide.js';
 import { inkGeo, itemBox } from '$lib/sheets/layout.js';
 
-/** `{ "<book>/<page>": { state: 'loading'|'ok'|'missing'|'failed', strokes?, paper?, error? } }` */
+/** `{ "<book>/<page>": { state: 'loading'|'ok'|'missing'|'failed', strokes?, paper?, written?, error? } }`; `written`: writtenIds() */
 const pages = writable({});
 let generation = 0;
 
@@ -33,7 +34,7 @@ export async function readSheetPage(key) {
   let rec;
   try {
     const [doc, paper] = await Promise.all([getPage(book, page), resolvePagePaper(book, page)]);
-    rec = doc ? { state: 'ok', strokes: doc.strokes || [], paper: paper ? paper.frame : null } : { state: 'missing' };
+    rec = doc ? { state: 'ok', strokes: doc.strokes || [], paper: paper ? paper.frame : null, written: writtenIds(doc) } : { state: 'missing' };
   } catch (err) {
     rec = { state: 'failed', error: err?.message || String(err) };
   }
@@ -86,10 +87,10 @@ function inkState(s, item, $pages, $orientations) {
   const rec = $pages[key];
   if (!rec || rec.state !== 'ok') return { state: rec ? rec.state : 'loading', ink: null, error: rec?.error };
   const { book, page } = splitKey(key);
-  return { state: 'ok', ink: inkOfPage(rec, rotationFor($orientations, book, page)) };
+  return { state: 'ok', ink: inkOfPage(rec, rotationFor($orientations, book, page)), written: rec.written };
 }
 
-/** The items, bottom first, each with its ink and place: `{ item, state, ink, error, geo, box }`. */
+/** The items, bottom first, each with its ink and place: `{ item, state, ink, written, error, geo, box }`. */
 export const placedItems = derived([sheet, pages, pageOrientations], ([s, $pages, $orientations]) => (s ? s.items.map((item) => {
   const st = inkState(s, item, $pages, $orientations);
   const geo = inkGeo(st.ink, item);

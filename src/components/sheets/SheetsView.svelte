@@ -6,6 +6,7 @@
 <script>
   import { openSheetId, sheet, sheetProblem, selectedItems, selectItem, undoSheet, redoSheet } from '$stores/sheets.js';
   import { removeFromSheet } from '$stores/sheet-actions.js';
+  import { hidingPlaced, startHiding, stopHiding, setHideTool } from '$stores/sheet-hide.js';
   import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
   import { sheetKey } from '$lib/sheets/view.js';
   import SheetList from './SheetList.svelte';
@@ -24,12 +25,17 @@
     'zoom-out': () => stage?.zoomBy(0.8),
     fit: () => stage?.fit(),
     remove: () => [...$selectedItems].forEach(removeFromSheet),
-    deselect: () => selectItem(null)
+    deselect: () => selectItem(null),
+    'start-hiding': () => { if ($selectedItems.size === 1) startHiding([...$selectedItems][0]); },
+    hide: () => setHideTool('hide'),
+    show: () => setHideTool('show'),
+    only: () => setHideTool('only'),
+    done: () => { if (!stage?.dropLoop()) stopHiding(); }
   };
 
   function onKey(e) {
     if (!$sheet || e.defaultPrevented || e.isComposing || isTypingTarget(e.target) || modalOpen()) return;
-    const key = sheetKey(e);
+    const key = sheetKey(e, !!$hidingPlaced);
     if (!key) return;
     e.preventDefault();
     ACTIONS[key]();

@@ -73,6 +73,9 @@ describe('inkPaths', () => {
     expect(pathsKey({ ...a, scale: 3, x: 9 }, 0.5)).toBe(pathsKey(a, 0.5));
     const fixed = look({ grow: false });
     expect(pathsKey({ ...fixed, scale: 3 }, 0.5)).not.toBe(pathsKey(fixed, 0.5));
-    expect(pathsKey({ ...a, hidden: ['m'] }, 0.5)).not.toBe(pathsKey(a, 0.5));
+    // What shows is not in the key: it is the same array for as long as it is the same.
+    const hidden = ['m'];
+    expect(visibleStrokes(ink, { ...a, hidden })).toBe(visibleStrokes(ink, { ...a, hidden, x: 9 }));
+    expect(visibleStrokes(ink, { ...a, hidden })).not.toBe(visibleStrokes(ink, a));
   });
 });

@@ -92,8 +92,19 @@ export function prepareInk(strokes, { rotation = 0, paper = null } = {}) {
   return { rotation: turn, paper, page, strokes: out, marked, pressed };
 }
 
-/** The strokes an item shows: only `only` when it has one, else all but `hidden`. */
+const picked = new WeakMap(); // ink → id list → its strokes. Items are never changed in place, so a list stands for itself.
+
+/** The strokes an item shows: only `only` when it has one, else all but `hidden`. Don't change the array. */
 export function visibleStrokes(ink, item) {
+  const list = Array.isArray(item.only) ? item.only : item.hidden;
+  if (!Array.isArray(list)) return ink.strokes;
+  if (!picked.has(ink)) picked.set(ink, new WeakMap());
+  const known = picked.get(ink);
+  if (!known.has(list)) known.set(list, pickStrokes(ink, item));
+  return known.get(list);
+}
+
+function pickStrokes(ink, item) {
   if (Array.isArray(item.only)) {
     const keep = new Set(item.only);
     return ink.strokes.filter((s) => keep.has(s.id));
@@ -104,13 +115,21 @@ export function visibleStrokes(ink, item) {
 }
 
 /** Does this stroke's width follow its pressure under the item's setting? */
-const pressing = (stroke, pressure) => pressure !== 'off' && !!stroke.force && (pressure === 'all' || stroke.marked);
+export const pressing = (stroke, pressure) => pressure !== 'off' && !!stroke.force && (pressure === 'all' || stroke.marked);
 
-/** What inkPaths() depends on besides the ink; equal keys draw the same. An item that thickens keeps it while resized. */
+/** Strokes as one plain path in INK_UNITS: hidden ink in the hide mode, the stroke under the pointer. */
+export function outlinePath(strokes) {
+  return strokes.map(({ xy }) => {
+    let d = `M${xy[0]} ${xy[1]}L`;
+    for (let i = 2; i < xy.length; i += 2) d += `${xy[i]} ${xy[i + 1]} `;
+    return d.trimEnd();
+  }).join('');
+}
+
+/** What inkPaths() depends on besides visibleStrokes(); equal keys draw the same. An item that thickens keeps it while resized. */
 export function pathsKey(item, lineWidthMm) {
   const k = item.ink;
-  return JSON.stringify([k.pressure, k.pressure === 'off' ? 0 : k.profile, k.weight, k.grow ? 0 : [item.scale, lineWidthMm],
-    item.only || null, item.hidden || null]);
+  return JSON.stringify([k.pressure, k.pressure === 'off' ? 0 : k.profile, k.weight, k.grow ? 0 : [item.scale, lineWidthMm]]);
 }
 
 /**

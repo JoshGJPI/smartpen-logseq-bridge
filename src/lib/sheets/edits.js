@@ -6,7 +6,7 @@
 import { isSheetSize, drawArea, maxMargin } from './sizes.js';
 import { TEMPLATES } from './normalize.js';
 import { profileForStyle } from './ink.js';
-import { inkGeo, fitTo, moveTo } from './layout.js';
+import { inkGeo, fitTo, moveTo, settle } from './layout.js';
 
 export const MIN_WEIGHT = 0.5;
 export const MAX_WEIGHT = 2.5;
@@ -50,6 +50,16 @@ export const setTitle = (sheet, id, title) => editItem(sheet, id, (i) => ({ ...i
 
 /** 'ink' or 'page'. The drawing keeps its place: only the box round it changes. */
 export const setCrop = (sheet, id, crop) => editItem(sheet, id, (i) => ({ ...i, crop: crop === 'page' ? 'page' : 'ink' }));
+
+/**
+ * What an item shows, changed by `fn` (hide.js). The ink that still shows stays exactly where it is: the place is written
+ * down for what showed before, then for what shows now, so the item is right even if its page is gone or turned later.
+ */
+export const setShown = (sheet, id, ink, fn) => editItem(sheet, id, (i) => {
+  const was = settle(i, inkGeo(ink, i));
+  const next = fn(was);
+  return next === was ? i : settle(next, inkGeo(ink, next));
+});
 
 const nextItemId = (sheet) => {
   const used = new Set(sheet.items.map((i) => i.id));

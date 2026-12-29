@@ -56,6 +56,7 @@
   --ink-context: #C3C7D4;  /* ink around what is shown: other sittings, dimmed lines */
   --pick: #3B82F6;         /* Mark sketch and selected lines: ink that could be taken, ink taken */
   --pick-taken: #E8590C;
+  --hidden-ink: #CC2A86;   /* strokes hidden on a sheet, while hiding: pink, 3:1 on every sheet, well lighter than ink */
   --date: #0E6571;         /* a date written in the text */
   --date-fill: #DEEEF0;
   --sketch: #6A3FA8;       /* sketches and their boxes */

@@ -1,6 +1,6 @@
-<!-- SheetItem.svelte: one item's ink, a path per line width. The paths are made again only when what they depend on changes (pathsKey). -->
+<!-- SheetItem.svelte: one item's ink, a path per line width. The paths are made again only when what they depend on changes (visibleStrokes, pathsKey). -->
 <script>
-  import { inkPaths, pathsKey } from '$lib/sheets/ink.js';
+  import { inkPaths, pathsKey, visibleStrokes } from '$lib/sheets/ink.js';
   import { inkTransform } from '$lib/sheets/layout.js';
 
   /** As in stores/sheet-ink.js placedItems. */
@@ -10,14 +10,15 @@
   export let lineWidthMm;
 
   let paths = [];
-  let madeOf = null;
+  let madeOf = null; // the strokes: the same array for as long as the same ones show
   let madeKey = '';
 
   $: remake(ink, item, lineWidthMm);
   function remake() {
     const key = pathsKey(item, lineWidthMm);
-    if (madeOf === ink && madeKey === key) return;
-    madeOf = ink;
+    const shown = visibleStrokes(ink, item);
+    if (madeOf === shown && madeKey === key) return;
+    madeOf = shown;
     madeKey = key;
     paths = inkPaths(ink, item, lineWidthMm);
   }

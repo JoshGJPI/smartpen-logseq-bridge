@@ -1,6 +1,6 @@
 # Sheets: ink laid out for large prints — spec
 
-Status: **slice 1 built 2026-12-29 (unreleased); slices 2 to 5 not started.** Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
+Status: **slices 1 and 2 built 2026-12-29 (unreleased); slices 3 to 5 not started.** Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
 drawings; it works: bring in a page, hide strokes, set the lines, drag, snap, measure).
 
 ## Goal
@@ -90,6 +90,12 @@ Double-click an item, or press Hide strokes…. The other items fade.
 | Keep only | Loop one drawing; everything else on the page hides. Bring the page in twice to use two drawings from it |
 | Hide written lines | Hides ink linked to transcript lines, on a page whose links can be trusted |
 
+- A loop goes by the stroke's length, not its points. A click takes the stroke nearest the pointer, within 8 px of its drawn
+  edge at any zoom; the stroke it would take is lit. A click does nothing under Keep only.
+- Hide and Bring back work on an item with Keep only too: they take strokes out of the kept list, or add to it. Once
+  everything is back, the item follows its page again.
+- The last ink that shows can't be hidden; the bar says to use Remove.
+- The wheel, the middle button, and Space with a drag still move the paper.
 - **Only the sheet changes.** The page, its transcript and the Editor never see it. It is not Not text, and not a delete.
 - The rest of the drawing never moves. The item's box shrinks to the ink that shows, so aligning and centering follow
   what is seen; "Crop to: Whole page" keeps the page's own margins.

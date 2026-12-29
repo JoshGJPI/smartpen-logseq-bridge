@@ -104,7 +104,7 @@ electron/mcp-endpoint.cjs   main's localhost endpoint for those edits (token, bo
                    <userData>/mcp-endpoint.json); mcp-edit-log.cjs their undo log in <userData>/mcp-edits/ (tested from Vitest)
 src/lib/mcp-edits.js, stores/mcp-edits.js   the op engine (pure) and the renderer side: guards, Library Edit save, refresh
 electron/sheet-store.cjs   sheets on disk, <dataRoot>/sheets/<id>.json (tested from Vitest); src/lib/sheets/ (pure), stores/sheets.js +
-                   sheet-ink.js + sheet-actions.js, components/sheets/: the Sheets view (Invariants, "Sheets")
+                   sheet-ink.js + sheet-hide.js + sheet-actions.js, components/sheets/: the Sheets view (Invariants, "Sheets")
 electron/*-sidecar.cjs   pure parse / patch of pages/_tags.json, _retimed.json, _book-types.json for main (tested from Vitest)
 electron/task-summary.cjs   the scan's per-page task summary; mirrors lib/tasks.js buildTaskSummary (tested together)
 src/lib/print/     Print to PDF (v3.8.0): print-layout.js (sheets, 2-up columns, Auto, ink scale), print-html.js (the
@@ -672,7 +672,7 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   (`requestReview()`), never over another dialog or while typing. Its host, `ReviewRequestHost`, is in App, never
   inside the window, or a pen disconnect would close the dialog and lose its edits.
 
-### Sheets (unreleased, docs/SHEETS-SPEC.md; slice 1 of 5 built)
+### Sheets (unreleased, docs/SHEETS-SPEC.md; slices 1 and 2 of 5 built)
 
 - **A sheet only reads pages.** Nothing in Sheets writes a PageDoc, calls `markUnsavedChanges()` or joins
   `stores/edit-history.js`; it has its own undo and saves as it is changed.
@@ -687,7 +687,15 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   size from `settle()` (moveTo, rescale and the rest do), and never write one just because the page changed.
 - **Screen and PDF draw the same** `inkPaths()` / `inkTransform()` / `captionPlace()`. The PDF document must stay exactly the
   sheet's size (absolute svg, clipped body): a hair more adds a page. No theme token in `html.js`.
-- One path per line width; don't draw stroke by stroke. Paths are remade only when `pathsKey()` changes.
+- One path per line width; don't draw stroke by stroke. Paths are remade only when `visibleStrokes()` gives another array
+  (it hands back the same one for the same id list, so never change a list or its result in place) or `pathsKey()` changes.
+- **Hidden strokes** (slice 2, `lib/sheets/hide.js`) are ids on the item: `hidden` (later ink shows) or `only` (it doesn't),
+  never both. Change them only through `setShown()` (`edits.js`), which settles the place before and after, so the ink that
+  shows never moves. Not `textless`, not a delete: the page never knows. The last ink that shows can't be hidden.
+- **Pointer → page** is `layout.js` `toInk()`, the inverse of `inkTransform()`; hit tests (`pick.js`) work in upright Ncode
+  units only. The hide mode (`stores/sheet-hide.js` `hidingPlaced`) ends itself when its item, view or sheet can't go on.
+- The loop is drawn in an svg of its own and the faded items keep `will-change: opacity`: without them following the pointer,
+  or each loop, repaints every item.
 
 ### Capture dates
 
@@ -917,7 +925,7 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 | [docs/TRANSCRIPT-STRUCTURE-SPEC.md](docs/TRANSCRIPT-STRUCTURE-SPEC.md) | Delete lines + Not text (A, v3.20.0), Relink (B, v3.21.0), tag types (C, v3.22.0), block scope and people (D, v3.23.0), sketch lines (E, v3.24.0) built |
 | [docs/DATE-REFS-SPEC.md](docs/DATE-REFS-SPEC.md) | Relative dates in the ink ("tomorrow", "Friday") resolved against when the line was written: **Phases 1–3 built (v4.2.0–v4.4.0)**, parser, `lineDays`, Tasks When, Timeline "Pointed here", reader ink marks; Phase 4 (word-exact ink) not started; with [mockup](docs/DATE-REFS-MOCKUP.html) |
 | [docs/TIMELINE-LIVE-PEN-SPEC.md](docs/TIMELINE-LIVE-PEN-SPEC.md) | The Timeline's live pen window and its Transcribe (built Dec 2026): rules, measurements, decisions, pen checklist; with [mockup](docs/TIMELINE-LIVE-PEN-MOCKUP.html) |
-| [docs/SHEETS-SPEC.md](docs/SHEETS-SPEC.md) | Sheets: large-format prints of notebook pages; **slice 1 built (unreleased)**, five slices, with [mockup](docs/SHEETS-MOCKUP.html) |
+| [docs/SHEETS-SPEC.md](docs/SHEETS-SPEC.md) | Sheets: large-format prints of notebook pages; **slices 1 and 2 built (unreleased)**, five slices, with [mockup](docs/SHEETS-MOCKUP.html) |
 | [docs/style-refresh/](docs/style-refresh/) | **v5.0.0** Field Book look: FIELD-BOOK-SPEC.md (decisions, tokens, slices), mockups, and `reports/` (each slice's changes, what moved where, check lists; performance.md) |
 | [docs/NEOSMARTPEN-SDK-USAGE.md](docs/NEOSMARTPEN-SDK-USAGE.md) | Pen SDK usage |
 | [docs/EDITOR-IMPORT-SPEC.md](docs/EDITOR-IMPORT-SPEC.md) | The handwriting editor's import formats, which the JSON / Markdown exports follow |

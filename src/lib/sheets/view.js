@@ -33,15 +33,27 @@ export const toSheet = (view, px, py) => ({ x: (px - view.x) / view.z, y: (py - 
 export const sizeText = (b) => `${formatInches(b.w)} × ${formatInches(b.h)}`;
 
 /**
- * A key on the Sheets view, or null. The caller has already stood down for typing, dialogs and handled keys.
- * @returns {'undo'|'redo'|'zoom-in'|'zoom-out'|'fit'|'remove'|'deselect'|null}
+ * Two presses that mean a double-click. Timed here because the sheet redraws between them (the first one selects), and the
+ * browser then sends no `dblclick`. @param {{id, t, x, y}|null} a  the press before; `t` ms, x / y px
  */
-export function sheetKey(e) {
+export const isDoublePress = (a, b) => !!a && a.id === b.id && b.t - a.t < 500 && Math.hypot(b.x - a.x, b.y - a.y) < 6;
+
+/**
+ * A key on the Sheets view, or null. The caller has already stood down for typing, dialogs and handled keys.
+ * `hiding`: strokes are being hidden, where Escape is Done and Delete does nothing (it would take the whole item off).
+ * @returns {'undo'|'redo'|'zoom-in'|'zoom-out'|'fit'|'remove'|'deselect'|'start-hiding'|'hide'|'show'|'only'|'done'|null}
+ */
+export function sheetKey(e, hiding = false) {
   if (e.altKey) return null;
   const k = String(e.key || '').toLowerCase();
   if (e.ctrlKey || e.metaKey) {
     if (k === 'z') return e.shiftKey ? 'redo' : 'undo';
     return k === 'y' && !e.shiftKey ? 'redo' : null;
   }
+  if (hiding) {
+    if (k === 'delete' || k === 'backspace') return null;
+    const tool = { h: 'hide', b: 'show', k: 'only', escape: 'done' }[k];
+    if (tool) return tool;
+  } else if (k === 'h') return 'start-hiding';
   return { '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out', '−': 'zoom-out', 0: 'fit', delete: 'remove', backspace: 'remove', escape: 'deselect' }[k] || null;
 }

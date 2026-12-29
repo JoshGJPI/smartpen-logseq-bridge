@@ -46,6 +46,11 @@ describe.each(THEMES.map((t) => t.id))('theme tokens: %s', (id) => {
     expect(lum(token('text'))).toBeLessThan(0.05);
   });
 
+  it('hidden strokes on a sheet can be seen, and told from ink', () => {
+    expect(contrast('hidden-ink', 'paper')).toBeGreaterThanOrEqual(3);
+    expect(contrast('hidden-ink', 'ink')).toBeGreaterThanOrEqual(3);
+  });
+
   it('the Settings sample shows its own colors', () => {
     const picker = readFileSync(resolve('src/components/settings/ThemePicker.svelte'), 'utf8');
     expect(picker).toContain(`.${id} { --sw-page: ${token('page')}; --sw-paper: ${token('paper')}; --sw-ink: ${token('ink')}; }`);

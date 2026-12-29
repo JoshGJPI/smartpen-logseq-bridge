@@ -108,6 +108,19 @@ export function inkTransform(item, geo) {
   return `matrix(${r(k)} 0 0 ${r(k)} ${r(b.x * SHEET_UNITS - geo.x0 * INK_UNITS * k)} ${r(b.y * SHEET_UNITS - geo.y0 * INK_UNITS * k)})`;
 }
 
+/**
+ * A point of the sheet (inches) on the item's upright page, in Ncode units: inkTransform() backwards. It holds outside the
+ * item's box too, and for a page changed since it was placed, as both work from the same itemBox().
+ */
+export function toInk(item, geo, x, y) {
+  const b = itemBox(item, geo);
+  const k = NCODE_INCH * item.scale;
+  return { x: geo.x0 + (x - b.x) / k, y: geo.y0 + (y - b.y) / k };
+}
+
+/** A length on the sheet (inches) in Ncode units of the item's page. */
+export const inkLength = (item, inches) => inches / (NCODE_INCH * item.scale);
+
 /** The item under a point of the sheet, the topmost first, or null. `pad`: how near counts, inches. */
 export function itemAt(items, boxOf, x, y, pad = 0) {
   for (let i = items.length - 1; i >= 0; i--) {

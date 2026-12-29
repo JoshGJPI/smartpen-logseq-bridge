@@ -173,9 +173,12 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   with Show only these pages; there is no "Clear canvas first").
 - Over-300-line components remain (CLAUDE.md "Known limitations").
 
-## Sheets (slice 1, unreleased)
+## Sheets (slices 1 and 2, unreleased)
 
-- Items are placed by typing, Fit and Center only; dragging and snapping are slice 3, hiding strokes slice 2.
+- Items are placed by typing, Fit and Center only; dragging and snapping are slice 3.
+- Strokes that share an id (old duplicates, see Clean up duplicate strokes) are hidden together.
+- A loop doesn't light what it is about to take; Keep only takes loops, not clicks.
+- One-point strokes are drawn nowhere in the app, so they can't be hidden and aren't counted.
 - Set time and a volume move don't carry sheet references yet (slice 4): a moved page shows as gone on its sheets, and
   `hidden` / `only` ids would go stale.
 - A page file changed outside the app shows on an open sheet only when the sheet is opened again, or a PDF is saved.

@@ -6,10 +6,11 @@
   import { sheet, selectedItems, selectItem, editSheet } from '$stores/sheets.js';
   import { placedItems } from '$stores/sheet-ink.js';
   import { removeFromSheet } from '$stores/sheet-actions.js';
+  import { canHide, startHiding, showAllStrokes } from '$stores/sheet-hide.js';
   import { bookAliases } from '$stores/book-aliases.js';
   import { openPageInLibrary } from '$stores';
   import { canEditItem, setLocked } from '$lib/sheets/edits.js';
-  import { visibleStrokes } from '$lib/sheets/ink.js';
+  import { hiddenStrokes } from '$lib/sheets/hide.js';
   import { itemThumb } from '$lib/sheets/thumb.js';
   import { pageLabel } from '../../utils/formatting.js';
   import TextButton from '../ui/TextButton.svelte';
@@ -23,7 +24,7 @@
     const from = page ? pageLabel(page.book, page.page, $bookAliases) : 'Another kind of source';
     return {
       id: item.id, item, page, from, name: item.title || from, svg: itemThumb(ink, item), problem: STATE[p.state],
-      waiting: p.state === 'loading', hidden: ink ? ink.strokes.length - visibleStrokes(ink, item).length : 0
+      waiting: p.state === 'loading', hidden: ink ? hiddenStrokes(ink, item).length : 0, canHide: canHide($sheet, p)
     };
   });
 
@@ -47,11 +48,16 @@
         <span class="words">
           <b>{r.name}</b>
           {#if r.item.title}<small>{r.from}</small>{/if}
-          {#if r.hidden}<small>{r.hidden} hidden</small>{/if}
           {#if r.problem}<small class:bad={!r.waiting}>{r.problem}</small>{/if}
         </span>
       </button>
+      {#if r.hidden}
+        <p class="hidden">{r.hidden.toLocaleString()} hidden
+          <TextButton tone="link" disabled={!canEditItem($sheet, r.item)} title="Bring every hidden stroke back" on:click={() => showAllStrokes(r.id)}>Show all</TextButton></p>
+      {/if}
       <div class="acts">
+        <TextButton tone="soft" disabled={!r.canHide} title={r.item.locked ? 'Unlock it first' : 'Leave strokes out on this sheet. The page is not touched'}
+          on:click={() => startHiding(r.id)}>Hide strokes…</TextButton>
         <TextButton tone="soft" disabled={!!$sheet.frozen} title={r.item.locked ? 'Let it be changed again' : 'Keep it from being moved, changed or removed'}
           on:click={() => editSheet((s) => setLocked(s, r.id, !r.item.locked))}><Icon name={r.item.locked ? 'lock' : 'unlock'} size={16} />{r.item.locked ? 'Unlock' : 'Lock'}</TextButton>
         <TextButton tone="soft" disabled={!canEditItem($sheet, r.item)} title={r.item.locked ? 'Unlock it first' : 'Take it off this sheet. The page is not touched'}
@@ -77,5 +83,6 @@
   b { display: block; font-weight: 600; overflow-wrap: anywhere; }
   small { display: block; font-size: 13px; color: var(--text-soft); }
   .bad { color: var(--attention); }
+  .hidden { margin: 0 0 0 98px; font-size: 13px; color: var(--text-soft); }
   .acts { display: flex; flex-wrap: wrap; gap: 0 4px; }
 </style>

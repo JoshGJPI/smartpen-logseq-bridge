@@ -4,6 +4,7 @@
   import { selectedPlaced } from '$stores/sheet-ink.js';
   import SheetSetup from './SheetSetup.svelte';
   import ItemProps from './ItemProps.svelte';
+  import ItemStrokes from './ItemStrokes.svelte';
   import ItemLines from './ItemLines.svelte';
 
   const day = (iso) => new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
@@ -17,6 +18,7 @@
     <!-- A box being typed in belongs to its item, so another item gets new ones. -->
     {#key $selectedPlaced.item.id}
       <ItemProps placed={$selectedPlaced} />
+      <ItemStrokes placed={$selectedPlaced} />
       <ItemLines placed={$selectedPlaced} />
     {/key}
   {:else}
