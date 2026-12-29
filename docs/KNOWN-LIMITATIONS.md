@@ -175,7 +175,7 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Sheets (unreleased)
 
-- **Title block SVG**: text doesn't wrap or shrink, so a long project name runs past its box. Masks, filters, patterns and embedded fonts are left out; export
+- **Title block SVG**: text doesn't wrap or shrink, so a long project name runs past its box. Masks, effects, fill patterns, line-end markers (arrowheads) and embedded fonts are left out; export
   text with a common font or as outlines. Its colors print in PDF and SVG; a PNG is gray. No real title block has been tried yet.
 - Strip text is fitted with Arial's widths; other scripts are estimated.
 - A known length scales the whole item by one number, so a sketch drawn out of proportion is right only along that length.

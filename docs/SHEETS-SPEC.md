@@ -131,7 +131,7 @@ Freehand ink is not to scale throughout, so real lengths say "about" and titles 
 
 As built (slice 5), the item's **Title and scale**, folded away until used:
 
-- **Mark a known length…**: click its two ends (points snap to stroke ends and points within 10 px; Shift: straight across or down), type
+- **Mark a known length…**: click its two ends (points snap to stroke ends and points within 12 px; Shift: straight across or down), type
   `12'-6"`. A bare number is feet; `12-6` is refused, since it could be read two ways. Marking never changes the item's size.
 - The list then shows the scale it has ("about 2.37" = 1'-0"") and sizes the item to a standard one: jpi-tools' list and names, with 3/32",
   3/16", 3/8" and the engineering scales 1" = 10' to 100' added. Resizing by a corner snaps to them, with the scale beside the pointer.
