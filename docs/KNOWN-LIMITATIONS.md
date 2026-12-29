@@ -173,9 +173,14 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   with Show only these pages; there is no "Clear canvas first").
 - Over-300-line components remain (CLAUDE.md "Known limitations").
 
-## Sheets (slices 1 and 2, unreleased)
+## Sheets (slices 1 to 3, unreleased)
 
-- Items are placed by typing, Fit and Center only; dragging and snapping are slice 3.
+- Zooming repaints every item: 230 to 580 ms with five dense pages, and a press right after it can wait as long. Above 12 items a press, a drop and a pan repaint too.
+- While resizing, the ink is a stretched picture; it is drawn sharp on release.
+- The X / Y / W / H boxes change when a drag ends; until then the numbers are under the item and on the rulers.
+- The paper doesn't scroll by itself when a drag reaches the pane's edge; the wheel works in the middle of one.
+- A gap to a neighbor is measured to the ink's box, so a slanted drawing can look further away than its number.
+- Snaps can't be set per sheet; `spacing` and `grid` can.
 - Strokes that share an id (old duplicates, see Clean up duplicate strokes) are hidden together.
 - A loop doesn't light what it is about to take; Keep only takes loops, not clicks.
 - One-point strokes are drawn nowhere in the app, so they can't be hidden and aren't counted.

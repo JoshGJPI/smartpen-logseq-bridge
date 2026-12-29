@@ -8,7 +8,6 @@
 -->
 <script>
   import { hidingPlaced, hideTool, takeLoop, takeClick, strokeUnder } from '$stores/sheet-hide.js';
-  import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
   import { outlinePath } from '$lib/sheets/ink.js';
   import { inkTransform, SHEET_UNITS as U } from '$lib/sheets/layout.js';
   import { toSheet } from '$lib/sheets/view.js';
@@ -16,6 +15,8 @@
   export let view;
   export let width;
   export let height;
+  /** Space is held: the left button moves the paper, which SheetStage does. */
+  export let space = false;
 
   /** How near a click has to be to a line, px on screen. */
   const REACH = 8;
@@ -28,7 +29,6 @@
   let el;
   let loop = null; // { x, y, far, points: sheet inches, last: px, d }
   let lit = null;
-  let space = false;
   let frame = 0;
   let pointer = null;
 
@@ -100,16 +100,8 @@
     return had;
   }
 
-  function onKey(e) {
-    if (e.code !== 'Space' || e.defaultPrevented || isTypingTarget(e.target) || e.target.closest?.('button') || modalOpen()) return;
-    e.preventDefault();
-    space = true;
-    lit = null;
-  }
-  const spaceUp = (e) => { if (e.code === 'Space') space = false; };
+  $: if (space) lit = null;
 </script>
-
-<svelte:window on:keydown={onKey} on:keyup={spaceUp} on:blur={() => { space = false; }} />
 
 <div class="layer" class:space role="presentation" bind:this={el} on:pointerdown={onDown} on:pointermove={onMove} on:pointerup={onUp}
   on:pointercancel={drop} on:pointerleave={leave}>

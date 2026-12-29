@@ -201,3 +201,13 @@ function dismissUndoToast() {
 export function selectItem(id) {
   selectedItems.set(new Set(id == null ? [] : [id]));
 }
+export const selectItems = (ids) => selectedItems.set(new Set(ids));
+
+/** One more, or one less. */
+export function toggleItem(id) {
+  selectedItems.update((sel) => {
+    const next = new Set(sel);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+}

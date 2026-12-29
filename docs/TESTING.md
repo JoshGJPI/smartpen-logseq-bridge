@@ -152,6 +152,9 @@ MCP server tests (in `mcp/__tests__/`, synthetic data built in a temp folder; se
 | `live-ink.test.js`, `live-sheet.test.js` | The live pen window's rules and canvases: steps, one segment per dot on a full page, following, routing, sitting, phases, frames past 66 units, turned pages |
 | `sheet-store.test.js` | `electron/sheet-store.cjs`: ids and paths, create / save rules, corrupt and newer files left alone, listing, trash |
 | `sheets-layout.test.js`, `sheets-ink.test.js`, `sheets-edits.test.js` | The pure Sheets modules: inches, boxes that keep the ink in place, paths per width, the file format round trip, locked / frozen refusals, undo, autosave, the print document |
+| `sheets-snap.test.js` | Snapping, pure: each kind moving and resizing, the nearest wins, reach by zoom, Ctrl, straight drags, turned pages, hidden strokes |
+| `sheets-arrange.test.js` | Align, space evenly, Tidy up round locked items, stacking order, the edits that write a drag, handles, rulers, arrow keys |
+| `sheets-move-store.test.js` | Drags, resizes, arrow runs and pages from Add as one step and one save; locked and frozen refusals |
 | `sheets-hide.test.js` | Hiding strokes, pure: pointer → page on turned, whole-page and changed items, loops, clicks, the `hidden` / `only` rules, ink that stays put, one-line ids in the file |
 | `sheets-hide-store.test.js` | The hide mode: loops and clicks as undo steps, every way it ends, no page write and nothing unsaved |
 | `sheets-store.test.js` | The Sheets stores: saves on leaving and to the right folder, failed saves kept, following and frozen pages, live ink, Back |
@@ -243,6 +246,17 @@ When writing new tests follow the patterns in the existing files:
 6. Lock the item: double-click says it is locked. Freeze: the same.
 7. Write on the page and save: under Hide the new ink shows, after Keep only it doesn't.
 8. Save PDF: the hidden strokes are not in it. The page in the Library is as it was.
+
+### Sheets, slice 3: drag, resize, snap (unreleased)
+
+1. Drag a page from Add onto the sheet; Escape on the way drops it. Click one: it still comes in.
+2. Drag an item near another: pink guides, gaps in inches. Hold Ctrl: it moves freely. Hold Shift: it stays in line.
+3. Drag a corner to a margin, to another item's width, to 100 %. Ctrl Z takes back the whole drag.
+4. Shift-click two, or draw a box round them; drag both, resize both. In On this sheet, Shift and Ctrl click rows.
+5. Lock one: it stays in every drag, align and Tidy up; others snap to it.
+6. Space and drag, middle button, wheel: the paper moves, also while hiding strokes. Double-click still starts hiding.
+7. Two dense pages, one over the other: dragging follows the pointer.
+8. Print a sheet with a 1" gap at 100 % and measure it.
 
 ### Field Book (v5.0.0)
 

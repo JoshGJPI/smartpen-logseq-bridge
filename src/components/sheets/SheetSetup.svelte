@@ -1,4 +1,4 @@
-<!-- SheetSetup.svelte: the paper: size, way up, margin and caption. Shown when no item is selected. -->
+<!-- SheetSetup.svelte: the paper: size, way up, margin, spacing and caption. Shown when no item is selected. -->
 <script>
   import { sheet, editSheet, endSheetMerge } from '$stores/sheets.js';
   import { setPaper } from '$lib/sheets/edits.js';
@@ -27,6 +27,13 @@
 <h4>Margin</h4>
 <div class="pairs"><InchField label="All sides" value={$sheet.marginIn} disabled={off} onCommit={(v) => set({ marginIn: v })} /></div>
 <p class="hint">Only a guide: the dashed line doesn’t print.</p>
+
+<h4>Between items</h4>
+<div class="pairs">
+  <InchField label="Spacing" value={$sheet.spacing} disabled={off} onCommit={(v) => set({ spacing: v })} />
+  <InchField label="Grid" value={$sheet.grid} positive disabled={off} onCommit={(v) => set({ grid: v })} />
+</div>
+<p class="hint">Spacing is the gap a drag snaps to and Tidy up leaves.</p>
 
 <h4>Below the drawing</h4>
 <Segmented label="Below the drawing" value={$sheet.template} onChange={(v) => set({ template: v })}

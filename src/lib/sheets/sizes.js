@@ -42,6 +42,14 @@ export function defaultMargin(sizeId) {
   return s.short >= 18 ? 2 : s.short >= 16 ? 1.5 : 1;
 }
 
+/** The room between items that suits a size: what Spacing snaps to and Tidy up leaves. */
+export const defaultSpacing = (sizeId) => ((BY_ID.get(sizeId) || BY_ID.get(DEFAULT_SIZE)).short >= 18 ? 1 : 0.5);
+export const MAX_SPACING = 12;
+
+export const DEFAULT_GRID = 0.5;
+export const MIN_GRID = 1 / 16;
+export const MAX_GRID = 12;
+
 /** The most a margin may be, so at least a third of the short side is left to draw in. */
 export const maxMargin = (sheet) => Math.floor((Math.min(...Object.values(sheetDims(sheet))) / 3) * 16) / 16;
 

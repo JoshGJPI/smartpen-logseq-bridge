@@ -6,6 +6,32 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Sheets, slice 3: drag, resize, snap (December 2026)
+
+Items are moved and resized on the sheet itself, several together, with snapping close to Excalidraw's (what Josh is used
+to), rulers, align, space evenly, Tidy up and stacking order. A page can be dragged over from Add. Rules as built:
+[SHEETS-SPEC.md](SHEETS-SPEC.md) "Snapping".
+
+- **Nothing is written until the drag ends.** The sheet stays as it was and only a transform changes, so a drag is one undo
+  step and one save, and Escape has nothing to undo. Arrow keys work the same: written on release, presses less than a
+  second apart are one step.
+- **Each item in a layer of its own**, not just the ones being dragged. Lifting an item only when pressed made the drag
+  smooth but repainted the sheet at each end. Longest frame with dense pages on the sheet, median of three, lifted on
+  press → always: drop 292 → 16 ms, a pan 475 → 42. A press took 158 to 442 ms; now 9 to 33 with two P56 (12 presses).
+  Zooming still repaints (230 to 580 ms) and stays sharp; a press within a moment of a zoom can still wait up to 270 ms
+  with two P56 (500 to 725 with five dense pages), and is quick again 3 s later.
+  Above 12 items only the moved ones are lifted, to bound the memory.
+- Measured while dragging (P56, 4,665 strokes, real mouse events, 120 Hz screen): 95 % of frames within 8.5 ms alone, over
+  another P56, over four pages, and with all five moving; the longest 25 to 33 ms.
+- **Edges to edges, centers to centers.** Excalidraw also takes an edge to a center; on a sheet of few items that hits by accident.
+- **The left button selects, so panning moved** to Space + drag (as in Excalidraw), the middle button and the wheel. A box
+  takes only what is wholly inside it, also as there.
+- **A selected item can be dragged from under another**, and a locked one is looked through for a drag (a click still
+  selects it), or a locked full-page drawing would block everything on it.
+- **Bring forward goes past the next item that overlaps.** One place at a time often changes nothing to see.
+- **Align with a locked item brings the others to it.** Tidy up that can't fit changes nothing; rejected: running off the sheet.
+- Saved PDF: 2,670 points of four dragged items, one turned and one with a hidden title, all within 0.001 in of the sheet's numbers.
+
 ## Unreleased — Sheets, slice 2: hiding strokes (December 2026)
 
 Double-click an item (or Hide strokes…, or H) and loop or click what should not print: a title beside a drawing, or all but

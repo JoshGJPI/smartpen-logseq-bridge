@@ -1,9 +1,11 @@
-<!-- SheetProps.svelte: the right column: the selected item, or the sheet itself when none is. -->
+<!-- SheetProps.svelte: the right column: the selected item, several, or the sheet itself when none is. -->
 <script>
-  import { sheet } from '$stores/sheets.js';
+  import { sheet, selectedItems } from '$stores/sheets.js';
   import { selectedPlaced } from '$stores/sheet-ink.js';
   import SheetSetup from './SheetSetup.svelte';
   import ItemProps from './ItemProps.svelte';
+  import ItemArrange from './ItemArrange.svelte';
+  import ManyProps from './ManyProps.svelte';
   import ItemStrokes from './ItemStrokes.svelte';
   import ItemLines from './ItemLines.svelte';
 
@@ -18,9 +20,12 @@
     <!-- A box being typed in belongs to its item, so another item gets new ones. -->
     {#key $selectedPlaced.item.id}
       <ItemProps placed={$selectedPlaced} />
+      <ItemArrange />
       <ItemStrokes placed={$selectedPlaced} />
       <ItemLines placed={$selectedPlaced} />
     {/key}
+  {:else if $selectedItems.size > 1}
+    <ManyProps />
   {:else}
     <SheetSetup />
   {/if}

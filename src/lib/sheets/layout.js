@@ -100,6 +100,26 @@ export function isInside(b, area) {
   return b.x >= area.x0 - e && b.y >= area.y0 - e && b.x + b.w <= area.x1 + e && b.y + b.h <= area.y1 + e;
 }
 
+/** The box round boxes, or null with none. */
+export function unionBox(boxes) {
+  if (!boxes.length) return null;
+  const x = Math.min(...boxes.map((b) => b.x));
+  const y = Math.min(...boxes.map((b) => b.y));
+  return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
+}
+
+/** Is `b` wholly inside `outer`? */
+export const holdsBox = (outer, b) => b.x >= outer.x && b.y >= outer.y && b.x + b.w <= outer.x + outer.w && b.y + b.h <= outer.y + outer.h;
+
+export const boxesOverlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** A change of place under way: `k` times the size about the point (ax, ay), then moved by dx, dy. */
+export const shiftBox = (b, { dx = 0, dy = 0, k = 1, ax = 0, ay = 0 }) => ({ x: ax + (b.x - ax) * k + dx, y: ay + (b.y - ay) * k + dy, w: b.w * k, h: b.h * k });
+
+/** The same as a CSS `transform` for a group drawn in SHEET_UNITS. */
+export const shiftCss = ({ dx = 0, dy = 0, k = 1, ax = 0, ay = 0 }) =>
+  `translate(${((ax * (1 - k) + dx) * SHEET_UNITS).toFixed(2)}px, ${((ay * (1 - k) + dy) * SHEET_UNITS).toFixed(2)}px)${k === 1 ? '' : ` scale(${k})`}`;
+
 /** The SVG `transform` that puts inkPaths() on the sheet, in SHEET_UNITS. */
 export function inkTransform(item, geo) {
   const b = itemBox(item, geo);

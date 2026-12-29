@@ -4,11 +4,12 @@
   SheetAddPanel). Keys are lib/sheets/view.js sheetKey; they stand down while typing, under a dialog and when handled.
 -->
 <script>
-  import { openSheetId, sheet, sheetProblem, selectedItems, selectItem, undoSheet, redoSheet } from '$stores/sheets.js';
-  import { removeFromSheet } from '$stores/sheet-actions.js';
+  import { openSheetId, sheet, sheetProblem, selectedItems, selectItem, selectItems, undoSheet, redoSheet } from '$stores/sheets.js';
+  import { removeFromSheet, restackSelected } from '$stores/sheet-actions.js';
   import { hidingPlaced, startHiding, stopHiding, setHideTool } from '$stores/sheet-hide.js';
+  import { nudge, endNudge } from '$stores/sheet-move.js';
   import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
-  import { sheetKey } from '$lib/sheets/view.js';
+  import { sheetKey, arrowMove } from '$lib/sheets/view.js';
   import SheetList from './SheetList.svelte';
   import SheetBar from './SheetBar.svelte';
   import SheetStage from './SheetStage.svelte';
@@ -24,25 +25,38 @@
     'zoom-in': () => stage?.zoomBy(1.25),
     'zoom-out': () => stage?.zoomBy(0.8),
     fit: () => stage?.fit(),
-    remove: () => [...$selectedItems].forEach(removeFromSheet),
-    deselect: () => selectItem(null),
+    remove: () => removeFromSheet(...$selectedItems),
+    all: () => selectItems($sheet.items.map((i) => i.id)),
+    forward: () => restackSelected('forward'),
+    back: () => restackSelected('back'),
+    front: () => restackSelected('front'),
+    bottom: () => restackSelected('bottom'),
+    deselect: () => { if (!stage?.drop()) selectItem(null); },
     'start-hiding': () => { if ($selectedItems.size === 1) startHiding([...$selectedItems][0]); },
     hide: () => setHideTool('hide'),
     show: () => setHideTool('show'),
     only: () => setHideTool('only'),
-    done: () => { if (!stage?.dropLoop()) stopHiding(); }
+    done: () => { if (!stage?.drop()) stopHiding(); }
   };
 
   function onKey(e) {
     if (!$sheet || e.defaultPrevented || e.isComposing || isTypingTarget(e.target) || modalOpen()) return;
+    const by = !$hidingPlaced && arrowMove(e);
+    if (by) {
+      if (stage?.busy() || nudge(by.dx, by.dy)) e.preventDefault();
+      return;
+    }
     const key = sheetKey(e, !!$hidingPlaced);
     if (!key) return;
     e.preventDefault();
+    if (stage?.busy() && e.key !== 'Escape') return; // in the middle of a drag
+    endNudge();
     ACTIONS[key]();
   }
+  const onKeyUp = (e) => { if (e.key.startsWith('Arrow')) endNudge(); };
 </script>
 
-<svelte:window on:keydown={onKey} />
+<svelte:window on:keydown={onKey} on:keyup={onKeyUp} />
 
 {#if $openSheetId === null}
   <SheetList />

@@ -6,7 +6,7 @@
  * rather than show it wrong and save it back. An item from a kind of source this version doesn't know is kept, and drawn
  * as an empty box.
  */
-import { isSheetSize, defaultMargin, DEFAULT_SIZE } from './sizes.js';
+import { isSheetSize, defaultMargin, defaultSpacing, DEFAULT_SIZE, DEFAULT_GRID } from './sizes.js';
 import { profileForStyle } from './ink.js';
 
 export const SHEET_VERSION = 1;
@@ -118,6 +118,8 @@ export function readSheet(input) {
         template,
         fields: { ...field(raw, 'fields', {}, isObject) },
         marginIn: field(raw, 'marginIn', defaultMargin(size), (v) => isNumber(v) && v >= 0),
+        spacing: field(raw, 'spacing', defaultSpacing(size), (v) => isNumber(v) && v >= 0),
+        grid: field(raw, 'grid', DEFAULT_GRID, isPositive),
         lineWidthMm: field(raw, 'lineWidthMm', DEFAULT_LINE_MM, isPositive),
         frozen: has(raw, 'frozen') ? readFrozen(raw.frozen) : null,
         items: field(raw, 'items', [], Array.isArray).map((i) => readItem(i, seen))

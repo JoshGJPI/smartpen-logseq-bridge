@@ -1,9 +1,9 @@
 <!--
   SheetItemsPanel.svelte: the left panel's On this sheet: every item, the top of the stack first, with what shows of it.
-  A row selects its item and a click on the sheet lights its row. An item whose page is gone is listed too, saying so.
+  A row selects its item (Shift or Ctrl: several) and a click on the sheet lights its row. An item whose page is gone is listed too, saying so.
 -->
 <script>
-  import { sheet, selectedItems, selectItem, editSheet } from '$stores/sheets.js';
+  import { sheet, selectedItems, selectItem, selectItems, toggleItem, editSheet } from '$stores/sheets.js';
   import { placedItems } from '$stores/sheet-ink.js';
   import { removeFromSheet } from '$stores/sheet-actions.js';
   import { canHide, startHiding, showAllStrokes } from '$stores/sheet-hide.js';
@@ -28,6 +28,20 @@
     };
   });
 
+  let anchor = null; // the last row clicked without Shift, where a run of rows starts
+  /** As in any list: Ctrl one more or one less, Shift all from the last one clicked. */
+  function pick(e, id) {
+    const at = rows.findIndex((r) => r.id === anchor);
+    if (e.shiftKey && at >= 0) {
+      const to = rows.findIndex((r) => r.id === id);
+      selectItems(rows.slice(Math.min(at, to), Math.max(at, to) + 1).map((r) => r.id));
+      return;
+    }
+    anchor = id;
+    if (e.ctrlKey || e.metaKey) toggleItem(id);
+    else selectItem(id);
+  }
+
   /** Bring the row of an item picked on the sheet into view. */
   function reveal(node, on) {
     const show = (is) => { if (is) node.scrollIntoView({ block: 'nearest' }); };
@@ -43,7 +57,7 @@
   {#each rows as r (r.id)}
     {@const picked = $selectedItems.has(r.id)}
     <li class:picked use:reveal={picked}>
-      <button type="button" class="row" aria-pressed={picked} on:click={() => selectItem(r.id)}>
+      <button type="button" class="row" aria-pressed={picked} on:click={(e) => pick(e, r.id)}>
         <span class="thumb" aria-hidden="true">{@html r.svg}</span>
         <span class="words">
           <b>{r.name}</b>

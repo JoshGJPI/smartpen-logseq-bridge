@@ -1,5 +1,5 @@
 /**
- * What the Sheets buttons do: make, copy, rename and delete sheets, bring a page in, take one off, Freeze, Save PDF.
+ * What the Sheets buttons do: make, copy, rename and delete sheets, bring a page in, take items off, line them up, Freeze, Save PDF.
  * Single edits of an item call `editSheet()` with lib/sheets/edits.js straight from their component.
  */
 import { get, writable } from 'svelte/store';
@@ -10,13 +10,17 @@ import { log } from './ui.js';
 import { savedPdfToast } from './print.js';
 import { pageNameNow } from './book-aliases.js';
 import {
-  sheet, sheetList, openSheetId, loadSheetList, editSheet, replaceSheet, undoSheet, noteUndoToast, selectItem, flushSheets, dropSheetSave
+  sheet, sheetList, openSheetId, loadSheetList, editSheet, replaceSheet, undoSheet, noteUndoToast, selectItem, selectedItems, flushSheets, dropSheetSave
 } from './sheets.js';
 import { placedItems, readSheetPage, readSheetPages, inkOfPage } from './sheet-ink.js';
 import { pageOrientations } from './orientation.js';
 import { rotationFor } from '$lib/page-orientation.js';
 import { readSheet, newSheet, newSheetId, serializeSheet } from '$lib/sheets/normalize.js';
-import { addPage, removeItem, freezeSheet, unfreezeSheet, renameSheet, sourceKey } from '$lib/sheets/edits.js';
+import { addPage, removeItems, placeItems, restack, freezeSheet, unfreezeSheet, renameSheet, sourceKey } from '$lib/sheets/edits.js';
+import { alignPlaces, spreadPlaces, tidyPlaces } from '$lib/sheets/arrange.js';
+import { inkGeo, itemBox } from '$lib/sheets/layout.js';
+import { drawArea } from '$lib/sheets/sizes.js';
+import { formatInches } from '$lib/sheets/inches.js';
 import { sheetHtml } from '$lib/sheets/html.js';
 import { readSheetFile, writeSheetFile, trashSheetFile } from '$lib/storage/sheet-files.js';
 import { plural } from '$lib/plural.js';
@@ -117,7 +121,8 @@ export function nextSheetName() {
 
 /* ---------- items ---------- */
 
-export async function addPageToSheet(book, page) {
+/** @param {((placed: { box: object }) => {x: number, y: number})|null} [place]  where its corner goes, given the size it comes at */
+export async function addPageToSheet(book, page, place = null) {
   const id = get(openSheetId);
   if (!get(sheet) || get(sheet).frozen) return;
   const rec = await readSheetPage(`${book}/${page}`);
@@ -129,17 +134,58 @@ export async function addPageToSheet(book, page) {
   const ink = inkOfPage(rec, rotationFor(get(pageOrientations), book, page));
   let added = null;
   editSheet((s) => {
-    const res = addPage(s, { book, page }, ink);
+    let res = addPage(s, { book, page }, ink);
+    if (place) {
+      const item = res.sheet.items.at(-1);
+      res = addPage(s, { book, page }, ink, place({ item, box: itemBox(item, inkGeo(ink, item)) }));
+    }
     added = res.id;
     return res.sheet;
   });
   if (added) selectItem(added);
 }
 
-export function removeFromSheet(id) {
-  const item = get(sheet)?.items.find((i) => i.id === id);
-  if (!item || !editSheet((s) => removeItem(s, id))) return;
-  noteUndoToast(showToast({ text: `Removed ${itemName(item)} from the sheet. Its page is not touched.`, undo: undoSheet }));
+/** One step, however many; locked ones stay. */
+export function removeFromSheet(...ids) {
+  const before = get(sheet);
+  if (!before || !editSheet((s) => removeItems(s, new Set(ids)))) return;
+  const gone = before.items.filter((i) => !get(sheet).items.includes(i));
+  noteUndoToast(showToast({
+    text: gone.length === 1 ? `Removed ${itemName(gone[0])} from the sheet. Its page is not touched.`
+      : `Removed ${gone.length} items from the sheet. Their pages are not touched.`,
+    undo: undoSheet
+  }));
+}
+
+/* ---------- arrange ---------- */
+
+/** Edits of several items by their places: `fn(items as arrange.js takes them, the area inside the margins, the sheet)`. */
+function arrange(ids, fn) {
+  const placed = get(placedItems);
+  const items = placed.filter((p) => !ids || ids.has(p.item.id)).map((p) => ({ id: p.item.id, box: p.box, fixed: p.item.locked }));
+  const geo = new Map(placed.map((p) => [p.item.id, p.geo]));
+  let places;
+  const changed = editSheet((s) => {
+    places = s.frozen ? new Map() : fn(items, drawArea(s), s);
+    return places ? placeItems(s, (i) => geo.get(i.id) || null, places) : s;
+  });
+  return { changed, places };
+}
+
+export const alignSelected = (how) => arrange(get(selectedItems), (items, area) => alignPlaces(items, how, area)).changed;
+export const spreadSelected = (axis) => arrange(get(selectedItems), (items) => spreadPlaces(items, axis)).changed;
+
+export function restackSelected(how) {
+  const boxes = new Map(get(placedItems).map((p) => [p.item.id, p.box]));
+  return editSheet((s) => restack(s, get(selectedItems), how, (i) => boxes.get(i.id)));
+}
+
+/** Every item in rows inside the margins. */
+export function tidyUp() {
+  const { places } = arrange(null, (items, area, s) => tidyPlaces(items, area, s.spacing));
+  if (places === null) {
+    showToast({ text: `Not tidied: the items don’t fit inside the margins with ${formatInches(get(sheet).spacing)} between them. Make some smaller, or change the spacing.` });
+  }
 }
 
 /* ---------- freeze ---------- */

@@ -32,6 +32,12 @@
     plus: '<path d="M10 4v12M4 10h12"/>',
     lock: '<path d="M5 9h10v7.5H5zM7 9V6.5a3 3 0 0 1 6 0V9"/>',
     unlock: '<path d="M5 9h10v7.5H5zM7 9V6.5a3 3 0 0 1 5.8-1"/>',
+    'align-left': '<path d="M3.5 3v14M6.5 5h9v3.5h-9zM6.5 11.5h5V15h-5z"/>',
+    'align-center': '<path d="M10 3v2M10 8.5v3M10 15v2M4.5 5h11v3.5h-11zM7 11.5h6V15H7z"/>',
+    'align-right': '<path d="M16.5 3v14M4.5 5h9v3.5h-9zM8.5 11.5h5V15h-5z"/>',
+    'align-top': '<path d="M3 3.5h14M5 6.5h3.5v9H5zM11.5 6.5H15v5h-3.5z"/>',
+    'align-middle': '<path d="M3 10h2M8.5 10h3M15 10h2M5 4.5h3.5v11H5zM11.5 7H15v6h-3.5z"/>',
+    'align-bottom': '<path d="M3 16.5h14M5 4.5h3.5v9H5zM11.5 8.5H15v5h-3.5z"/>',
     edit: '<path d="m4 16 1-3.5L13.5 4 16 6.5 7.5 15z"/>'
   };
 </script>

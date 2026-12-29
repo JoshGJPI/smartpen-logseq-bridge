@@ -1,44 +1,61 @@
 <!--
-  SheetStage.svelte: the paper on the desk. Drag or the wheel moves it, Ctrl and the wheel zooms, a click selects the
-  topmost item under the pointer (the On this sheet list does the same for the keyboard), a double-click hides strokes on it.
-  While strokes are hidden HideLayer lies on top and takes the left button; the rest still comes here.
+  SheetStage.svelte: the paper on the desk, between its rulers. The left button selects (click, Shift-click, a box drawn on
+  empty paper), moves items and resizes them by a corner; a double-click hides strokes. Space with a drag, the middle button
+  and the wheel move the paper, Ctrl and the wheel zooms. While strokes are hidden HideLayer lies on top and takes the left
+  button; the rest still comes here.
 
-  Everything on the paper is drawn in SHEET_UNITS inside one transform, so looking around redraws no ink. The PDF
-  (lib/sheets/html.js) draws the same paths with the same transforms.
+  SheetPaper draws the paper, SheetOverlay what follows the pointer, each in an svg of its own.
 -->
 <script>
-  import { sheet, selectedItems, selectItem } from '$stores/sheets.js';
+  import { get } from 'svelte/store';
+  import { sheet, selectedItems, selectItem, selectItems, toggleItem } from '$stores/sheets.js';
   import { placedItems } from '$stores/sheet-ink.js';
-  import { itemName } from '$stores/sheet-actions.js';
   import { hidingPlaced, startHiding } from '$stores/sheet-hide.js';
-  import { sheetDims, drawArea } from '$lib/sheets/sizes.js';
-  import { visibleStrokes } from '$lib/sheets/ink.js';
-  import { SHEET_UNITS as U, itemAt } from '$lib/sheets/layout.js';
-  import { fitView, zoomAt, panBy, toSheet, isDoublePress } from '$lib/sheets/view.js';
-  import { captionPlace, CAPTION_FONT } from '$lib/sheets/html.js';
-  import SheetItem from './SheetItem.svelte';
-  import HiddenInk from './HiddenInk.svelte';
+  import { moving, selectedMovable, startMove, startResize, dragBy, finishDrag, cancelDrag, endNudge, carried, carryTo, cancelCarry, carriedAt, dropCarried } from '$stores/sheet-move.js';
+  import { isTypingTarget, modalOpen } from '$lib/left-panel.js';
+  import { sheetDims } from '$lib/sheets/sizes.js';
+  import { canEditItem } from '$lib/sheets/edits.js';
+  import { itemAt, unionBox, holdsBox, shiftBox } from '$lib/sheets/layout.js';
+  import { fitView, zoomAt, panBy, toSheet, isDoublePress, cornerAt } from '$lib/sheets/view.js';
+  import { SNAP_PX } from '$lib/sheets/snap.js';
+  import SheetPaper from './SheetPaper.svelte';
+  import SheetOverlay from './SheetOverlay.svelte';
+  import SheetRuler from './SheetRuler.svelte';
+  import SheetTools from './SheetTools.svelte';
   import HideLayer from './HideLayer.svelte';
   import HideBar from './HideBar.svelte';
 
   /** Out: 1 = the size it prints (96 px an inch). */
   export let zoom = 1;
 
+  /** A press that moved less than this is a click, px. */
+  const CLICK = 4;
+
   let el;
   let w = 0;
   let h = 0;
   let view = null;
   let fitted = true;
-  let drag = null;
+  let act = null; // what the button that is down is doing: { kind: 'pan' | 'press' | 'box' | 'drag', … }
   let press = null; // the last click, for isDoublePress
+  let last = null; // the last pointer event of a drag or a carry; its Ctrl and Shift are kept up to date by the keys
+  let over = ''; // the cursor for what is under the pointer
+  let space = false;
+  let inside = false; // the pointer is over the sheet
+  let tabbed = false; // the focus was last moved by Tab, not by a click
+  let landing = false; // a carried page is over the sheet
+  let visit = null; // where it would land
   let layer;
 
   $: dims = sheetDims($sheet);
-  $: area = drawArea($sheet);
-  $: caption = captionPlace($sheet);
   // Until it is moved by hand, the paper stays fitted: another size, the window, a panel folded.
   $: refit(dims.w, dims.h, w, h);
   $: if (view) zoom = view.z / 96;
+  // From the press on, so that their layers are ready for the first move.
+  $: lifted = $moving?.ids || (act?.kind === 'press' && act.ids) || null;
+  $: picked = unionBox($placedItems.filter((p) => $selectedItems.has(p.item.id)).map((p) => ($moving?.ids.has(p.item.id) ? shiftBox(p.box, $moving) : p.box)));
+  $: carryOver($carried);
+  $: cursor = act?.kind === 'pan' ? 'grabbing' : space ? 'grab' : $moving?.kind === 'move' ? 'move' : landing ? 'copy' : over;
 
   const pane = () => ({ w, h });
   function refit() {
@@ -52,105 +69,200 @@
   export function zoomBy(f) {
     look(zoomAt(view, f, w / 2, h / 2));
   }
-  /** Escape in the middle of a loop drops only the loop. */
-  export const dropLoop = () => !!layer?.drop();
+  /** Is the pointer in the middle of something other keys must not disturb? */
+  export const busy = () => !!act || !!$carried;
+  /** Escape: drop only what is going on (a loop, a drag, a page being carried). @returns {boolean} whether there was any */
+  export function drop() {
+    if ($carried) cancelCarry();
+    else if (act) endAct(true);
+    else return !!layer?.drop();
+    return true;
+  }
   function look(next, dx = 0, dy = 0) {
     fitted = false;
     view = panBy(next, dx, dy, dims, pane());
+    if (last) follow();
   }
+
+  const local = (e) => {
+    const r = el.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const onSheet = (e) => {
+    const p = local(e);
+    return toSheet(view, p.x, p.y);
+  };
 
   function onWheel(e) {
     if (!view) return;
-    const r = el.getBoundingClientRect();
+    const p = local(e);
     const px = e.deltaMode === 1 ? 16 : 1;
-    if (e.ctrlKey || e.metaKey) look(zoomAt(view, Math.exp(-e.deltaY * px * 0.0016), e.clientX - r.left, e.clientY - r.top));
+    if (act?.kind === 'pan') return;
+    if (e.ctrlKey || e.metaKey) look(zoomAt(view, Math.exp(-e.deltaY * px * 0.0016), p.x, p.y));
     else look(view, -(e.shiftKey ? e.deltaY : e.deltaX) * px, e.shiftKey ? 0 : -e.deltaY * px);
   }
 
+  /**
+   * What the left button would take there: a handle, the selection (even under another item), or the topmost item that may
+   * move. A locked one is looked through, so a box can be drawn on it; a click still selects it.
+   */
+  function grab(e) {
+    const p = local(e);
+    const at = toSheet(view, p.x, p.y);
+    const corner = $selectedMovable.length && cornerAt(view, unionBox($selectedMovable.map((q) => q.box)), p.x, p.y);
+    if (corner) return { corner, ids: new Set($selectedMovable.map((q) => q.item.id)) };
+    const under = (list) => itemAt(list, (q) => q.box, at.x, at.y, 4 / view.z)?.item.id;
+    if (under($selectedMovable)) return { ids: new Set($selectedMovable.map((q) => q.item.id)) };
+    const id = under($placedItems.filter((q) => canEditItem($sheet, q.item)));
+    return { ids: id ? new Set(e.shiftKey ? [...$selectedItems, id] : [id]) : null };
+  }
+  function hover(e) {
+    if (!view || $hidingPlaced) return;
+    const { corner, ids } = grab(e);
+    over = corner ? (corner.x === corner.y ? 'nwse-resize' : 'nesw-resize') : ids ? 'move' : '';
+  }
+
   function onDown(e) {
-    if (!view || e.button > 1) return;
+    if (!view || e.button > 1 || act) return;
     e.preventDefault(); // no text selection, no middle-button scrolling
     document.activeElement?.blur?.(); // a box being typed in takes its value
+    endNudge();
     el.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, from: view, moved: false, click: e.button === 0 && !$hidingPlaced, t: e.timeStamp };
+    const start = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    // While strokes are being hidden the left button gets here only with Space held.
+    act = e.button === 1 || space || $hidingPlaced ? { kind: 'pan', ...start, from: view } : { kind: 'press', ...start, at: onSheet(e), ...grab(e) };
   }
+
   function onMove(e) {
-    if (!drag) return;
-    const dx = e.clientX - drag.x;
-    const dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
-    drag.moved = true;
-    look(drag.from, dx, dy);
+    if (!act) {
+      if (!$carried) hover(e);
+      return;
+    }
+    if (act.kind === 'press' && Math.hypot(e.clientX - act.x, e.clientY - act.y) >= CLICK) {
+      if (act.ids && !act.corner && ![...act.ids].every((id) => $selectedItems.has(id))) selectItems(act.ids);
+      const drags = act.corner ? startResize(act.corner) : act.ids && startMove(act.ids);
+      act = drags ? { ...act, kind: 'drag' } : { ...act, kind: 'box', was: $selectedItems, to: act.at };
+    }
+    if (act.kind === 'pan') look(act.from, e.clientX - act.x, e.clientY - act.y);
+    else if (act.kind !== 'press') {
+      last = e;
+      follow();
+    }
+  }
+
+  /** Take a drag, a box or a carried page to the last pointer event: it moved, or the view or a key changed under it. */
+  function follow({ ctrlKey: flip = false, shiftKey: straight = false } = last) {
+    const at = onSheet(last);
+    const reach = SNAP_PX / view.z;
+    if (act?.kind === 'drag') dragBy(at.x - act.at.x, at.y - act.at.y, { reach, flip, straight });
+    else if (act?.kind === 'box') {
+      act = { ...act, to: at };
+      const box = { x: Math.min(at.x, act.at.x), y: Math.min(at.y, act.at.y), w: Math.abs(at.x - act.at.x), h: Math.abs(at.y - act.at.y) };
+      const ids = new Set([...(straight ? act.was : []), ...$placedItems.filter((p) => holdsBox(box, p.box)).map((p) => p.item.id)]);
+      if (ids.size !== $selectedItems.size || [...ids].some((id) => !$selectedItems.has(id))) selectItems(ids);
+    } else if ($carried) visit = $carried.placed && landing ? carriedAt($carried.placed, at.x, at.y, { reach, flip }) : null;
+  }
+
+  function endAct(cancel = false) {
+    const a = act;
+    act = null;
+    last = null;
+    if (a.kind === 'drag') (cancel ? cancelDrag : finishDrag)();
+    else if (a.kind === 'box' && cancel) selectItems(a.was);
   }
   function onUp(e) {
-    const d = drag;
-    drag = null;
-    if (!d || d.moved || !d.click) return;
-    const r = el.getBoundingClientRect();
-    const at = toSheet(view, e.clientX - r.left, e.clientY - r.top);
-    const hit = itemAt($placedItems, (p) => p.box, at.x, at.y, 4 / view.z);
-    const now = { id: hit ? hit.item.id : null, t: d.t, x: d.x, y: d.y };
-    const twice = hit && $selectedItems.has(now.id) && isDoublePress(press, now);
+    if (!act) return;
+    if (act.kind === 'press') click(e, act);
+    endAct();
+  }
+  function click(e, d) {
+    const at = onSheet(e);
+    const id = itemAt($placedItems, (p) => p.box, at.x, at.y, 4 / view.z)?.item.id ?? null;
+    if (e.shiftKey) {
+      press = null;
+      if (id) toggleItem(id);
+      return;
+    }
+    const now = { id, t: d.t, x: d.x, y: d.y };
+    const twice = id && $selectedItems.has(id) && isDoublePress(press, now);
     press = twice ? null : now;
-    if (twice) startHiding(now.id);
-    else selectItem(now.id);
+    if (twice) startHiding(id);
+    else selectItem(id);
   }
 
-  const isBlank = (p) => !!p.ink && !visibleStrokes(p.ink, p.item).length;
-  const NOTE = { ok: 'None of its ink shows', loading: 'Loading…', missing: 'Its page is gone', failed: 'Its page can’t be read', unknown: 'Needs a newer version of the app' };
+  /* A page carried over from Add: the press was in the panel, so its moves are the window's. */
+  function carryOver(c) {
+    if (!c) {
+      visit = null;
+      landing = false;
+      if (!act) last = null;
+    } else if (c.placed && !visit && last) follow(); // read while the pointer was still
+  }
+  const isOver = (e) => el.contains(document.elementFromPoint(e.clientX, e.clientY));
+  function onCarry(e) {
+    if (!$carried) return;
+    carryTo(e.clientX, e.clientY);
+    landing = isOver(e);
+    last = e;
+    follow();
+  }
+  function onCarryEnd(e) {
+    if (!$carried) return;
+    if (!isOver(e)) {
+      cancelCarry();
+      return;
+    }
+    const at = onSheet(e);
+    const o = { reach: SNAP_PX / view.z, flip: e.ctrlKey || e.metaKey };
+    dropCarried((placed) => {
+      const by = carriedAt(placed, at.x, at.y, o);
+      return { x: placed.box.x + by.dx, y: placed.box.y + by.dy };
+    });
+  }
+
+  function onKey(e) {
+    if (e.key === 'Tab') tabbed = true;
+    if (last && (e.key === 'Control' || e.key === 'Shift')) follow(e);
+    if (e.code !== 'Space' || e.type !== 'keydown' || e.defaultPrevented || isTypingTarget(e.target) || modalOpen()) return;
+    // A button reached by Tab keeps its Space; one only left focused by a click doesn't, with the pointer on the sheet.
+    // (Not :focus-visible: the browser turns that on for a clicked button too, at this very key.)
+    if (e.target.closest?.('button, a, summary') && (!inside || tabbed)) return;
+    e.preventDefault();
+    space = true;
+  }
+  function onKeyUp(e) {
+    onKey(e);
+    if (e.code === 'Space') space = false;
+  }
 </script>
 
-<div class="stage" class:dragging={drag?.moved} role="group" aria-label="The sheet" bind:this={el} bind:clientWidth={w} bind:clientHeight={h}
-  on:wheel|preventDefault|nonpassive={onWheel} on:pointerdown={onDown} on:pointermove={onMove} on:pointerup={onUp} on:pointercancel={() => { drag = null; }}>
-  {#if view}
-    <svg width={w} height={h} aria-hidden="true">
-      <g transform="translate({view.x} {view.y}) scale({view.z / U})">
-        <rect class="paper" width={dims.w * U} height={dims.h * U} />
-        <rect class="margin" x={area.x0 * U} y={area.y0 * U} width={(area.x1 - area.x0) * U} height={(area.y1 - area.y0) * U} />
-        <g class="ink">
-          {#each $placedItems as p (p.item.id)}
-            {#if p.ink}
-              <g class:faded={$hidingPlaced && $hidingPlaced.item.id !== p.item.id}>
-                {#if $hidingPlaced && $hidingPlaced.item.id === p.item.id}<HiddenInk ink={p.ink} item={p.item} geo={p.geo} />{/if}
-                <SheetItem ink={p.ink} item={p.item} geo={p.geo} lineWidthMm={$sheet.lineWidthMm} />
-              </g>
-            {/if}
-          {/each}
-        </g>
-        {#if caption}
-          <text class="caption" x={caption.x} y={caption.y} font-size={caption.size} style:font-family={CAPTION_FONT}>{caption.text}</text>
-        {/if}
-        {#each $placedItems as p (p.item.id)}
-          {#if !p.ink || isBlank(p)}
-            <rect class="empty" x={p.box.x * U} y={p.box.y * U} width={p.box.w * U} height={p.box.h * U} />
-            <text class="note" x={(p.box.x + p.box.w / 2) * U} y={(p.box.y + p.box.h / 2) * U} font-size={(13 / view.z) * U}>{itemName(p.item)}: {NOTE[p.state]}</text>
-          {/if}
-          {#if $selectedItems.has(p.item.id)}
-            <rect class="picked" class:locked={p.item.locked} x={p.box.x * U} y={p.box.y * U} width={p.box.w * U} height={p.box.h * U} />
-          {/if}
-        {/each}
-      </g>
-    </svg>
-    {#if $hidingPlaced}
-      <HideLayer bind:this={layer} {view} width={w} height={h} />
-      <HideBar />
+<svelte:window on:keydown={onKey} on:keyup={onKeyUp} on:blur={() => { space = false; endNudge(); }}
+  on:pointerdown|capture={() => { tabbed = false; }} on:pointermove={onCarry} on:pointerup={onCarryEnd} on:pointercancel={() => { if (get(carried)) cancelCarry(); }} />
+
+<div class="area">
+  <SheetTools />
+  <span class="corner" aria-hidden="true"></span>
+  <SheetRuler axis="x" z={view?.z} start={view?.x} length={w} inches={dims.w} picked={picked && [picked.x, picked.w]} />
+  <SheetRuler axis="y" z={view?.z} start={view?.y} length={h} inches={dims.h} picked={picked && [picked.y, picked.h]} />
+  <div class="stage" style:cursor role="group" aria-label="The sheet" bind:this={el} bind:clientWidth={w} bind:clientHeight={h}
+    on:wheel|preventDefault|nonpassive={onWheel} on:pointerdown={onDown} on:pointermove={onMove} on:pointerup={onUp} on:pointercancel={() => act && endAct(true)}
+    on:pointerenter={() => { inside = true; }} on:pointerleave={() => { inside = false; }}>
+    {#if view}
+      <SheetPaper {view} width={w} height={h} {lifted} {visit} />
+      <SheetOverlay {view} width={w} height={h} {picked} {visit} rubber={act?.kind === 'box' ? act : null} />
+      {#if $hidingPlaced}
+        <HideLayer bind:this={layer} {view} width={w} height={h} {space} />
+        <HideBar />
+      {/if}
     {/if}
-  {/if}
+  </div>
 </div>
 
+{#if $carried && !visit}<span class="carried" style:left="{$carried.x + 12}px" style:top="{$carried.y + 10}px" aria-hidden="true">{$carried.name}</span>{/if}
+
 <style>
-  .stage { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--desk); touch-action: none; user-select: none; cursor: default; }
-  .dragging { cursor: grabbing; }
-  svg { position: absolute; inset: 0; display: block; }
-  .paper { fill: var(--paper); }
-  rect:not(.paper) { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .margin { stroke: var(--rule); stroke-dasharray: 6 5; }
-  .ink { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
-  /* In layers of their own, or every loop repaints them too (58 ms instead of 158 on a page of 4,665 strokes over another). */
-  .faded { opacity: 0.16; will-change: opacity; }
-  .caption { fill: var(--ink); font-style: italic; text-anchor: middle; }
-  rect.empty { stroke: var(--attention); stroke-dasharray: 5 4; }
-  .note { fill: var(--attention); font-family: var(--font-body); text-anchor: middle; }
-  rect.picked { stroke: var(--link); stroke-width: 1.8; }
-  rect.locked { stroke-dasharray: 9 4; }
+  .area { flex: 1; min-width: 0; display: grid; grid-template: auto 22px minmax(0, 1fr) / 22px minmax(0, 1fr); }
+  .corner { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .stage { position: relative; min-width: 0; overflow: hidden; background: var(--desk); touch-action: none; user-select: none; }
+  .carried { position: fixed; z-index: 50; padding: 3px 8px; border: 1px solid var(--link); border-radius: var(--radius); background: var(--paper); color: var(--text); font-size: 13px; box-shadow: var(--shadow-menu); pointer-events: none; }
 </style>

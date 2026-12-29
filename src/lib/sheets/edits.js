@@ -3,10 +3,10 @@
  * change. The rules live here, so no key, button or later tool can get round them: a frozen sheet takes no edit, and a
  * locked item none but Unlock.
  */
-import { isSheetSize, drawArea, maxMargin } from './sizes.js';
+import { isSheetSize, drawArea, maxMargin, MAX_SPACING, MIN_GRID, MAX_GRID } from './sizes.js';
 import { TEMPLATES } from './normalize.js';
 import { profileForStyle } from './ink.js';
-import { inkGeo, fitTo, moveTo, settle } from './layout.js';
+import { inkGeo, fitTo, moveTo, settle, itemBox, rescale, shiftBox, boxesOverlap } from './layout.js';
 
 export const MIN_WEIGHT = 0.5;
 export const MAX_WEIGHT = 2.5;
@@ -31,9 +31,67 @@ export function editItem(sheet, id, fn, { evenLocked = false } = {}) {
 
 export const setLocked = (sheet, id, locked) => editItem(sheet, id, (i) => ({ ...i, locked: !!locked }), { evenLocked: true });
 
-export function removeItem(sheet, id) {
-  const item = sheet.items.find((i) => i.id === id);
-  return canEditItem(sheet, item) ? { ...sheet, items: sheet.items.filter((i) => i.id !== id) } : sheet;
+/** Those of `ids` (a Set) that may be changed. */
+export const editable = (sheet, ids) => sheet.items.filter((i) => ids.has(i.id) && canEditItem(sheet, i));
+
+export function removeItems(sheet, ids) {
+  const gone = new Set(editable(sheet, ids));
+  return gone.size ? { ...sheet, items: sheet.items.filter((i) => !gone.has(i)) } : sheet;
+}
+export const removeItem = (sheet, id) => removeItems(sheet, new Set([id]));
+
+/** Two places this near are the same one, so a drag that comes back is no change. */
+const SAME_PLACE = 1e-6;
+
+/**
+ * Items moved and / or enlarged together, as layout.js shiftBox() says; locked ones stay. `geoOf`: item → inkGeo() or null.
+ * Nothing is written when nothing moves: not even the place of an item whose page has changed.
+ */
+export function shiftItems(sheet, ids, geoOf, by) {
+  const { dx = 0, dy = 0, k = 1 } = by;
+  if (Math.abs(dx) < SAME_PLACE && Math.abs(dy) < SAME_PLACE && Math.abs(k - 1) < SAME_PLACE) return sheet;
+  const mine = editable(sheet, ids);
+  return mine.reduce((s, { id }) => editItem(s, id, (i) => {
+    const geo = geoOf(i);
+    const { x, y } = shiftBox(itemBox(i, geo), by);
+    return moveTo(k === 1 ? i : rescale(i, geo, i.scale * k), geo, { x, y });
+  }), sheet);
+}
+
+/** Items put at new corners (arrange.js). @param {Map<string, {x: number, y: number}>} places */
+export function placeItems(sheet, geoOf, places) {
+  return [...places].reduce((s, [id, at]) => editItem(s, id, (i) => {
+    const b = itemBox(i, geoOf(i));
+    return Math.abs(b.x - at.x) < SAME_PLACE && Math.abs(b.y - at.y) < SAME_PLACE ? i : moveTo(i, geoOf(i), at);
+  }), sheet);
+}
+
+export const setAllLocked = (sheet, ids, locked) => [...ids].reduce((s, id) => setLocked(s, id, locked), sheet);
+
+/**
+ * Items brought up or sent down the stack together. 'forward' / 'back' go past the next item that overlaps, since passing
+ * one that doesn't changes nothing to see, or one place when none does. @param {'forward'|'back'|'front'|'bottom'} how
+ */
+export function restack(sheet, ids, how, boxOf) {
+  const mine = new Set(editable(sheet, ids));
+  if (!mine.size) return sheet;
+  const down = how === 'back' || how === 'bottom';
+  const order = down ? [...sheet.items].reverse() : [...sheet.items];
+  let limit = order.length; // below the last of them moved, so they keep their order
+  for (let i = order.length - 1; i >= 0; i--) {
+    const item = order[i];
+    if (!mine.has(item)) continue;
+    let to = limit - 1;
+    if (how === 'forward' || how === 'back') {
+      const next = order.findIndex((o, n) => n > i && n < limit && boxesOverlap(boxOf(o), boxOf(item)));
+      to = next >= 0 ? next : Math.min(i + 1, limit - 1);
+    }
+    order.splice(i, 1);
+    order.splice(to, 0, item);
+    limit = to;
+  }
+  if (down) order.reverse();
+  return order.every((item, i) => item === sheet.items[i]) ? sheet : { ...sheet, items: order };
 }
 
 /** An item's look: `{ pressure, style, weight, grow }`. A style brings a copy of its profile (`own`: the app's). */
@@ -70,10 +128,10 @@ const nextItemId = (sheet) => {
 
 /**
  * A whole page brought in, on top. The first one fills the margins; later ones come at half that, each a little further
- * down, so none lands exactly on another.
+ * down, so none lands exactly on another. `at`: its corner instead, for one dropped on the sheet.
  * @returns {{ sheet: object, id: string|null }}
  */
-export function addPage(sheet, { book, page }, ink) {
+export function addPage(sheet, { book, page }, ink, at = null) {
   if (sheet.frozen) return { sheet, id: null };
   const id = nextItemId(sheet);
   const item = {
@@ -83,11 +141,12 @@ export function addPage(sheet, { book, page }, ink) {
   const geo = inkGeo(ink, item);
   const n = sheet.items.length;
   let placed = fitTo(item, geo, drawArea(sheet), n ? 0.5 : 1);
-  if (n) placed = moveTo(placed, geo, { x: placed.x + ((n - 1) % 6) * 0.5, y: placed.y + ((n - 1) % 6) * 0.5 });
+  if (at) placed = moveTo(placed, geo, at);
+  else if (n) placed = moveTo(placed, geo, { x: placed.x + ((n - 1) % 6) * 0.5, y: placed.y + ((n - 1) % 6) * 0.5 });
   return { sheet: { ...sheet, items: [...sheet.items, placed] }, id };
 }
 
-/** The paper: `{ size, landscape, template, marginIn, caption }`. Items keep their inches. */
+/** The paper: `{ size, landscape, template, marginIn, caption, spacing, grid }`. Items keep their inches. */
 export function setPaper(sheet, patch) {
   if (sheet.frozen) return sheet;
   const next = { ...sheet };
@@ -96,6 +155,8 @@ export function setPaper(sheet, patch) {
   if (TEMPLATES.some((t) => t.id === patch.template)) next.template = patch.template;
   if (Number.isFinite(patch.marginIn)) next.marginIn = Math.max(0, patch.marginIn);
   next.marginIn = Math.min(next.marginIn, maxMargin(next));
+  if (Number.isFinite(patch.spacing)) next.spacing = Math.min(MAX_SPACING, Math.max(0, patch.spacing));
+  if (Number.isFinite(patch.grid)) next.grid = Math.min(MAX_GRID, Math.max(MIN_GRID, patch.grid));
   if (typeof patch.caption === 'string') next.fields = { ...sheet.fields, caption: patch.caption };
   return same(next, sheet) ? sheet : next;
 }

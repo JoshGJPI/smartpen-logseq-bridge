@@ -1,9 +1,10 @@
-<!-- SheetAddPanel.svelte: the left panel's Add: a notebook's pages; a click puts one on the open sheet. A page can be on it more than once. -->
+<!-- SheetAddPanel.svelte: the left panel's Add: a notebook's pages; a click puts one on the open sheet, a drag where it is let go. A page can be on it more than once. -->
 <script>
   import { pagesByBook, bookIds } from '$stores';
   import { bookAliases } from '$stores/book-aliases.js';
   import { sheet, sheetAddBook } from '$stores/sheets.js';
   import { addPageToSheet } from '$stores/sheet-actions.js';
+  import { startCarry } from '$stores/sheet-move.js';
   import { sourceKey } from '$lib/sheets/edits.js';
   import { notebookName, pageLabel } from '../../utils/formatting.js';
   import PageThumb from '../viewer/PageThumb.svelte';
@@ -13,12 +14,29 @@
   $: pages = book ? $pagesByBook[book] : [];
   $: used = countUses($sheet);
 
+  /** Pressed on a page: `{ p, x, y, carried }`. SheetStage follows the pointer once it is a drag. */
+  let press = null;
+  function onMove(e) {
+    if (press && !press.carried && !(e.buttons & 1)) press = null; // let go beside it
+    if (!press || press.carried || Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6) return;
+    press.carried = true;
+    const { book: b, pageId } = press.p;
+    startCarry({ book: b, page: pageId, name: pageLabel(b, pageId, $bookAliases), x: e.clientX, y: e.clientY });
+  }
+  function onClick(p) {
+    const dragged = press?.carried; // let go where it began
+    press = null;
+    if (!dragged) addPageToSheet(p.book, p.pageId);
+  }
+
   function countUses(s) {
     const n = {};
     for (const i of s?.items || []) n[sourceKey(i)] = (n[sourceKey(i)] || 0) + 1;
     return n;
   }
 </script>
+
+<svelte:window on:pointermove={onMove} />
 
 {#if $sheet?.frozen}
   <p class="note">This sheet is frozen. Unfreeze it to add pages.</p>
@@ -35,7 +53,8 @@
       {#each pages as p (p.pageId)}
         {@const n = used[`${p.book}/${p.pageId}`]}
         <li>
-          <button type="button" disabled={!$sheet} title="Add {pageLabel(p.book, p.pageId, $bookAliases)} to the sheet" on:click={() => addPageToSheet(p.book, p.pageId)}>
+          <button type="button" disabled={!$sheet} title="Add {pageLabel(p.book, p.pageId, $bookAliases)} to the sheet: click, or drag it there"
+            on:pointerdown={(e) => { press = e.button === 0 ? { p, x: e.clientX, y: e.clientY } : null; }} on:dragstart|preventDefault on:click={() => onClick(p)}>
             <PageThumb book={p.book} pageId={p.pageId} height="118px" />
             <span class="name">P{p.pageId}{#if n}<small>{n > 1 ? `on the sheet × ${n}` : 'on the sheet'}</small>{/if}</span>
           </button>

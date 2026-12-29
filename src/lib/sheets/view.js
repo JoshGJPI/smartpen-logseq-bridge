@@ -41,14 +41,21 @@ export const isDoublePress = (a, b) => !!a && a.id === b.id && b.t - a.t < 500 &
 /**
  * A key on the Sheets view, or null. The caller has already stood down for typing, dialogs and handled keys.
  * `hiding`: strokes are being hidden, where Escape is Done and Delete does nothing (it would take the whole item off).
- * @returns {'undo'|'redo'|'zoom-in'|'zoom-out'|'fit'|'remove'|'deselect'|'start-hiding'|'hide'|'show'|'only'|'done'|null}
+ * @returns {'undo'|'redo'|'zoom-in'|'zoom-out'|'fit'|'remove'|'deselect'|'start-hiding'|'hide'|'show'|'only'|'done'
+ *   |'all'|'forward'|'back'|'front'|'bottom'|null}
  */
 export function sheetKey(e, hiding = false) {
   if (e.altKey) return null;
   const k = String(e.key || '').toLowerCase();
   if (e.ctrlKey || e.metaKey) {
     if (k === 'z') return e.shiftKey ? 'redo' : 'undo';
-    return k === 'y' && !e.shiftKey ? 'redo' : null;
+    if (k === 'y' && !e.shiftKey) return 'redo';
+    if (hiding) return null;
+    if (k === 'a' && !e.shiftKey) return 'all';
+    // By `code` too: with Shift these keys type { and }.
+    if (k === ']' || e.code === 'BracketRight') return e.shiftKey ? 'front' : 'forward';
+    if (k === '[' || e.code === 'BracketLeft') return e.shiftKey ? 'bottom' : 'back';
+    return null;
   }
   if (hiding) {
     if (k === 'delete' || k === 'backspace') return null;
@@ -56,4 +63,30 @@ export function sheetKey(e, hiding = false) {
     if (tool) return tool;
   } else if (k === 'h') return 'start-hiding';
   return { '+': 'zoom-in', '=': 'zoom-in', '-': 'zoom-out', '−': 'zoom-out', 0: 'fit', delete: 'remove', backspace: 'remove', escape: 'deselect' }[k] || null;
+}
+
+/** How far an arrow key moves what is selected, inches; with Shift, the second. */
+export const NUDGE = [1 / 8, 1];
+
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+/** An arrow key as a move in inches, or null. With Ctrl or Alt it means something else (Alt ← is Back). */
+export function arrowMove(e) {
+  const dir = ARROWS[e.key];
+  if (!dir || e.ctrlKey || e.metaKey || e.altKey) return null;
+  const step = NUDGE[e.shiftKey ? 1 : 0];
+  return { dx: dir[0] * step, dy: dir[1] * step };
+}
+
+/** The corners of a box, `{ x: 1|-1, y: 1|-1 }` (1 = right / bottom), where its handles are. */
+export const CORNERS = Object.freeze([{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }]);
+const HANDLE_REACH = 9;
+const ROOM_INSIDE = 30;
+
+/** The handle under a point of the pane, or null. On a small box only from outside it, so it can still be dragged. */
+export function cornerAt(view, box, px, py) {
+  const r = { x: view.x + box.x * view.z, y: view.y + box.y * view.z, w: box.w * view.z, h: box.h * view.z };
+  const inside = px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h;
+  if (inside && Math.min(r.w, r.h) < ROOM_INSIDE) return null;
+  return CORNERS.find((c) => Math.max(Math.abs(px - (c.x > 0 ? r.x + r.w : r.x)), Math.abs(py - (c.y > 0 ? r.y + r.h : r.y))) <= HANDLE_REACH) || null;
 }

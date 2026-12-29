@@ -1,6 +1,6 @@
 # Sheets: ink laid out for large prints — spec
 
-Status: **slices 1 and 2 built 2026-12-29 (unreleased); slices 3 to 5 not started.** Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
+Status: **slices 1 to 3 built 2026-12-29 (unreleased); slices 4 and 5 not started.** Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
 drawings; it works: bring in a page, hide strokes, set the lines, drag, snap, measure).
 
 ## Goal
@@ -141,6 +141,17 @@ Excalidraw's rules, read from the 0.17.6 build jpi-tools uses, and what changes 
 
 Gaps count the title under an item; alignment uses the ink only. Align, Space across / down and Tidy up cover the rest.
 
+As built (slice 3):
+
+- Four switches above the rulers: **Objects** (edges, centers, the same width or height), **Spacing** (the sheet's standard
+  gap, centered between two, a neighbor's gap again; the margins count as neighbors), **Sheet** (margins, edges, center,
+  50 / 100 / 150 / 200 / 300 / 400 %), **Grid**. Remembered by the app, not the sheet. Ctrl flips them for as long as it is held.
+- `spacing` and `grid` are in the file (1" or, below 18", 1/2"; grid 1/2") and are set under Between items when nothing is selected.
+- While resizing, "near" is how far the corner under the pointer would jump, so a long flat item doesn't leap for a match
+  of its short side.
+- Tidy up keeps reading order, or packs the tallest first when that doesn't fit; when neither fits it changes nothing and says so.
+- Not built: 6" modules, and snapping to drawing scales (slice 5). Titles aren't drawn under items yet, so gaps go by the ink.
+
 ### Templates
 
 - Prints: plain margin, or margin and caption, for 8×10, 11×14, 16×20, 18×24 and 24×36.
@@ -180,7 +191,7 @@ Each can ship alone.
    and fit, pressure, style and weight, undo, save the PDF. Already gives a finished single-drawing print.
    `lib/sheets/`: sizes, layout, ink paths, html.
 2. **Hiding strokes.** Loop, click, Bring back, Keep only, Hide written lines, undo.
-3. **Drag, resize, snap.** `lib/sheets/snap.js`, pure and unit tested; guides, rulers, align, Tidy up, keyboard. Largest.
+3. **Drag, resize, snap.** (Built.) `lib/sheets/snap.js`, pure and unit tested; guides, rulers, align, Tidy up, keyboard. Largest.
 4. **Finish.** Smoothed curves, marked sketches and Editor selections as sources, following Set time and volume moves,
    half size, tiles on Letter, PNG and SVG export.
 5. **Architectural.** Border and title strip, your title block, known lengths, drawing scales, Measure.
