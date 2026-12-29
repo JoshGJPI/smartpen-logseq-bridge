@@ -1,0 +1,195 @@
+# Sheets: ink laid out for large prints — spec
+
+Status: **draft, revised 2026-12-29; nothing built.** Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
+drawings; it works: bring in a page, hide strokes, set the lines, drag, snap, measure).
+
+## Goal
+
+Lay out pages and drawings on a sheet, up to 24×36 and larger, and print it as a true-size PDF. **Finished drawings
+come first** (the Poem Sketch notebook); architectural sheets use the same view.
+
+Settled by Josh, 2026-12-29: its own Sheets tab, not the Editor; whole pages can be brought in; strokes can be hidden
+on the sheet; Pressure ink prints.
+
+## Verdict
+
+Feasible, with no change to PageDocs, saves or the pen code. Recommended as **its own view, "Sheets"**, holding
+references to ink, not as a mode of the Editor's canvas. The largest part is the layout surface (drag, resize, snap,
+undo). Large-format PDF output is the smallest part.
+
+## What was tested (2026-12-29, Electron 40, `printToPDF`)
+
+| Test | Result |
+|---|---|
+| 36×24, 42×30 and 48×36 in, 27 sketches each, one of 2,837 strokes repeated 3 times | One page each, all vector, about 1 s, 0.3 MB |
+| The mockup's sheet with four real sketches | Page exactly 36.0 × 24.0 in, border where designed to 0.001 in, 83 KB |
+| P17 of Poem Sketch on 18×24, title hidden, pressure lines | Exact size, all vector, 0.6 s, 82 KB |
+| Densest page tried (P56, 4,665 strokes), all pressure, 24×36 | 0.7 s, 239 KB; 4.5 ms per move step; about 0.1 s to redraw after hiding |
+
+Not tested: a real printer, and a sheet with many dense pages at once. The mockup drops points that don't show (about
+0.04 mm), so the app's files will be somewhat larger.
+
+## What the notebook's ink looks like
+
+- **Pressure is recorded on 66 of its 70 pages, but only 5 have ink marked as Pressure ink** (P15, P17, P41, P65, P66).
+  P12 and P13 hold a constant placeholder and can only print an even line; P77 is mixed; P87 is empty.
+- **The default pressure widths are too heavy for drawings.** 0.4 to 2.2 units is 0.9 to 5.2 mm at life size, and
+  hatching fills in solid. 0.05 to 0.45 units (0.1 to 1.1 mm) keeps it open; the mockup calls that Fine.
+- Titles, notes and dates sit beside most drawings, and several pages hold two or more drawings.
+- Fast strokes have points 1.5 to 3 mm apart, so at 4× the straight pieces are just visible.
+
+## Where it lives: options
+
+| Option | For | Against |
+|---|---|---|
+| **A. New Sheets view (recommended)** | Ink is only read. Free position, size and repeats. Reuses `page-svg.js` and the print route | A new view to build |
+| B. Sheet template inside the Editor | One canvas | Editor strokes belong to pages. Moving or enlarging one there would mean rewriting its points, against the append-only and geometry rules, and `strokes` positions are the keys for selection and deletion |
+| C. Excalidraw, here or in jpi-tools | Snapping, scale and dimensions exist | React and about 1.2 MB in a Svelte app; no true-size sheet or vector PDF output; ink becomes a copy that no longer follows the page |
+
+Taken from jpi-tools (both files are pure, no imports): the scale list in `scale/catalog.ts` and the feet-inches text
+in `scale/feet-inches.ts`.
+
+## How it works
+
+### Items
+
+An item is a reference plus a place: a sketch line, a whole page, a tag's block, or strokes selected in the Editor.
+It keeps proportions. Its ink is read from the page each time, so added strokes show up on the sheet.
+
+- If a source is gone, the item stays as an outlined box saying what is missing. It is never removed silently.
+- Hidden and selected strokes are stored by id. Ids change on Set time and book keys on a volume move, so both saves must also
+  carry sheet references, as `carryTagsForMoves()` does for tags.
+
+### Left panel
+
+Two sections, as text tabs. (The mockup shows only the first.)
+
+- **Add**: the notebooks' pages and marked sketches, to drag or click onto the sheet.
+- **On this sheet** (n): every item on the sheet, top of the stack first. Each row has a thumbnail of what shows, its
+  title, the page it came from (`pageLabel()`), and "N hidden" when strokes are. Clicking a row selects the item, and
+  selecting on the sheet lights the row. A missing source is listed too, saying so.
+
+| Row action | Does |
+|---|---|
+| Lock / Unlock | A locked item can't be moved, resized, hidden into, restyled or removed, by mouse, key, Tidy up or align. It can still be selected, and others still snap to it. Its ink still follows its page |
+| Remove | Takes it off this sheet, with Undo. The notebook page is never touched |
+| Open page | Opens the source page in the Library |
+
+**Freeze** is a different thing and belongs to the whole sheet: a finished print. The sheet file then keeps a copy of the
+ink as it is, so later changes to a page don't show, and nothing on the sheet can be edited until Unfreeze (which asks
+first, since the ink then follows the pages again). Printing still works.
+
+### Hiding strokes
+
+Double-click an item, or press Hide strokes…. The other items fade.
+
+| Tool | Does |
+|---|---|
+| Hide | Loop strokes, or click one. A stroke goes when 70 % of it is inside the loop |
+| Bring back | The same, on hidden strokes, which show in pink while in this mode |
+| Keep only | Loop one drawing; everything else on the page hides. Bring the page in twice to use two drawings from it |
+| Hide written lines | Hides ink linked to transcript lines, on a page whose links can be trusted |
+
+- **Only the sheet changes.** The page, its transcript and the Editor never see it. It is not Not text, and not a delete.
+- The rest of the drawing never moves. The item's box shrinks to the ink that shows, so aligning and centering follow
+  what is seen; "Crop to: Whole page" keeps the page's own margins.
+- Strokes written on the page later do show. After Keep only they stay hidden, so the item stores which rule it uses.
+
+### Lines and pressure
+
+Per item, never written to the page:
+
+- **Pressure**: As marked, All ink, or Off. *All ink* uses the recorded pressure without marking anything on the page. Ink
+  with no real pressure gets an even line (`seriesHasVariation()`).
+- **Style**: Fine, Medium, Brush, or your own Pressure ink settings. The sheet keeps a copy, so changing the app's
+  settings later doesn't change a finished sheet.
+- **Weight**: 50 to 250 %.
+- **Enlarging**: *Thickens lines*, like a photographic enlargement (default for pages), or *Keeps line width* (default for
+  marked sketches).
+
+Drawing: strokes are grouped into one path per width, about 15 to 40 paths a page instead of thousands. That is what
+keeps dragging fast. Curves are smoothed through the recorded points on large prints only.
+
+### Two scales
+
+1. **Sheet inches.** Position and size, always exact. Shown in the rulers, the X / Y / W / H boxes and while dragging.
+2. **Drawing scale**, per item, off until set. Mark a length you know in the sketch (a dimension line) and type it. The
+   item can then print at 1/2" = 1'-0", and Measure reads both: `8 7/8" · about 23'-9"`.
+
+Freehand ink is not to scale throughout, so real lengths say "about" and titles say "(approx.)" or "NTS".
+
+### Snapping
+
+Excalidraw's rules, read from the 0.17.6 build jpi-tools uses, and what changes here:
+
+| Excalidraw | Sheets |
+|---|---|
+| Within 8 px on screen, nearest wins, x and y separate | Same |
+| Corners and center snap to any corner or center | Edge to edge and center to center only; fewer accidental hits |
+| Equal gaps: centered between two, or repeating a neighbor's gap | Same, with the gap written in inches; the border counts as a neighbor |
+| Ctrl turns snapping on or off for one drag | Same |
+| Grid and object snapping exclude each other | Both can be on; grid applies only when nothing else is near |
+| — | **Set spacing** (1/4" to 2"), so the first two items space correctly too |
+| — | Border, sheet center and optional modules (about 6" cells) |
+| — | **Resizing** snaps to standard scales, or to 100 / 150 / 200 % when no scale is set, and to a neighbor's width or height |
+
+Gaps count the title under an item; alignment uses the ink only. Align, Space across / down and Tidy up cover the rest.
+
+### Templates
+
+- Prints: plain margin, or margin and caption, for 8×10, 11×14, 16×20, 18×24 and 24×36.
+- Architectural: border, or border and title strip (project, title, date, number), for ARCH B to E1, Tabloid, ANSI D.
+- **Your own title block as SVG**, kept as vector. Placeholders such as `{{project}}` are filled in. Imported SVG is
+  cleaned first: no scripts, no outside links.
+- PDF title blocks would be turned into an image by the current route. Keeping them vector needs a PDF library, so later.
+
+### Printing
+
+Full size; half size (24×36 becomes 12×18, with printed scale titles halved to match); or tiles on Letter with crop
+marks. White paper and black ink, as now. PDF only at first: the plotter's own dialog takes it from there.
+
+### Storage
+
+`<dataRoot>/sheets/<id>.json`, beside `pages/`, so page scans never read it. Written by main with `writeFileAtomic`
+under a lock. Edits save as they are made, with an undo stack belonging to the sheet. It must not join
+`stores/edit-history.js`, which covers unsaved strokes, and must not set the unsaved dot.
+
+```jsonc
+{ "version": 1, "name": "Man with bag", "size": "p1824", "landscape": false, "template": "caption",
+  "fields": { "caption": "Man with bag, 2026" }, "marginIn": 2, "frozen": null,
+  "spacing": 1, "lineWidthMm": 0.5,
+  "items": [{ "id": "…", "source": { "kind": "page", "book": "1211", "page": "17" },
+              "x": 4.5, "y": 2.2, "scale": 2.4, "crop": "ink", "locked": false,
+              "hidden": ["s1765…"],            // or "only": [ids] after Keep only
+              "ink": { "pressure": "marked", "profile": { }, "weight": 1, "grow": true },
+              "known": null }] }               // a marked real length, for drawing scale
+```
+
+## Slices
+
+Each can ship alone.
+
+1. **Sheet, pages, PDF.** Tab, list of sheets (new, rename, duplicate, delete), print sizes, margin and caption, storage,
+   bring in a page, left panel (Add, On this sheet: select, lock, remove), Freeze, position and size by typing, center
+   and fit, pressure, style and weight, undo, save the PDF. Already gives a finished single-drawing print.
+   `lib/sheets/`: sizes, layout, ink paths, html.
+2. **Hiding strokes.** Loop, click, Bring back, Keep only, Hide written lines, undo.
+3. **Drag, resize, snap.** `lib/sheets/snap.js`, pure and unit tested; guides, rulers, align, Tidy up, keyboard. Largest.
+4. **Finish.** Smoothed curves, marked sketches and Editor selections as sources, following Set time and volume moves,
+   half size, tiles on Letter, PNG and SVG export.
+5. **Architectural.** Border and title strip, your title block, known lengths, drawing scales, Measure.
+
+Touches: `lib/navigation.js`, `DestinationSwitch`, view history, `lib/shortcuts.js`, `electron/main.cjs`, `preload.cjs`.
+The mockup's snap and loop code is a starting point, not finished code.
+
+## Decisions for Josh
+
+| | Question | Suggested |
+|---|---|---|
+| S1 | Its own tab? | **Decided: yes** |
+| S2 | Does a sheet follow later changes to a page, or freeze? | **Decided: follow, with Freeze** |
+| S3 | Pressure on a page nothing is marked on: even lines, or use the recorded pressure? | As marked, one click to All ink |
+| S4 | Colored ink or paper tint on prints? | **Decided: black on white** |
+| S5 | PNG or SVG as well as PDF, for sharing? | **Decided: yes, in slice 4** |
+| S6 | "SCALE: … (approx.)" under freehand sketches, or always NTS? | NTS unless switched on (slice 5) |
+| S7 | Which title block, as SVG? | Later (slice 5) |
