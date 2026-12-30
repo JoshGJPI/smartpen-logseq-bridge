@@ -556,6 +556,7 @@ All state is managed through Svelte stores located in `src/stores/`. Main-proces
 - `sheet-add.js` — the Editor's Add to sheet…: `openAddToSheet()`, `addSelectionTo()`
 - `sheet-cards.js` — the pictures on the list's cards, one at a time, kept until the sheet, a page or a rotation changes
 - `sheet-block.js` — the title block: `takeBlockFile(file)`, `takeBlockSheet(id, name, { keepRoom })`, one undo step each, and why not when refused
+- `built-in-letters.js` — the letters built into the app, from the git-ignored `src/assets/letters.local.json` (null without it)
 - `letters.js` — one's own letters: `letterSet` (`{ state, set }`, read once for a data folder by `loadLetters()`), `lettersOfPage()`, `saveLetters()`, `openLetters()` (LettersDialog), `newWordsLettering` (for this session)
 - `sheet-export.js` — `saveSheetPdf('full' | 'half' | 'letter')`, `saveSheetPicture('png' | 'svg', …)`, `exportProgress`
 - `sheet-follow.js` — `noteInkChanges()` before a page save, `followSavedInk()` after it (from `canvas-save.js`): sheet references follow Set time and volume moves

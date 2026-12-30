@@ -3,6 +3,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { get } from 'svelte/store';
 
 const docs = {};
+// Whether this checkout has letters built in must not matter here.
+let builtIn = null;
+vi.mock('../../stores/built-in-letters.js', () => ({ builtInLetters: async () => builtIn }));
 vi.mock('$lib/storage/local-store.js', async (orig) => ({ ...(await orig()), getPage: vi.fn(async (b, p) => {
   const d = docs[`${b}/${p}`];
   if (d instanceof Error) throw d;
@@ -20,7 +23,7 @@ import { placedItems } from '$stores/sheet-ink.js';
 import { startViewHistory, stopViewHistory, clearViewHistory, goBack } from '$stores/view-history.js';
 import { takeBlockSheet } from '$stores/sheet-block.js';
 import { setTitle, setLocked, setPaper, setWords } from '$lib/sheets/edits.js';
-import { clearLetters, saveLetters, newWordsLettering, letterSet } from '$stores/letters.js';
+import { clearLetters, loadLetters, saveLetters, newWordsLettering, letterSet } from '$stores/letters.js';
 
 registerConfirmHost();
 let files;
@@ -311,6 +314,21 @@ describe('words in one’s own letters', () => {
     expect(w()).toBe(80);
     await takeBlockSheet(maker, 'One'); // frozen: its own copy
     expect(w()).toBe(100);
+  });
+  it('are those built into the app until some are saved', async () => {
+    builtIn = letters('AB', 70);
+    addHand('AB');
+    await settle();
+    expect(only().ink.letters.letters.A[0].w).toBe(70);
+    expect(get(letterSet).builtIn).toBe(true);
+    expect(stored).toBe(null); // nothing is written for it
+    await saveLetters(letters('AB', 60));
+    expect(only().ink.letters.letters.A[0].w).toBe(60);
+    expect(get(letterSet).builtIn).toBeFalsy();
+    stored = '{ nonsense';
+    clearLetters();
+    expect((await loadLetters()).state).toBe('failed'); // never the built-in ones in place of one's own
+    builtIn = null;
   });
   it('a damaged file is said, and another data folder has its own letters', async () => {
     stored = '{ nonsense';

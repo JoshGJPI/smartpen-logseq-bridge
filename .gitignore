@@ -42,3 +42,6 @@ dist-electron/
 *.deb
 *.rpm
 *.blockmap
+
+# Your own handwritten letters, built into the app on this computer (src/stores/built-in-letters.js). The repository is public: never commit them.
+src/assets/*.local.json

@@ -1,11 +1,12 @@
 /**
  * One's own handwritten letters (lib/sheets/letters.js), of the data folder in use: read once something needs them, and made from a
- * page in LettersDialog. Sheets draw with them as they are now; frozen sheets and title blocks have a copy of their own.
+ * page in LettersDialog; until some are saved there, those built into the app (built-in-letters.js). Sheets draw with them as they are now; frozen sheets and title blocks have a copy of their own.
  */
 import { get, writable } from 'svelte/store';
 import { dataRoot } from './settings.js';
 import { showToast } from './toast.js';
 import { log } from './ui.js';
+import { builtInLetters } from './built-in-letters.js';
 import { pageOrientations } from './orientation.js';
 import { getPage } from '$lib/storage/local-store.js';
 import { readLettersFile, writeLettersFile } from '$lib/storage/sheet-files.js';
@@ -13,7 +14,7 @@ import { rotationFor } from '$lib/page-orientation.js';
 import { readLetterSet, serializeLetterSet, keepLeftOut } from '$lib/sheets/letters.js';
 import { readLetterPage } from '$lib/sheets/letter-page.js';
 
-/** `{ state: 'none'|'loading'|'ok'|'missing'|'failed', set, error? }`; 'none' = not asked for yet */
+/** `{ state: 'none'|'loading'|'ok'|'missing'|'failed', set, builtIn?, error? }`; 'none' = not asked for yet */
 export const letterSet = writable({ state: 'none', set: null });
 
 /** Goes up when other letters are saved: small pictures drawn before are out of date. */
@@ -40,7 +41,8 @@ export function loadLetters({ again = false } = {}) {
     try {
       const text = await readLettersFile(root);
       const res = text === null ? null : readLetterSet(text);
-      now = !res ? { state: 'missing', set: null } : res.ok ? { state: 'ok', set: res.set } : { state: 'failed', set: null, error: res.message };
+      const own = res ? null : await builtInLetters();
+      now = own ? { state: 'ok', set: own, builtIn: true } : !res ? { state: 'missing', set: null } : res.ok ? { state: 'ok', set: res.set } : { state: 'failed', set: null, error: res.message };
     } catch (err) {
       now = { state: 'failed', set: null, error: err?.message || String(err) };
     }

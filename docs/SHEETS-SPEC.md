@@ -223,6 +223,9 @@ Typed words can be written with your own letters: Lettering → My handwriting, 
   own beside and below the columns (`extras`; optional, and the letters read the same without them). The page is measured, so where it was
   written and at what size don't matter. The dialog shows every copy; click one to leave it out. Copies unlike their neighbors have a dashed edge. A page that
   doesn't hold letters in this layout is refused.
+- **Letters built into the app**: `src/assets/letters.local.json`, made by `node scripts/build-in-letters.mjs <page file>`, is used in any data folder that has
+  no letters of its own, so nothing has to be read first. It is in `.gitignore` because the repository is public: copy it to each checkout an app is built
+  from. Without it the app asks for a page. Letters saved in My letters… come first.
 - **No two copies of a letter in a row are the same**, and which copy goes where stays put: it is worked out from a `seed` kept on the item, each letter counted by
   itself. Typing on changes nothing before it. **Shuffle** takes another seed.
 - **Lines** are set as for ink: even or thick and thin, weight, Enlarging. Thick and thin is measured against the force these letters were written with. The room,

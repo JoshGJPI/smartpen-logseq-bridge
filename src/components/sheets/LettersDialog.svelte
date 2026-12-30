@@ -26,6 +26,7 @@
   let book = '';
   let page = '';
   let set = null; // as shown, perhaps not saved
+  let builtIn = false;
   let astray = 0;
   let few = [];
   let dirty = false;
@@ -38,7 +39,9 @@
     if (now.state === 'failed') problem = now.error;
     if (!now.set) return;
     set = now.set;
+    builtIn = !!now.builtIn;
     ({ book = '', page = '' } = now.set.from || {});
+    if (!($pagesByBook[book] || []).some((p) => String(p.pageId) === page)) book = page = ''; // built in, from a page not in this folder
   });
 
   $: pages = (book && $pagesByBook[book]) || [];
@@ -100,6 +103,7 @@
       {#if few.length}Fewer than three copies: {few.join(' ')}.{/if}
       {#if astray}{astray} {plural(astray, 'stroke')} on the page {plural(astray, 'was', 'were')} no letter’s and left aside, such as a heading.{/if}
     </p>
+    {#if builtIn}<p>These letters are built into the app. Changes you save are kept in this data folder and used instead.</p>{/if}
     {#if absent.length}<p>Without a copy, so written in Arial: <span class="signs">{absent.join(' ')}</span></p>{/if}
     <LetterGrid {set} onToggle={toggle} />
   {:else}
