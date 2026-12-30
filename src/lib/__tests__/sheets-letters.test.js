@@ -21,7 +21,7 @@ function letterPage({ at = (x, y) => [x, y], skip = () => false, extra = [] } = 
     strokes.push({ id: `s${t}`, startTime: t, endTime: t + 50, points: pts.map(([x, y], i) => [...at(x, y), t + i, 200 + 100 * i]) });
     t += 50;
   };
-  const { first, pitch, groups } = STANDARD_LAYOUT;
+  const { first, pitch, groups, extras } = STANDARD_LAYOUT;
   for (const g of groups) {
     [...g.rows].forEach((ch, row) => g.at.forEach((x, copy) => {
       if (ch === ' ' || skip(ch, copy)) return;
@@ -40,6 +40,12 @@ function letterPage({ at = (x, y) => [x, y], skip = () => false, extra = [] } = 
       else put([[x - w, y - 2.6], [x, y - 1.35], [x + w, y - 0.1]]);
     }));
   }
+  for (const { ch, up, spots } of extras) spots.forEach(([x, row], copy) => {
+    if (skip(ch, copy)) return;
+    const y = first + row * pitch - up;
+    put([[x - 0.6, y - 0.3], [x, y - 0.2], [x + 0.6, y - 0.3]]);
+    put([[x - 0.6, y + 0.3], [x, y + 0.35], [x + 0.6, y + 0.3]], true);
+  });
   extra.forEach((pts) => put(pts));
   return strokes;
 }
@@ -50,7 +56,7 @@ const partsOf = (r) => Object.fromEntries(Object.entries(r.letters).map(([ch, l]
 describe('a page of letters', () => {
   it('gives every character with its copies, standing on its line', () => {
     expect(read).toMatchObject({ ok: true, absent: [], few: [], astray: 0, specks: 0, cap: 270 });
-    expect(Object.keys(read.letters)).toHaveLength(89);
+    expect(Object.keys(read.letters)).toHaveLength(97);
     expect(Object.values(read.letters).every((l) => l.length === 3)).toBe(true);
     const ys = (ch) => read.letters[ch][0].strokes.flatMap((s) => s.xy.filter((_, i) => i % 2));
     expect(Math.max(...ys('A'))).toBe(0);
@@ -64,6 +70,17 @@ describe('a page of letters', () => {
   it.each([[1, 1, 3, 6], [1, 1, -4, -7], [1, 1, 0, 2.985], [0.85, 0.85, 5, 5], [1.25, 1.25, -12, -9], [1, 0.8, 2, 8]])('is found at another size and place: × %d, %d, moved %d, %d', (kx, ky, dx, dy) => {
     const r = readLetterPage(letterPage({ at: (x, y) => [x * kx + dx, y * ky + dy] }));
     expect(partsOf(r)).toEqual(partsOf(read));
+  });
+
+  it('reads the signs beside the columns, and the letters the same without them', () => {
+    const signs = [...'=≈~+;*$%'];
+    for (const ch of signs) expect(read.letters[ch].map((v) => v.strokes.length)).toEqual([2, 2, 2]);
+    const ys = (ch) => read.letters[ch][0].strokes.flatMap((s) => s.xy.filter((_, i) => i % 2));
+    expect(Math.max(...ys('='))).toBeCloseTo(-85, -1); // floats
+    expect(Math.max(...ys('$'))).toBe(0); // stands on its line
+    const bare = readLetterPage(letterPage({ skip: (ch) => signs.includes(ch) }));
+    expect(bare).toMatchObject({ ok: true, absent: signs, astray: 0 });
+    expect(bare.letters).toEqual(Object.fromEntries(Object.entries(read.letters).filter(([ch]) => !signs.includes(ch))));
   });
 
   it('leaves a heading and scribbles aside, and specks beside a letter', () => {
@@ -123,8 +140,8 @@ describe('a letter set', () => {
 
   it('writes like signs as one, and names what it lacks', () => {
     expect(L.plainLetters('Øø∅ Φφ ‘a’ “b” – —').join('')).toBe('øøø φφ \'a\' "b" - -');
-    expect(L.missingLetters('5% of $5 = é', set)).toEqual(['%', '$', '=', 'é']);
-    expect(L.notInSet(set).join('')).toBe('$%*+;=`~');
+    expect(L.missingLetters('5% of $5 = é`', set)).toEqual(['é', '`']);
+    expect(L.notInSet(set).join('')).toBe('`');
     expect(L.missingLetters('constructor', { cap: 1, letters: {} })).toContain('c');
   });
 
@@ -200,8 +217,8 @@ describe('words in handwriting', () => {
   });
 
   it('take what the set lacks from Arial, at a matching size and in its place', () => {
-    const svg = draw(hand({ text: 'A+B' }));
-    const [, x, size] = svg.match(/<text x="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>\+</);
+    const svg = draw(hand({ text: 'A`B' }));
+    const [, x, size] = svg.match(/<text x="([\d.]+)"[^>]*font-size="([\d.]+)"[^>]*>`</);
     expect(Number(size)).toBeCloseTo((0.25 / 0.716) * 1000, 0);
     expect(Number(x)).toBeGreaterThan(1100);
     expect(draw(hand({ text: '<' }), { letters: { cap: 270, letters: {} } })).toContain('&lt;');
@@ -280,12 +297,12 @@ describe('in a title block', () => {
 
   it('writes any field by hand from the letters it holds, whatever the set is later', () => {
     const { s: empty } = used({ text: '{{project}}', width: 3, lines: 2 });
-    expect(Object.keys(empty.block.letters.letters)).toHaveLength(89);
-    const s = E.setPaper(empty, { fields: { project: 'Quiet Library, 24+36' } });
+    expect(Object.keys(empty.block.letters.letters)).toHaveLength(97);
+    const s = E.setPaper(empty, { fields: { project: 'Quiet Library, 24`36' } });
     const svg = blockSvg(s);
     expect(letterD(svg).length).toBeGreaterThan(15);
-    expect(missingInBlock(s)).toEqual(['+']);
-    expect(svg).toContain('>+</text>');
+    expect(missingInBlock(s)).toEqual(['`']);
+    expect(svg).toContain('>`</text>');
     const text = serializeSheet(s);
     expect(JSON.parse(text).version).toBe(4);
     expect(blockSvg(readSheet(text).sheet)).toBe(svg);

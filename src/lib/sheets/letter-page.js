@@ -18,12 +18,26 @@ export const STANDARD_LAYOUT = Object.freeze({
     { rows: `${AZ} {}Ωφ`, at: [19, 29, 37.5] },
     { rows: `${AZ.toLowerCase()} |^ø`, at: [46, 53.5, 61] },
     { rows: '0123456789.,:-!?/\\\'"_@#&()[]<>', at: [69, 76, 82] }
+  ],
+  /**
+   * Signs written in the room left beside and below the columns; a page may do without them. `spots`: each copy's middle, across, and
+   * its row; `up`: how far above that row's line its middle is.
+   */
+  extras: [
+    { ch: '=', up: 1.2, spots: [[22.2, 26], [33, 26], [42.2, 26]] },
+    { ch: '≈', up: 1.3, spots: [[50.4, 26], [57.2, 26], [63.3, 26]] },
+    { ch: '~', up: 1.4, spots: [[86.5, 27], [86.5, 28], [86.5, 29]] },
+    { ch: '+', up: 0.95, spots: [[46.1, 30], [54, 30], [61.3, 30]] },
+    { ch: ';', up: 0.35, spots: [[71.6, 30], [76, 30], [80, 30]] },
+    { ch: '*', up: 2, spots: [[16.7, 31], [26, 31], [35.5, 31]] },
+    { ch: '$', up: 1.1, spots: [[45.7, 31], [53.2, 31], [60.7, 31]] },
+    { ch: '%', up: 0.95, spots: [[66.7, 31], [72.2, 31], [78, 31]] }
   ]
 });
 
 /** Characters that hang below the line or float above it keep their height; every other one is stood on it. */
-const HANGS = new Set('gjpqy,Qφ_()[]{}|');
-const FLOATS = new Set('-\'"^<>:/\\');
+const HANGS = new Set('gjpqy,;Qφ_()[]{}|');
+const FLOATS = new Set('-\'"^<>:/\\=≈~+*');
 /** Those with a part as small as a slip of the pen. */
 const DOTTED = new Set('.,:;!?ij\'"%');
 
@@ -44,6 +58,8 @@ const SOON = 0.2;
 const ASTRAY = 1.9;
 /** The same, across, from the middle of its column. */
 const BESIDE = 3;
+/** The same, from the middle of an extra sign's spot. */
+const AROUND = 1.6;
 const SPECK = 0.25;
 /** More copies unlike the others than this, and it is another kind of page. */
 const MOST_UNLIKE = 0.12;
@@ -118,7 +134,7 @@ function nearestRow(column, y, { first, pitch, k }, prefer = -1) {
   return { row, off };
 }
 
-/** Every stroke to its character: `{ found: Map "column/row" → strokes, astray }`. */
+/** Every stroke to its character: `{ found: Map "column/row" → strokes, astray: how many are no letter's }`. */
 function deal(inks, columns, lines) {
   const found = new Map();
   let astray = 0;
@@ -133,6 +149,29 @@ function deal(inks, columns, lines) {
     last = { column: s.column, row, until: s.until };
   }
   return { found, astray };
+}
+
+/**
+ * The strokes nearer an extra sign's spot than any letter: `{ found: Map "sign/copy" → strokes, others }`. The spots go by where the
+ * columns and rows were found, so a page without the signs is read as if there were none.
+ */
+function dealExtras(inks, layout, xs, columns, across, lines) {
+  const mean = (l) => l.reduce((n, v) => n + v, 0) / l.length;
+  const [mx, ma] = [mean(xs), mean(across.at)];
+  const wide = xs.reduce((n, x, i) => n + (x - mx) * (across.at[i] - ma), 0) / xs.reduce((n, x) => n + (x - mx) ** 2, 0);
+  const spots = layout.extras.flatMap(({ up, spots: list }, i) => list.map(([x, row], copy) => (
+    { key: `${i}/${copy}`, x: ma + (x - mx) * wide, y: lines.first + lines.pitch * (row - up / layout.pitch) })));
+  const found = new Map();
+  const others = [];
+  for (const s of inks) {
+    const toLetter = s.column < 0 ? Infinity : Math.hypot((s.x - across.at[s.column]) / wide, (nearestRow(columns[s.column], s.y, lines).off / lines.pitch) * layout.pitch);
+    const far = (p) => Math.hypot((s.x - p.x) / wide, ((s.y - p.y) / lines.pitch) * layout.pitch);
+    const spot = spots.reduce((a, b) => (far(b) < far(a) ? b : a));
+    if (far(spot) > AROUND || far(spot) >= toLetter) { others.push(s); continue; }
+    if (!found.has(spot.key)) found.set(spot.key, []);
+    found.get(spot.key).push(s);
+  }
+  return { found, others };
 }
 
 const boxOf = (list) => ({
@@ -193,14 +232,18 @@ export function readLetterPage(strokes, { rotation = 0, layout = STANDARD_LAYOUT
   if (!inks.some((s) => s.column >= 0)) return no;
   let lines = findRows(inks, columns, layout);
   for (let round = 0; round < 2; round++) lines = measureLines(deal(inks, columns, lines).found, columns, lines);
-  const { found, astray } = deal(inks, columns, lines);
+  const more = dealExtras(inks, layout, xs, columns, across, lines);
+  const { found, astray } = deal(more.others, columns, lines);
 
   const letters = {};
   let specks = 0;
   const heights = [];
-  for (const [key, list] of [...found].sort(([a], [b]) => parseInt(a, 10) - parseInt(b, 10))) {
-    const [c, row] = key.split('/').map(Number);
-    const { ch } = columns[c][row];
+  const inOrder = (found) => [...found].map(([key, list]) => [...key.split('/').map(Number), list]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const written = [
+    ...inOrder(found).map(([c, row, list]) => ({ ...columns[c][row], row, list })),
+    ...inOrder(more.found).map(([i, copy, list]) => ({ ch: layout.extras[i].ch, row: layout.extras[i].spots[copy][1], list }))
+  ];
+  for (const { ch, row, list } of written) {
     const small = (s) => s.box.x1 - s.box.x0 < SPECK && s.box.y1 - s.box.y0 < SPECK;
     const kept = DOTTED.has(ch) ? list : list.filter((s) => !small(s));
     specks += list.length - kept.length;
@@ -216,7 +259,8 @@ export function readLetterPage(strokes, { rotation = 0, layout = STANDARD_LAYOUT
   }
   const wanted = layout.groups.flatMap((g) => [...g.rows].filter((ch) => ch !== ' ').map((ch) => ({ ch, n: g.at.length })));
   const cells = wanted.reduce((n, w) => n + w.n, 0);
-  const filled = Object.values(letters).reduce((n, l) => n + l.length, 0);
+  const filled = wanted.reduce((n, w) => n + (letters[w.ch]?.length || 0), 0);
+  wanted.push(...layout.extras.map(({ ch, spots }) => ({ ch, n: spots.length })));
   if (filled < cells * 0.6 || astray > inks.length * 0.35 || heights.length < 20) return no;
 
   let unlike = 0;

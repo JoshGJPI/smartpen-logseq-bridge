@@ -219,7 +219,8 @@ shrink; on one line they keep their baseline, so they stay on a line ruled by ha
 Typed words can be written with your own letters: Lettering → My handwriting, for one item or for the next words added.
 
 - **The letters come from a page you wrote them on** (My letters…, any notebook and page), at least one copy of each, three in the standard layout:
-  columns of characters, a row for each, the copies side by side (`STANDARD_LAYOUT` in `lib/sheets/letter-page.js`). The page is measured, so where it was
+  columns of characters, a row for each, the copies side by side (`STANDARD_LAYOUT` in `lib/sheets/letter-page.js`), and `= ≈ ~ + ; * $ %` in spots of their
+  own beside and below the columns (`extras`; optional, and the letters read the same without them). The page is measured, so where it was
   written and at what size don't matter. The dialog shows every copy; click one to leave it out. Copies unlike their neighbors have a dashed edge. A page that
   doesn't hold letters in this layout is refused.
 - **No two copies of a letter in a row are the same**, and which copy goes where stays put: it is worked out from a `seed` kept on the item, each letter counted by
