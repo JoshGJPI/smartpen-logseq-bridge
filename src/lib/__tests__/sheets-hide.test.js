@@ -103,7 +103,7 @@ describe('strokeNear', () => {
   });
   it('halves the width a line is drawn at', () => {
     const pressed = prepareInk([{ id: 'p', points: [100, 300, 550, 550, 300, 90].map((f, i) => [i, 0, i, f]) }]);
-    for (const over of [{ pressure: 'all' }, { pressure: 'marked' }, { pressure: 'all', weight: 2, grow: false }]) {
+    for (const over of [{ pressure: 'all' }, { pressure: 'marked' }, { pressure: 'all', weight: 2, grow: false }, { pressure: 'all', grow: 'between' }]) {
       const item = { scale: 2, ink: { pressure: 'marked', profile: profileForStyle('brush'), weight: 1, grow: true, ...over } };
       const widest = Math.max(...inkPaths(pressed, item, 0.5).map((p) => p.width)) / INK_UNITS;
       const got = halfWidths(item, 0.5)(pressed.strokes[0]) * 2;

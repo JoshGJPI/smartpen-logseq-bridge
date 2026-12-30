@@ -2,7 +2,7 @@
  * Which strokes a loop or a click means (pure). Everything is in upright Ncode units, as prepareInk() gives them; the
  * caller brings the pointer there with layout.js toInk(), so a turned page, any scale and any zoom are the same here.
  */
-import { INK_UNITS, PLAIN_LINE_MM, pressing } from './ink.js';
+import { INK_UNITS, PLAIN_LINE_MM, pressing, widthFactor } from './ink.js';
 import { NCODE_INCH } from '../print/print-layout.js';
 import { normalizeProfile, widthsForPressures } from '../sketch-width.js';
 
@@ -139,9 +139,9 @@ export function strokeNear(strokes, x, y, tol, half = () => 0) {
 
 /** For strokeNear(): half the width each stroke is drawn at under the item's settings (its widest, with pressure). */
 export function halfWidths(item, lineWidthMm) {
-  const { pressure, weight, grow } = item.ink;
+  const { pressure } = item.ink;
   const profile = normalizeProfile(item.ink.profile);
-  const factor = weight * (grow ? 1 : lineWidthMm / PLAIN_LINE_MM / item.scale);
+  const factor = widthFactor(item, lineWidthMm);
   const plain = PLAIN_LINE_MM / (NCODE_INCH * 25.4);
   const known = new Map();
   return (s) => {

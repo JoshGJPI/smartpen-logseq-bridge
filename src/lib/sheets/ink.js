@@ -36,6 +36,21 @@ const CURVE_MM = 0.04;
 /** Beyond this enlargement neither gets finer. */
 const MAX_DETAIL = 16;
 
+/**
+ * What enlarging does to an item's lines, as stored in `ink.grow`: thicker with the drawing, by its square root (1.41 times
+ * at 200 %), or the same width at any size. Never read `grow` as true or false: ask widthFactor().
+ */
+export const GROW = Object.freeze({ thickens: true, between: 'between', keeps: false });
+
+/**
+ * How many times as wide as drawn an item's lines are, in the drawing's own measure; on paper it is that times `scale`.
+ * The one place that knows, for what is drawn, printed, picked, and kept.
+ */
+export function widthFactor({ scale, ink: { weight, grow: how } }, lineWidthMm) {
+  if (how === GROW.between) return weight / Math.sqrt(scale);
+  return weight * (how === GROW.keeps ? lineWidthMm / PLAIN_LINE_MM / scale : 1);
+}
+
 const box = () => ({ x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
 function grow(b, x0, y0, x1 = x0, y1 = y0) {
   if (x0 < b.x0) b.x0 = x0;
@@ -190,8 +205,7 @@ const upTo = (v, min) => Math.min(MAX_DETAIL, Math.max(min, 2 ** Math.ceil(Math.
 
 /** How much larger than life an item's shapes and its line widths print, rounded up: what its paths are fine enough for. */
 export function detailOf(item, lineWidthMm) {
-  const { weight, grow: thickens } = item.ink;
-  return { shape: upTo(item.scale, 1), width: upTo(weight * (thickens ? item.scale : lineWidthMm / PLAIN_LINE_MM), 2) };
+  return { shape: upTo(item.scale, 1), width: upTo(widthFactor(item, lineWidthMm) * item.scale, 2) };
 }
 
 /**
@@ -219,19 +233,17 @@ function shapeKey(item, detail) {
 function detailFor(item, lineWidthMm, pxPerMm) {
   const detail = detailOf(item, lineWidthMm);
   if (!pxPerMm) return detail;
-  const { weight, grow: thickens } = item.ink;
   return { ...detail, screen: {
     rough: pxPerMm < 8,
     shape: powerOf2(pxPerMm * item.scale),
-    width: powerOf2(pxPerMm * weight * (thickens ? item.scale : lineWidthMm / PLAIN_LINE_MM)),
+    width: powerOf2(pxPerMm * widthFactor(item, lineWidthMm) * item.scale),
     piece: PIECE_PX / powerOf2(pxPerMm * item.scale)
   } };
 }
 
 /** What inkPaths() depends on besides visibleStrokes(); equal keys draw the same. */
 export function pathsKey(item, lineWidthMm, pxPerMm = 0) {
-  const k = item.ink;
-  return `${shapeKey(item, detailFor(item, lineWidthMm, pxPerMm))}${JSON.stringify([k.weight, k.grow ? 0 : [item.scale, lineWidthMm]])}`;
+  return `${shapeKey(item, detailFor(item, lineWidthMm, pxPerMm))}${widthFactor(item, lineWidthMm)}`;
 }
 
 /** The points far enough apart to tell on the screen, with their widths; the first and the last always. */
@@ -321,13 +333,12 @@ const KEPT = 3;
  * An item's ink as one path per width, thin to thick. Coordinates and widths are in INK_UNITS per Ncode unit, for a
  * group scaled to the sheet (layout.js inkTransform), so placing or enlarging it rebuilds nothing.
  * @param {ReturnType<typeof prepareInk>} ink
- * @param {{scale: number, ink: {pressure: string, profile: Object, weight: number, grow: boolean}}} item
+ * @param {{scale: number, ink: {pressure: string, profile: Object, weight: number, grow: boolean|string}}} item
  * @param {number} lineWidthMm  an ordinary line on paper when enlarging keeps line widths
  * @param {number} [pxPerMm]  screenDetail() when it is only looked at: no finer than shows, and in pieces; 0 = to print
  * @returns {Array<{width: number, d: string, reach: Object}>}  `reach`: the box round a piece's points, Ncode units
  */
 export function inkPaths(ink, item, lineWidthMm, pxPerMm = 0) {
-  const { weight, grow: thickens } = item.ink;
   const strokes = visibleStrokes(ink, item);
   const detail = detailFor(item, lineWidthMm, pxPerMm);
   const key = shapeKey(item, detail);
@@ -337,7 +348,6 @@ export function inkPaths(ink, item, lineWidthMm, pxPerMm = 0) {
   known.delete(key);
   known.set(key, runs); // the last used last
   if (known.size > KEPT) known.delete(known.keys().next().value);
-  const factor = weight * (thickens ? 1 : lineWidthMm / PLAIN_LINE_MM / item.scale);
-  const unit = (INK_UNITS / MM_PER_NCODE) * factor;
+  const unit = (INK_UNITS / MM_PER_NCODE) * widthFactor(item, lineWidthMm);
   return runs.map(({ width, d, reach }) => ({ width: Math.round(width * unit * 1000) / 1000, d, reach }));
 }

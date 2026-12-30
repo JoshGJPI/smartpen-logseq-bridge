@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { prepareInk, visibleStrokes, inkPaths, pathsKey, isDot, outlinePath, profileForStyle, INK_UNITS, PLAIN_LINE_MM } from '../sheets/ink.js';
+import { prepareInk, visibleStrokes, inkPaths, pathsKey, widthFactor, isDot, outlinePath, profileForStyle, INK_UNITS, PLAIN_LINE_MM } from '../sheets/ink.js';
 import { NCODE_INCH } from '../print/print-layout.js';
 
 const line = (id, force, extra = {}) => ({ id, points: force.map((f, i) => [i, i * 2, 1000 + i, f]), ...extra });
@@ -80,6 +80,15 @@ describe('inkPaths', () => {
     const t = inkPaths(ink, { ...look({ pressure: 'off' }), scale: 5 }, 0.5);
     expect(mm(t[0].width, 5)).toBeCloseTo(2, 2);
   });
+  it.each([[0.5, 0.707, 0.5], [1, 1, 1], [2, 1.414, 2], [4, 2, 4]])('at %f× a line is %f× as wide in between, %f× when it thickens', (scale, between, thickens) => {
+    for (const weight of [1, 0.6, 2]) {
+      const wide = (grow) => mm(inkPaths(ink, { ...look({ pressure: 'off', weight, grow }), scale }, 0.5)[0].width, scale);
+      expect(wide('between')).toBeCloseTo(PLAIN_LINE_MM * weight * between, 2);
+      expect(wide(true)).toBeCloseTo(PLAIN_LINE_MM * weight * thickens, 2);
+      expect(wide(false)).toBeCloseTo(0.5 * weight, 2);
+      expect(widthFactor({ scale, ink: { weight, grow: 'between' } }, 0.5) * scale).toBeCloseTo(weight * between, 3);
+    }
+  });
   it('weight scales widths', () => {
     expect(mm(inkPaths(ink, look({ pressure: 'off', weight: 2 }), 0.5)[0].width)).toBeCloseTo(0.8, 2);
   });
@@ -89,6 +98,9 @@ describe('inkPaths', () => {
     expect(pathsKey({ ...a, scale: 4.1 }, 0.5)).not.toBe(pathsKey({ ...a, scale: 3.9 }, 0.5)); // finer from there on
     const fixed = look({ grow: false });
     expect(pathsKey({ ...fixed, scale: 3 }, 0.5)).not.toBe(pathsKey(fixed, 0.5));
+    // In between depends on the size too, on the screen as in print: a resized item must not keep its old widths.
+    const between = look({ grow: 'between' });
+    for (const px of [0, 1, 8]) expect(pathsKey({ ...between, scale: 3.1 }, 0.5, px)).not.toBe(pathsKey({ ...between, scale: 3 }, 0.5, px));
     // What shows is not in the key: it is the same array for as long as it is the same.
     const hidden = ['m'];
     expect(visibleStrokes(ink, { ...a, hidden })).toBe(visibleStrokes(ink, { ...a, hidden, x: 9 }));

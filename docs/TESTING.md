@@ -151,7 +151,7 @@ MCP server tests (in `mcp/__tests__/`, synthetic data built in a temp folder; se
 
 | `live-ink.test.js`, `live-sheet.test.js` | The live pen window's rules and canvases: steps, one segment per dot on a full page, following, routing, sitting, phases, frames past 66 units, turned pages |
 | `sheet-store.test.js` | `electron/sheet-store.cjs`: ids and paths, create / save rules, corrupt and newer files left alone, listing, trash |
-| `sheets-layout.test.js`, `sheets-ink.test.js`, `sheets-edits.test.js` | The pure Sheets modules: inches, boxes that keep the ink in place, paths per width, the file format round trip, locked / frozen refusals, undo, autosave, the print document |
+| `sheets-layout.test.js`, `sheets-ink.test.js`, `sheets-edits.test.js` | The pure Sheets modules: inches, boxes that keep the ink in place, paths per width, line width at 50 to 400 % under each Enlarging rule, the file format round trip, locked / frozen refusals, undo, autosave, the print document |
 | `sheets-snap.test.js` | Snapping, pure: each kind moving and resizing, the nearest wins, reach by zoom, Ctrl, straight drags, turned pages, hidden strokes |
 | `sheets-arrange.test.js` | Align, space evenly, Tidy up round locked items, stacking order, the edits that write a drag, handles, rulers, arrow keys |
 | `sheets-move-store.test.js` | Drags, resizes, arrow runs and pages from Add as one step and one save; locked and frozen refusals |
@@ -271,7 +271,8 @@ When writing new tests follow the patterns in the existing files:
 ### Sheets, slice 4: smooth lines, dots, sketches, exports (unreleased)
 
 1. A page with fast strokes at 400 %, zoomed in: no straight pieces, hatching and corners sharp. Stippled pages show their dots.
-2. Add → Sketches: click one, drag one. They come in at 60 % weight and thicken when enlarged. Select one with a page: Lines
+2. Add → Sketches: click one, drag one. They come in at 100 % weight, In between. Set one to 200 % and compare the three choices under
+   Enlarging. Select one with a page: Lines
    changes both, and one Ctrl Z takes it back.
 3. Editor: select strokes on two pages, ⋯ → Add to sheet…: an item each. With unsaved strokes among them it says so.
 4. Hide some strokes of a page on a sheet. Set time on the page, then move some strokes to another volume, then the rest, saving each

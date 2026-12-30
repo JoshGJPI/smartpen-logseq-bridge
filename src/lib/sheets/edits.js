@@ -5,7 +5,7 @@
  */
 import { isSide, sheetDims, drawArea, maxMargin, MAX_SPACING, MIN_GRID, MAX_GRID } from './sizes.js';
 import { TEMPLATES } from './normalize.js';
-import { profileForStyle } from './ink.js';
+import { profileForStyle, GROW } from './ink.js';
 import { sourceKey } from './source.js';
 import { nextNumber } from './titles.js';
 import { isWords, wordsSource, wordsInk, wordsSize } from './words.js';
@@ -95,8 +95,8 @@ export function restack(sheet, ids, how, boxOf) {
   return order.every((item, i) => item === sheet.items[i]) ? sheet : { ...sheet, items: order };
 }
 
-/** How a new item's lines are drawn: Josh's usual setting for art prints. */
-export const newLook = () => ({ pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 0.6, grow: true });
+/** How a new item's lines are drawn: as they are at 100 %, and not twice as heavy at 200 %, which fills hatching in. */
+export const newLook = () => ({ pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 1, grow: GROW.between });
 
 /** An item's look: `{ pressure, style, weight, grow }`. A style brings a copy of its profile (`own`: the app's). */
 export function setInk(sheet, id, patch, own = null) {
@@ -184,7 +184,7 @@ export function addWords(sheet, words) {
   if (!at || at.y + h > sheetDims(sheet).h || at.x + w > sheetDims(sheet).w) at = { x: (area.x0 + area.x1 - w) / 2, y: (area.y0 + area.y1 - h) / 2 };
   const item = {
     id, source, title: '', ...at, scale: 1, crop: 'page', locked: false, shown: null,
-    ink: { pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 1, grow: true }
+    ink: { pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 1, grow: GROW.thickens }
   };
   return { sheet: { ...sheet, items: [...sheet.items, settle(item, inkGeo(wordsInk(source), item))] }, id };
 }

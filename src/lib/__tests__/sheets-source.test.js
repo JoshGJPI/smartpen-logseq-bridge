@@ -38,8 +38,8 @@ describe('words', () => {
 describe('on a sheet', () => {
   const base = newSheet({ name: 'S', w: 18, h: 24 });
   const both = addItem(addItem(base, sketch, inkOfSource(ink, sketch), { title: 'Crab' }).sheet, picks, inkOfSource(ink, picks)).sheet;
-  it('pages, sketches and strokes all thicken when enlarged', () => {
-    expect(both.items.map((i) => i.ink.grow)).toEqual([true, true]);
+  it('pages, sketches and strokes all come in the same way: between thickening and not', () => {
+    expect(both.items.map((i) => i.ink.grow)).toEqual(['between', 'between']);
     expect(both.items[0].title).toBe('Crab');
     expect(both.items.map(sourceKey)).toEqual(['1211/17', '1211/17']);
   });

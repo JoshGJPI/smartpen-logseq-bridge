@@ -69,21 +69,27 @@ describe('items', () => {
     expect(s.items[0].ink.profile).toMatchObject(own);
     expect(E.setInk(s, 'i1', { weight: 99 }).items[0].ink.weight).toBe(E.MAX_WEIGHT);
   });
-  it('new pages and sketches come in Fine at 60 %, thickening; typed words at 100 %', () => {
+  it('new pages and sketches come in Fine at 100 %, in between; typed words thicken', () => {
     const s = E.addWords(E.addItem(withPage(), { kind: 'sketch', book: '1211', page: '17', line: 'a' }, ink).sheet, { text: 'A' }).sheet;
-    for (const i of s.items.slice(0, 2)) expect(i.ink).toEqual({ pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 0.6, grow: true });
-    expect(s.items[2].ink.weight).toBe(1);
+    for (const i of s.items.slice(0, 2)) expect(i.ink).toEqual({ pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 1, grow: 'between' });
+    expect(s.items[2].ink).toMatchObject({ weight: 1, grow: true });
     expect(s.items[0].ink.profile).not.toBe(s.items[1].ink.profile);
-    // A file that says no weight was drawn at 100 %.
+    // A file that says neither was drawn at 100 % and thickened.
     const old = JSON.parse(serializeSheet(s));
+    expect(readSheet(old).sheet.items[0].ink.grow).toBe('between');
     delete old.items[0].ink.weight;
-    expect(readSheet(old).sheet.items[0].ink.weight).toBe(1);
+    delete old.items[0].ink.grow;
+    expect(readSheet(old).sheet.items[0].ink).toMatchObject({ weight: 1, grow: true });
+    for (const [grow, reason] of [['log', 'newer'], [2, 'damaged']]) {
+      old.items[0].ink.grow = grow;
+      expect(readSheet(old)).toMatchObject({ reason });
+    }
   });
   it('changes the lines of several at once, all but locked ones and typed words', () => {
     const s = E.setLocked(E.addWords(withPage(3), { text: 'A' }).sheet, 'i2', true);
     const all = new Set(s.items.map((i) => i.id));
     const next = E.setInkAll(s, all, { weight: 0.1, style: 'brush' });
-    expect(next.items.map((i) => i.ink.weight)).toEqual([0.25, 0.6, 0.25, 1]);
+    expect(next.items.map((i) => i.ink.weight)).toEqual([0.25, 1, 0.25, 1]);
     expect(next.items.map((i) => i.ink.style)).toEqual(['brush', 'fine', 'brush', 'fine']);
     expect(next.items[2].ink.profile).toEqual(profileForStyle('brush'));
     expect(E.setInkAll(next, all, { weight: 0.25 })).toBe(next);

@@ -3,7 +3,7 @@
  * is moved, resized or zoomed before the next one is there. A part is a box in Ncode units, so it stays true meanwhile.
  */
 import { NCODE_INCH } from '../print/print-layout.js';
-import { PLAIN_LINE_MM, MM_PER_NCODE } from './ink.js';
+import { PLAIN_LINE_MM, MM_PER_NCODE, widthFactor } from './ink.js';
 import { itemBox, toInk } from './layout.js';
 import { toSheet } from './view.js';
 
@@ -11,9 +11,9 @@ const SHARP = 0.02;
 
 /** Half the widest line an item can have, Ncode units. */
 function reachOf(item, lineWidthMm) {
-  const { weight, grow, profile, pressure } = item.ink;
+  const { profile, pressure } = item.ink;
   const widest = Math.max(PLAIN_LINE_MM / MM_PER_NCODE, pressure === 'off' ? 0 : profile?.maxWidth || 0);
-  return (widest * weight * (grow ? 1 : lineWidthMm / PLAIN_LINE_MM / item.scale)) / 2;
+  return (widest * widthFactor(item, lineWidthMm)) / 2;
 }
 
 /**

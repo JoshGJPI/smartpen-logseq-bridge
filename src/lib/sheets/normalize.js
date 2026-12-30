@@ -7,7 +7,7 @@
  * as an empty box.
  */
 import { isSide, defaultMargin, defaultSpacing, DEFAULT_PAPER, DEFAULT_GRID } from './sizes.js';
-import { profileForStyle } from './ink.js';
+import { profileForStyle, GROW } from './ink.js';
 import { SOURCE_FIELDS, isKnownSource } from './source.js';
 import { recleanBlock } from './title-block.js';
 import { ALIGNS } from './words.js';
@@ -66,13 +66,15 @@ function readInk(raw) {
   const pressure = field(raw, 'pressure', 'marked', isText);
   if (!PRESSURES.includes(pressure)) newer('a pressure setting');
   const style = field(raw, 'style', 'fine', isText);
+  const grow = field(raw, 'grow', GROW.thickens, (v) => isBool(v) || isText(v));
+  if (!Object.values(GROW).includes(grow)) newer('a way to enlarge lines');
   return {
     ...raw,
     pressure,
     style,
     profile: { ...field(raw, 'profile', profileForStyle(style), isObject) },
     weight: field(raw, 'weight', 1, isPositive),
-    grow: field(raw, 'grow', true, isBool)
+    grow
   };
 }
 

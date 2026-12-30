@@ -196,7 +196,14 @@ finished drawings; hiding strokes, dragging and snapping, smoothing and architec
 - **Lines for several items at once** (`setInkAll()`), one undo step, a weight drag too. The slider stands in the middle of a
   range: at either end, that end couldn't be chosen, since a slider says nothing where it already is. "Use all ink" changes
   only the items it speaks of.
-- **New items: Fine, 60 %, Thickens lines**, sketches too (they kept their width before). Weight goes down to 25 %.
+- **Enlarging has a third rule, In between**: a line is √size times as wide on paper, 1.41 at 200 %, 2 at 400 %, 0.71 at 50 %. Josh:
+  100 % looked right, and twice as thick at 200 % was too much. He chose it from pictures of all three.
+- **New items: Fine, 100 %, In between**, sketches too. It replaces a flat 60 % with Thickens, which was never merged and made the drawing
+  thin at 100 % too. Weight goes down to 25 %. Items on a sheet keep what they have, and typed words still thicken.
+- `ink.grow` is `true`, `false` or `'between'` (`GROW`). Every reader asks `widthFactor()`: a test for truth would take the new value for
+  Thickens. An unknown word is from a newer app and refuses the sheet, as with a pressure setting.
+- At 200 % In between and Keeps width look nearly alike (1.41 and 1.25 times as drawn: Keeps width prints an ordinary line at 0.5 mm, not
+  the 0.4 mm it has at 100 %). They part from there on: 2 and 1.25 at 400 %.
 - **Lines under 0.12 px are drawn at 0.12 px on the screen.** At 25 % a small drawing was painted at 3 % strength at Fit and was
   gone. Rejected: 0.25 px, where 25 % looked like 60 %. PDF, PNG and SVG are unchanged: at 25 % weight and 40 % size every line is
   in the PDF, at half size too (MuPDF, 300 dpi).

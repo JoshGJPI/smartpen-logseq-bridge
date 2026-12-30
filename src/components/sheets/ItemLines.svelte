@@ -7,7 +7,7 @@
   import { sheet, editSheet, endSheetMerge } from '$stores/sheets.js';
   import { sketchProfile } from '$stores/sketch.js';
   import { canEditItem, setInkAll, MIN_WEIGHT, MAX_WEIGHT } from '$lib/sheets/edits.js';
-  import { LINE_STYLES } from '$lib/sheets/ink.js';
+  import { LINE_STYLES, GROW } from '$lib/sheets/ink.js';
   import Segmented from '../ui/Segmented.svelte';
   import TextButton from '../ui/TextButton.svelte';
 
@@ -71,9 +71,10 @@
 </label>
 
 <span class="lab">Enlarging</span>
-<Segmented label="Enlarging" value={grow === null ? null : grow ? 'grow' : 'keep'} onChange={(v) => set({ grow: v === 'grow' })} items={[
-  { id: 'grow', label: 'Thickens lines', title: 'Like a photographic enlargement', disabled: off },
-  { id: 'keep', label: 'Keeps width', title: `Ordinary lines print ${$sheet.lineWidthMm} mm wide at 100% weight`, disabled: off }]} />
+<Segmented tight label="Enlarging" value={Object.keys(GROW).find((k) => GROW[k] === grow) ?? null} onChange={(k) => set({ grow: GROW[k] })} items={[
+  { id: 'thickens', label: 'Thickens', title: 'Lines get thicker as much as the drawing grows, like a photographic enlargement', disabled: off },
+  { id: 'between', label: 'In between', title: 'Lines get thicker, but less than the drawing grows', disabled: off },
+  { id: 'keeps', label: 'Keeps width', title: `Ordinary lines print ${$sheet.lineWidthMm} mm wide at 100% weight`, disabled: off }]} />
 
 <style>
   .style { margin-top: 12px; }

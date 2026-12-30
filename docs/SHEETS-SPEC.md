@@ -114,9 +114,12 @@ Per item, never written to the page:
 - **Style**: Fine, Medium, Brush, or your own Pressure ink settings. The sheet keeps a copy, so changing the app's
   settings later doesn't change a finished sheet.
 - **Weight**: 25 to 250 %.
-- **Enlarging**: *Thickens lines*, like a photographic enlargement, or *Keeps width*.
-- **New pages, sketches and strokes** come As marked, Fine, 60 %, Thickens lines (Josh's usual setting). Items already on a sheet
-  keep what they have; a file without a weight means 100 %; typed words stay at 100 %.
+- **Enlarging**, stored in `grow` (`GROW` in `lib/sheets/ink.js`), line width on paper being as drawn × weight ×:
+  - *Thickens* (`true`): the size, like a photographic enlargement.
+  - *In between* (`"between"`): √size, so 1.41 at 200 %, 2 at 400 %, 0.71 at 50 %.
+  - *Keeps width* (`false`): the same at any size, `lineWidthMm` for an ordinary line.
+- **New pages, sketches and strokes** come As marked, Fine, 100 %, In between (Josh's choice). Items already on a sheet
+  keep what they have; a file without a weight means 100 %, without `grow` Thickens; typed words stay at 100 %, Thickens.
 - **Several items** selected show these settings for all of them. Where they differ nothing is marked, the style says
   "Different styles", and the weight is a range. A choice is one undo step for all; locked items and typed words keep theirs.
 
