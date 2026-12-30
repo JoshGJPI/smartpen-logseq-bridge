@@ -48,7 +48,7 @@ async function writeNew(doc) {
   return id;
 }
 
-/** @param {{name: string, size: string, landscape: boolean}} o */
+/** @param {{name: string, w: number, h: number}} o */
 export async function createSheet(o) {
   try {
     openSheetId.set(await writeNew(newSheet(o)));
@@ -154,7 +154,7 @@ export async function addToSheet(source, { title = '', place = null } = {}) {
 
 /**
  * Put several sources on a sheet that need not be open (the Editor's Add to sheet).
- * @param {string|{name: string, size: string, landscape: boolean}} target  a sheet's id, or a new sheet
+ * @param {string|{name: string, w: number, h: number}} target  a sheet's id, or a new sheet
  * @returns {Promise<string|null>} the sheet's id, or null when it failed (and was said)
  */
 export async function addToSheetFile(target, sources) {

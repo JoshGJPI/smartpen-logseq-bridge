@@ -84,7 +84,7 @@ describe('cleanSvg', () => {
 });
 
 describe('title block', () => {
-  const paper = newSheet({ name: 'S', size: 'archD' });
+  const paper = newSheet({ name: 'S', w: 24, h: 36 });
   const read = (attrs, body = '<text>{{Project}} {{ sheet number }} {{client}}</text>') => readBlock(svg(body, attrs), 'jpi.svg', paper);
   it.each([['width="24in" height="36in"', 24, 36], ['width="609.6mm" height="914.4mm"', 24, 36], ['width="1728" height="2592"', 24, 36], ['viewBox="0 0 1728 2592"', 24, 36],
     ['width="2304px" height="3456px"', 24, 36], ['width="288px" height="960px"', 3, 10], ['width="216pt" height="720pt"', 3, 10]])('true size from %s', (attrs, w, h) => {

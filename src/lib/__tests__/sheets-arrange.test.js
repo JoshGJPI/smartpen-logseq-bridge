@@ -78,7 +78,7 @@ const strokes = [{ id: 's1', points: [[10, 10], [30, 40]] }, { id: 's2', points:
 const ink = prepareInk(strokes);
 const geoOf = (i) => inkGeo(ink, i);
 const boxOf = (i) => itemBox(i, geoOf(i));
-const sheetOf = (n) => { let s = newSheet({ name: 'P', size: 'p1824' }); for (let i = 0; i < n; i++) s = E.addItem(s, { kind: 'page', book: 1, page: 1 }, ink).sheet; return s; };
+const sheetOf = (n) => { let s = newSheet({ name: 'P', w: 18, h: 24 }); for (let i = 0; i < n; i++) s = E.addItem(s, { kind: 'page', book: 1, page: 1 }, ink).sheet; return s; };
 
 describe('writing a drag down', () => {
   it('moves several, never a locked one', () => {
@@ -149,11 +149,11 @@ describe('the stack', () => {
 
 describe('spacing and grid in the file', () => {
   it('have a value that suits the paper, are kept, and are held to sense', () => {
-    expect(readSheet({ version: 1, size: 'p810' }).sheet).toMatchObject({ spacing: 0.5, grid: 0.5 });
+    expect(readSheet({ version: 1, w: 8, h: 10 }).sheet).toMatchObject({ spacing: 0.5, grid: 0.5 });
     const s = E.setPaper(newSheet({ name: 'x' }), { spacing: 0.75, grid: 0 });
     expect(s).toMatchObject({ spacing: 0.75, grid: 1 / 16 });
     expect(readSheet(serializeSheet(s)).sheet).toEqual(s);
-    expect(readSheet({ version: 1, spacing: 'wide' }).ok).toBe(false);
+    expect(readSheet({ version: 1, w: 18, h: 24, spacing: 'wide' }).ok).toBe(false);
   });
 });
 

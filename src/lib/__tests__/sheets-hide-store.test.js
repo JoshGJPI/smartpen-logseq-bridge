@@ -43,7 +43,7 @@ beforeEach(async () => {
   dataFolderReady.set(true);
   S.openSheetId.set(null);
   viewerMode.set('sheets');
-  await A.createSheet({ name: 'One', size: 'p1824', landscape: false });
+  await A.createSheet({ name: 'One', w: 18, h: 24 });
   await settle();
   await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
   H.startHiding('i1');

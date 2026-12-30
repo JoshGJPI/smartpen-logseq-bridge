@@ -14,7 +14,7 @@ const geoOf = (i) => inkGeo(wordsInk(i.source), i);
 const ink = prepareInk([{ id: 's1', points: [[10, 10], [30, 40], [50, 20]] }]);
 const page = { kind: 'page', book: '1', page: '1' };
 const inkOf = (i) => (i.source.kind === 'text' ? wordsInk(i.source) : ink);
-const sheetOf = (o = {}) => newSheet({ name: 'Maker', size: 'archD', landscape: true, ...o });
+const sheetOf = (o = {}) => newSheet({ name: 'Maker', w: 36, h: 24, ...o });
 const withWords = (o, s = sheetOf()) => E.addWords(s, o).sheet;
 const sizes = (svg) => [...svg.matchAll(/font-size="([\d.]+)"/g)].map((m) => Number(m[1]));
 const said = (svg) => [...svg.matchAll(/<text[^>]*>([^<]*)</g)].map((m) => m[1]);
@@ -101,7 +101,7 @@ describe('words on a sheet', () => {
 
   it.each([[{ text: 5 }, 'damaged'], [{ width: 0 }, 'damaged'], [{ lines: 0 }, 'damaged'], [{ align: 'justified' }, 'newer']])('refuses %o', (bad, reason) => {
     const source = { ...wordsSource({ text: 'a' }), ...bad };
-    expect(readSheet({ version: 1, items: [{ id: 'a', source }] })).toMatchObject({ ok: false, reason });
+    expect(readSheet({ version: 1, w: 18, h: 24, items: [{ id: 'a', source }] })).toMatchObject({ ok: false, reason });
   });
 });
 
@@ -164,7 +164,7 @@ describe('a sheet as a title block', () => {
     const why = (m, of = inkOf, on = sheetOf()) => blockFromSheet(m, of, on, 'smaker00').message;
     expect(why(sheetOf())).toMatch(/nothing on it/);
     expect(why(maker(), (i) => (i.id === 'i1' ? null : inkOf(i)))).toMatch(/1 of its items can’t be drawn/);
-    expect(why(maker(), inkOf, sheetOf({ size: 'p1824' }))).toMatch(/larger than this sheet/);
+    expect(why(maker(), inkOf, sheetOf({ w: 18, h: 24 }))).toMatch(/larger than this sheet/);
     expect(why(used())).toMatch(/title block of its own/);
   });
 });

@@ -171,8 +171,10 @@ As built (slice 3):
 
 ### Templates
 
-- Prints: plain margin, or margin and caption, for 8×10, 11×14, 11×17, 16×20, 18×24, 22×24 and 24×36.
-- Architectural: border, or border and title strip (project, title, date, number), for ARCH B to E1, Tabloid, ANSI D.
+- **Paper is any width and height, 4 to 100 inches a side** (`w`, `h` in the file), with Swap to turn it. Common sizes only fills the two
+  boxes in and is never stored. Changing the paper leaves every item where it is, at its size; the panel counts the ones past the edge.
+- Prints: plain margin, or margin and caption.
+- Architectural: border, or border and title strip (project, title, date, number). Under 8" the border's lines shrink; the strip takes a third of the width at most.
 - **Your own title block as SVG**, kept as vector. Placeholders such as `{{project}}` are filled in. Imported SVG is
   cleaned first: no scripts, no outside links.
 - PDF title blocks would be turned into an image by the current route. Keeping them vector needs a PDF library, so later.
@@ -221,7 +223,7 @@ under a lock. Edits save as they are made, with an undo stack belonging to the s
 `stores/edit-history.js`, which covers unsaved strokes, and must not set the unsaved dot.
 
 ```jsonc
-{ "version": 1, "name": "Man with bag", "size": "p1824", "landscape": false, "template": "caption",
+{ "version": 1, "name": "Man with bag", "w": 18, "h": 24, "template": "caption",
   "fields": { "caption": "Man with bag, 2026" }, "marginIn": 2, "frozen": null,
   "spacing": 1, "lineWidthMm": 0.5,
   "items": [{ "id": "…", "source": { "kind": "page", "book": "1211", "page": "17" },

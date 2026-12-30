@@ -11,7 +11,7 @@
  * `x`, `y` in inches from the block's corner and `scale`. They are fitted to their boxes with the fields filled in.
  */
 import { cleanSvg } from './svg-clean.js';
-import { SHEET_SIZES, sheetDims, borderRule } from './sizes.js';
+import { COMMON_SIZES, sheetDims, borderRule } from './sizes.js';
 import { formatInches } from './inches.js';
 import { SHEET_UNITS as U } from './layout.js';
 import { escapeHtml } from '../print/print-html.js';
@@ -62,7 +62,7 @@ function inchesOf({ width, height }) {
   if (width.inches && height.inches) return { w: width.inches, h: height.inches };
   if (width.px && height.px) {
     const [a, b] = [width.px / 72, height.px / 72].sort((p, q) => p - q);
-    const k = SHEET_SIZES.some((s) => Math.abs(s.short - a) < 0.02 && Math.abs(s.long - b) < 0.02) ? 72 : 96;
+    const k = COMMON_SIZES.some((s) => Math.abs(s.short - a) < 0.02 && Math.abs(s.long - b) < 0.02) ? 72 : 96;
     return { w: width.px / k, h: height.px / k };
   }
   return null;
@@ -108,7 +108,7 @@ export function readBlock(text, name, sheet, { texts = [] } = {}) {
   const size = inchesOf(res);
   if (!size) return { ok: false, message: 'Its width and height are in different kinds of units, so its size isn’t certain.' };
   const block = { name, svg: res.svg, viewBox: res.viewBox, ...size, ...(texts.length ? { texts } : {}) };
-  if (blockTooLarge({ ...sheet, block })) return { ok: false, message: `It is ${by(size)}, larger than this sheet (${by(sheetDims(sheet))}). Choose that paper first, or turn it.` };
+  if (blockTooLarge({ ...sheet, block })) return { ok: false, message: `It is ${by(size)}, larger than this sheet (${by(sheetDims(sheet))}). Make the paper larger, or swap its width and height.` };
   if (Math.min(size.w, size.h) < 0.25) return { ok: false, message: `It is only ${by(size)}. Save it again at its true size.` };
   return { ok: true, block: { ...block, room: roomFor(sheet, size) }, leftOut: res.leftOut };
 }

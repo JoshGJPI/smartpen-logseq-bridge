@@ -6,7 +6,7 @@
   import { sheetList, sheetListError, openSheetId, loadSheetList, flushSheets } from '$stores/sheets.js';
   import { createSheet, duplicateSheet, renameSheetFile, deleteSheet, nextSheetName } from '$stores/sheet-actions.js';
   import { dataRoot, dataFolderReady } from '$stores/settings.js';
-  import { sizeLabel, isSheetSize } from '$lib/sheets/sizes.js';
+  import { sizeLabel, hasPaper } from '$lib/sheets/sizes.js';
   import { plural } from '$lib/plural.js';
   import OverflowMenu from '../viewer/OverflowMenu.svelte';
   import SolidButton from '../ui/SolidButton.svelte';
@@ -25,7 +25,7 @@
 
   const PROBLEM = { corrupt: 'This file can’t be read. It is left as it is.', newer: 'Made by a newer version of the app.' };
   const day = (ms) => new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-  const factsOf = (s) => [isSheetSize(s.size) ? `${sizeLabel(s.size)}${s.landscape ? ', landscape' : ''}` : null, `${s.items} ${plural(s.items, 'item')}`, s.frozen && 'Frozen']
+  const factsOf = (s) => [hasPaper(s) ? sizeLabel(s) : null, `${s.items} ${plural(s.items, 'item')}`, s.frozen && 'Frozen']
     .filter(Boolean).join(' · ');
   const menuOf = (s) => [
     ...(s.state === 'ok' ? [
@@ -35,10 +35,10 @@
     { label: 'Delete…', onSelect: () => deleteSheet(s.id, s.name || `${s.id}.json`) }
   ];
 
-  async function submit({ name, size, landscape }) {
+  async function submit({ name, ...paper }) {
     const row = dialog.sheet;
     if (row) await renameSheetFile(row.id, name);
-    else if (!(await createSheet({ name, size, landscape }))) return;
+    else if (!(await createSheet({ name, ...paper }))) return;
     dialog = null;
   }
 </script>
@@ -54,7 +54,7 @@
   {:else if $sheetListError}
     <p class="note bad" role="alert">The sheets can’t be listed: {$sheetListError}</p>
   {:else if $sheetList && !$sheetList.length}
-    <p class="note">Lay out notebook pages on paper from 8 × 10 up to 36 × 48 inches, and save a true-size PDF.
+    <p class="note">Lay out notebook pages on paper of any size, up to 100 inches a side, and save a true-size PDF.
       A sheet follows its pages, so ink you add to a page later shows on it too.</p>
   {/if}
 

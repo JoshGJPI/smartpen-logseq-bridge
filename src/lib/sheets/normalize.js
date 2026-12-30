@@ -2,11 +2,11 @@
  * A sheet file, read and written (pure). Format: docs/SHEETS-SPEC.md "Storage".
  *
  * Later versions add fields, so nothing here is dropped: a missing field gets its default, an unknown one is kept as it
- * is at every level, and a value this version can't act on (another paper, template or crop) refuses the whole sheet
+ * is at every level, and a value this version can't act on (a paper past the limits, another template or crop) refuses the whole sheet
  * rather than show it wrong and save it back. An item from a kind of source this version doesn't know is kept, and drawn
  * as an empty box.
  */
-import { isSheetSize, defaultMargin, defaultSpacing, DEFAULT_SIZE, DEFAULT_GRID } from './sizes.js';
+import { isSide, defaultMargin, defaultSpacing, DEFAULT_PAPER, DEFAULT_GRID } from './sizes.js';
 import { profileForStyle } from './ink.js';
 import { SOURCE_FIELDS, isKnownSource } from './source.js';
 import { recleanBlock } from './title-block.js';
@@ -160,8 +160,8 @@ export function readSheet(input) {
     }
     if (!isObject(raw) || !Number.isInteger(raw.version) || raw.version < 1) damaged('no version');
     if (raw.version > SHEET_VERSION) newer('a format');
-    const size = field(raw, 'size', DEFAULT_SIZE, isText);
-    if (!isSheetSize(size)) newer('a paper size');
+    if (!isPositive(raw.w) || !isPositive(raw.h)) damaged('its paper size');
+    if (!isSide(raw.w) || !isSide(raw.h)) newer('a paper size');
     const template = field(raw, 'template', 'margin', isText);
     if (!TEMPLATES.some((t) => t.id === template)) newer('a template');
     if (template === 'block' && !has(raw, 'block')) damaged('its title block');
@@ -170,12 +170,10 @@ export function readSheet(input) {
       sheet: {
         ...raw,
         name: field(raw, 'name', 'Untitled sheet', isText),
-        size,
-        landscape: field(raw, 'landscape', false, isBool),
         template,
         fields: { ...field(raw, 'fields', {}, isObject) },
-        marginIn: field(raw, 'marginIn', defaultMargin(size), (v) => isNumber(v) && v >= 0),
-        spacing: field(raw, 'spacing', defaultSpacing(size), (v) => isNumber(v) && v >= 0),
+        marginIn: field(raw, 'marginIn', defaultMargin(raw), (v) => isNumber(v) && v >= 0),
+        spacing: field(raw, 'spacing', defaultSpacing(raw), (v) => isNumber(v) && v >= 0),
         grid: field(raw, 'grid', DEFAULT_GRID, isPositive),
         lineWidthMm: field(raw, 'lineWidthMm', DEFAULT_LINE_MM, isPositive),
         ...(has(raw, 'block') ? { block: readBlock(raw.block) } : {}),
@@ -189,8 +187,8 @@ export function readSheet(input) {
   }
 }
 
-export function newSheet({ name, size = DEFAULT_SIZE, landscape = false }) {
-  return readSheet({ version: 1, name: String(name || '').trim() || 'Untitled sheet', size, landscape, template: 'caption' }).sheet;
+export function newSheet({ name, w = DEFAULT_PAPER.w, h = DEFAULT_PAPER.h }) {
+  return readSheet({ version: 1, name: String(name || '').trim() || 'Untitled sheet', w, h, template: 'caption' }).sheet;
 }
 
 /** The caption's words ('' = none). */

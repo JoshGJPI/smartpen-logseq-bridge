@@ -5,7 +5,7 @@ import path from 'path';
 import store from '../../../electron/sheet-store.cjs';
 
 const { listSheets, readSheetText, saveSheetText, trashSheet, sheetPath, requireSheetId } = store;
-const text = (over = {}) => JSON.stringify({ version: 1, name: 'A', size: 'p1824', items: [], ...over });
+const text = (over = {}) => JSON.stringify({ version: 1, name: 'A', w: 18, h: 24, items: [], ...over });
 let root;
 beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'sheets-')); });
 afterEach(() => { fs.rmSync(root, { recursive: true, force: true }); });
@@ -58,7 +58,7 @@ describe('saveSheetText', () => {
 describe('listSheets', () => {
   it('is empty without a folder', async () => expect(await listSheets(root)).toEqual([]));
   it('lists newest first, reports what it cannot read, skips other files', async () => {
-    put('saaaaaa', text({ items: [{ id: 'i1', source: { kind: 'page', book: '388v2', page: '12' } }], landscape: true, frozen: { pages: {} } }));
+    put('saaaaaa', text({ items: [{ id: 'i1', source: { kind: 'page', book: '388v2', page: '12' } }], w: 24, h: 18, frozen: { pages: {} } }));
     put('sbbbbbb', 'nope');
     put('scccccc', text({ version: 9, name: 'Later' }));
     fs.writeFileSync(path.join(root, 'sheets', 'notes.txt'), 'x');
@@ -67,7 +67,7 @@ describe('listSheets', () => {
     fs.utimesSync(sheetPath(root, 'scccccc'), 8e8, 8e8);
     const list = await listSheets(root);
     expect(list.map((s) => [s.id, s.state])).toEqual([['sbbbbbb', 'corrupt'], ['saaaaaa', 'ok'], ['scccccc', 'newer']]);
-    expect(list[1]).toMatchObject({ name: 'A', items: 1, landscape: true, frozen: true, first: { book: '388v2', page: '12' } });
+    expect(list[1]).toMatchObject({ name: 'A', items: 1, w: 24, h: 18, frozen: true, first: { book: '388v2', page: '12' } });
   });
 });
 

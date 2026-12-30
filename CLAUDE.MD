@@ -709,6 +709,8 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
   pointer goes in `SheetOverlay`, never `SheetPaper`.
 - **`inkPaths(…, detail)` is coarser for the screen only** (`screenDetail()`; the list's cards too). Files and prints leave
   `detail` out: `html.js` passes it only for `cardSvg()`.
+- **A sheet's paper is `w` × `h` in inches**, any size within `MIN_SIDE` / `MAX_SIDE` (`sizes.js`). `COMMON_SIZES` only fills them in: never
+  store or test for a named size, and rules that depend on size go by the short side.
 - **Snapping is `lib/sheets/snap.js`**, inches in, offset (or factor) and guides out; `reach` = 8 px / zoom. A new kind of
   snap is a new entry in `targets()`, so moving, resizing and the guides all get it. Resizing measures by the corner's travel.
 - **Locked items** never move but are snapped to, and are what the others align to; Tidy up packs round them. The rules for

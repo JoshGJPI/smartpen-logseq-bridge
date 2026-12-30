@@ -1,28 +1,23 @@
-<!-- SheetSetup.svelte: the paper: size, way up, margin, spacing and what goes round the drawing. Shown when no item is selected. -->
+<!-- SheetSetup.svelte: the paper: width and height, margin, spacing and what goes round the drawing. Shown when no item is selected. -->
 <script>
   import { sheet, editSheet } from '$stores/sheets.js';
   import { setPaper } from '$lib/sheets/edits.js';
-  import { SHEET_SIZES, sizeLabel, sheetDims, hasBorder } from '$lib/sheets/sizes.js';
-  import { formatInches } from '$lib/sheets/inches.js';
-  import Segmented from '../ui/Segmented.svelte';
+  import { hasBorder } from '$lib/sheets/sizes.js';
+  import { placedItems } from '$stores/sheet-ink.js';
+  import { isInside } from '$lib/sheets/layout.js';
+  import { plural } from '$lib/plural.js';
+  import PaperSize from './PaperSize.svelte';
   import InchField from './InchField.svelte';
   import SheetFrame from './SheetFrame.svelte';
 
-  const GROUPS = [...new Set(SHEET_SIZES.map((s) => s.group))];
   $: off = !!$sheet.frozen;
-  $: dims = sheetDims($sheet);
+  $: past = $placedItems.filter((p) => p.box && !isInside(p.box, { x0: 0, y0: 0, x1: $sheet.w, y1: $sheet.h })).length;
   const set = (patch) => editSheet((s) => setPaper(s, patch));
 </script>
 
 <h3>Sheet</h3>
-<label class="wide">Paper
-  <select value={$sheet.size} disabled={off} on:change={(e) => set({ size: e.currentTarget.value })}>
-    {#each GROUPS as g}<optgroup label={g}>{#each SHEET_SIZES.filter((s) => s.group === g) as s (s.id)}<option value={s.id}>{sizeLabel(s.id)}</option>{/each}</optgroup>{/each}
-  </select>
-</label>
-<Segmented label="Way up" value={$sheet.landscape ? 'l' : 'p'} onChange={(v) => set({ landscape: v === 'l' })}
-  items={[{ id: 'p', label: 'Portrait', disabled: off }, { id: 'l', label: 'Landscape', disabled: off }]} />
-<p class="hint">{formatInches(dims.w)} wide, {formatInches(dims.h)} high.</p>
+<PaperSize w={$sheet.w} h={$sheet.h} disabled={off} onChange={set} />
+{#if past}<p class="outside">{past} {plural(past, 'item')} {past === 1 ? 'goes' : 'go'} past the edge of the paper.</p>{/if}
 
 {#if !hasBorder($sheet)}
   <h4>Margin</h4>
@@ -38,3 +33,7 @@
 <p class="hint">Spacing is the gap a drag snaps to and Tidy up leaves.</p>
 
 <SheetFrame />
+
+<style>
+  .outside { margin: 0 0 8px; color: var(--attention); }
+</style>

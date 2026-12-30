@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SHEET_SIZES, sheetDims, drawArea, maxMargin, sizeLabel } from '../sheets/sizes.js';
+import { COMMON_SIZES, commonFor, commonDims, isSide, hasPaper, defaultMargin, sheetDims, drawArea, maxMargin, sizeLabel } from '../sheets/sizes.js';
 import { parseInches, formatInches, parsePercent, formatPercent } from '../sheets/inches.js';
 import { prepareInk } from '../sheets/ink.js';
 import { inkGeo, itemBox, settle, moveTo, rescale, resizeTo, centerIn, fitTo, isInside, inkTransform, itemAt, SHEET_UNITS } from '../sheets/layout.js';
@@ -15,16 +15,29 @@ const B = st('b', [5, 40], [40, 50]);
 
 describe('sizes', () => {
   it('turns with the sheet and keeps a drawing area whatever the margin', () => {
-    expect(sheetDims({ size: 'p2436', landscape: true })).toEqual({ w: 36, h: 24 });
-    expect(drawArea({ size: 'p810', landscape: false, marginIn: 1 })).toEqual({ x0: 1, y0: 1, x1: 7, y1: 9 });
-    const s = { size: 'p810', landscape: false, marginIn: 50 };
+    expect(sheetDims({ w: 36, h: 24 })).toEqual({ w: 36, h: 24 });
+    expect(drawArea({ w: 8, h: 10, marginIn: 1 })).toEqual({ x0: 1, y0: 1, x1: 7, y1: 9 });
+    const s = { w: 8, h: 10, marginIn: 50 };
     expect(drawArea(s).x1 - drawArea(s).x0).toBeGreaterThanOrEqual(8 / 3);
     expect(maxMargin(s)).toBeLessThanOrEqual(8 / 3);
-    expect(sheetDims({ size: 'p1117', landscape: true })).toEqual({ w: 17, h: 11 });
-    expect(sheetDims({ size: 'p2224', landscape: false })).toEqual({ w: 22, h: 24 });
-    expect(['p1117', 'p2224'].map(sizeLabel)).toEqual(['11 × 17 in', '22 × 24 in']);
-    expect(sizeLabel('archD')).toBe('ARCH D (24 × 36 in)');
-    expect(new Set(SHEET_SIZES.map((x) => x.id)).size).toBe(SHEET_SIZES.length);
+    expect(sheetDims({ w: 17, h: 11 })).toEqual({ w: 17, h: 11 });
+    expect(sheetDims({ w: 22, h: 24 })).toEqual({ w: 22, h: 24 });
+    expect([{ w: 11, h: 17 }, { w: 36, h: 24 }, { w: 22.5, h: 30.13 }].map(sizeLabel)).toEqual(['11 × 17 in', '36 × 24 in', '22 1/2 × 30.13 in']);
+  });
+  it('knows a common size either way up, and any other as its own', () => {
+    for (const s of COMMON_SIZES) for (const wide of [true, false]) {
+      const d = commonDims(s, wide);
+      expect(d.w > d.h).toBe(wide);
+      expect(COMMON_SIZES[commonFor(d)]).toBe(s);
+    }
+    expect(commonFor({ w: 22, h: 22 })).toBe(-1);
+    expect(new Set(COMMON_SIZES.map((s) => `${s.short}/${s.long}`)).size).toBe(COMMON_SIZES.length);
+  });
+  it('takes 4 to 100 inches a side', () => {
+    expect([4, 22.5, 100].every(isSide)).toBe(true);
+    expect([3.99, 100.1, 0, -5, NaN, '22', null].some(isSide)).toBe(false);
+    expect(hasPaper({ w: 0, h: 24 })).toBe(false);
+    expect([4, 8, 16, 18].map((w) => defaultMargin({ w, h: 30 }))).toEqual([0.5, 1, 1.5, 2]);
   });
 });
 

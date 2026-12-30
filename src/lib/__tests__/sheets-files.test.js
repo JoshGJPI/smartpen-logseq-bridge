@@ -7,11 +7,11 @@ import { encodePng, pixelSize, rowsOf, DPI_CHOICES } from '../sheets/png.js';
 import { prepareInk } from '../sheets/ink.js';
 import { addItem } from '../sheets/edits.js';
 import { newSheet } from '../sheets/normalize.js';
-import { SHEET_SIZES } from '../sheets/sizes.js';
+import { COMMON_SIZES } from '../sheets/sizes.js';
 
 const ink = prepareInk([{ id: 'a', points: [[10, 10], [20, 14], [30, 10]] }, { id: 'b', points: [[10, 60], [30, 60]] }]);
 const src = { kind: 'page', book: '1', page: '1' };
-const one = addItem({ ...newSheet({ name: 'A & B', size: 'p1824' }), caption: 'title' }, src, ink).sheet;
+const one = addItem({ ...newSheet({ name: 'A & B', w: 18, h: 24 }), caption: 'title' }, src, ink).sheet;
 const two = addItem(one, src, ink).sheet;
 const inkOf = () => ink;
 
@@ -27,7 +27,7 @@ describe('PDF', () => {
 
 describe('Letter pages', () => {
   it('cover every size, cuts meeting', () => {
-    for (const s of SHEET_SIZES) for (const dims of [{ w: s.short, h: s.long }, { w: s.long, h: s.short }]) {
+    for (const s of [...COMMON_SIZES, { short: 4, long: 100 }, { short: 7.3, long: 22.5 }]) for (const dims of [{ w: s.short, h: s.long }, { w: s.long, h: s.short }]) {
       const plan = planTiles(dims);
       const tiles = tilesOf(dims, plan);
       expect(tiles).toHaveLength(plan.across * plan.down);
@@ -112,6 +112,6 @@ describe('PNG', () => {
     expect(pixelSize({ w: 24, h: 36 }, 600).ok).toBe(true);
     expect(pixelSize({ w: 36, h: 48 }, 600).ok).toBe(false);
     expect(pixelSize({ w: 5.001, h: 0 }, 100)).toMatchObject({ w: 501, h: 1 });
-    for (const s of SHEET_SIZES) expect(DPI_CHOICES.filter((d) => pixelSize({ w: s.short, h: s.long }, d).ok).length).toBeGreaterThan(4);
+    for (const s of COMMON_SIZES) expect(DPI_CHOICES.filter((d) => pixelSize({ w: s.short, h: s.long }, d).ok).length).toBeGreaterThan(4);
   });
 });

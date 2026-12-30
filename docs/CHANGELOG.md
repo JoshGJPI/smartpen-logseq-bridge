@@ -6,6 +6,17 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Sheets: any paper size (December 2026)
+
+Josh asked why the size was a list. It needn't be: a sheet now has a typed width and height, and the common sizes only fill them in.
+
+- **The file holds `w` and `h`, no size id and no `landscape`**: width first already says which way it lies. Changed before the merge, so no
+  file in the old form exists and none is read (`damaged`, never guessed at).
+- **4 to 100 inches.** Below, a border has no room; PDF programs stop at 200. Something else typed stays in its box, marked, and the sheet
+  isn't made: quietly going back to the old size would print the wrong one.
+- Doubles in the old list (24 × 36 and ARCH D) are one entry with both names.
+- Checked: PDFs of 22 1/2 × 13.37, 4 × 4, 100 × 100 and 4 × 100 are one page of exactly that size.
+
 ## Unreleased — Sheets: smooth zoom, and the open issues (December 2026)
 
 - **The ink on screen is drawn in a worker, as a picture per item.** Two copies of the densest page (P56, 4,665 strokes) are 142,000 runs at
@@ -18,7 +29,7 @@ CLAUDE.md (Invariants); the store and library map is in
 - **A save takes away the "not saved" toast** of an edit it wrote; its Undo no longer applied either.
 - **One Export… button.** Save PDF and Export overlapped; Export opens on a full-size PDF.
 - **The list's cards show the whole sheet**, not its first drawing.
-- **Sizes 11 × 17 and 22 × 24** among the prints (Josh's request; 11 × 17 was there only as Tabloid). An older build can't open a sheet of these sizes.
+- **Sizes 11 × 17 and 22 × 24** among the prints (Josh's request; 11 × 17 was there only as Tabloid).
 
 ## Unreleased — Sheets: your own ink as the title block (December 2026)
 

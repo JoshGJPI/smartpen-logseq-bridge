@@ -3,7 +3,7 @@
  * change. The rules live here, so no key, button or later tool can get round them: a frozen sheet takes no edit, and a
  * locked item none but Unlock.
  */
-import { isSheetSize, sheetDims, drawArea, maxMargin, MAX_SPACING, MIN_GRID, MAX_GRID } from './sizes.js';
+import { isSide, sheetDims, drawArea, maxMargin, MAX_SPACING, MIN_GRID, MAX_GRID } from './sizes.js';
 import { TEMPLATES } from './normalize.js';
 import { profileForStyle } from './ink.js';
 import { sourceKey } from './source.js';
@@ -195,14 +195,14 @@ export const setWords = (sheet, id, patch) => editItem(sheet, id, (i) => {
 const LONGEST_FIELD = 500;
 
 /**
- * The paper: `{ size, landscape, template, marginIn, spacing, grid }`, `fields` (the caption's words, the title strip's), and
+ * The paper: `{ w, h, template, marginIn, spacing, grid }`, `fields` (the caption's words, the title strip's), and
  * `block` (title-block.js). Items keep their inches.
  */
 export function setPaper(sheet, patch) {
   if (sheet.frozen) return sheet;
   const next = { ...sheet };
-  if (isSheetSize(patch.size)) next.size = patch.size;
-  if (typeof patch.landscape === 'boolean') next.landscape = patch.landscape;
+  if (isSide(patch.w)) next.w = patch.w;
+  if (isSide(patch.h)) next.h = patch.h;
   if (patch.block) next.block = patch.block;
   if (TEMPLATES.some((t) => t.id === patch.template) && (patch.template !== 'block' || next.block)) next.template = patch.template;
   if (Number.isFinite(patch.marginIn)) next.marginIn = Math.max(0, patch.marginIn);

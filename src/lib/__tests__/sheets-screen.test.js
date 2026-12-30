@@ -96,7 +96,7 @@ describe('the pictures of the ink', () => {
 });
 
 describe('a card in the list', () => {
-  const sheet = { ...newSheet({ name: 'Two', size: 'p1117', landscape: true }), items: [item, { ...item, id: 'i2', x: 9 }] };
+  const sheet = { ...newSheet({ name: 'Two', w: 17, h: 11 }), items: [item, { ...item, id: 'i2', x: 9 }] };
   it('shows every item of the sheet, far lighter than the file', () => {
     const svg = cardSvg(sheet, () => ink);
     expect(svg.match(/<g transform="matrix/g)).toHaveLength(2);
@@ -105,6 +105,6 @@ describe('a card in the list', () => {
   });
   it('leaves out what cannot be drawn', () => {
     expect(cardSvg(sheet, (i) => (i.id === 'i1' ? ink : null)).match(/<g transform="matrix/g)).toHaveLength(1);
-    expect(cardSize({ size: 'p2224', landscape: false })).toEqual({ w: 138, h: 150 });
+    expect(cardSize({ w: 22, h: 24 })).toEqual({ w: 138, h: 150 });
   });
 });

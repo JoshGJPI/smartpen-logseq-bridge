@@ -3,7 +3,7 @@
   import { addToSheetDialog, addSelectionTo } from '$stores/sheet-add.js';
   import { sheetList, sheetListError, loadSheetList, openSheetId } from '$stores/sheets.js';
   import { nextSheetName } from '$stores/sheet-actions.js';
-  import { DEFAULT_SIZE, sizeLabel, isSheetSize } from '$lib/sheets/sizes.js';
+  import { DEFAULT_PAPER, sizeLabel, hasPaper } from '$lib/sheets/sizes.js';
   import { plural } from '$lib/plural.js';
   import Dialog from '../dialog/Dialog.svelte';
   import SolidButton from '../ui/SolidButton.svelte';
@@ -12,14 +12,14 @@
   const NEW = '';
   let target = null; // a sheet's id, NEW, or null until the list is read
   let name = '';
-  let size = DEFAULT_SIZE;
-  let landscape = false;
+  let paper = DEFAULT_PAPER;
+  let bad = false;
   let busy = false;
 
   $: d = $addToSheetDialog;
   $: if (d) start();
   $: choices = ($sheetList || []).filter((s) => s.state === 'ok' && !s.frozen);
-  $: ready = target !== null && (target !== NEW || !!name.trim());
+  $: ready = target !== null && (target !== NEW || (!bad && !!name.trim()));
 
   async function start() {
     target = null;
@@ -28,14 +28,14 @@
     const open = ($sheetList || []).filter((s) => s.state === 'ok' && !s.frozen);
     target = (open.find((s) => s.id === $openSheetId) || open[0])?.id ?? NEW;
     name = nextSheetName();
-    size = DEFAULT_SIZE;
-    landscape = false;
+    paper = DEFAULT_PAPER;
+    bad = false;
   }
   const close = () => addToSheetDialog.set(null);
   async function submit() {
     if (busy || !ready) return;
     busy = true;
-    await addSelectionTo(target === NEW ? { name: name.trim(), size, landscape } : target);
+    await addSelectionTo(target === NEW ? { name: name.trim(), ...paper } : target);
     busy = false;
   }
 </script>
@@ -49,10 +49,11 @@
         <label>Sheet
           <select bind:value={target}>
             <option value={NEW}>New sheet</option>
-            {#each choices as s (s.id)}<option value={s.id}>{s.name || 'Untitled sheet'}{isSheetSize(s.size) ? ` · ${sizeLabel(s.size)}` : ''}</option>{/each}
+            {#each choices as s (s.id)}<option value={s.id}>{s.name || 'Untitled sheet'}{hasPaper(s) ? ` · ${sizeLabel(s)}` : ''}</option>{/each}
           </select>
         </label>
-        {#if target === NEW}<SheetFields bind:name bind:size bind:landscape />{/if}
+        {#if target === NEW}<SheetFields bind:name bind:paper bind:bad />{/if}
+        <button type="submit" hidden aria-hidden="true" tabindex="-1"></button><!-- so Enter in Name makes it -->
       {/if}
       {#if $sheetListError}<p class="bad" role="alert">The sheets can’t be listed: {$sheetListError}</p>{/if}
     </form>

@@ -38,7 +38,7 @@ export async function openAddToSheet() {
   addToSheetDialog.set(picked);
 }
 
-/** @param {string|{name: string, size: string, landscape: boolean}} target  a sheet's id, or a new one  @returns {Promise<boolean>} */
+/** @param {string|{name: string, w: number, h: number}} target  a sheet's id, or a new one  @returns {Promise<boolean>} */
 export async function addSelectionTo(target) {
   const picked = get(addToSheetDialog);
   const id = picked && await addToSheetFile(target, picked.sources);

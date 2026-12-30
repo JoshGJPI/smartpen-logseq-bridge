@@ -6,7 +6,7 @@
   import { onMount } from 'svelte';
   import { sheet, sheetList, openSheetId, loadSheetList } from '$stores/sheets.js';
   import { takeBlockFile, takeBlockSheet } from '$stores/sheet-block.js';
-  import { sheetDims, sizeLabel, isSheetSize } from '$lib/sheets/sizes.js';
+  import { sheetDims, sizeLabel, hasPaper } from '$lib/sheets/sizes.js';
   import Dialog from '../dialog/Dialog.svelte';
   import SolidButton from '../ui/SolidButton.svelte';
 
@@ -21,11 +21,11 @@
   onMount(loadSheetList);
 
   $: paper = sheetDims($sheet);
-  $: rows = ($sheetList || []).filter((s) => s.id !== $openSheetId && s.state === 'ok' && isSheetSize(s.size)).map((s) => {
+  $: rows = ($sheetList || []).filter((s) => s.id !== $openSheetId && s.state === 'ok' && hasPaper(s)).map((s) => {
     const { w, h } = sheetDims(s);
     const name = s.name || 'Untitled sheet';
     const no = !s.items ? 'Nothing on it yet' : w > paper.w || h > paper.h ? 'Larger than this paper, or turned the other way' : '';
-    return { id: s.id, name, facts: `${sizeLabel(s.size)}${s.landscape ? ', landscape' : ''}`, no };
+    return { id: s.id, name, facts: sizeLabel(s), no };
   });
 
   async function run(taking) {

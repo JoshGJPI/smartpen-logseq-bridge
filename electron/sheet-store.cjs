@@ -60,8 +60,8 @@ function summarize(id, text, mtimeMs) {
     state,
     updated: mtimeMs,
     name: typeof doc.name === 'string' ? doc.name : '',
-    size: typeof doc.size === 'string' ? doc.size : '',
-    landscape: doc.landscape === true,
+    w: Number.isFinite(doc.w) ? doc.w : 0,
+    h: Number.isFinite(doc.h) ? doc.h : 0,
     items: items.length,
     frozen: !!doc.frozen,
     first: src ? { book: String(src.book), page: String(src.page), ...(src.kind === 'sketch' ? { line: String(src.line) } : {}) } : null

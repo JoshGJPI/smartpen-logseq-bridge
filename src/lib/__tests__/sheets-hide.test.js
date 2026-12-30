@@ -15,7 +15,7 @@ const A = st('a', [10, 10], [20, 10]); // the title
 const B = st('b', [10, 30], [30, 50]);
 const C = st('c', [40, 60], [40, 60.01]); // a dot
 const page = (opts) => prepareInk([A, B, C], opts);
-const sheetWith = (ink) => addItem(newSheet({ name: 'x', size: 'p1824' }), { kind: 'page', book: '1211', page: '17' }, ink).sheet;
+const sheetWith = (ink) => addItem(newSheet({ name: 'x', w: 18, h: 24 }), { kind: 'page', book: '1211', page: '17' }, ink).sheet;
 const ids = (strokes) => strokes.map((s) => s.id);
 const box = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
 /** Where a stroke's first point is drawn, sheet inches: through the transform the screen and the PDF use. */

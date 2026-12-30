@@ -11,6 +11,10 @@
   /** Must be more than nothing (a size). */
   export let positive = false;
   export let disabled = false;
+  /** `[least, most]`. What isn't in it stays in the box, marked, until it is put right (`onBad`). */
+  export let range = null;
+  /** (boolean) => void */
+  export let onBad = null;
   /** (number) => void */
   export let onCommit;
 
@@ -21,6 +25,15 @@
 
   $: shown = percent ? formatPercent(value) : formatInches(value);
   $: if (!typing) text = shown;
+  $: if (onBad) onBad(bad);
+  // Changed from elsewhere (Swap, Undo): what was typed no longer counts.
+  let was = value;
+  $: if (value !== was) {
+    was = value;
+    typing = false;
+    bad = false;
+    text = shown;
+  }
 
   function take() {
     if (text.trim() === shown) {
@@ -28,12 +41,12 @@
       return true;
     }
     const v = percent ? parsePercent(text) : parseInches(text);
-    bad = v === null || (positive && v <= 0);
+    bad = v === null || (positive && v <= 0) || (!!range && (v < range[0] || v > range[1]));
     if (!bad) onCommit(v);
     return !bad;
   }
   function onBlur() {
-    take();
+    if (!take() && range) return;
     typing = false;
     bad = false;
   }
@@ -47,6 +60,7 @@
     } else if (e.key === 'Escape') {
       e.preventDefault();
       typing = false;
+      bad = false;
       text = shown;
       el.blur();
     }

@@ -33,7 +33,7 @@ const putFile = (id, sheet) => { files[id] = serializeSheet(sheet); };
 const make = (...sources) => sources.reduce((s, [source, more]) => {
   const next = addItem(s, source, prepareInk(docs['388/4'].strokes)).sheet;
   return { ...next, items: next.items.map((i, n) => (n === next.items.length - 1 ? { ...i, ...more } : i)) };
-}, newSheet({ name: 'Sheet', size: 'p810' }));
+}, newSheet({ name: 'Sheet', w: 8, h: 10 }));
 
 beforeEach(async () => {
   for (const k of Object.keys(docs)) delete docs[k];

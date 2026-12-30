@@ -8,7 +8,7 @@ import { fitText, textWidth } from '../sheets/text.js';
 import { frameSvg } from '../sheets/frame.js';
 import { sheetHtml, tiledHtml, sheetSvgFile, pictureArea } from '../sheets/html.js';
 import { newSheet, readSheet, serializeSheet, TEMPLATES } from '../sheets/normalize.js';
-import { SHEET_SIZES, sheetDims, drawArea, borderOf } from '../sheets/sizes.js';
+import { COMMON_SIZES, commonDims, sheetDims, drawArea, borderOf } from '../sheets/sizes.js';
 import { prepareInk } from '../sheets/ink.js';
 import { inkGeo, itemBox, onSheet, toInk, rescale, moveTo, isInside, withUnder, unionBox, shiftBox } from '../sheets/layout.js';
 import { prepareSnap, snapMove } from '../sheets/snap.js';
@@ -18,7 +18,7 @@ import { NCODE_INCH } from '../print/print-layout.js';
 const strokes = [{ id: 'dim', points: [[10, 10], [20, 10], [40, 10]] }, { id: 'wall', points: [[10, 20], [10, 60]] }];
 const ink = prepareInk(strokes);
 const src = { kind: 'page', book: '1', page: '1' };
-const sheetWith = (over = {}, fn = (s) => s) => fn(E.addItem(E.setPaper(newSheet({ name: 'S', size: 'archD', landscape: true }), { template: 'strip', ...over }), src, ink).sheet);
+const sheetWith = (over = {}, fn = (s) => s) => fn(E.addItem(E.setPaper(newSheet({ name: 'S', w: 36, h: 24 }), { template: 'strip', ...over }), src, ink).sheet);
 const calibrated = () => sheetWith({}, (s) => E.setKnown(s, 'i1', D.knownFrom({ x: 10, y: 10 }, { x: 40, y: 10 }, 12.5)));
 const it1 = (s) => s.items[0];
 const atScale = (s, paper) => E.editItem(s, 'i1', (i) => rescale(i, inkGeo(ink, i), D.enlargementFor(i, paper)));
@@ -115,7 +115,7 @@ describe('titles', () => {
     expect(it1(readSheet(text).sheet)).toEqual(it1(titled(true)));
     expect(JSON.parse(serializeSheet(E.freezeSheet(titled(true), {}, 'now'))).version).toBe(2);
     for (const bad of [{ under: 1 }, { under: { number: 1 } }, { known: { a: { x: 1, y: 1 }, b: { x: 1, y: 1 }, feet: 2 } }, { known: { a: { x: 1, y: 1 }, b: { x: 2, y: 1 }, feet: 0 } }]) {
-      expect(readSheet({ version: 1, items: [{ id: 'a', source: src, ...bad }] })).toMatchObject({ ok: false, reason: 'damaged' });
+      expect(readSheet({ version: 1, w: 18, h: 24, items: [{ id: 'a', source: src, ...bad }] })).toMatchObject({ ok: false, reason: 'damaged' });
     }
   });
   it('is in a picture of the item, and its room counts in gaps, Tidy up and the margins but not in lining up', () => {
@@ -141,8 +141,9 @@ describe('titles', () => {
 
 describe('border and title strip', () => {
   it('leaves room to draw on every size, both ways up', () => {
-    for (const { id } of SHEET_SIZES) for (const landscape of [true, false]) for (const { id: template } of TEMPLATES.filter((t) => t.id !== 'block')) {
-      const s = E.setPaper(newSheet({ name: 'S', size: id, landscape }), { template });
+    const odd = [[4, 4], [4, 100], [5, 7], [7.3, 22.5], [100, 100]].map(([short, long]) => ({ short, long }));
+    for (const size of [...COMMON_SIZES, ...odd]) for (const wide of [true, false]) for (const { id: template } of TEMPLATES.filter((t) => t.id !== 'block')) {
+      const s = E.setPaper(newSheet({ name: 'S', ...commonDims(size, wide) }), { template });
       const a = drawArea(s);
       const { w, h } = sheetDims(s);
       expect(Math.min(a.x1 - a.x0, a.y1 - a.y0)).toBeGreaterThan(Math.min(w, h) * 0.3);

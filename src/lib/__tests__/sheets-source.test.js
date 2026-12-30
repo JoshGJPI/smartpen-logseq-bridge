@@ -36,7 +36,7 @@ describe('words', () => {
 });
 
 describe('on a sheet', () => {
-  const base = newSheet({ name: 'S', size: 'p1824' });
+  const base = newSheet({ name: 'S', w: 18, h: 24 });
   const both = addItem(addItem(base, sketch, inkOfSource(ink, sketch), { title: 'Crab' }).sheet, picks, inkOfSource(ink, picks)).sheet;
   it('a sketch keeps its line width when enlarged; pages and strokes thicken', () => {
     expect(both.items.map((i) => i.ink.grow)).toEqual([false, true]);

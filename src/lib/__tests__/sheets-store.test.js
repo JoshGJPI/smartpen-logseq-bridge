@@ -42,7 +42,7 @@ beforeEach(async () => {
   dataFolderReady.set(true);
   S.openSheetId.set(null);
   viewerMode.set('sheets');
-  await A.createSheet({ name: 'One', size: 'p1824', landscape: false });
+  await A.createSheet({ name: 'One', w: 18, h: 24 });
   await settle();
 });
 afterEach(async () => { await S.flushSheets(); stopViewHistory(); clearViewHistory(); });
@@ -227,7 +227,7 @@ describe('another sheet as the title block', () => {
     const maker = get(S.openSheetId);
     await A.addToSheet({ kind: 'page', book: '1211', page: '17' });
     A.addWordsToSheet({ id: 'project', label: 'Project', text: '{{project}}' });
-    await A.createSheet({ name: 'Two', size: 'p1824', landscape: false }); // One's save still waits
+    await A.createSheet({ name: 'Two', w: 18, h: 24 }); // One's save still waits
     await settle();
     return maker;
   }

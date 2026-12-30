@@ -179,6 +179,7 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   text with a common font or as outlines. Its colors print in PDF and SVG; a PNG is gray. No real title block has been tried yet.
 - **A sheet as a title block** is laid at its own size: made on 24 × 36 it can't be used on another size, and a smaller sheet goes bottom right. "Room it
   needs" is guessed for a strip at the right; set it by hand for another shape. Sheets using a block don't follow it until Update it is pressed on each.
+- **Paper size** is in inches only, 4 to 100 a side; a very large PNG is offered only at the resolutions that fit in one picture.
 - Typed text is Arial, one paragraph, with no line breaks of one's own; it isn't edited on the sheet itself but in the properties.
 - Strip text is fitted with Arial's widths; other scripts are estimated.
 - A known length scales the whole item by one number, so a sketch drawn out of proportion is right only along that length.

@@ -19,7 +19,7 @@ export function rulerTicks({ z, start, length, inches }) {
   const every = fits(COARSE, z, LABEL_PX);
   const step = Math.min(every, fits(FINE, z, TICK_PX));
   const first = Math.max(0, Math.ceil(-start / z / step));
-  const last = Math.min(Math.round(inches / step), Math.floor((length - start) / z / step));
+  const last = Math.min(Math.floor(inches / step + 1e-6), Math.floor((length - start) / z / step));
   let d = '';
   const labels = [];
   for (let n = first; n <= last; n++) {
