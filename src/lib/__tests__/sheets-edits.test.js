@@ -5,7 +5,7 @@ import { emptySheetHistory, recordSheet, endMerge, stepSheet, SHEET_UNDO_MAX } f
 import { createAutosave } from '../sheets/autosave.js';
 import { sheetHtml } from '../sheets/html.js';
 import { captionPlace } from '../sheets/frame.js';
-import { prepareInk } from '../sheets/ink.js';
+import { prepareInk, profileForStyle } from '../sheets/ink.js';
 import { inkGeo, itemBox, isInside } from '../sheets/layout.js';
 import { drawArea } from '../sheets/sizes.js';
 import { SHEET_ID_RE } from '../../../electron/sheet-store.cjs';
@@ -68,6 +68,28 @@ describe('items', () => {
     const s = E.setInk(withPage(), 'i1', { style: 'own' }, own);
     expect(s.items[0].ink.profile).toMatchObject(own);
     expect(E.setInk(s, 'i1', { weight: 99 }).items[0].ink.weight).toBe(E.MAX_WEIGHT);
+  });
+  it('new pages and sketches come in Fine at 60 %, thickening; typed words at 100 %', () => {
+    const s = E.addWords(E.addItem(withPage(), { kind: 'sketch', book: '1211', page: '17', line: 'a' }, ink).sheet, { text: 'A' }).sheet;
+    for (const i of s.items.slice(0, 2)) expect(i.ink).toEqual({ pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 0.6, grow: true });
+    expect(s.items[2].ink.weight).toBe(1);
+    expect(s.items[0].ink.profile).not.toBe(s.items[1].ink.profile);
+    // A file that says no weight was drawn at 100 %.
+    const old = JSON.parse(serializeSheet(s));
+    delete old.items[0].ink.weight;
+    expect(readSheet(old).sheet.items[0].ink.weight).toBe(1);
+  });
+  it('changes the lines of several at once, all but locked ones and typed words', () => {
+    const s = E.setLocked(E.addWords(withPage(3), { text: 'A' }).sheet, 'i2', true);
+    const all = new Set(s.items.map((i) => i.id));
+    const next = E.setInkAll(s, all, { weight: 0.1, style: 'brush' });
+    expect(next.items.map((i) => i.ink.weight)).toEqual([0.25, 0.6, 0.25, 1]);
+    expect(next.items.map((i) => i.ink.style)).toEqual(['brush', 'fine', 'brush', 'fine']);
+    expect(next.items[2].ink.profile).toEqual(profileForStyle('brush'));
+    expect(E.setInkAll(next, all, { weight: 0.25 })).toBe(next);
+    expect(E.setInkAll(s, new Set(['i2', 'i4']), { weight: 2 })).toBe(s);
+    const frozen = E.freezeSheet(s, {}, 'x');
+    expect(E.setInkAll(frozen, all, { weight: 2 })).toBe(frozen);
   });
   it('takes any paper within the limits, items staying where they are', () => {
     const s = withPage();

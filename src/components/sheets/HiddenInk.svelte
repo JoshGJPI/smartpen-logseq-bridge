@@ -14,5 +14,5 @@
 {#if d}<g transform={inkTransform(item, geo)}><path {d} /></g>{/if}
 
 <style>
-  path { stroke: var(--hidden-ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  path { fill: none; stroke: var(--hidden-ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 </style>

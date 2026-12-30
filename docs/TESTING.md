@@ -248,7 +248,8 @@ When writing new tests follow the patterns in the existing files:
 ### Sheets, slice 2: hiding strokes (unreleased)
 
 1. Double-click a drawing. Loop its title: it turns pink, the rest doesn't move, the box shrinks. Click a single stroke, and a dot.
-2. Bring back: loop or click pink strokes. Ctrl Z takes back one loop at a time.
+   Click beside the ink: a box follows. Zoom and move the paper, then click its other corner. Escape drops one.
+2. Bring back: loop, box or click pink strokes. Ctrl Z takes back one loop at a time.
 3. Add the same page twice; Keep only a different drawing in each. Escape. Each prints only its own.
 4. Wheel, Ctrl wheel, middle button, Space and drag: the paper moves, no stroke is taken.
 5. A transcribed page: Hide written lines (N) leaves its sketch.
@@ -270,7 +271,8 @@ When writing new tests follow the patterns in the existing files:
 ### Sheets, slice 4: smooth lines, dots, sketches, exports (unreleased)
 
 1. A page with fast strokes at 400 %, zoomed in: no straight pieces, hatching and corners sharp. Stippled pages show their dots.
-2. Add → Sketches: click one, drag one. Its line width stays when enlarged.
+2. Add → Sketches: click one, drag one. They come in at 60 % weight and thicken when enlarged. Select one with a page: Lines
+   changes both, and one Ctrl Z takes it back.
 3. Editor: select strokes on two pages, ⋯ → Add to sheet…: an item each. With unsaved strokes among them it says so.
 4. Hide some strokes of a page on a sheet. Set time on the page, then move some strokes to another volume, then the rest, saving each
    time: the sheet looks the same after the Set time and after the last move.

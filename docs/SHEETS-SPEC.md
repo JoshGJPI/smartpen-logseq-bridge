@@ -87,13 +87,15 @@ Double-click an item, or press Hide strokes…. The other items fade.
 
 | Tool | Does |
 |---|---|
-| Hide | Loop strokes, or click one. A stroke goes when 70 % of it is inside the loop |
+| Hide | Drag a loop, or click two corners of a box. A stroke goes when 70 % of it is inside. A click on a stroke takes just that one |
 | Bring back | The same, on hidden strokes, which show in pink while in this mode |
-| Keep only | Loop one drawing; everything else on the page hides. Bring the page in twice to use two drawings from it |
+| Keep only | A loop or box around one drawing; everything else on the page hides. Bring the page in twice to use two drawings from it |
 | Hide written lines | Hides ink linked to transcript lines, on a page whose links can be trusted |
 
 - A loop goes by the stroke's length, not its points. A click takes the stroke nearest the pointer, within 8 px of its drawn
-  edge at any zoom; the stroke it would take is lit. A click does nothing under Keep only.
+  edge at any zoom; the stroke it would take is lit. Beside the ink, and anywhere under Keep only, a click is the first
+  corner of a box; the next press is the other, let go where it should be. On the first corner again, or Escape, drops it.
+  Zooming and moving the paper leave that corner where it is on the sheet.
 - Hide and Bring back work on an item with Keep only too: they take strokes out of the kept list, or add to it. Once
   everything is back, the item follows its page again.
 - The last ink that shows can't be hidden; the bar says to use Remove.
@@ -111,9 +113,12 @@ Per item, never written to the page:
   with no real pressure gets an even line (`seriesHasVariation()`).
 - **Style**: Fine, Medium, Brush, or your own Pressure ink settings. The sheet keeps a copy, so changing the app's
   settings later doesn't change a finished sheet.
-- **Weight**: 50 to 250 %.
-- **Enlarging**: *Thickens lines*, like a photographic enlargement (default for pages), or *Keeps width* (default for
-  marked sketches).
+- **Weight**: 25 to 250 %.
+- **Enlarging**: *Thickens lines*, like a photographic enlargement, or *Keeps width*.
+- **New pages, sketches and strokes** come As marked, Fine, 60 %, Thickens lines (Josh's usual setting). Items already on a sheet
+  keep what they have; a file without a weight means 100 %; typed words stay at 100 %.
+- **Several items** selected show these settings for all of them. Where they differ nothing is marked, the style says
+  "Different styles", and the weight is a range. A choice is one undo step for all; locked items and typed words keep theirs.
 
 Drawing: strokes are grouped into one path per width, about 15 to 40 paths a page instead of thousands. That is what
 keeps dragging fast.

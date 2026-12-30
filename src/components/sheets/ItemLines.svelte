@@ -1,51 +1,77 @@
-<!-- ItemLines.svelte: how the selected item's lines are drawn: pressure, style, weight, and what enlarging does. Never written to the page. -->
+<!--
+  ItemLines.svelte: how the lines of the selected items are drawn: pressure, style, weight, and what enlarging does. A choice
+  goes to all of them that may be changed; where they differ none is marked. Never written to the page.
+-->
 <script>
   import { get } from 'svelte/store';
   import { sheet, editSheet, endSheetMerge } from '$stores/sheets.js';
   import { sketchProfile } from '$stores/sketch.js';
-  import { canEditItem, setInk, MIN_WEIGHT, MAX_WEIGHT } from '$lib/sheets/edits.js';
+  import { canEditItem, setInkAll, MIN_WEIGHT, MAX_WEIGHT } from '$lib/sheets/edits.js';
   import { LINE_STYLES } from '$lib/sheets/ink.js';
   import Segmented from '../ui/Segmented.svelte';
   import TextButton from '../ui/TextButton.svelte';
 
-  export let placed;
+  /** As in placedItems, at least one; typed words left out. */
+  export let list;
 
-  $: ({ item, ink } = placed);
-  $: look = item.ink;
-  $: off = !canEditItem($sheet, item);
-  const set = (patch, merge) => editSheet((s) => setInk(s, item.id, patch, get(sketchProfile)), { merge });
+  $: free = list.filter((p) => canEditItem($sheet, p.item));
+  $: off = !free.length;
+  $: shown = off ? list : free;
+  $: looks = shown.map((p) => p.item.ink);
+  /** What they all have, or null. */
+  const common = (all, key) => (all.every((l) => l[key] === all[0][key]) ? all[0][key] : null);
+  $: pressure = common(looks, 'pressure');
+  $: style = common(looks, 'style');
+  $: grow = common(looks, 'grow');
+  $: weights = looks.map((l) => Math.round(l.weight * 100));
+  $: [least, most] = [Math.min(...weights), Math.max(...weights)];
+  // Between them: a slider says nothing when put where it already is, so neither end could be chosen for all.
+  $: thumb = (least + most) / 2;
+
+  const idsOf = (some) => new Set(some.map((p) => p.item.id));
+  const set = (patch, { of = free, merge } = {}) => editSheet((s) => setInkAll(s, idsOf(of), patch, get(sketchProfile)), { merge });
+
+  // Items whose lines come out even though thick and thin is asked for, and why.
+  $: flat = shown.filter((p) => p.ink && p.item.ink.pressure !== 'off' && !p.ink.pressed);
+  $: unmarked = shown.filter((p) => p.ink?.pressed && p.item.ink.pressure === 'marked' && !p.ink.marked);
+  $: many = shown.length > 1;
+  /** Of several: how many have none of `what`. */
+  const lacking = (n, all, what) => (n === all ? `None of them has ${what}, so their lines are even.`
+    : `${n} of ${all} ${n === 1 ? 'has' : 'have'} no ${what}, so ${n === 1 ? 'its' : 'their'} lines are even.`);
 </script>
 
-<h4>Lines</h4>
-<Segmented label="Pressure" value={look.pressure} onChange={(pressure) => set({ pressure })} items={[
+<h4>Lines{many ? ` of ${shown.length} items` : ''}</h4>
+<Segmented label="Pressure" value={pressure} onChange={(v) => set({ pressure: v })} items={[
   { id: 'marked', label: 'As marked', title: 'Only ink marked as Pressure ink gets thick and thin lines', disabled: off },
   { id: 'all', label: 'All ink', title: 'Every stroke with recorded pressure. Marks nothing on the page', disabled: off },
   { id: 'off', label: 'Even', title: 'One line width', disabled: off }]} />
-{#if ink && look.pressure !== 'off' && !ink.pressed}
-  <p class="hint">No pressure was recorded on this page, so its lines are even.</p>
-{:else if ink && look.pressure === 'marked' && !ink.marked}
-  <p class="hint">No ink on this page is marked as Pressure ink, so its lines are even.
-    {#if !off}<TextButton tone="link" on:click={() => set({ pressure: 'all' })}>Use all ink</TextButton>{/if}</p>
+{#if unmarked.length}
+  <p class="hint">{many ? lacking(unmarked.length, shown.length, 'ink marked as Pressure ink') : 'No ink on this page is marked as Pressure ink, so its lines are even.'}
+    {#if !off}<TextButton tone="link" title={many ? 'Only where none is marked' : ''} on:click={() => set({ pressure: 'all' }, { of: unmarked })}>Use all ink</TextButton>{/if}</p>
+{/if}
+{#if flat.length}
+  <p class="hint">{many ? lacking(flat.length, shown.length, 'recorded pressure') : 'No pressure was recorded on this page, so its lines are even.'}</p>
 {/if}
 
 <label class="wide style">Thick and thin
-  <select value={look.style} disabled={off || look.pressure === 'off'} on:change={(e) => set({ style: e.currentTarget.value })}>
+  <select value={style ?? ''} disabled={off || pressure === 'off'} on:change={(e) => set({ style: e.currentTarget.value })}>
+    {#if style === null}<option value="" disabled>Different styles</option>{/if}
     {#each LINE_STYLES as s (s.id)}<option value={s.id}>{s.label}</option>{/each}
     <option value="own">My Pressure ink settings</option>
   </select>
 </label>
-{#if look.style === 'own' && look.pressure !== 'off'}
+{#if style === 'own' && pressure !== 'off'}
   <p class="hint copy">A copy, so changing the app’s settings later doesn’t change this sheet.
     {#if !off}<TextButton tone="link" on:click={() => set({ style: 'own' })}>Copy again</TextButton>{/if}</p>
 {/if}
 
-<label class="wide">Weight: {Math.round(look.weight * 100)}%
-  <input type="range" min={MIN_WEIGHT * 100} max={MAX_WEIGHT * 100} step="5" value={look.weight * 100} disabled={off}
-    on:input={(e) => set({ weight: Number(e.currentTarget.value) / 100 }, `weight:${item.id}`)} on:change={endSheetMerge} />
+<label class="wide">Weight: {least === most ? '' : `${least}% to `}{most}%
+  <input type="range" min={MIN_WEIGHT * 100} max={MAX_WEIGHT * 100} step="5" value={thumb} disabled={off}
+    on:input={(e) => set({ weight: Number(e.currentTarget.value) / 100 }, { merge: `weight:${[...idsOf(free)]}` })} on:change={endSheetMerge} />
 </label>
 
 <span class="lab">Enlarging</span>
-<Segmented label="Enlarging" value={look.grow ? 'grow' : 'keep'} onChange={(v) => set({ grow: v === 'grow' })} items={[
+<Segmented label="Enlarging" value={grow === null ? null : grow ? 'grow' : 'keep'} onChange={(v) => set({ grow: v === 'grow' })} items={[
   { id: 'grow', label: 'Thickens lines', title: 'Like a photographic enlargement', disabled: off },
   { id: 'keep', label: 'Keeps width', title: `Ordinary lines print ${$sheet.lineWidthMm} mm wide at 100% weight`, disabled: off }]} />
 

@@ -1,22 +1,22 @@
-<!-- HideBar.svelte: over the sheet while strokes are being hidden: the tools, what the last loop came to, and the ways back. -->
+<!-- HideBar.svelte: over the sheet while strokes are being hidden: the tools, what the last loop or box came to, and the ways back. -->
 <script>
   import { onMount } from 'svelte';
-  import { hidingPlaced, hideTool, hideNote, setHideTool, stopHiding, hideWritten, writtenShowing, showAllStrokes } from '$stores/sheet-hide.js';
+  import { hidingPlaced, hideTool, hideNote, hideBoxing, setHideTool, stopHiding, hideWritten, writtenShowing, showAllStrokes } from '$stores/sheet-hide.js';
   import { hiddenStrokes, hasRule } from '$lib/sheets/hide.js';
   import Segmented from '../ui/Segmented.svelte';
   import TextButton from '../ui/TextButton.svelte';
   import SolidButton from '../ui/SolidButton.svelte';
 
   const TOOLS = [
-    { id: 'hide', label: 'Hide', title: 'Hide strokes (H)' },
-    { id: 'show', label: 'Bring back', title: 'Bring hidden strokes back (B)' },
-    { id: 'only', label: 'Keep only', title: 'Keep what a loop holds, hide the rest (K)' }
+    { id: 'hide', label: 'Hide', title: 'Hide what a loop or box holds, or the stroke you click (H)' },
+    { id: 'show', label: 'Bring back', title: 'Bring back what a loop or box holds, or the stroke you click (B)' },
+    { id: 'only', label: 'Keep only', title: 'Keep what a loop or box holds, hide the rest (K)' }
   ];
   $: hidden = $hidingPlaced ? hiddenStrokes($hidingPlaced.ink, $hidingPlaced.item).length : 0;
   $: written = $hidingPlaced ? writtenShowing($hidingPlaced) : 0;
-  $: hint = $hideTool === 'hide' ? 'Draw a loop around strokes, or click one'
-    : $hideTool === 'only' ? 'Draw a loop around what to keep'
-      : hidden ? 'Draw a loop around pink strokes, or click one' : 'Nothing is hidden';
+  $: hint = $hideBoxing ? 'Click the opposite corner (Esc cancels)'
+    : $hideTool === 'show' && !hidden ? 'Nothing is hidden'
+      : 'Drag a loop, or click two corners of a box'; // short: a second row would cover the drawing
 
   let el;
   onMount(() => el.focus({ preventScroll: true })); // the keyboard goes where the tools are
@@ -43,7 +43,7 @@
     border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-menu); font-size: 13.5px; cursor: default;
   }
   .hide-bar:focus { outline: none; }
-  .hint { min-width: 270px; color: var(--text-soft); }
+  .hint { min-width: 270px; /* the longest hint: the buttons stay put */ color: var(--text-soft); }
   .hint.note { color: var(--attention); }
   .count { font-variant-numeric: tabular-nums; white-space: nowrap; }
 </style>

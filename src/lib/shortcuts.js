@@ -85,7 +85,7 @@ export const SHORTCUT_GROUPS = [
       { combos: [['B'], ['K']], label: 'While hiding strokes: Bring back / Keep only' },
       { combos: [['M']], label: 'Measure on the sheet: click two points (Shift: straight across or down; Ctrl: not on the ink). Again: done' },
       { combos: [['Space']], label: 'Hold it and drag to look around the sheet (or the middle button, or the wheel)' },
-      { combos: [['Esc']], label: 'Drop the drag, loop or point under way, else done hiding or measuring, else select nothing' }
+      { combos: [['Esc']], label: 'Drop the drag, loop, box or point under way, else done hiding or measuring, else select nothing' }
     ]
   },
   {

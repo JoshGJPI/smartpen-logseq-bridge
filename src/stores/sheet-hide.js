@@ -1,6 +1,6 @@
 /**
- * Hiding strokes on one item of the open sheet: which item, which tool, and what a loop or a click does. The rules are
- * lib/sheets/hide.js, the hit tests lib/sheets/pick.js. Each loop or click is one step of the sheet's undo stack.
+ * Hiding strokes on one item of the open sheet: which item, which tool, and what a loop, a box or a click does. The rules are
+ * lib/sheets/hide.js, the hit tests lib/sheets/pick.js. Each of them is one step of the sheet's undo stack.
  *
  * The mode ends by itself as soon as it can't go on: another item or sheet, another view, a freeze, the item locked,
  * removed (Undo does that too) or its page gone.
@@ -23,8 +23,11 @@ const wanted = writable(null);
 /** 'hide' | 'show' (Bring back) | 'only' (Keep only) */
 export const hideTool = writable('hide');
 
-/** What the last loop came to when it changed nothing, or ''. */
+/** What the last loop or box came to when it changed nothing, or ''. */
 export const hideNote = writable('');
+
+/** A box was begun with a click; the next click is its other corner. */
+export const hideBoxing = writable(false);
 
 export const canHide = (s, placed) => !!placed?.ink?.strokes.length && canEditItem(s, placed.item);
 
@@ -70,19 +73,19 @@ function apply({ ink, item }, tool, ids) {
   return changed;
 }
 
-/** A loop was drawn. @param {Array<{x: number, y: number}>} points  sheet inches */
-export function takeLoop(points) {
+/** A loop or a box was drawn. @param {Array<{x: number, y: number}>} points  sheet inches  @param {'loop'|'box'} [what] */
+export function takeLoop(points, what = 'loop') {
   const p = get(hidingPlaced);
   if (!p) return false;
   const tool = get(hideTool);
   const strokes = strokesInLoop(takeable(p, tool), points.map((q) => toInk(p.item, p.geo, q.x, q.y)));
   if (strokes.length) return apply(p, tool, strokes.map((s) => s.id));
-  hideNote.set(tool === 'show' ? 'No hidden strokes in that loop.' : 'No strokes in that loop.');
+  hideNote.set(`${tool === 'show' ? 'No hidden strokes' : 'No strokes'} in that ${what}.`);
   return false;
 }
 
 let widths = { of: null, mm: 0, half: null };
-/** The stroke a click there would take, or null. `x`, `y`, `reach`: sheet inches. Keep only takes loops only. */
+/** The stroke a click there would take, or null. `x`, `y`, `reach`: sheet inches. Keep only takes loops and boxes only. */
 export function strokeUnder(x, y, reach) {
   const p = get(hidingPlaced);
   const tool = get(hideTool);
@@ -93,12 +96,12 @@ export function strokeUnder(x, y, reach) {
   return strokeNear(takeable(p, tool), q.x, q.y, inkLength(p.item, reach), widths.half);
 }
 
+/** @returns {boolean} whether there was a stroke to take; a click beside the ink begins a box (HideLayer) */
 export function takeClick(x, y, reach) {
-  const p = get(hidingPlaced);
   const stroke = strokeUnder(x, y, reach);
-  if (stroke) return apply(p, get(hideTool), [stroke.id]);
-  hideNote.set(get(hideTool) === 'only' ? 'Draw a loop around what to keep.' : '');
-  return false;
+  if (stroke) apply(get(hidingPlaced), get(hideTool), [stroke.id]);
+  else hideNote.set('');
+  return !!stroke;
 }
 
 /** How many strokes that show are linked to written lines (0 when the page's links can't be trusted). */

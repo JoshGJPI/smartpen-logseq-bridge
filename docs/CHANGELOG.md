@@ -170,6 +170,21 @@ finished drawings; hiding strokes, dragging and snapping, smoothing and architec
 - "Enlarged" is now "Size" (80% wasn't enlarged); "Keeps line width" is "Keeps width", which fits the panel; a card says "landscape".
 - Ctrl 4 with a sheet open goes to the list of sheets, as clicking the tab does.
 
+### Sheets: from Josh's first try (30 December)
+
+- **Hiding by a box**: a click beside the ink begins one and the next click ends it; a drag still draws a loop. The same 70 %
+  rule, with all three tools. A click on a stroke still takes just that one. The first corner is kept in sheet inches and the
+  open one follows the pointer from the window, so zooming and panning work in the middle of a box. A tool changed meanwhile
+  is the one that counts; going to another item drops the box.
+- **Lines for several items at once** (`setInkAll()`), one undo step, a weight drag too. The slider stands in the middle of a
+  range: at either end, that end couldn't be chosen, since a slider says nothing where it already is. "Use all ink" changes
+  only the items it speaks of.
+- **New items: Fine, 60 %, Thickens lines**, sketches too (they kept their width before). Weight goes down to 25 %.
+- **Lines under 0.12 px are drawn at 0.12 px on the screen.** At 25 % a small drawing was painted at 3 % strength at Fit and was
+  gone. Rejected: 0.25 px, where 25 % looked like 60 %. PDF, PNG and SVG are unchanged: at 25 % weight and 40 % size every line is
+  in the PDF, at half size too (MuPDF, 300 dpi).
+- Fixed: hidden strokes were filled black instead of outlined in pink, since the ink became pictures.
+
 ### A page's rotation follows its strokes to another volume
 
 `_orientation.json` is keyed by book key and page, and nothing carried an entry when strokes moved volume, so a page

@@ -1,6 +1,7 @@
 /** The sheet on the screen: ink no finer than shows (ink.js), the pictures it is made of (picture.js), and the list's cards. */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { prepareInk, inkPaths, pathsKey, screenDetail, profileForStyle, INK_UNITS } from '../sheets/ink.js';
+import { drawInk } from '../sheets/ink-draw.js';
 import { partSeen, pictureOf, pictureAt, stillGood } from '../sheets/picture.js';
 import { inkGeo, itemBox } from '../sheets/layout.js';
 import { cardSvg, cardSize } from '../sheets/card.js';
@@ -40,6 +41,24 @@ describe('ink for the screen', () => {
     const paths = inkPaths(far, { ...item, scale: 4 }, 0.4, 8);
     expect(new Set(paths.map((p) => p.reach)).size).toBeGreaterThan(1);
     for (const p of paths) expect(p.reach.x1 - p.reach.x0).toBeLessThan(30);
+  });
+});
+
+describe('drawing it', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  /** The line widths drawn at `perUnit`, px. */
+  const px = (weight, perUnit) => {
+    vi.stubGlobal('Path2D', class {});
+    const out = [];
+    const ctx = { setTransform: (k) => { ctx.k = k; }, stroke: () => out.push(ctx.lineWidth * ctx.k) };
+    drawInk(ctx, { ink, item: { ...item, scale: 0.4, ink: look({ weight }) }, lineWidthMm: 0.5, detail: 1, color: '#000', box: { x0: 0, y0: 0, x1: 99, y1: 99 }, perUnit });
+    return out;
+  };
+  it('lets no line fade away, and leaves those that show as they are', () => {
+    const small = px(0.25, 0.9);
+    expect(Math.min(...small)).toBeCloseTo(0.12, 6);
+    expect(Math.max(...px(1, 0.9))).toBeGreaterThan(1.5 * Math.max(...small)); // the weights can still be told apart
+    expect(Math.min(...px(0.25, 60))).toBeGreaterThan(0.12);
   });
 });
 

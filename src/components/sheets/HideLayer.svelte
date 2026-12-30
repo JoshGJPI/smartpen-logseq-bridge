@@ -1,13 +1,15 @@
 <!--
-  HideLayer.svelte: over the paper while strokes are being hidden (stores/sheet-hide.js). The left button draws a loop, or
-  takes the stroke under a click, which is lit as the pointer passes. The wheel, the middle button and the left one with
-  Space held go on to SheetStage, which pans and zooms as always.
+  HideLayer.svelte: over the paper while strokes are being hidden (stores/sheet-hide.js). A drag draws a loop. A click takes
+  the stroke under it, which is lit as the pointer passes; beside the ink it is the first corner of a box, and the next press
+  is the other (let go where it should be). The wheel, the middle button and the left one with Space held go on to SheetStage,
+  which pans and zooms as always.
 
-  The loop is kept in sheet inches, so zooming halfway through it moves nothing. It is drawn in an svg of its own, so
-  following the pointer never repaints the ink below.
+  Loop and box are kept in sheet inches, so zooming halfway through one moves nothing already drawn. They are in an svg of
+  their own, so following the pointer never repaints the ink below.
 -->
 <script>
-  import { hidingPlaced, hideTool, takeLoop, takeClick, strokeUnder } from '$stores/sheet-hide.js';
+  import { onDestroy } from 'svelte';
+  import { hidingPlaced, hideTool, hideBoxing, takeLoop, takeClick, strokeUnder } from '$stores/sheet-hide.js';
   import { outlinePath } from '$lib/sheets/ink.js';
   import { inkTransform, SHEET_UNITS as U } from '$lib/sheets/layout.js';
   import { toSheet } from '$lib/sheets/view.js';
@@ -28,9 +30,19 @@
   const began = performance.now();
   let el;
   let loop = null; // { x, y, far, points: sheet inches, last: px, d }
+  let box = null; // { a, b: its corners, sheet inches; last: the pointer, px; closing: the button is down for b }
   let lit = null;
   let frame = 0;
   let pointer = null;
+
+  // The paper moved under a resting pointer (wheel, a key that zooms): the open corner stays with the pointer.
+  $: follow(view);
+  function follow() {
+    if (box) aim(box.last);
+  }
+  $: boxing = !!box; // of its own, so that the store is set only when it changes, not at every move
+  $: hideBoxing.set(boxing);
+  onDestroy(() => hideBoxing.set(false));
 
   // What is under the pointer may have changed: the tool, an undo, a key that zooms.
   $: relight($hidingPlaced, $hideTool, view);
@@ -52,10 +64,20 @@
     document.activeElement?.blur?.();
     el.setPointerCapture(e.pointerId);
     const p = at(e);
+    if (box) {
+      box = { ...box, b: p, last: e, closing: true };
+      return;
+    }
     loop = { x: e.clientX, y: e.clientY, far: 0, points: [p], last: e, d: `M${p.x * U} ${p.y * U}` };
   }
 
+  /** The box's open corner to a pointer event: from the window, as while the paper is being moved the stage has the pointer. */
+  function aim(e) {
+    if (box) box = { ...box, b: at(e), last: e };
+  }
+
   function onMove(e) {
+    if (box) return;
     if (!loop) {
       pointer = e;
       if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (pointer && !loop) light(); });
@@ -76,15 +98,24 @@
 
   function onUp(e) {
     const l = loop;
+    if (!l && !box?.closing) return;
     loop = null;
-    if (!l) return;
-    if (l.far < CLICK) takeClick(l.points[0].x, l.points[0].y, REACH / view.z);
-    else takeLoop(l.points);
     pointer = e;
+    if (!l) closeBox(at(e));
+    else if (l.far >= CLICK) takeLoop(l.points);
+    else if (!takeClick(l.points[0].x, l.points[0].y, REACH / view.z)) box = { a: l.points[0], b: at(e), last: e };
+  }
+
+  /** The second corner; right on the first one (a double-click) it only ends the box. */
+  function closeBox(b) {
+    const { a } = box;
+    box = null;
+    if (Math.hypot(b.x - a.x, b.y - a.y) * view.z < CLICK) return;
+    takeLoop([a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }], 'box');
   }
 
   function light() {
-    if (space) return;
+    if (space || box) return;
     const p = at(pointer);
     lit = strokeUnder(p.x, p.y, REACH / view.z);
   }
@@ -93,15 +124,22 @@
     lit = null;
   }
 
-  /** Forget a loop being drawn. @returns {boolean} whether there was one */
+  /** Forget a loop or box being drawn. @returns {boolean} whether there was one */
   export function drop() {
-    const had = !!loop;
+    const had = !!loop || !!box;
     loop = null;
+    box = null;
     return had;
   }
 
-  $: if (space) lit = null;
+  $: if (space || box) lit = null;
+
+  const boxPath = ({ a, b }) => `M${a.x * U} ${a.y * U}H${b.x * U}V${b.y * U}H${a.x * U}Z`;
+  /** A cross on the first corner, the same size at any zoom: there is no box to see yet. */
+  const cornerPath = ({ a }, r) => `M${a.x * U - r} ${a.y * U}h${2 * r}M${a.x * U} ${a.y * U - r}v${2 * r}`;
 </script>
+
+<svelte:window on:pointermove|capture={aim} />
 
 <div class="layer" class:space role="presentation" bind:this={el} on:pointerdown={onDown} on:pointermove={onMove} on:pointerup={onUp}
   on:pointercancel={drop} on:pointerleave={leave}>
@@ -111,6 +149,10 @@
         <g transform={inkTransform($hidingPlaced.item, $hidingPlaced.geo)}><path class="lit" d={outlinePath([lit])} /></g>
       {/if}
       {#if loop && loop.far >= CLICK}<path class="loop" d={loop.d} />{/if}
+      {#if box}
+        <path class="loop" d={boxPath(box)} />
+        <path class="corner" d={cornerPath(box, (6 * U) / view.z)} />
+      {/if}
     </g>
   </svg>
 </div>
@@ -122,4 +164,5 @@
   path { vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
   .lit { fill: none; stroke: var(--pick); stroke-width: 4; stroke-opacity: 0.75; }
   .loop { fill: var(--pick); fill-opacity: 0.1; stroke: var(--pick); stroke-width: 1.6; }
+  .corner { fill: none; stroke: var(--pick); stroke-width: 1.6; }
 </style>

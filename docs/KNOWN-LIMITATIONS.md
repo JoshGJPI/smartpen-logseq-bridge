@@ -194,7 +194,10 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - A gap to a neighbor is measured to the ink's box, so a slanted drawing can look further away than its number.
 - Snaps can't be set per sheet; `spacing` and `grid` can.
 - Strokes that share an id (old duplicates, see Clean up duplicate strokes) are hidden together.
-- A loop doesn't light what it is about to take; Keep only takes loops, not clicks.
+- A loop or box doesn't light what it is about to take. A box can't begin within 8 px of a stroke, where a click takes that
+  stroke; begin it further out, or drag a loop. Keep only has no click for a single stroke.
+- Zoomed out, lines under 0.12 px are drawn that wide on the screen, so very light, small items look a little darker than
+  they print. Files keep the true width: at 25 % a small drawing has lines under 0.02 mm, not tried on paper.
 - One-point strokes (pen dots) are drawn on sheets only; the Library, Timeline, Editor and Print still leave them out.
 - Undoing a saved Set time or volume move means doing it the other way; sheets follow that save too. A moved sketch stays "strokes".
 - Sheets of another data folder, or files from a newer version of the app, are not followed; the newer ones are named in a toast.

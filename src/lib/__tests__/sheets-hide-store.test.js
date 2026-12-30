@@ -81,16 +81,35 @@ describe('loops and clicks', () => {
     expect(get(unsavedChanges)).toBe(false);
     expect(docs['1211/17']).toEqual(doc());
   });
-  it('says why nothing changed: an empty loop, the last ink, a click with Keep only', () => {
+  it('says why nothing changed: an empty loop or box, the last ink', () => {
     expect(loop(60, 60, 65, 65)).toBe(false);
-    expect(get(H.hideNote)).toMatch(/No strokes/);
+    expect(get(H.hideNote)).toBe('No strokes in that loop.');
+    expect(H.takeLoop([on(60, 60), on(65, 60), on(65, 65), on(60, 65)], 'box')).toBe(false);
+    expect(get(H.hideNote)).toBe('No strokes in that box.');
+    H.setHideTool('show');
+    expect(H.takeLoop([on(5, 5), on(25, 5), on(25, 15), on(5, 15)], 'box')).toBe(false);
+    expect(get(H.hideNote)).toBe('No hidden strokes in that box.');
+    H.setHideTool('hide');
     expect(loop(0, 0, 60, 60)).toBe(false);
     expect(get(H.hideNote)).toMatch(/Remove/);
     expect(item().hidden).toBeUndefined();
     H.setHideTool('only');
     expect(get(H.hideNote)).toBe('');
+  });
+  it('a click says whether it was on a stroke: beside the ink, and always with Keep only, it begins a box', () => {
+    loop(60, 60, 65, 65);
+    expect(click(60, 60)).toBe(false);
+    expect(get(H.hideNote)).toBe('');
+    H.setHideTool('only');
     expect(click(15, 10)).toBe(false);
-    expect(get(H.hideNote)).toMatch(/loop/);
+    expect(item().only).toBeUndefined();
+    H.setHideTool('hide');
+    expect(click(15, 10)).toBe(true);
+    expect(click(20, 40)).toBe(true);
+    // The last one stays, but the click was on it, so no box.
+    expect(click(45, 40)).toBe(true);
+    expect(get(H.hideNote)).toMatch(/Remove/);
+    expect(item().hidden).toEqual(['title', 'man']);
   });
   it('follows a page written while hiding', async () => {
     loop(5, 5, 25, 15);

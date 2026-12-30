@@ -11,7 +11,7 @@ import { nextNumber } from './titles.js';
 import { isWords, wordsSource, wordsInk, wordsSize } from './words.js';
 import { inkGeo, fitTo, moveTo, settle, itemBox, rescale, shiftBox, boxesOverlap } from './layout.js';
 
-export const MIN_WEIGHT = 0.5;
+export const MIN_WEIGHT = 0.25;
 export const MAX_WEIGHT = 2.5;
 
 const without = (o, key) => { const { [key]: _, ...rest } = o; return rest; };
@@ -95,6 +95,9 @@ export function restack(sheet, ids, how, boxOf) {
   return order.every((item, i) => item === sheet.items[i]) ? sheet : { ...sheet, items: order };
 }
 
+/** How a new item's lines are drawn: Josh's usual setting for art prints. */
+export const newLook = () => ({ pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 0.6, grow: true });
+
 /** An item's look: `{ pressure, style, weight, grow }`. A style brings a copy of its profile (`own`: the app's). */
 export function setInk(sheet, id, patch, own = null) {
   return editItem(sheet, id, (i) => {
@@ -104,6 +107,10 @@ export function setInk(sheet, id, patch, own = null) {
     return { ...i, ink };
   });
 }
+
+/** setInk() for several (`ids`: a Set); locked ones and typed words keep theirs. */
+export const setInkAll = (sheet, ids, patch, own = null) =>
+  editable(sheet, ids).filter((i) => !isWords(i)).reduce((s, i) => setInk(s, i.id, patch, own), sheet);
 
 export const setTitle = (sheet, id, title) => editItem(sheet, id, (i) => ({ ...i, title: String(title || '').trim() }));
 
@@ -146,8 +153,7 @@ const nextItemId = (sheet) => {
 
 /**
  * Something brought in (source.js), on top. The first item fills the margins; later ones come at half that, each a little
- * further down, so none lands exactly on another. A marked sketch keeps its line width when enlarged. `ink`: the source's
- * own (inkOfSource). `at`: its corner instead, for one dropped on the sheet.
+ * further down, so none lands exactly on another. `ink`: the source's own (inkOfSource). `at`: its corner instead, for one dropped on the sheet.
  * @returns {{ sheet: object, id: string|null }}
  */
 export function addItem(sheet, source, ink, { at = null, title = '' } = {}) {
@@ -155,7 +161,7 @@ export function addItem(sheet, source, ink, { at = null, title = '' } = {}) {
   const id = nextItemId(sheet);
   const item = {
     id, source, title: title.trim(), x: 0, y: 0, scale: 1, crop: 'ink', locked: false, shown: null,
-    ink: { pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 1, grow: source.kind !== 'sketch' }
+    ink: newLook()
   };
   const geo = inkGeo(ink, item);
   const n = sheet.items.length;

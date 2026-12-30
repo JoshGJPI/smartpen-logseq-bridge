@@ -28,7 +28,7 @@
         <ItemProps placed={$selectedPlaced} />
         <ItemArrange />
         <ItemStrokes placed={$selectedPlaced} />
-        <ItemLines placed={$selectedPlaced} />
+        <ItemLines list={[$selectedPlaced]} />
       {/if}
     {/key}
   {:else if $selectedItems.size > 1}

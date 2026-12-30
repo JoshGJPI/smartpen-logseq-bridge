@@ -73,7 +73,7 @@
   }
   /** Is the pointer in the middle of something other keys must not disturb? */
   export const busy = () => !!act || !!$carried;
-  /** Escape: drop only what is going on (a loop, a drag, a page being carried). @returns {boolean} whether there was any */
+  /** Escape: drop only what is going on (a loop, a box, a drag, a page being carried). @returns {boolean} whether there was any */
   export function drop() {
     if ($carried) cancelCarry();
     else if (act) endAct(true);
@@ -253,7 +253,8 @@
       <SheetPaper {view} width={w} height={h} {visit} />
       <SheetOverlay {view} width={w} height={h} {picked} {visit} rubber={act?.kind === 'box' ? act : null} />
       {#if $hidingPlaced}
-        <HideLayer bind:this={layer} {view} width={w} height={h} {space} />
+        <!-- A loop or box begun on one item is not carried to the next. -->
+        {#key $hidingPlaced.item.id}<HideLayer bind:this={layer} {view} width={w} height={h} {space} />{/key}
         <HideBar />
       {:else if $measuring}
         <MeasureLayer bind:this={layer} {view} width={w} height={h} {space} />
