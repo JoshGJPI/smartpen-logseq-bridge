@@ -237,7 +237,7 @@ When writing new tests follow the patterns in the existing files:
 
 ## Manual testing scenarios
 
-### Sheets, slice 1 (unreleased)
+### Sheets, slice 1 (v5.2.0)
 
 1. Sheets → New sheet… → 18 × 24. Add a page; it fills the margins. Type W `10 1/2`; X, Y stay. Fit to margins, Center.
 2. Lock it: Delete, the boxes and Remove do nothing. Unlock, Remove, then Undo in the message.
@@ -247,7 +247,7 @@ When writing new tests follow the patterns in the existing files:
 6. With a pen connected, write while Sheets shows: the Editor comes up with the strokes, the sheet is as you left it.
 7. Type a caption and close the app at once: it is there on the next start.
 
-### Sheets, slice 2: hiding strokes (unreleased)
+### Sheets, slice 2: hiding strokes (v5.2.0)
 
 1. Double-click a drawing. Loop its title: it turns pink, the rest doesn't move, the box shrinks. Click a single stroke, and a dot.
    Click beside the ink: a box follows. Zoom and move the paper, then click its other corner. Escape drops one.
@@ -259,7 +259,7 @@ When writing new tests follow the patterns in the existing files:
 7. Write on the page and save: under Hide the new ink shows, after Keep only it doesn't.
 8. Save PDF: the hidden strokes are not in it. The page in the Library is as it was.
 
-### Sheets, slice 3: drag, resize, snap (unreleased)
+### Sheets, slice 3: drag, resize, snap (v5.2.0)
 
 1. Drag a page from Add onto the sheet; Escape on the way drops it. Click one: it still comes in.
 2. Drag an item near another: pink guides, gaps in inches. Hold Ctrl: it moves freely. Hold Shift: it stays in line.
@@ -270,7 +270,7 @@ When writing new tests follow the patterns in the existing files:
 7. Two dense pages, one over the other: dragging follows the pointer.
 8. Print a sheet with a 1" gap at 100 % and measure it.
 
-### Sheets, slice 4: smooth lines, dots, sketches, exports (unreleased)
+### Sheets, slice 4: smooth lines, dots, sketches, exports (v5.2.0)
 
 1. A page with fast strokes at 400 %, zoomed in: no straight pieces, hatching and corners sharp. Stippled pages show their dots.
 2. Add → Sketches: click one, drag one. They come in at 100 % weight, In between. Set one to 200 % and compare the three choices under
@@ -282,7 +282,7 @@ When writing new tests follow the patterns in the existing files:
 5. Export… → each kind, the sheet and only the selected. Open the SVG in Illustrator: the size is right.
 6. Print the Letter tiles at 100 %, cut at the marks, tape: a 10" length measures 10".
 
-### Sheets, slice 5: architectural sheets (unreleased)
+### Sheets, slice 5: architectural sheets (v5.2.0)
 
 1. ARCH D, landscape, Border and title strip; fill in the fields. Fit inside keeps the drawing off the border.
 2. Select a sketch with a dimension line → Title and scale → Mark a known length…: click its ends, type `12'-6"`. Choose 1/2" = 1'-0".
@@ -291,14 +291,14 @@ When writing new tests follow the patterns in the existing files:
 4. Measure (M) along the dimension line; Escape twice leaves. Try it on a frozen sheet.
 5. My title block… with a real SVG from Illustrator: size, fonts, colors, and what the panel says was left out.
 
-### Sheets: your own title block (unreleased)
+### Sheets: your own title block (v5.2.0)
 
 1. New sheet, ARCH D, landscape. Draw a title block on a notebook page, add that page, hide what isn't part of it, enlarge it into the corner.
 2. Add → Text → Project, Title, Date, Sheet number; drag each into its box, set Room across and Letter height.
 3. On another ARCH D landscape sheet: Template → My title block… → that sheet. Type the fields, one of them long. Save the PDF and print it at 100 %.
 4. Change the first sheet, then Update it on the second: the block changes, the typed words stay. Freeze the second; change the first: nothing changes.
 
-### Sheets: handwriting (unreleased)
+### Sheets: handwriting (v5.2.0)
 
 1. Sheet → Add → Text → My handwriting → My letters…: choose the page with your letters. Every character has its copies; leave out one you don't like, save.
 2. Add words with doubled letters ("bookkeeper"): no two neighbors alike. Type more: what was there stays. Shuffle: it changes; Ctrl Z: as before.

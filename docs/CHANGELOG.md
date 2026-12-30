@@ -6,7 +6,7 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Unreleased — Sheets: typed words in your own handwriting (December 2026)
+## v5.2.0 — Sheets: typed words in your own handwriting (December 2026)
 
 Josh wrote out his letters, three of each, so that typed words can look like the ink beside them. Rules: [SHEETS-SPEC.md](SHEETS-SPEC.md) "Handwriting".
 
@@ -25,7 +25,7 @@ Josh wrote out his letters, three of each, so that typed words can look like the
 - **Thick and thin is set from the letters' own force.** With Fine nearly every letter came out at the full width, since he presses hard when lettering.
 - Checked: screen and SVG have the same paths; PDF and PNG differ in 60 of 58,000 ink pixels at 150 dpi.
 
-## Unreleased — Print: thinner lines for drawings (December 2026)
+## v5.2.0 — Print: thinner lines for drawings (December 2026)
 
 Josh printed an enlarged Pressure ink drawing at the lowest Line width, 0.20 mm, and its hatching still filled in to black.
 
@@ -42,7 +42,7 @@ Josh printed an enlarged Pressure ink drawing at the lowest Line width, 0.20 mm,
   part; Fine at 0.20 keeps strokes apart and the shading dark; **Fine at 0.10 shows separate strokes best**; Fine at 0.05 is
   pale. Fine at 0.50 looks like his settings at 0.10. Not tried on paper.
 
-## Unreleased — Sheets: any paper size (December 2026)
+## v5.2.0 — Sheets: any paper size (December 2026)
 
 Josh asked why the size was a list. It needn't be: a sheet now has a typed width and height, and the common sizes only fill them in.
 
@@ -53,7 +53,7 @@ Josh asked why the size was a list. It needn't be: a sheet now has a typed width
 - Doubles in the old list (24 × 36 and ARCH D) are one entry with both names.
 - Checked: PDFs of 22 1/2 × 13.37, 4 × 4, 100 × 100 and 4 × 100 are one page of exactly that size.
 
-## Unreleased — Sheets: smooth zoom, and the open issues (December 2026)
+## v5.2.0 — Sheets: smooth zoom, and the open issues (December 2026)
 
 - **The ink on screen is drawn in a worker, as a picture per item.** Two copies of the densest page (P56, 4,665 strokes) are 142,000 runs at
   print detail; as SVG every zoom step took 4 to 10 s to show on a busy machine and the window froze meanwhile. Now the picture
@@ -67,7 +67,7 @@ Josh asked why the size was a list. It needn't be: a sheet now has a typed width
 - **The list's cards show the whole sheet**, not its first drawing.
 - **Sizes 11 × 17 and 22 × 24** among the prints (Josh's request; 11 × 17 was there only as Tabloid).
 
-## Unreleased — Sheets: your own ink as the title block (December 2026)
+## v5.2.0 — Sheets: your own ink as the title block (December 2026)
 
 Josh wants title blocks in his own hand and has no Ncode paper near 24 × 36. A sheet can now be another sheet's title block, with typed fields
 placed on it. Before, it took Export → SVG and importing that, and handwriting can't hold a project name that changes.
@@ -79,7 +79,7 @@ placed on it. Before, it took Export → SVG and importing that, and handwriting
 - Rejected: showing a field's value on the sheet that defines it (it would look like a finished sheet); a separate list of templates (a sheet already is one).
 - Measured, 24 × 36: the saved PDF is 36.0 × 24.0 in with the block where it lay and its words as text; half size 18 × 12; SVG, PNG and Letter tiles alike.
 
-## Unreleased — Sheets, slice 5: architectural sheets (December 2026)
+## v5.2.0 — Sheets, slice 5: architectural sheets (December 2026)
 
 A border, a title strip or one's own SVG title block round the drawing; a known length in a sketch gives it a drawing scale; titles
 under items; Measure (M). Sizes and rules: [SHEETS-SPEC.md](SHEETS-SPEC.md) "Two scales" and "Templates". On a plain sheet only the
@@ -99,7 +99,7 @@ Template list, the Measure button and a folded "Title and scale" are new.
 - Measured in saved files, 24 × 36: border at 1.500 / 0.750 / 35.250 / 23.250 in; 12'-6" at 1-1/2" = 1'-0" is 18.768 in over the ink, 18.75 plus
   the line's 0.018; half size 9.385 in, stated 3/4"; the Letter pages put together equal the PDF pixel for pixel; text stays text.
 
-## Unreleased — Sheets, slice 4: smooth lines, dots, sketches, exports (December 2026)
+## v5.2.0 — Sheets, slice 4: smooth lines, dots, sketches, exports (December 2026)
 
 Enlarged ink is drawn smooth, single taps of the pen print as dots, marked sketches and Editor selections can go on a sheet,
 sheets follow Set time and volume moves, and Export… writes PNG, SVG, half size and Letter tiles beside Save PDF.
@@ -127,7 +127,7 @@ sheets follow Set time and volume moves, and Export… writes PNG, SVG, half siz
 - Measured: PDF 18 × 24 and 9 × 12 in, the tiles put together equal the full PDF pixel for pixel; PNG 7,200 × 10,800 for 24 × 36 at 300;
   a 14 in item 14.05 in with its line width, in the PNG and the PDF; dots equal in both.
 
-## Unreleased — Sheets, slice 3: drag, resize, snap (December 2026)
+## v5.2.0 — Sheets, slice 3: drag, resize, snap (December 2026)
 
 Items are moved and resized on the sheet itself, several together, with snapping close to Excalidraw's (what Josh is used
 to), rulers, align, space evenly, Tidy up and stacking order. A page can be dragged over from Add. Rules as built:
@@ -153,7 +153,7 @@ to), rulers, align, space evenly, Tidy up and stacking order. A page can be drag
 - **Align with a locked item brings the others to it.** Tidy up that can't fit changes nothing; rejected: running off the sheet.
 - Saved PDF: 2,670 points of four dragged items, one turned and one with a hidden title, all within 0.001 in of the sheet's numbers.
 
-## Unreleased — Sheets, slice 2: hiding strokes (December 2026)
+## v5.2.0 — Sheets, slice 2: hiding strokes (December 2026)
 
 Double-click an item (or Hide strokes…, or H) and loop or click what should not print: a title beside a drawing, or all but
 one drawing of a page. Bring back, Keep only, Hide written lines, Show all.
@@ -174,7 +174,7 @@ one drawing of a page. Bring back, Keep only, Hide written lines, Show all.
   take are not lit: the path would be rebuilt with every move.
 - Measured in a saved PDF: 15 strokes of a title gone, no other line segment moved (0.001 pt).
 
-## Unreleased — Sheets, slice 1: sheet, pages, PDF (December 2026)
+## v5.2.0 — Sheets, slice 1: sheet, pages, PDF (December 2026)
 
 Spec and mockup: [SHEETS-SPEC.md](SHEETS-SPEC.md), [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html). A fourth view beside the
 Editor: notebook pages laid out on paper from 8 × 10 to 36 × 48 in and saved as a true-size vector PDF. Built for the
@@ -198,7 +198,7 @@ finished drawings; hiding strokes, dragging and snapping, smoothing and architec
 - Measured from the app's own Save PDF: 24.000 × 18.000 in, one page, no images, an item set to X 2", Y 3 1/4", W 10 1/2"
   measured 2.000, 3.250 and 10.500 in.
 
-## Unreleased — Review of Sheets and the volume move (December 2026)
+## v5.2.0 — Review of Sheets and the volume move (December 2026)
 
 ### Sheets: small fixes from the review
 

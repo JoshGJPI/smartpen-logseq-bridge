@@ -173,7 +173,7 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   with Show only these pages; there is no "Clear canvas first").
 - Over-300-line components remain (CLAUDE.md "Known limitations").
 
-## Sheets (unreleased)
+## Sheets (v5.2.0)
 
 - **Title block SVG file**: text doesn't wrap or shrink, so a long project name runs past its box (fields placed on a sheet used as the block do). Masks, effects, fill patterns, line-end markers (arrowheads) and embedded fonts are left out; export
   text with a common font or as outlines. Its colors print in PDF and SVG; a PNG is gray. No real title block has been tried yet.

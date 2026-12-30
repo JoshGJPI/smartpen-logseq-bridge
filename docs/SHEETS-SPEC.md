@@ -1,6 +1,6 @@
 # Sheets: ink laid out for large prints — spec
 
-Status: **all five slices built 2026-12-29 (unreleased).** What each one built is under [Slices](#slices) and in the "As built" notes. Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
+Status: **all five slices built 2026-12-29, released in v5.2.0.** What each one built is under [Slices](#slices) and in the "As built" notes. Mockup: [SHEETS-MOCKUP.html](SHEETS-MOCKUP.html) (invented
 drawings; it works: bring in a page, hide strokes, set the lines, drag, snap, measure).
 
 ## Goal

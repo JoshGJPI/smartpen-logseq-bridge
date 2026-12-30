@@ -8,7 +8,7 @@ rules that must not be broken; this file is the map you look things up in.
 (Moved from CLAUDE.md.)
 
 The right pane is one of four destinations, **Library** (`BookViewer`), **Timeline** (`TimelineFeed`),
-**Editor** (`StrokeCanvas`) and **Sheets** (`SheetsView`, unreleased), a view over `viewerMode` + `bookViewMode` (`lib/navigation.js`). Every route between
+**Editor** (`StrokeCanvas`) and **Sheets** (`SheetsView`, v5.2.0), a view over `viewerMode` + `bookViewMode` (`lib/navigation.js`). Every route between
 them goes through `navigateTo()` / `openPageInLibrary()` (`stores/viewer.js`), the one place the unsaved-transcript
 prompt is asked. The app opens on the Timeline, and live pen ink switches to the Editor. The left panel's tabs follow
 the destination (`CONTEXT_TABS` in `lib/left-panel.js`: Library → Contents, Timeline → none since v5.0.0, Editor → On canvas ·
