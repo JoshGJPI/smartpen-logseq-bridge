@@ -17,7 +17,9 @@ import { pageOrientations } from './orientation.js';
 import { rotationFor } from '$lib/page-orientation.js';
 import { readSheet, newSheet, newSheetId, serializeSheet } from '$lib/sheets/normalize.js';
 import { addItem, addWords, removeItems, placeItems, restack, freezeSheet, unfreezeSheet, renameSheet } from '$lib/sheets/edits.js';
-import { isWords } from '$lib/sheets/words.js';
+import { isWords, isHandItem } from '$lib/sheets/words.js';
+import { loadLetters, newWordsLettering } from './letters.js';
+import { newSeed } from '$lib/sheets/letters.js';
 import { sourceKey, pageKey, sourceText, sourceProblem } from '$lib/sheets/source.js';
 import { alignPlaces, spreadPlaces, tidyPlaces } from '$lib/sheets/arrange.js';
 import { inkGeo, itemBox } from '$lib/sheets/layout.js';
@@ -175,7 +177,7 @@ export async function addToSheetFile(target, sources) {
 export function addWordsToSheet({ id: _, label: __, ...words }) {
   let added = null;
   editSheet((s) => {
-    const res = addWords(s, words);
+    const res = addWords(s, { ...words, ...(get(newWordsLettering) === 'hand' ? { lettering: 'hand', seed: newSeed() } : {}) });
     added = res.id;
     return res.sheet;
   });
@@ -241,9 +243,12 @@ export async function freezeOpenSheet() {
     if (get(openSheetId) !== id || !get(sheet)) return;
     const failed = Object.keys(recs).filter((k) => recs[k].state === 'failed');
     if (failed.length) throw new Error(`${namesOf(failed)} can’t be read now`);
+    const letters = get(sheet).items.some(isHandItem) ? await loadLetters() : null;
+    if (get(openSheetId) !== id || !get(sheet)) return;
+    if (letters && !letters.set) throw new Error(letters.error || 'your letters are not in this data folder');
     const sources = Object.fromEntries(Object.entries(recs).map(([k, r]) => [k, r.state === 'ok'
       ? { strokes: r.strokes, paper: r.paper, rotation: rotationFor(get(pageOrientations), ...k.split('/')) } : null]));
-    replaceSheet(freezeSheet(get(sheet), sources, new Date().toISOString()));
+    replaceSheet(freezeSheet(get(sheet), sources, new Date().toISOString(), letters?.set));
     // Noted so that unfreezing takes it away; it has no Undo.
     if (await flushSheets()) noteUndoToast(showToast({ text: 'Frozen. The sheet keeps this ink, whatever happens to its pages.', kind: 'success' }));
   } catch (err) {

@@ -15,7 +15,8 @@ import { rotationFor } from '$lib/page-orientation.js';
 import { sourceKey, inkOfSource } from '$lib/sheets/source.js';
 import { isSketchLine } from '$lib/line-kinds.js';
 import { prepareInk } from '$lib/sheets/ink.js';
-import { isWords, wordsInk } from '$lib/sheets/words.js';
+import { isWords, isHandItem, wordsInk } from '$lib/sheets/words.js';
+import { letterSet, loadLetters } from './letters.js';
 import { forgetInk } from '$lib/sheets/ink-painter.js';
 import { writtenIds } from '$lib/sheets/hide.js';
 import { inkGeo, itemBox, withUnder } from '$lib/sheets/layout.js';
@@ -68,6 +69,7 @@ openSheetId.subscribe(() => {
 
 sheet.subscribe((s) => {
   if (!s || s.frozen) return;
+  if (s.items.some(isHandItem)) loadLetters();
   const have = get(pages);
   for (const key of new Set(s.items.map(sourceKey))) if (key && !have[key]) readSheetPage(key);
 });
@@ -102,7 +104,11 @@ export function readInk(rec, source, orientations = get(pageOrientations)) {
 }
 
 /** An item's ink and how that went; 'unknown' = a source this version can't draw. */
-function inkState(s, item, $pages, $orientations) {
+function inkState(s, item, $pages, $orientations, $letters) {
+  if (isHandItem(item)) {
+    if (s.frozen) return s.frozen.letters ? { state: 'ok', ink: wordsInk(item.source, s.frozen.letters) } : { state: 'missing', ink: null };
+    return $letters.set ? { state: 'ok', ink: wordsInk(item.source, $letters.set) } : { state: $letters.state === 'none' ? 'loading' : $letters.state, ink: null, error: $letters.error };
+  }
   if (isWords(item)) return { state: 'ok', ink: wordsInk(item.source) };
   const key = sourceKey(item);
   if (!key) return { state: 'unknown', ink: null };
@@ -115,14 +121,15 @@ function inkState(s, item, $pages, $orientations) {
 export async function inkOfSheet(s) {
   const keys = s.frozen ? [] : [...new Set(s.items.map(sourceKey).filter(Boolean))];
   const recs = await Promise.all(keys.map(readPageRecord));
+  const letters = !s.frozen && s.items.some(isHandItem) ? await loadLetters() : get(letterSet);
   const read = Object.fromEntries(keys.map((k, i) => [k, recs[i]]));
-  const inks = new Map(s.items.map((i) => [i.id, inkState(s, i, read, get(pageOrientations)).ink]));
+  const inks = new Map(s.items.map((i) => [i.id, inkState(s, i, read, get(pageOrientations), letters).ink]));
   return (item) => inks.get(item.id) || null;
 }
 
 /** The items, bottom first, each with its ink and place: `{ item, state, ink, written, error, gone, geo, box }`. */
-export const placedItems = derived([sheet, pages, pageOrientations], ([s, $pages, $orientations]) => (s ? s.items.map((item) => {
-  const st = inkState(s, item, $pages, $orientations);
+export const placedItems = derived([sheet, pages, pageOrientations, letterSet], ([s, $pages, $orientations, $letters]) => (s ? s.items.map((item) => {
+  const st = inkState(s, item, $pages, $orientations, $letters);
   const geo = inkGeo(st.ink, item);
   return { item, ...st, geo, box: withUnder(itemBox(item, geo), underHeight(item)) };
 }) : []));

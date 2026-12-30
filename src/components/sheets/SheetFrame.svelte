@@ -8,7 +8,7 @@
   import { setPaper } from '$lib/sheets/edits.js';
   import { TEMPLATES } from '$lib/sheets/normalize.js';
   import { borderRule, hasBorder } from '$lib/sheets/sizes.js';
-  import { STRIP_FIELDS, blockFields, blockSize, blockTooLarge } from '$lib/sheets/title-block.js';
+  import { STRIP_FIELDS, blockFields, blockSize, blockTooLarge, missingInBlock } from '$lib/sheets/title-block.js';
   import { formatInches } from '$lib/sheets/inches.js';
   import TextButton from '../ui/TextButton.svelte';
   import BlockDialog from './BlockDialog.svelte';
@@ -20,6 +20,7 @@
   $: block = $sheet.block;
   $: fields = template === 'caption' ? [{ id: 'caption', label: 'Caption' }] : template === 'strip' ? STRIP_FIELDS
     : template === 'block' ? blockFields(block) : [];
+  $: missing = template === 'block' ? missingInBlock($sheet) : [];
   const set = (patch, merge) => editSheet((s) => setPaper(s, patch), { merge });
 
   let asking = false; // where the title block is to come from
@@ -79,6 +80,7 @@
       on:input={(e) => set({ fields: { [f.id]: e.currentTarget.value } }, `field:${f.id}`)} on:blur={endSheetMerge} />
   </label>
 {/each}
+{#if missing.length}<p class="hint name">Not among its handwritten letters, so written in Arial: {missing.join(' ')}</p>{/if}
 
 {#if template === 'block'}
   {#if !fields.length}<p class="hint name">{maker ? 'Fields added to that sheet (Add → Text) would be filled in here.' : `Text such as {{title}} in the file would be filled in here.`}</p>{/if}

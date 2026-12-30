@@ -12,7 +12,7 @@ import { escapeHtml } from '../print/print-html.js';
 import { sheetDims } from './sizes.js';
 import { frameSvg } from './frame.js';
 import { titleSvg, titleBox } from './titles.js';
-import { isWords, wordsSvg } from './words.js';
+import { isWords, itemWordsSvg, itemWordsReach } from './words.js';
 import { NCODE_INCH } from '../print/print-layout.js';
 import { inkGeo, inkTransform, itemBox, toInk, unionBox, SHEET_UNITS as U } from './layout.js';
 import { INK_UNITS, inkPaths, visibleStrokes } from './ink.js';
@@ -46,10 +46,10 @@ function inkSvg(sheet, items, strokesOf = null, detail = 0) {
 }
 
 /** What is printed besides the ink: what the template has, unless only some items are drawn, the titles under them and typed words. `k`: how large the print is. */
-const allWordsSvg = (sheet, items, { frame = true, k = 1 } = {}) =>
-  (frame ? frameSvg(sheet) : '') + items.map(({ item, geo }) => {
+const allWordsSvg = (sheet, items, { frame = true, k = 1, detail = 0 } = {}) =>
+  (frame ? frameSvg(sheet) : '') + items.map(({ item, ink, geo }) => {
     const box = itemBox(item, geo);
-    return isWords(item) ? wordsSvg(item.source, { ...box, scale: item.scale }) : titleSvg(item, box, k);
+    return isWords(item) ? itemWordsSvg(item, ink, box, sheet, detail) : titleSvg(item, box, k);
   }).join('');
 
 /** What a picture takes in, inches: the paper, or the items `only` names with their lines' whole width. */
@@ -60,7 +60,7 @@ export function pictureArea(sheet, inkOf, only = null) {
     const b = itemBox(d.item, d.geo);
     const line = widestLine(sheet, d);
     const title = titleBox(d.item, b);
-    return [{ x: b.x - line / 2, y: b.y - line / 2, w: b.w + line, h: b.h + line }, ...(title ? [title] : [])];
+    return [{ x: b.x - line / 2, y: b.y - line / 2, w: b.w + line, h: b.h + line }, ...[title, itemWordsReach(d.item, d.ink, b, sheet)].filter(Boolean)];
   });
   return boxes.length ? unionBox(boxes) : null;
 }
@@ -81,7 +81,7 @@ export function sheetSvgFile(sheet, inkOf, { only = null, paper = true, px = nul
   const size = px ? `width="${px.w}" height="${px.h}" preserveAspectRatio="none"` : `width="${round4(area.w)}in" height="${round4(area.h)}in"`;
   return `<?xml version="1.0" encoding="UTF-8"?>\n${svgOpen(area, size, 'version="1.1" ')}<title>${escapeHtml(sheet.name)}</title>`
     + (paper ? `<rect x="${units(area.x)}" y="${units(area.y)}" width="${units(area.w)}" height="${units(area.h)}" fill="#fff"/>` : '')
-    + `${inkSvg(sheet, items, null, detail)}${allWordsSvg(sheet, items, { frame: !only })}</svg>\n`;
+    + `${inkSvg(sheet, items, null, detail)}${allWordsSvg(sheet, items, { frame: !only, detail })}</svg>\n`;
 }
 const round4 = (n) => Math.round(n * 1e4) / 1e4;
 

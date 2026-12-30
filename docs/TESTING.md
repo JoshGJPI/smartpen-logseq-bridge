@@ -166,6 +166,8 @@ MCP server tests (in `mcp/__tests__/`, synthetic data built in a temp folder; se
 | `sheets-scale.test.js` | Feet and inches, known lengths on turned pages, standard scales, titles, half-size scale text, file version, border and strip on every size, `fitText`, Measure |
 | `sheets-svg.test.js` | Title block SVGs: hostile files, bombs, style sheets, true size, placeholders, cleaning again on opening |
 | `sheets-words.test.js` | Typed words: placing, size, wrapping, limits, every file kind; a sheet as a title block: same place, fields, versions, refusals (the store side is in `sheets-store.test.js`) |
+| `sheets-letters.test.js` | Handwriting, with invented letters: a page split into copies wherever and however large it was written, pages refused, the letters file, which copy goes where, fitting, missing characters, every file kind, frozen sheets, title blocks, file version (the store side is in `sheets-store.test.js`) |
+| `letter-store.test.js` | `electron/letter-store.cjs`: atomic save, a newer file left alone, a corrupt one kept aside |
 | `sheets-measure-store.test.js` | Measure and marking: what ends them, one undo step, no page write |
 | `live-ink-pen.test.js` | The window against the real `pen-sdk.js` (only the SDK faked): what it draws is what is stored, nothing in a store per dot, disconnect, midnight |
 | `live-transcribe.test.js` | The window's Transcribe from press to file (MyScript and disk faked): what is sent, runs before and after Save, refusals, the dialog opening by itself, a same-worded line from a second batch |
@@ -295,6 +297,15 @@ When writing new tests follow the patterns in the existing files:
 2. Add → Text → Project, Title, Date, Sheet number; drag each into its box, set Room across and Letter height.
 3. On another ARCH D landscape sheet: Template → My title block… → that sheet. Type the fields, one of them long. Save the PDF and print it at 100 %.
 4. Change the first sheet, then Update it on the second: the block changes, the typed words stay. Freeze the second; change the first: nothing changes.
+
+### Sheets: handwriting (unreleased)
+
+1. Sheet → Add → Text → My handwriting → My letters…: choose the page with your letters. Every character has its copies; leave out one you don't like, save.
+2. Add words with doubled letters ("bookkeeper"): no two neighbors alike. Type more: what was there stays. Shuffle: it changes; Ctrl Z: as before.
+3. Type `50% = 1/2`: the panel names `% =` as Arial. Try thick and thin, the weight, and a long text in few lines.
+4. Use the sheet as a title block on another and fill in the fields; freeze that one. Leave out more letters: the first sheet changes, the block and the frozen one don't.
+5. Export PDF and SVG, print at 100 %, and compare with the screen.
+6. Choose an ordinary page of notes in My letters…: it is refused, and the saved letters stay.
 
 ### Field Book (v5.0.0)
 

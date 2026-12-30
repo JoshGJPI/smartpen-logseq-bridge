@@ -9,13 +9,15 @@
  *
  * One made from a sheet (block-from-sheet.js) also has `from`, that sheet's id, and `texts`: its words (words.js), each with
  * `x`, `y` in inches from the block's corner and `scale`. They are fitted to their boxes with the fields filled in.
+ * Those in handwriting also bring their look (`ink`, `lineWidthMm`), and the block the `letters` to write any field with (letters.js).
  */
 import { cleanSvg } from './svg-clean.js';
 import { COMMON_SIZES, sheetDims, borderRule } from './sizes.js';
 import { formatInches } from './inches.js';
 import { SHEET_UNITS as U } from './layout.js';
 import { escapeHtml } from '../print/print-html.js';
-import { wordsSvg } from './words.js';
+import { wordsSvg, isHand } from './words.js';
+import { missingLetters } from './letters.js';
 
 /** The fields of the built-in strip. A block may ask for others by any name. */
 export const STRIP_FIELDS = Object.freeze([
@@ -102,12 +104,12 @@ function roomFor(sheet, { w, h }) {
  * A file's text as this sheet's title block. `texts`: words that go with it; there may then be nothing else.
  * @returns {{ ok: true, block: object, leftOut: string[] } | { ok: false, message: string }}
  */
-export function readBlock(text, name, sheet, { texts = [] } = {}) {
+export function readBlock(text, name, sheet, { texts = [], letters = null } = {}) {
   const res = cleanSvg(text, { empty: texts.length > 0 });
   if (!res.ok) return res;
   const size = inchesOf(res);
   if (!size) return { ok: false, message: 'Its width and height are in different kinds of units, so its size isn’t certain.' };
-  const block = { name, svg: res.svg, viewBox: res.viewBox, ...size, ...(texts.length ? { texts } : {}) };
+  const block = { name, svg: res.svg, viewBox: res.viewBox, ...size, ...(texts.length ? { texts } : {}), ...(letters ? { letters } : {}) };
   if (blockTooLarge({ ...sheet, block })) return { ok: false, message: `It is ${by(size)}, larger than this sheet (${by(sheetDims(sheet))}). Make the paper larger, or swap its width and height.` };
   if (Math.min(size.w, size.h) < 0.25) return { ok: false, message: `It is only ${by(size)}. Save it again at its true size.` };
   return { ok: true, block: { ...block, room: roomFor(sheet, size) }, leftOut: res.leftOut };
@@ -119,11 +121,15 @@ export function recleanBlock(block) {
   return res.ok ? res.svg : null;
 }
 
+/** What its handwriting can't write of the words filled in, each once. */
+export const missingInBlock = (sheet) => [...new Set((sheet.block.texts || []).filter(isHand).flatMap((t) => missingLetters(fill(sheet, t.text), sheet.block.letters)))];
+
 /** As SVG in SHEET_UNITS. What a file doesn't say is what SVG itself says, not what the page around it does. */
 export function blockSvg(sheet) {
   const { x, y, w, h } = blockPlace(sheet);
   const n = (v) => Number((v * U).toFixed(2));
   return `<svg x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" viewBox="${sheet.block.viewBox.join(' ')}" fill="#000" stroke="none" stroke-width="1" `
     + `stroke-linecap="butt" stroke-linejoin="miter" font-family="'Times New Roman', serif" font-size="16" font-weight="400" font-style="normal" text-anchor="start">${filled(sheet)}</svg>`
-    + (sheet.block.texts || []).map((t) => wordsSvg(t, { x: x + t.x, y: y + t.y, scale: t.scale }, fill(sheet, t.text))).join('');
+    + (sheet.block.texts || []).map((t) => wordsSvg(t, { x: x + t.x, y: y + t.y, scale: t.scale },
+      { text: fill(sheet, t.text), letters: sheet.block.letters, ink: t.ink, lineWidthMm: t.lineWidthMm })).join('');
 }

@@ -20,30 +20,40 @@ export function textWidth(text, size, bold = false) {
   return (n / 1000) * size;
 }
 
-function wrap(words, size, bold, width) {
+/** Arial: a capital letter's height, and a line's, in parts of the font size. Handwriting (hand.js) is set to the same. */
+export const CAPITAL = 0.716;
+export const LINE = 1.2;
+
+function wrap(words, size, measure, width) {
   const lines = [];
   for (const w of words) {
-    const longer = lines.length ? `${lines.at(-1)} ${w}` : null;
-    if (longer && textWidth(longer, size, bold) <= width) lines[lines.length - 1] = longer;
-    else lines.push(w);
+    const longer = lines.length ? [...lines.at(-1), w] : null;
+    if (longer && measure(longer, size) <= width) lines[lines.length - 1] = longer;
+    else lines.push([w]);
   }
   return lines;
 }
 
 /**
- * Text broken at its spaces over at most `lines` lines no wider than `width`, set smaller when it won't fit otherwise.
- * @returns {{ lines: string[], size: number }}
+ * Words broken over at most `lines` lines no wider than `width`, set smaller when they won't fit otherwise.
+ * @param {(words: Array, size: number) => number} measure  how wide words on one line are; in proportion to the size
+ * @returns {{ lines: Array[], size: number }}
  */
-export function fitText(text, { width, size, bold = false, lines = 1 }) {
-  const words = String(text).trim().split(/\s+/).filter(Boolean);
+export function fitWords(words, { width, size, lines = 1, measure }) {
   if (!words.length) return { lines: [], size };
   for (let s = size; s > size * 0.45; s *= 0.94) {
-    const out = wrap(words, s, bold, width);
-    if (out.length <= lines && out.every((l) => textWidth(l, s, bold) <= width)) return { lines: out, size: s };
+    const out = wrap(words, s, measure, width);
+    if (out.length <= lines && out.every((l) => measure(l, s) <= width)) return { lines: out, size: s };
   }
   // One endless word, or far too many: on one line, as small as that takes.
-  const all = words.join(' ');
-  return { lines: [all], size: Math.min(size, width / textWidth(all, 1, bold)) };
+  return { lines: [words], size: Math.min(size, width / measure(words, 1)) };
+}
+
+/** fitWords() for text in Arial. @returns {{ lines: string[], size: number }} */
+export function fitText(text, { width, size, bold = false, lines = 1 }) {
+  const words = String(text).trim().split(/\s+/).filter(Boolean);
+  const fit = fitWords(words, { width, size, lines, measure: (list, s) => textWidth(list.join(' '), s, bold) });
+  return { lines: fit.lines.map((l) => l.join(' ')), size: fit.size };
 }
 
 const r = (n) => Number(n.toFixed(2));

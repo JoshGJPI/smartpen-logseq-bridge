@@ -8,7 +8,8 @@ import { TEMPLATES } from './normalize.js';
 import { profileForStyle, GROW } from './ink.js';
 import { sourceKey } from './source.js';
 import { nextNumber } from './titles.js';
-import { isWords, wordsSource, wordsInk, wordsSize } from './words.js';
+import { isWords, isHand, isHandItem, wordsSource, wordsInk, wordsSize } from './words.js';
+import { lettersFor } from './letters.js';
 import { inkGeo, fitTo, moveTo, settle, itemBox, rescale, shiftBox, boxesOverlap } from './layout.js';
 
 export const MIN_WEIGHT = 0.25;
@@ -171,6 +172,9 @@ export function addItem(sheet, source, ink, { at = null, title = '' } = {}) {
   return { sheet: { ...sheet, items: [...sheet.items, placed] }, id };
 }
 
+/** Arial has none of it; a file says what it always did. */
+const wordsLook = (source) => (isHand(source) ? newLook() : { ...newLook(), grow: GROW.thickens });
+
 /** Typed words (words.js), at their own size: below the last ones on the sheet, as a title block is built up; the first in the middle. */
 export function addWords(sheet, words) {
   if (sheet.frozen) return { sheet, id: null };
@@ -184,18 +188,18 @@ export function addWords(sheet, words) {
   if (!at || at.y + h > sheetDims(sheet).h || at.x + w > sheetDims(sheet).w) at = { x: (area.x0 + area.x1 - w) / 2, y: (area.y0 + area.y1 - h) / 2 };
   const item = {
     id, source, title: '', ...at, scale: 1, crop: 'page', locked: false, shown: null,
-    ink: { pressure: 'marked', style: 'fine', profile: profileForStyle('fine'), weight: 1, grow: GROW.thickens }
+    ink: wordsLook(source)
   };
   return { sheet: { ...sheet, items: [...sheet.items, settle(item, inkGeo(wordsInk(source), item))] }, id };
 }
 
-/** The words themselves and how they are set: `{ text, width, height, lines, bold, align }`, lengths as printed. The corner stays. */
+/** The words themselves and how they are set: `{ text, width, height, lines, bold, align, lettering, seed }`, lengths as printed. The corner stays. */
 export const setWords = (sheet, id, patch) => editItem(sheet, id, (i) => {
   if (!isWords(i)) return i;
-  const was = i.source;
-  const source = wordsSource({ ...was, width: was.width * i.scale, height: was.height * i.scale, ...patch });
-  const next = settle({ ...i, source: { ...was, ...source }, scale: 1, shown: null }, inkGeo(wordsInk(source), i));
-  return same(source, wordsSource(was)) && i.scale === 1 ? i : next;
+  const { lettering: _, seed: __, ...was } = i.source;
+  const source = wordsSource({ ...i.source, width: was.width * i.scale, height: was.height * i.scale, ...patch });
+  const next = settle({ ...i, source: { ...was, ...source }, scale: 1, shown: null, ink: isHand(source) === isHandItem(i) ? i.ink : wordsLook(source) }, inkGeo(wordsInk(source), i));
+  return same(source, wordsSource(i.source)) && i.scale === 1 ? i : next;
 });
 
 const LONGEST_FIELD = 500;
@@ -227,9 +231,9 @@ export function renameSheet(sheet, name) {
 
 /**
  * A finished print: the sheet keeps a copy of its pages' ink. `sources`: `{ "<book>/<page>": { strokes, rotation, paper }
- * | null }`, null for a page that is gone (its box stays empty).
+ * | null }`, null for a page that is gone (its box stays empty). `letters`: the letter set its handwriting is written with now.
  */
-export function freezeSheet(sheet, sources, at) {
+export function freezeSheet(sheet, sources, at, letters = null) {
   if (sheet.frozen) return sheet;
   const pages = {};
   const lines = new Set(sheet.items.map((i) => i.source.kind === 'sketch' && i.source.line));
@@ -245,7 +249,8 @@ export function freezeSheet(sheet, sources, at) {
       }))
     } : null;
   }
-  return { ...sheet, frozen: { at, pages } };
+  const byHand = sheet.items.filter(isHandItem).map((i) => i.source.text);
+  return { ...sheet, frozen: { at, pages, ...(byHand.length && letters ? { letters: lettersFor(letters, byHand) } : {}) } };
 }
 
 /** `frozen.items`: what its items became while it was frozen (follow.js), as their pages were changed. */

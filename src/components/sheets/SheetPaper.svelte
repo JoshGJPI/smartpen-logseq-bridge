@@ -17,7 +17,7 @@
   import { sourceProblem } from '$lib/sheets/source.js';
   import { SHEET_UNITS as U, shiftCss } from '$lib/sheets/layout.js';
   import { frameSvg } from '$lib/sheets/frame.js';
-  import { isWords, wordsSvg } from '$lib/sheets/words.js';
+  import { isWords, itemWordsSvg } from '$lib/sheets/words.js';
   import SheetInk from './SheetInk.svelte';
   import ItemTitle from './ItemTitle.svelte';
   import SheetGrid from './SheetGrid.svelte';
@@ -80,14 +80,14 @@
       {@html frame}
       {#each $placedItems as p (p.item.id)}{#if p.item.under && p.ink}<ItemTitle {p} moving={$moving} />{/if}{/each}
       {#each $placedItems as p (p.item.id)}
-        {#if isWords(p.item)}<g style:transform={$moving?.ids.has(p.item.id) ? shift : null}>{@html wordsSvg(p.item.source, { ...p.box, scale: p.item.scale })}</g>{/if}
+        {#if isWords(p.item)}<g style:transform={$moving?.ids.has(p.item.id) ? shift : null}>{@html itemWordsSvg(p.item, p.ink, p.box, $sheet)}</g>{/if}
       {/each}
     </g>
     {#each $placedItems as p (p.item.id)}
       {#if !p.ink || isBlank(p)}
         <g style:transform={$moving?.ids.has(p.item.id) ? shift : null}>
           <rect class="empty" x={p.box.x * U} y={p.box.y * U} width={p.box.w * U} height={p.box.h * U} />
-          <text class="note" x={(p.box.x + p.box.w / 2) * U} y={(p.box.y + p.box.h / 2) * U} font-size={(13 / z) * U}>{isWords(p.item) ? itemName(p.item) : `${itemName(p.item)}: ${sourceProblem(p, p.item.source) || 'None of its ink shows'}`}</text>
+          <text class="note" x={(p.box.x + p.box.w / 2) * U} y={(p.box.y + p.box.h / 2) * U} font-size={(13 / z) * U}>{isWords(p.item) ? sourceProblem(p, p.item.source) || itemName(p.item) : `${itemName(p.item)}: ${sourceProblem(p, p.item.source) || 'None of its ink shows'}`}</text>
         </g>
       {/if}
     {/each}

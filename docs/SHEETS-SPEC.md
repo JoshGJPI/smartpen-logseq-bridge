@@ -214,6 +214,24 @@ Add → Text puts typed words on a sheet: plain ones, or a field such as `{{proj
 undo are the same. A box has room across, a letter height (of a capital, as on drawings), at most so many lines, a side and a weight. Longer words wrap, then
 shrink; on one line they keep their baseline, so they stay on a line ruled by hand. Arial, black. On the sheet itself a field prints as typed.
 
+### Handwriting
+
+Typed words can be written with your own letters: Lettering → My handwriting, for one item or for the next words added.
+
+- **The letters come from a page you wrote them on** (My letters…, any notebook and page), at least one copy of each, three in the standard layout:
+  columns of characters, a row for each, the copies side by side (`STANDARD_LAYOUT` in `lib/sheets/letter-page.js`). The page is measured, so where it was
+  written and at what size don't matter. The dialog shows every copy; click one to leave it out. Copies unlike their neighbors have a dashed edge. A page that
+  doesn't hold letters in this layout is refused.
+- **No two copies of a letter in a row are the same**, and which copy goes where stays put: it is worked out from a `seed` kept on the item, each letter counted by
+  itself. Typing on changes nothing before it. **Shuffle** takes another seed.
+- **Lines** are set as for ink: even or thick and thin, weight, Enlarging. Thick and thin is measured against the force these letters were written with. The room,
+  letter height, lines and side work as for Arial, by the real width of each copy. There is no bold: use the weight.
+- **What the letters lack is written in Arial** at the same height, and the panel names it. ø, ⌀ and ∅ share a letter, φ and Φ too; curly quotes
+  and dashes take the plain ones.
+- **An open sheet follows the letters**: new ones change it. A frozen sheet and a title block keep copies of their own; Update it takes the new ones.
+- Without the letters (another data folder) the words are an outlined box that says so, never Arial.
+- The strip, captions and titles under items stay in Arial. For a handwritten title block, use a sheet as the block; its fields are filled in by hand too.
+
 ### Printing
 
 Full size; half size (24×36 becomes 12×18, with printed scale titles halved to match); or tiles on Letter with crop
@@ -237,22 +255,30 @@ under a lock. Edits save as they are made, with an undo stack belonging to the s
   "items": [{ "id": "…", "source": { "kind": "page", "book": "1211", "page": "17" },
               // or { "kind": "sketch", "book", "page", "line" }, { "kind": "strokes", "book", "page", "ids" }
               // or { "kind": "text", "text", "width", "height", "lines", "bold", "align" }   inches at scale 1; height: a capital's
+              //    in handwriting also "lettering": "hand", "seed": 81234; its lines are the item's `ink`
               "x": 4.5, "y": 2.2, "scale": 2.4, "crop": "ink", "locked": false,
               "hidden": ["s1765…"],            // or "only": [ids] after Keep only
               "ink": { "pressure": "marked", "profile": { }, "weight": 1, "grow": true },
               "known": { "a": { "x": 10.2, "y": 41.33 }, "b": { "x": 32.21, "y": 41.28 }, "feet": 12.5 },  // page units, unturned; absent when none
               "under": { "number": "1", "scale": true } }],                       // the title under it; absent when none
   "block": { "name", "svg", "viewBox", "w", "h", "room": { "left", "top", "right", "bottom" },
-             // made from a sheet: "from": its id, "texts": [{ a text source without "kind", "x", "y", "scale" }]
+             // made from a sheet: "from": its id, "texts": [{ a text source without "kind", "x", "y", "scale" }],
+             // by hand: such a text also has "ink" and "lineWidthMm", and "letters" is a copy of the letters
              } }   // your title block, cleaned
 ```
 
 `version` is 2 only while an item has `under`, and 3 while the title block has `texts`, which an older app would leave off the print without a word; it refuses such a file.
+It is 4 while any words, in the block or a frozen copy too, are in handwriting, which an older app would print in Arial.
 Typed words among the items need neither: an older app shows an empty box and asks before it prints. It also
 refuses the new templates. `known` alone prints nothing, so it stays version 1.
 
 A frozen sheet has `"frozen": { "at", "pages": { "1211/17": … }, "items": { "<item id>": [stroke ids] } }`: the ink, and which of it a
 sketch had then. `source` still follows Set time and volume moves while frozen; the copy never changes.
+Handwriting adds `"letters"`: the letters its words use.
+
+**The letters** are in `<dataRoot>/lettering/letters.json`, one set for a data folder, written by main (`electron/letter-store.cjs`); not in `sheets/`, whose files are
+all sheets, nor in a PageDoc. `{ "version": 1, "made", "from": { "book", "page" }, "cap", "letters": { "A": [{ "id", "w", "strokes": [{ "xy": [x, y, …], "f": [force, …] }],
+"off", "doubt" }] } }` in 1/100 Ncode, y from the baseline, down positive; `cap` is a capital's height; `off`: left out by you, `doubt`: unlike the others.
 
 ## Slices
 

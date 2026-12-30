@@ -6,6 +6,21 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Sheets: typed words in your own handwriting (December 2026)
+
+Josh wrote out his letters, three of each, so that typed words can look like the ink beside them. Rules: [SHEETS-SPEC.md](SHEETS-SPEC.md) "Handwriting".
+
+- **Strokes, not a font**: his letters keep their pressure and take the sheet's line settings, and any number of copies can take turns. A font would be outlines of one weight,
+  and swapping copies depends on each program's support. It remains an idea for use outside the app.
+- **The copies take turns by a seed on the item and a count for each letter**, not by position: typing on, or an edit further along, leaves the rest. Rejected: storing which
+  copy each letter has (it goes stale with every edit) and a new draw each time (the print would differ from the screen).
+- **An open sheet follows the letters, frozen sheets and title blocks keep copies**, the same rule as for pages.
+- **File version 4 only when handwriting is used.** Older apps would print the words in Arial without saying so.
+- **Reading the page**: the columns and rows are found from the ink, then every stroke goes to the nearest slot. His page gives all 89 characters three times. Of 150 ordinary
+  pages tried none passes: too few slots filled, too much ink beside them, or copies unlike each other (his 2 %, the nearest other page 22 %, refused from 12 %).
+- **Thick and thin is set from the letters' own force.** With Fine nearly every letter came out at the full width, since he presses hard when lettering.
+- Checked: screen and SVG have the same paths; PDF and PNG differ in 60 of 58,000 ink pixels at 150 dpi.
+
 ## Unreleased — Print: thinner lines for drawings (December 2026)
 
 Josh printed an enlarged Pressure ink drawing at the lowest Line width, 0.20 mm, and its hatching still filled in to black.

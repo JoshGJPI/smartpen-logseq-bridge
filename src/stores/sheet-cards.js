@@ -7,12 +7,13 @@ import { lastPageWrite } from './viewer.js';
 import { pageOrientations } from './orientation.js';
 import { dataRoot } from './settings.js';
 import { inkOfSheet } from './sheet-ink.js';
+import { lettersRound } from './letters.js';
 import { readSheetNow } from './sheet-actions.js';
 import { cardSvg } from '$lib/sheets/card.js';
 
 let round = 0;
 /** Goes up when pictures drawn before may be out of date. */
-export const cardRound = derived([lastPageWrite, pageOrientations, dataRoot], () => ++round);
+export const cardRound = derived([lastPageWrite, pageOrientations, dataRoot, lettersRound], () => ++round);
 
 const kept = new Map(); // sheet id → { key, svg }
 let turn = Promise.resolve();

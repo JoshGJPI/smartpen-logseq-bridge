@@ -10,15 +10,21 @@ import { isSide, defaultMargin, defaultSpacing, DEFAULT_PAPER, DEFAULT_GRID } fr
 import { profileForStyle, GROW } from './ink.js';
 import { SOURCE_FIELDS, isKnownSource } from './source.js';
 import { recleanBlock } from './title-block.js';
-import { ALIGNS } from './words.js';
+import { ALIGNS, LETTERINGS, isHand, isHandItem } from './words.js';
+import { areLetters } from './letters.js';
 
 /**
  * 1, or 2 once an item has a title under it: version 1 apps would keep `under` and print the sheet without it, so they
- * must refuse the file. 3 once its title block has words of its own (`block.texts`), for the same reason. A sheet without
- * either is still written as 1; one with typed words among its items too, as those show as an empty box. (electron/sheet-store.cjs has the same number.)
+ * must refuse the file. 3 once its title block has words of its own (`block.texts`), for the same reason; 4 once any of its words are
+ * in handwriting, which they would print in Arial. A sheet with none of these is still written as 1; one with typed words among its
+ * items too, as those show as an empty box. (electron/sheet-store.cjs has the same number.)
  */
-export const SHEET_VERSION = 3;
-const versionFor = (sheet) => (sheet.block?.texts ? 3 : [...sheet.items, ...(sheet.frozen?.items || [])].some((i) => i.under) ? 2 : 1);
+export const SHEET_VERSION = 4;
+function versionFor(sheet) {
+  const items = [...sheet.items, ...(sheet.frozen?.items || [])];
+  if (items.some(isHandItem) || sheet.block?.texts?.some(isHand)) return 4;
+  return sheet.block?.texts ? 3 : items.some((i) => i.under) ? 2 : 1;
+}
 
 /** On paper, when enlarging keeps line widths. */
 export const DEFAULT_LINE_MM = 0.5;
@@ -82,13 +88,14 @@ function readInk(raw) {
 function checkWords(raw, what) {
   if (!isObject(raw) || !isText(raw.text) || !isPositive(raw.width) || !isPositive(raw.height)) damaged(what);
   if (!Number.isInteger(raw.lines) || raw.lines < 1 || !isBool(raw.bold) || !isText(raw.align)) damaged(what);
-  if (!ALIGNS.includes(raw.align)) newer('a way to set text');
+  if (!ALIGNS.includes(raw.align) || (has(raw, 'lettering') && !LETTERINGS.includes(raw.lettering))) newer('a way to set text');
+  if (isHand(raw) && !Number.isInteger(raw.seed)) damaged(what);
   return raw;
 }
 function readBlockText(raw) {
   checkWords(raw, 'its title block');
   if (!isPoint(raw) || !isPositive(raw.scale)) damaged('its title block');
-  return raw;
+  return isHand(raw) ? { ...raw, ink: readInk(field(raw, 'ink', {}, isObject)), lineWidthMm: field(raw, 'lineWidthMm', DEFAULT_LINE_MM, isPositive) } : raw;
 }
 
 /** A known kind has all it needs; another is kept as it is. */
@@ -140,13 +147,15 @@ function readBlock(raw) {
   if (!isObject(raw) || !isText(raw.svg) || !isRoom(raw.room) || !isPositive(raw.w) || !isPositive(raw.h)) damaged(what);
   if (!Array.isArray(raw.viewBox) || raw.viewBox.length !== 4 || !raw.viewBox.every(isNumber)) damaged(what);
   field(raw, 'from', null, isText);
-  field(raw, 'texts', [], Array.isArray).forEach(readBlockText);
-  return { ...raw, name: field(raw, 'name', '', isText), svg: recleanBlock(raw) ?? damaged(what) };
+  const texts = field(raw, 'texts', [], Array.isArray).map(readBlockText);
+  if (texts.some(isHand) && !areLetters(raw.letters)) damaged(what);
+  return { ...raw, ...(has(raw, 'texts') ? { texts } : {}), name: field(raw, 'name', '', isText), svg: recleanBlock(raw) ?? damaged(what) };
 }
 
 function readFrozen(raw) {
   if (!isObject(raw) || !isObject(raw.pages)) damaged('its frozen ink');
   for (const p of Object.values(raw.pages)) if (p !== null && (!isObject(p) || !Array.isArray(p.strokes))) damaged('its frozen ink');
+  field(raw, 'letters', null, areLetters);
   return has(raw, 'items') ? { ...raw, items: readItems(field(raw, 'items', [], Array.isArray)) } : raw;
 }
 
@@ -201,7 +210,7 @@ export function newSheetId(now = Date.now(), random = Math.random) {
   return `s${now.toString(36)}${Math.floor(random() * 36 ** 4).toString(36).padStart(4, '0')}`;
 }
 
-/** The sheet as its file's text: easy to read, with an item's stroke ids, and each frozen stroke as in a PageDoc, on one line. */
+/** The sheet as its file's text: easy to read, with an item's stroke ids, each frozen stroke as in a PageDoc, and each letter it keeps, on one line. */
 export function serializeSheet(sheet) {
   // These are written as marks, then swapped in. A mark holds a control character JSON always escapes in real text.
   const lines = [];
@@ -209,8 +218,10 @@ export function serializeSheet(sheet) {
   const short = (o, keys) => ({ ...o, ...Object.fromEntries(keys.filter((k) => Array.isArray(o[k])).map((k) => [k, oneLine(o[k])])) });
   const write = (list) => list.map((item) => ({ ...short(item, ['hidden', 'only']), source: short(item.source, ['ids']) }));
   const items = write(sheet.items);
-  const frozen = sheet.frozen && { ...sheet.frozen, ...(sheet.frozen.items ? { items: write(sheet.frozen.items) } : {}), pages: Object.fromEntries(Object.entries(sheet.frozen.pages)
+  const kept = (o) => (o.letters ? { letters: { ...o.letters, letters: Object.fromEntries(Object.entries(o.letters.letters).map(([ch, list]) => [ch, oneLine(list)])) } } : {});
+  const frozen = sheet.frozen && { ...sheet.frozen, ...kept(sheet.frozen), ...(sheet.frozen.items ? { items: write(sheet.frozen.items) } : {}), pages: Object.fromEntries(Object.entries(sheet.frozen.pages)
     .map(([key, p]) => [key, p && { ...p, strokes: p.strokes.map(oneLine) }])) };
-  const text = JSON.stringify({ ...sheet, version: versionFor(sheet), items, frozen }, null, 2);
+  const block = sheet.block ? { block: { ...sheet.block, ...kept(sheet.block) } } : {};
+  const text = JSON.stringify({ ...sheet, ...block, version: versionFor(sheet), items, frozen }, null, 2);
   return `${text.replace(/"\\u0001(\d+)"/g, (_, i) => lines[i])}\n`;
 }

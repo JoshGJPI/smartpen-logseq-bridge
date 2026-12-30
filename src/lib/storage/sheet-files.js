@@ -21,5 +21,9 @@ export const readSheetFile = async (root, id) => unwrap(await api().read(root, i
 
 export const writeSheetFile = async (root, id, text, { create = false } = {}) => unwrap(await api().save(root, id, text, { create }));
 
+/** One's own handwritten letters (electron/letter-store.cjs): the file's text, or null when there is none. */
+export const readLettersFile = async (root) => unwrap(await api().readLetters(root));
+export const writeLettersFile = async (root, text) => unwrap(await api().saveLetters(root, text));
+
 /** To the Recycle Bin. */
 export const trashSheetFile = async (root, id) => unwrap(await api().trash(root, id));

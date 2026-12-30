@@ -20,6 +20,7 @@ const relinkCache = require('./relink-cache.cjs');
 const timelinePages = require('./timeline-pages.cjs');
 const scanCache = require('./scan-cache.cjs');
 const sheetStore = require('./sheet-store.cjs');
+const letterStore = require('./letter-store.cjs');
 
 const {
   parseBookKey, requireBookKey, requirePageId, pagesDir, writeFileAtomic, createLock, readSidecarJson,
@@ -1079,6 +1080,9 @@ ipcMain.handle('sheets:list', ipcSafe(async (root) => sheetStore.listSheets(root
 ipcMain.handle('sheets:read', ipcSafe(async (root, id) => sheetStore.readSheetText(root, id)));
 ipcMain.handle('sheets:save', ipcSafe(async (root, id, text, opts) => sheetStore.saveSheetText(root, id, text, { create: !!(opts && opts.create) })));
 ipcMain.handle('sheets:trash', ipcSafe(async (root, id) => sheetStore.trashSheet(root, id, (file) => shell.trashItem(path.resolve(file)))));
+// <dataRoot>/lettering/letters.json: one's own letters, for typed words on sheets. Rules in electron/letter-store.cjs.
+ipcMain.handle('letters:read', ipcSafe(async (root) => letterStore.readLettersText(root)));
+ipcMain.handle('letters:save', ipcSafe(async (root, text) => letterStore.saveLettersText(root, text)));
 
 // ===== Print to PDF, or to a printer =====
 // The renderer builds a self-contained HTML document (src/lib/print/print-html.js:

@@ -12,7 +12,7 @@
   import { canEditItem, setLocked } from '$lib/sheets/edits.js';
   import { hiddenStrokes } from '$lib/sheets/hide.js';
   import { isKnownSource, sourceText, sourceProblem } from '$lib/sheets/source.js';
-  import { isWords, wordsSvg } from '$lib/sheets/words.js';
+  import { isWords, itemWordsSvg } from '$lib/sheets/words.js';
   import { SHEET_UNITS as U } from '$lib/sheets/layout.js';
   import { itemThumb } from '$lib/sheets/thumb.js';
   import { pageLabel } from '../../utils/formatting.js';
@@ -30,8 +30,8 @@
     };
   });
 
-  const wordsThumb = ({ item, box: b }) =>
-    `<svg viewBox="0 0 ${b.w * U} ${b.h * U}" width="76" height="56">${wordsSvg(item.source, { x: 0, y: 0, scale: item.scale })}</svg>`;
+  const wordsThumb = ({ item, ink, box: b }) =>
+    `<svg viewBox="0 0 ${b.w * U} ${b.h * U}" width="76" height="56">${itemWordsSvg(item, ink, { x: 0, y: 0 }, $sheet)}</svg>`;
 
   let anchor = null; // the last row clicked without Shift, where a run of rows starts
   /** As in any list: Ctrl one more or one less, Shift all from the last one clicked. */

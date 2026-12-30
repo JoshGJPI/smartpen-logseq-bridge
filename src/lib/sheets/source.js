@@ -46,6 +46,7 @@ export function sourceText(source, pageName) {
 
 /** Why an item has no ink to show ('' = it has). `state`: stores/sheet-ink.js; `gone`: the page itself is. */
 export function sourceProblem({ state, gone }, source) {
+  if (source.kind === 'text' && state !== 'loading') return { missing: 'Your letters are not in this data folder', failed: 'Your letters can’t be read' }[state] || '';
   if (state === 'missing') return gone || source.kind === 'page' ? 'Its page is gone' : source.kind === 'sketch' ? 'The sketch is gone' : 'Its strokes are gone';
   return { loading: 'Loading…', failed: 'Its page can’t be read', unknown: 'Needs a newer version of the app' }[state] || '';
 }

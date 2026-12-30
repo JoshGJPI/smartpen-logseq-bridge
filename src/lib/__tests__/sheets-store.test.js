@@ -20,6 +20,7 @@ import { placedItems } from '$stores/sheet-ink.js';
 import { startViewHistory, stopViewHistory, clearViewHistory, goBack } from '$stores/view-history.js';
 import { takeBlockSheet } from '$stores/sheet-block.js';
 import { setTitle, setLocked, setPaper, setWords } from '$lib/sheets/edits.js';
+import { clearLetters, saveLetters, newWordsLettering, letterSet } from '$stores/letters.js';
 
 registerConfirmHost();
 let files;
@@ -259,5 +260,66 @@ describe('another sheet as the title block', () => {
     delete files[`/a|${maker}`];
     expect((await takeBlockSheet(maker, 'One')).message).toMatch(/the sheet is gone/);
     expect(get(S.sheet)).toBe(was);
+  });
+});
+
+describe('words in one’s own letters', () => {
+  /** Invented: every character of `chars` is one slanted stroke, `w` wide. */
+  const letters = (chars, w = 100) => ({ version: 1, made: 'x', from: { book: '1', page: '1' }, cap: 200,
+    letters: Object.fromEntries([...chars].map((c) => [c, [1, 2].map((n) => ({ id: `${c}${n}`, w, strokes: [{ xy: [0, 0, w, -200 + n] }] }))])) });
+  let stored;
+  const addHand = (text) => {
+    newWordsLettering.set('hand');
+    A.addWordsToSheet({ id: 'text', label: 'Words', text });
+    return get(S.sheet).items.at(-1);
+  };
+  const only = () => get(placedItems)[0];
+  beforeEach(() => {
+    stored = null;
+    clearLetters();
+    Object.assign(window.sheetsAPI, { readLetters: async (root) => ok(root === '/a' ? stored : null), saveLetters: async (_, text) => { stored = text; return ok(true); } });
+  });
+  it('are missing, never Arial, until letters are saved; then they are drawn, and follow the letters', async () => {
+    expect(addHand('AB').source).toMatchObject({ lettering: 'hand', seed: expect.any(Number) });
+    await settle();
+    expect(only()).toMatchObject({ state: 'missing', ink: null });
+    await A.freezeOpenSheet();
+    expect(get(S.sheet).frozen).toBeFalsy(); // nothing to keep a copy of
+    expect(await saveLetters(letters('AB'))).toBe('');
+    expect(only().state).toBe('ok');
+    await saveLetters(letters('AB', 60));
+    expect(only().ink.letters.letters.A[0].w).toBe(60);
+    expect(get(unsavedChanges)).toBe(false);
+  });
+  it('a frozen sheet and a title block keep the letters they have; Update it takes the new ones', async () => {
+    await saveLetters(letters('ABC'));
+    addHand('AB');
+    const maker = get(S.openSheetId);
+    await A.freezeOpenSheet();
+    await saveLetters(letters('ABC', 60));
+    expect(only().ink.letters.letters.A[0].w).toBe(100);
+    expect(onDisk()).toMatchObject({ version: 4 });
+    await A.createSheet({ name: 'Two', w: 18, h: 24 }); await settle();
+    addHand('{{project}}');
+    const two = get(S.openSheetId);
+    await A.createSheet({ name: 'Three', w: 18, h: 24 }); await settle();
+    const w = () => get(S.sheet).block.letters.letters.A[0].w;
+    expect(await takeBlockSheet(two, 'Two')).toMatchObject({ ok: true });
+    await saveLetters(letters('ABC', 80));
+    expect(w()).toBe(60);
+    await takeBlockSheet(two, 'Two', { keepRoom: true });
+    expect(w()).toBe(80);
+    await takeBlockSheet(maker, 'One'); // frozen: its own copy
+    expect(w()).toBe(100);
+  });
+  it('a damaged file is said, and another data folder has its own letters', async () => {
+    stored = '{ nonsense';
+    addHand('AB');
+    await settle();
+    expect(only().state).toBe('failed');
+    stored = null;
+    clearLetters();
+    expect(get(letterSet).state).toBe('none');
+    expect(get(newWordsLettering)).toBe('arial');
   });
 });

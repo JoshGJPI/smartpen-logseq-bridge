@@ -5,7 +5,8 @@
  */
 import { sheetSvgFile } from './html.js';
 import { sheetDims } from './sizes.js';
-import { isWords } from './words.js';
+import { isWords, isHand, isHandItem } from './words.js';
+import { lettersFor } from './letters.js';
 import { itemBox, inkGeo } from './layout.js';
 import { readBlock } from './title-block.js';
 
@@ -27,10 +28,12 @@ export function blockFromSheet(maker, inkOf, sheet, id) {
   const texts = words.map((item) => {
     const { x, y } = itemBox(item, inkGeo(inkOf(item), item));
     const { kind: _, ...source } = item.source;
-    return { ...source, x, y, scale: item.scale };
+    return { ...source, x, y, scale: item.scale, ...(isHand(source) ? { ink: item.ink, lineWidthMm: maker.lineWidthMm } : {}) };
   });
+  const byHand = words.filter(isHandItem);
+  const letters = byHand.length ? lettersFor(inkOf(byHand[0]).letters, byHand.map((i) => i.source.text)) : null;
   const { w, h } = sheetDims(maker);
-  const res = readBlock(sheetSvgFile(rest, inkOf, { paper: false }), maker.name, sheet, { texts });
+  const res = readBlock(sheetSvgFile(rest, inkOf, { paper: false }), maker.name, sheet, { texts, letters });
   if (!res.ok) return /too (large|detailed)/.test(res.message) ? { ok: false, message: 'There is too much ink on it for a title block.' } : res;
   return { ...res, block: { ...res.block, w, h, from: id } };
 }

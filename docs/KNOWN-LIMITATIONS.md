@@ -180,7 +180,12 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - **A sheet as a title block** is laid at its own size: made on 24 × 36 it can't be used on another size, and a smaller sheet goes bottom right. "Room it
   needs" is guessed for a strip at the right; set it by hand for another shape. Sheets using a block don't follow it until Update it is pressed on each.
 - **Paper size** is in inches only, 4 to 100 a side; a very large PNG is offered only at the resolutions that fit in one picture.
-- Typed text is Arial, one paragraph, with no line breaks of one's own; it isn't edited on the sheet itself but in the properties.
+- Typed text is one paragraph, with no line breaks of one's own; it isn't edited on the sheet itself but in the properties.
+- **Handwriting**: letters are read only from a page in the standard layout, which has no place for `$ % * + ; = ~` and the backtick; those are written in Arial. Another layout is a
+  change in code (`letter-page.js` takes one, nothing offers it). One set of letters for a data folder.
+- Letters stand side by side by their own width: no kerning and no joined writing. A copy written larger than the others stands out; leave it out in My letters….
+- The strip, captions and titles under items stay in Arial, and handwritten words are not among the items whose lines are set together.
+- No font file for other programs. Files hold handwriting as lines, so its words can't be searched or selected in a PDF.
 - Strip text is fitted with Arial's widths; other scripts are estimated.
 - A known length scales the whole item by one number, so a sketch drawn out of proportion is right only along that length.
 - A title's words are the item's title on one line; long ones run on past the drawing.

@@ -5,10 +5,11 @@
   import { moveTo, isInside } from '$lib/sheets/layout.js';
   import { drawArea, hasBorder } from '$lib/sheets/sizes.js';
   import { fieldsIn } from '$lib/sheets/title-block.js';
-  import { MAX_WORDS } from '$lib/sheets/words.js';
+  import { MAX_WORDS, isHand } from '$lib/sheets/words.js';
   import Segmented from '../ui/Segmented.svelte';
   import TextButton from '../ui/TextButton.svelte';
   import InchField from './InchField.svelte';
+  import WordsHand from './WordsHand.svelte';
 
   /** One of stores/sheet-ink.js placedItems. */
   export let placed;
@@ -52,10 +53,11 @@
 {#if !isInside(box, drawArea($sheet))}<p class="hint">It goes past the {hasBorder($sheet) ? 'dashed line' : 'margin'}.</p>{/if}
 
 <h4>Look</h4>
+<WordsHand {placed} {off} />
 <Segmented label="Side" value={words.align} onChange={(align) => set({ align })}
   items={[{ id: 'left', label: 'Left', disabled: off }, { id: 'center', label: 'Centered', disabled: off }, { id: 'right', label: 'Right', disabled: off }]} />
-<Segmented label="Weight" value={words.bold ? 'bold' : 'plain'} onChange={(v) => set({ bold: v === 'bold' })}
-  items={[{ id: 'plain', label: 'Plain', disabled: off }, { id: 'bold', label: 'Bold', disabled: off }]} />
+{#if !isHand(words)}<Segmented label="Weight" value={words.bold ? 'bold' : 'plain'} onChange={(v) => set({ bold: v === 'bold' })}
+  items={[{ id: 'plain', label: 'Plain', disabled: off }, { id: 'bold', label: 'Bold', disabled: off }]} />{/if}
 
 <style>
   .locked { display: flex; align-items: center; margin: -4px 0 8px; color: var(--text-soft); }

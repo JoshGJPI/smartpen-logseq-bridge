@@ -15,6 +15,8 @@
   import SheetBar from './SheetBar.svelte';
   import SheetStage from './SheetStage.svelte';
   import SheetProps from './SheetProps.svelte';
+  import { lettersDialog } from '$stores/letters.js';
+  import LettersDialog from './LettersDialog.svelte';
   import TextButton from '../ui/TextButton.svelte';
 
   let stage;
@@ -78,6 +80,10 @@
     {#key $openSheetId}<SheetStage bind:this={stage} bind:zoom />{/key}
     <SheetProps />
   </div>
+{/if}
+
+{#if $lettersDialog}
+  <LettersDialog onClose={() => lettersDialog.set(null)} onSaved={() => { const { then } = $lettersDialog; lettersDialog.set(null); then?.(); }} />
 {/if}
 
 <style>
