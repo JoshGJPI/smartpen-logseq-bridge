@@ -32,7 +32,8 @@ import { writable, get } from 'svelte/store';
 import { getPage, getBackgroundImage } from '../lib/storage/local-store.js';
 import { readJson, write } from '../lib/safe-storage.js';
 import { normalizePrintOptions, resolveSheet } from '../lib/print/print-layout.js';
-import { buildPrintHtml, printFrame } from '../lib/print/print-html.js';
+import { profileForStyle } from '../lib/line-styles.js';
+import { buildPrintHtml, printFrame, hasPressureInk } from '../lib/print/print-html.js';
 import { addRefs, removeRefs, refKey, isSelectionItem } from '../lib/print/print-list.js';
 import { selectionItems, selectionPrintPage } from '../lib/print/print-selection.js';
 import { isProjectItem, projectPagePlan, projectPrintPage } from '../lib/print/print-project.js';
@@ -71,6 +72,9 @@ export const printDialog = writable({ open: false, pages: [], fromList: false })
  */
 export const printList = writable([]);
 
+/** Whether the job last built has Pressure ink: only then does the dialog offer a style for it. */
+export const printHasPressure = writable(false);
+
 /** The dialog's choices, remembered between prints. */
 export const printOptions = writable(normalizePrintOptions(readJson(OPTIONS_KEY, {})));
 
@@ -82,21 +86,26 @@ export function setPrintOptions(patch) {
   });
 }
 
+function forgetPages() {
+  loaded.clear();
+  printHasPressure.set(false);
+}
+
 /** One-off print of these pages (the print list is left alone). */
 export function openPrintDialog(pages) {
-  loaded.clear();
+  forgetPages();
   const list = addRefs([], pages);
   if (list.length) printDialog.set({ open: true, pages: list, fromList: false });
 }
 
 /** Open the dialog on the print list. */
 export function openPrintList() {
-  loaded.clear();
+  forgetPages();
   printDialog.set({ open: true, pages: get(printList), fromList: true });
 }
 
 export function closePrintDialog() {
-  loaded.clear();
+  forgetPages();
   printDialog.set({ open: false, pages: [], fromList: false });
 }
 
@@ -317,7 +326,8 @@ async function buildJob(items, opts, docTitle, onProgress) {
   onProgress(items.length, items.length);
 
   const sheet = resolveSheet(pages.filter((p) => p.frame), opts);
-  const html = buildPrintHtml(pages, { ...opts, sheet, sketchProfile: get(sketchProfile), docTitle });
+  printHasPressure.set(hasPressureInk(pages));
+  const html = buildPrintHtml(pages, { ...opts, sheet, sketchProfile: profileForStyle(opts.pressureStyle, get(sketchProfile)), docTitle });
   return { html, sheet, docTitle, opts };
 }
 

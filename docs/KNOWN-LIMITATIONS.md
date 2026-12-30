@@ -100,7 +100,7 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
   from any notebook; one sheet layout per job, so a mixed Letter + A5 list prints 1 per sheet. 2 per sheet is side by side only; no sheet numbers.
   Preview (v3.9.0): the real PDF, rebuilt on every change from pages read once per dialog, so a redraw takes longer as
   the list grows (not measured past a handful of pages); a list with selected strokes is unchecked in the app. Line width is millimetres on the sheet (`lineWidthMm`), not a multiplier, so shrunk pages print
-  as heavy as full-size ones.
+  as heavy as full-size ones. The thinnest settings (Fine at 0.05 mm has lines of 0.01 mm) were not tried on paper; a printer may drop them.
   The Editor's selected strokes go into the print list (header Print, or the dialog's Selected strokes section) and print
   from memory (`lib/print/print-selection.js`), each on its page's full paper, as ink only (a transcript can't be matched
   to a selection); a floating pasted copy has no page and is skipped. An item is a copy taken when added: later canvas

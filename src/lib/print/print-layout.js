@@ -16,6 +16,7 @@
  */
 
 import { isQuarterTurn } from '../page-orientation.js';
+import { LINE_STYLES } from '../line-styles.js';
 
 /** Inches per Ncode unit (8 × 7 / 600 in; the same unit web_pen_sdk uses). */
 export const NCODE_INCH = (8 * 7) / 600;
@@ -56,9 +57,13 @@ export const INK_SCALES = Object.freeze(['fit', 'actual']);
 /**
  * Printed pen line width in millimetres ON THE SHEET, whatever the page's scale:
  * a Letter page shrunk into half a sheet prints its lines as thick as one at full
- * size. 0.5 mm is the reader's own width at true size. Heavier survives a photocopy.
+ * size. 0.5 mm is the reader's own width at true size. Heavier survives a photocopy; the thinnest are for
+ * Pressure ink, which prints several times as wide where the pen was pressed.
  */
-export const LINE_WIDTH_MM = Object.freeze({ min: 0.2, max: 1.5, step: 0.05, default: 0.5 });
+export const LINE_WIDTH_MM = Object.freeze({ min: 0.05, max: 1.5, step: 0.05, default: 0.5 });
+
+/** How Pressure ink prints: the app's own Pressure ink settings, or one of the styles sheets have (line-styles.js). */
+export const PRESSURE_STYLES = Object.freeze(['own', ...LINE_STYLES.map((s) => s.id)]);
 
 /** The v3.8.0 Fine / Normal / Bold choice, read back from an older saved preference. */
 const LEGACY_LINE_WEIGHT_MM = Object.freeze({ fine: 0.35, normal: 0.5, bold: 0.8 });
@@ -205,6 +210,7 @@ export function normalizePrintOptions(raw) {
     lineWidthMm: o.lineWidthMm != null
       ? clampLineWidthMm(o.lineWidthMm)
       : Object.hasOwn(LEGACY_LINE_WEIGHT_MM, o.lineWeight) ? LEGACY_LINE_WEIGHT_MM[o.lineWeight] : LINE_WIDTH_MM.default,
+    pressureStyle: PRESSURE_STYLES.includes(o.pressureStyle) ? o.pressureStyle : 'own',
     background: o.background === true,
     labels: o.labels !== false,
     openWhenDone: o.openWhenDone !== false

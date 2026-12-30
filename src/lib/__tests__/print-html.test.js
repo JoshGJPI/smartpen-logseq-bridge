@@ -3,8 +3,10 @@
  * lines and the flow of items onto sheets.
  */
 import { describe, it, expect } from 'vitest';
-import { printFrame, inkSvg, lineWidthFactor, transcriptHtml, buildPrintHtml, escapeHtml } from '$lib/print/print-html.js';
+import { printFrame, inkSvg, lineWidthFactor, transcriptHtml, buildPrintHtml, escapeHtml, hasPressureInk } from '$lib/print/print-html.js';
 import { sheetFor, normalizePrintOptions } from '$lib/print/print-layout.js';
+import { profileForStyle } from '$lib/line-styles.js';
+import { DEFAULT_SKETCH_PROFILE } from '$lib/sketch-width.js';
 
 const PAPER = { x0: 0, y0: 0, x1: 60, y1: 90 };
 const stroke = (points, extra = {}) => ({ id: 's' + points[0][0], startTime: 0, endTime: 0, points, ...extra });
@@ -55,6 +57,38 @@ describe('inkSvg', () => {
     const sk = { ...page, strokes: [stroke([[0, 0, 1, 500], [10, 10, 2, 500]], { sketch: true })] };
     const width = (svg) => Number(svg.match(/<path d="[^"]+" stroke-width="([\d.]+)"/)[1]);
     expect(width(inkSvg(sk, 1, { lineWidthMm: 1 }))).toBeCloseTo(2 * width(inkSvg(sk, 1, { lineWidthMm: 0.5 })), 2);
+  });
+
+  describe('Pressure ink at the thin end', () => {
+    const forces = Array.from({ length: 40 }, (_, i) => [i, i % 3, i, 60 + i * 20]);
+    const mixed = { ...page, strokes: [stroke(forces, { sketch: true }), stroke([[0, 5], [9, 5]])] };
+    const widths = (svg) => [...svg.matchAll(/<path d="[^"]+" stroke-width="([\d.]+)"/g)].map((m) => Number(m[1]));
+    const plain = (svg) => Number(svg.match(/<g fill="none"[^>]*stroke-width="([\d.]+)"/)[1]);
+
+    it('keeps its steps from thin to thick at 0.05 mm', () => {
+      const at = (mm) => new Set(widths(inkSvg(mixed, 1, { lineWidthMm: mm }))).size;
+      expect(at(0.05)).toBeGreaterThan(20);
+      expect(at(0.05)).toBeGreaterThanOrEqual(at(0.5) * 0.9);
+    });
+
+    it('a style changes only Pressure ink; the app’s own settings change nothing', () => {
+      const own = inkSvg(mixed, 1, { lineWidthMm: 0.2, sketchProfile: DEFAULT_SKETCH_PROFILE });
+      expect(inkSvg(mixed, 1, { lineWidthMm: 0.2, sketchProfile: profileForStyle('own', DEFAULT_SKETCH_PROFILE) })).toBe(own);
+      const fine = inkSvg(mixed, 1, { lineWidthMm: 0.2, sketchProfile: profileForStyle('fine') });
+      expect(Math.max(...widths(fine))).toBeLessThan(Math.max(...widths(own)) / 3);
+      expect(plain(fine)).toBe(plain(own));
+    });
+
+    it('is never rounded away, however much the page is enlarged', () => {
+      const svg = inkSvg(mixed, 40, { lineWidthMm: 0.05, sketchProfile: profileForStyle('fine') });
+      expect(Math.min(...widths(svg), plain(svg))).toBeGreaterThan(0);
+    });
+  });
+
+  it('knows a job with Pressure ink: a page, a project’s bands, a sketch in its text', () => {
+    const [flat, pressed] = [[{ points: [] }], [{ points: [] }, { sketch: true }]];
+    expect(hasPressureInk([{ strokes: flat }, { bands: [{ strokes: flat }] }, { blocks: [[{ text: 'a' }, { ink: { strokes: flat } }]] }, {}])).toBe(false);
+    for (const p of [{ strokes: pressed }, { bands: [{ strokes: pressed }] }, { blocks: [[{ text: 'a' }, { ink: { strokes: pressed } }]] }]) expect(hasPressureInk([{ strokes: flat }, p])).toBe(true);
   });
 
   it('draws the background only when asked', () => {

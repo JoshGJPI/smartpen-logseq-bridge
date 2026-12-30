@@ -119,7 +119,7 @@ describe('resolveSheet', () => {
 describe('normalizePrintOptions', () => {
   it('defaults', () => {
     expect(normalizePrintOptions(null)).toEqual({
-      content: 'strokes', projectContent: 'ink', paper: 'letter', layout: 'auto', inkScale: 'fit', lineWidthMm: 0.5,
+      content: 'strokes', projectContent: 'ink', paper: 'letter', layout: 'auto', inkScale: 'fit', lineWidthMm: 0.5, pressureStyle: 'own',
       background: false, labels: true, openWhenDone: true
     });
   });
@@ -131,11 +131,18 @@ describe('normalizePrintOptions', () => {
   });
 
   it('clamps the line width to the slider and snaps it to the step', () => {
-    expect(normalizePrintOptions({ lineWidthMm: 0 }).lineWidthMm).toBe(0.2);
+    expect(normalizePrintOptions({ lineWidthMm: 0 }).lineWidthMm).toBe(0.05);
+    expect(normalizePrintOptions({ lineWidthMm: 0.1 }).lineWidthMm).toBe(0.1);
+    expect(normalizePrintOptions({ lineWidthMm: 0.2 }).lineWidthMm).toBe(0.2); // the lowest there was before
     expect(normalizePrintOptions({ lineWidthMm: 9 }).lineWidthMm).toBe(1.5);
     expect(normalizePrintOptions({ lineWidthMm: 0.62 }).lineWidthMm).toBe(0.6);
     expect(normalizePrintOptions({ lineWidthMm: '0.8' }).lineWidthMm).toBe(0.8);
     expect(clampLineWidthMm(NaN)).toBe(0.5);
+  });
+
+  it('keeps a Pressure ink style it knows; anything else is the app’s own settings', () => {
+    for (const id of ['own', 'fine', 'medium', 'brush']) expect(normalizePrintOptions({ pressureStyle: id }).pressureStyle).toBe(id);
+    for (const id of ['crayon', null, 3, undefined]) expect(normalizePrintOptions({ pressureStyle: id }).pressureStyle).toBe('own');
   });
 
   it('reads an older Fine / Normal / Bold choice as a width', () => {

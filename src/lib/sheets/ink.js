@@ -13,6 +13,7 @@
  * hold a constant 127) has no pressure to follow and gets an even line.
  */
 import { NOMINAL_FRAME, rotatePoint, rotateBox, normalizeRotation } from '../page-orientation.js';
+export { LINE_STYLES, profileForStyle } from '../line-styles.js';
 import { normalizeProfile, widthsForPressures, seriesHasVariation } from '../sketch-width.js';
 import { NCODE_INCH } from '../print/print-layout.js';
 import { curveHandles, bulge, partOfCubic } from './curve.js';
@@ -34,20 +35,6 @@ const SHORTEST_MM = 0.4;
 const CURVE_MM = 0.04;
 /** Beyond this enlargement neither gets finer. */
 const MAX_DETAIL = 16;
-
-/** The sheet's own pressure styles. The app's default is made for handwriting and fills a drawing's hatching solid. */
-export const LINE_STYLES = Object.freeze([
-  { id: 'fine', label: 'Fine', profile: { minWidth: 0.05, maxWidth: 0.45, gamma: 1.2, pressureFloor: 20, pressureCeil: 550, smoothing: 3, slewLimit: 0.12, flatWidth: 0.17 } },
-  { id: 'medium', label: 'Medium', profile: { minWidth: 0.08, maxWidth: 0.8, gamma: 1.5, pressureFloor: 40, pressureCeil: 650, smoothing: 5, slewLimit: 0.15, flatWidth: 0.17 } },
-  { id: 'brush', label: 'Brush', profile: { minWidth: 0.06, maxWidth: 1.3, gamma: 1.6, pressureFloor: 60, pressureCeil: 600, smoothing: 5, slewLimit: 0.25, flatWidth: 0.17 } }
-]);
-
-/** A copy of a style's profile; `own` is the app's Pressure ink settings (style id 'own'). */
-export function profileForStyle(id, own = null) {
-  if (id === 'own') return normalizeProfile(own);
-  const s = LINE_STYLES.find((x) => x.id === id) || LINE_STYLES[0];
-  return { ...s.profile };
-}
 
 const box = () => ({ x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
 function grow(b, x0, y0, x1 = x0, y1 = y0) {

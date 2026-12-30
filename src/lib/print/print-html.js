@@ -72,6 +72,8 @@ export function escapeHtml(s) {
 }
 
 const r3 = (n) => String(Math.round(n * 1000) / 1000);
+/** A line width: more places when tiny, or a fine line on a much enlarged page would round to nothing. */
+const rWidth = (n) => (n < 0.05 ? String(Math.round(n * 1e6) / 1e6) : r3(n));
 
 /** Millimetres on paper per SVG user unit at true size (Ncode × NCODE_SCALE). */
 const MM_PER_UNIT = (NCODE_INCH * 25.4) / NCODE_SCALE;
@@ -115,12 +117,12 @@ export function inkSvg(page, scale, opts = {}) {
     body += `<image href="${escapeHtml(bg.dataUrl)}" x="${r3(x)}" y="${r3(y)}" width="${r3(bw)}" height="${r3(bh)}" preserveAspectRatio="none"/>`;
   }
 
-  const base = r3(DEFAULT_STROKE_WIDTH * weight);
+  const base = rWidth(DEFAULT_STROKE_WIDTH * weight);
   let paths = '';
   for (const stroke of page.strokes || []) {
     if (stroke.sketch) {
       for (const run of strokeToWidthRuns(stroke, bounds, opts.sketchProfile)) {
-        paths += `<path d="${run.d}" stroke-width="${r3(run.width * weight)}"/>`;
+        paths += `<path d="${run.d}" stroke-width="${rWidth(run.width * weight)}"/>`;
       }
     } else {
       const d = strokeToPathD(stroke, bounds);
@@ -132,6 +134,13 @@ export function inkSvg(page, scale, opts = {}) {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${r3(shown.x1)} ${r3(shown.y1)}" ` +
     `width="${r3(paper.widthIn * scale)}in" height="${r3(paper.heightIn * scale)}in">${body}</svg>`;
+}
+
+/** Has the job any Pressure ink to draw: on a page, in a project's bands, or in a sketch among its text? */
+export function hasPressureInk(pages) {
+  const any = (strokes) => (strokes || []).some((s) => s.sketch);
+  return (pages || []).some((p) => any(p.strokes) || (p.bands || []).some((b) => any(b.strokes))
+    || (p.blocks || []).some((lines) => lines.some((l) => l.ink && any(l.ink.strokes))));
 }
 
 /** A task box drawn in SVG (no font needs to carry ☐ / ☑). */

@@ -6,6 +6,23 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Unreleased — Print: thinner lines for drawings (December 2026)
+
+Josh printed an enlarged Pressure ink drawing at the lowest Line width, 0.20 mm, and its hatching still filled in to black.
+
+- **Enlarging was not the cause**: line width on the sheet is the same at any size. The app's Pressure ink settings are made for
+  handwriting, up to 2.2 Ncode units: at 0.20 mm the hardest press still printed 2.1 mm wide.
+- **Line width goes down to 0.05 mm** (was 0.2). The 0.5 default and saved values stay.
+- **Thick and thin**: how Pressure ink prints, as on Sheets (`lib/line-styles.js`, shared): Fine, Medium, Brush, or *My Pressure
+  ink settings*, the default. It thins a drawing without making the handwriting beside it hairlines. Saved as `pressureStyle`; the
+  dialog shows it only when the pages it has loaded hold Pressure ink. Preview, PDF, printer, project bands and sketches in Text
+  all take it from `buildJob()`.
+- Defaults print as before: the same document, byte for byte, on 6 invented pages at 4 settings each.
+- Fixed on the way: on a page enlarged some 20 times (a few strokes with no paper to go by) a very thin line was rounded to no width.
+- Compared on a dense invented drawing (PDF, 300 dpi): his settings at 0.20 are solid black, at 0.10 mostly so, at 0.05 the strokes
+  part; Fine at 0.20 keeps strokes apart and the shading dark; **Fine at 0.10 shows separate strokes best**; Fine at 0.05 is
+  pale. Fine at 0.50 looks like his settings at 0.10. Not tried on paper.
+
 ## Unreleased — Sheets: any paper size (December 2026)
 
 Josh asked why the size was a list. It needn't be: a sheet now has a typed width and height, and the common sizes only fill them in.
