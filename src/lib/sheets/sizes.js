@@ -5,7 +5,9 @@
 import { formatInches } from './inches.js';
 
 export const COMMON_SIZES = Object.freeze([
+  { short: 5.5, long: 8.5, as: 'Half Letter' },
   { short: 8, long: 10 },
+  { short: 8.5, long: 11, as: 'Letter' },
   { short: 11, long: 14 },
   { short: 11, long: 17, as: 'Tabloid' },
   { short: 12, long: 18, as: 'ARCH B' },

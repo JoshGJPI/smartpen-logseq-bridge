@@ -31,6 +31,7 @@ describe('sizes', () => {
       expect(COMMON_SIZES[commonFor(d)]).toBe(s);
     }
     expect(commonFor({ w: 22, h: 22 })).toBe(-1);
+    expect([{ w: 11, h: 8.5 }, { w: 5.5, h: 8.5 }].map((d) => COMMON_SIZES[commonFor(d)].as)).toEqual(['Letter', 'Half Letter']);
     expect(new Set(COMMON_SIZES.map((s) => `${s.short}/${s.long}`)).size).toBe(COMMON_SIZES.length);
   });
   it('takes 4 to 100 inches a side', () => {
