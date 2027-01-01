@@ -16,10 +16,11 @@
 
   Rows: lib/pointed-here.js pointedHereRows (every Timeline filter, tag filter by block) and
   lib/pointed-here-panel.js panelGroups (block, task state, tags), from scan records only: nothing
-  here reads a page. The inner box is sticky beside the day heading and scrolls if taller than the
-  feed (`--tf-view-h`, set by TimelineFeed).
+  here reads a page. The inner box is sticky beside the day heading and never scrolls by itself: one
+  taller than the feed (`--tf-view-h`, set by TimelineFeed) moves with it and sticks once its bottom shows.
 
-  The Planner switch puts the day's own planner column under the rows (PlannerDay), or alone here with `points` off.
+  The Planner switch puts the day's own planner column under the rows (PlannerDay), or alone here: written in or not, and with or
+  without notes that point at the day.
 -->
 <script>
   import TagChip from '../tags/TagChip.svelte';
@@ -39,7 +40,7 @@
   import { viewerDirtyPages } from '$stores';
   import TaskBox from '../tasks/TaskBox.svelte';
   import PlannerDay from './PlannerDay.svelte';
-  import { plannerDays } from '$stores/planner-days.js';
+  import { plannerColumns } from '$stores/planner-days.js';
   import { plural } from '$lib/plural.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
@@ -54,6 +55,7 @@
   /** The day is near the view, so the planner column may read its page. */
   export let active = false;
 
+  let height = 0;
   let whole = new Set(); // the rows showing every line
   function showWhole(key) {
     if (!whole.delete(key)) whole.add(key);
@@ -63,7 +65,7 @@
   $: list = pointedHereRows($refsByDay.get(day), day, $pointedHereContext);
   $: panel = panelGroups(list, { ...$pointedHereContext, overrides: $taskOverrides, whole });
   $: notes = points && panel.count > 0;
-  $: columns = planner ? $plannerDays.get(day) || [] : [];
+  $: columns = planner ? $plannerColumns(day) : [];
   $: short = dayShort(day);
 
   const openTitle = (r, aliases) => `Open ${pageLabel(r.book, r.pageId, aliases)} on the Timeline, on the day this was written`;
@@ -84,7 +86,7 @@
 
 {#if notes || columns.length}
 <aside class="php" aria-label="{notes ? 'Notes written on other days that point at' : 'The planner for'} {short}">
-  <div class="php-in">
+  <div class="php-in" bind:offsetHeight={height} style:top="min(0px, calc(var(--tf-view-h, 80vh) - {height}px))">
     {#if notes}
     <h3 class="php-h" title="{panel.count} {plural(panel.count, 'note')} written on other days">Points to {day === today ? 'today' : short}</h3>
 
@@ -141,8 +143,7 @@
   .php { min-width: 0; }
 
   .php-in {
-    position: sticky; top: 0; max-height: calc(var(--tf-view-h, 80vh) - 16px); overflow-y: auto; box-sizing: border-box;
-    padding: 20px 4px 4px 0;
+    position: sticky; box-sizing: border-box; padding: 20px 4px 16px 0;
   }
 
   .php-h { margin: 0 0 6px; font-family: var(--font-head); font-size: 17px; font-weight: 600; line-height: 26px; color: var(--text); }

@@ -6,6 +6,15 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v5.3.1 — The planner's hours on every day (January 2027)
+
+- Josh: the hours should show whether or not notes point at the day. They were drawn only for days with planner ink, so other days had an
+  empty column. Now every day with a heading that a planner covers shows its hours, blank if nothing is written. Not under a tag filter.
+- **The side column has no scroll bar of its own** (Josh: one scroll for the whole feed). A column taller than the window moves with the feed
+  and sticks once its bottom shows.
+- The printed hour labels are about 20 % smaller.
+- Runs of days with nothing written stay one line: no headings are added for blank columns.
+
 ## v5.3.0 — Planner notebooks and the Timeline's Planner column (January 2027)
 
 Josh's 2027 planner (book 3346) arrived; he traced its printed lines and asked to see each day's column beside that day.

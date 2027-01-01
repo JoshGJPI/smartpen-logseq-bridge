@@ -9,6 +9,8 @@
  *
  * The ink itself is read by viewer/PlannerDay.svelte, only for days near the view.
  *
+ * `plannerColumns` is what a day shows: its columns with ink, else its blank one (Josh: the hours always show).
+ *
  * `listIndex` is what the feed's own list shows: while the columns are on screen, the week pages are left out of it, so
  * nothing shows twice (View ▾ → Planner pages in the list brings them back). Only the list: the strip, the counts and the
  * loads keep every stroke. A page stays in the list when no column can show it: a pane too narrow (`plannerRoom`), a page that
@@ -18,10 +20,12 @@ import { writable, derived } from 'svelte/store';
 import { readString, write } from '$lib/safe-storage.js';
 import { getPage } from '$lib/storage/local-store.js';
 import { dayTotals } from '$lib/timeline.js';
-import { inkByDay, weekPageOf, withoutWeekPages } from '$lib/planner.js';
+import { inkByDay, weekPageOf, withoutWeekPages, blankColumn } from '$lib/planner.js';
 import { debug } from '$lib/debug.js';
 import { planners } from './planners.js';
-import { timelineIndexFiltered, timelineDays, timelineShowOnce } from './timeline.js';
+import {
+  timelineIndex, timelineIndexFiltered, timelineDays, timelineShowOnce, timelineExcludedBooks, timelineTypeExcludedBooks, timelineTagFilter
+} from './timeline.js';
 
 const KEY = 'smartpen-timeline-planner';
 
@@ -110,6 +114,18 @@ const plannerInk = derived(
 
 /** day → its planner columns. */
 export const plannerDays = derived(plannerInk, ($ink) => $ink.days);
+
+/** `(day) => columns` to show beside a day. No blank one under a tag filter, which asks for tagged pages only. */
+export const plannerColumns = derived(
+  [plannerShown, plannerDays, planners, timelineIndexFiltered, timelineIndex, timelineExcludedBooks, timelineTypeExcludedBooks, timelineTagFilter],
+  ([$shown, $days, $planners, $index, $raw, $excluded, $byType, $tags]) => (day) => {
+    if (!$shown || !$index) return [];
+    const inked = $days.get(day);
+    if (inked || $tags.size) return inked || [];
+    const blank = blankColumn($planners, day, $index, $raw, new Set([...$excluded, ...$byType].map(String)));
+    return blank ? [blank] : [];
+  }
+);
 
 /** The index the feed's list is made from. */
 export const listIndex = derived(

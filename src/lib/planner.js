@@ -19,7 +19,7 @@
  * milliseconds, so a clock change can't move a date. Pure: no DOM, no stores, no I/O.
  */
 import { addDays, dayKey, dayStart } from './timeline.js';
-import { parseBookKey } from './volumes.js';
+import { parseBookKey, compareBookKeys } from './volumes.js';
 import { pageNumberOfId } from './neo-backgrounds.js';
 
 export const PLANNER_LAYOUT = 'neo-weekly';
@@ -187,6 +187,29 @@ export function plannerDay(planner, day) {
   if (n < 0 || n >= weekCount(planner) * 7) return null;
   const { side, box } = WEEK[n % 7];
   return { page: planner.weekPage + Math.floor(n / 7) * 2 + side, box: { day, ...box } };
+}
+
+/**
+ * The column of a day nothing is known to be written in, so its hours show anyway: `{ key, book, pageId, rev }` as in
+ * stores/planner-days.js, `rev` null while the page has no file. One planner only: the day's own year before a
+ * neighbor's shared week. Null outside every planner, for a notebook in `excluded`, and for a page the filters hide.
+ * @param {{pages?: object}|null} index  the filtered capture-date index
+ * @param {{pages?: object}|null} raw    the whole one
+ */
+export function blankColumn(planners, day, index, raw, excluded = new Set()) {
+  const books = Object.keys(planners || {}).filter((b) => !excluded.has(b) && plannerDay(planners[b], day));
+  const year = Number(String(day).slice(0, 4));
+  const own = (b) => (planners[b].year === year ? 0 : 1);
+  books.sort((a, b) => own(a) - own(b) || compareBookKeys(a, b));
+  for (const book of books) {
+    const { page } = plannerDay(planners[book], day);
+    const find = (i) => Object.keys((i && i.pages) || {})
+      .find((k) => k.startsWith(`${book}/`) && pageNumberOfId(k.slice(book.length + 1)) === page);
+    const key = find(index);
+    if (key) return { key, book, pageId: key.slice(book.length + 1), rev: `${index.pages[key].mtimeMs}:${index.pages[key].size}` };
+    if (!find(raw)) return { key: `${book}/${page}`, book, pageId: String(page), rev: null };
+  }
+  return null;
 }
 
 /** The planner and dated page of a "<bookKey>/<pageId>" when it is a week page, else null. */

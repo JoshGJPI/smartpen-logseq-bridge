@@ -16,12 +16,13 @@ vi.mock('$stores/timeline.js', async () => {
     pages: Object.fromEntries(Object.entries($i.pages).filter(([k]) => !$l || $l.includes(k)))
   });
   const timelineDays = derived(timelineIndexFiltered, ($i) => dayTotals($i));
-  return { timelineIndex, timelineIndexFiltered, timelineDays, timelineShowOnce: w(null), left };
+  return { timelineIndex, timelineIndexFiltered, timelineDays, timelineShowOnce: w(null), left,
+    timelineExcludedBooks: w(new Set()), timelineTypeExcludedBooks: w(new Set()), timelineTagFilter: w(new Set()) };
 });
 
 import { planners } from '../../stores/planners.js';
-import { timelineIndex, timelineShowOnce, left } from '../../stores/timeline.js';
-import { plannerDays, plannerShown, togglePlannerColumn, listIndex, plannerRoom, plannerOnlyDays, togglePlannerInList } from '../../stores/planner-days.js';
+import { timelineIndex, timelineShowOnce, timelineTagFilter, timelineExcludedBooks, left } from '../../stores/timeline.js';
+import { plannerDays, plannerColumns, plannerShown, togglePlannerColumn, listIndex, plannerRoom, plannerOnlyDays, togglePlannerInList } from '../../stores/planner-days.js';
 import { defaultPlanner } from '../planner.js';
 
 const settle = () => new Promise((r) => setTimeout(r, 10));
@@ -54,6 +55,22 @@ describe('plannerDays', () => {
     timelineIndex.set(index({ '3346/34': entry(-1) }));
     await settle();
     expect(h.getPage).toHaveBeenCalledTimes(2);
+  });
+
+  it('a day without planner ink gets its blank column, unless a filter is in the way', () => {
+    const pages = (day) => get(plannerColumns)(day).map((c) => c.pageId);
+    expect(pages('2026-12-29')).toEqual(['34']);   // ink
+    expect(pages('2026-12-30')).toEqual(['34']);   // none that day
+    expect(pages('2027-01-20')).toEqual(['40']);   // no page file yet
+    expect(pages('2026-12-20')).toEqual([]);       // before the book
+    timelineTagFilter.set(new Set(['x']));
+    expect(pages('2027-01-20')).toEqual([]);
+    timelineTagFilter.set(new Set());
+    timelineExcludedBooks.set(new Set(['3346']));
+    expect(pages('2027-01-20')).toEqual([]);
+    timelineExcludedBooks.set(new Set());
+    togglePlannerColumn();
+    expect(pages('2026-12-29')).toEqual([]);
   });
 
   it('a planner the Timeline filters out shows nothing', async () => {

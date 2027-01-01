@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
 import {
   defaultPlanner, normalizePlanner, normalizePlanners, mondayOf, weekCount, monthCount, plannerPage, plannerDay,
-  strokesInBox, dayInk, inkByDay, dayPaper, withoutWeekPages
+  strokesInBox, dayInk, inkByDay, dayPaper, withoutWeekPages, blankColumn
 } from '../planner.js';
 import { addDays } from '../timeline.js';
 
@@ -146,6 +146,26 @@ describe('withoutWeekPages', () => {
   it('the same index when nothing goes', () => {
     expect(withoutWeekPages(index, {})).toBe(index);
     expect(withoutWeekPages(null, { 3346: P27 })).toBeNull();
+  });
+});
+
+describe('blankColumn', () => {
+  const at = { mtimeMs: 5, size: 9 };
+  const raw = { pages: { '3346/36': at, '388/38': at } };
+  it('the page with its file, or the page to come', () => {
+    expect(blankColumn({ 3346: P27 }, '2027-01-05', raw, raw)).toEqual({ key: '3346/36', book: '3346', pageId: '36', rev: '5:9' });
+    expect(blankColumn({ 3346: P27 }, '2027-01-11', raw, raw)).toEqual({ key: '3346/38', book: '3346', pageId: '38', rev: null });
+  });
+  it('nothing outside the book, or for what the filters hide', () => {
+    expect(blankColumn({ 3346: P27 }, '2026-12-27', raw, raw)).toBeNull();
+    expect(blankColumn({}, '2027-01-05', raw, raw)).toBeNull();
+    expect(blankColumn({ 3346: P27 }, '2027-01-05', { pages: {} }, raw)).toBeNull();
+    expect(blankColumn({ 3346: P27 }, '2027-01-11', raw, raw, new Set(['3346']))).toBeNull();
+  });
+  it('a week in two books is its own year’s', () => {
+    const two = { 3346: P27, 3400: defaultPlanner(2028) };
+    expect(blankColumn(two, '2028-01-01', null, null).book).toBe('3400');
+    expect(blankColumn(two, '2027-12-31', null, null).book).toBe('3346');
   });
 });
 

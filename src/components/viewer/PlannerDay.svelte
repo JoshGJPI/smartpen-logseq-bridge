@@ -5,6 +5,7 @@
   below the last Memo ink. Drawn rather than Neo's page image, which Neo doesn't publish for every year; the lines are
   lib/planner.js dayPaper. The page is read when the day comes near the view and let go when it leaves; the box keeps
   its height meanwhile. A click opens the page in the Library.
+  A page with no file yet (`column.rev` null) is the blank hours only, with nothing to open.
 -->
 <script>
   import SittingInk from './SittingInk.svelte';
@@ -30,7 +31,7 @@
   let token = 0;
 
   $: box = plannerDay($planners[column.book], day)?.box || null;
-  $: want = active && box ? `${column.book}/${column.pageId}@${column.rev}:${box.x0},${box.y0}` : '';
+  $: want = active && box && column.rev ? `${column.book}/${column.pageId}@${column.rev}:${box.x0},${box.y0}` : '';
   $: read(want);
 
   async function read(key) {
@@ -59,13 +60,14 @@
   $: px = (x) => (x - b.minX) * S;
   $: py = (y) => (y - b.minY) * S;
   $: name = pageLabel(column.book, column.pageId, $bookAliases);
+  $: hint = column.rev ? `Open ${name} in the Library` : `Nothing written on ${name} yet`;
 </script>
 
 {#if box && b}
   <section class="pd">
     <h3>Planner</h3>
-    <button type="button" on:click={() => openPageInLibrary(column.book, column.pageId)}
-      title="Open {name} in the Library" aria-label="Planner for {dayShort(day)}. Open {name} in the Library">
+    <button type="button" disabled={!column.rev} on:click={() => openPageInLibrary(column.book, column.pageId)}
+      title={hint} aria-label="Planner for {dayShort(day)}. {hint}">
       <svg viewBox="0 0 {(b.maxX - b.minX) * S} {(b.maxY - b.minY) * S}" aria-hidden="true">
         {#each paper.rules as y}<line class="rule" x1={px(box.x0)} x2={px(box.x1)} y1={py(y)} y2={py(y)} />{/each}
         {#each [box.x0, box.x1] as x}<line class="rule" x1={px(x)} x2={px(x)} y1={py(box.y0)} y2={py(paper.end)} />{/each}
@@ -81,9 +83,10 @@
   h3 { margin: 14px 0 6px; font-family: var(--font-head); font-size: 17px; font-weight: 600; line-height: 26px; color: var(--text); }
   .pd:first-child h3 { margin-top: 0; }
   button { display: block; width: 100%; padding: 0; border: none; background: var(--paper); cursor: pointer; }
-  button:hover { outline: 1px solid var(--link); }
+  button:disabled { cursor: default; }
+  button:hover:enabled { outline: 1px solid var(--link); }
   svg { display: block; width: 100%; height: auto; }
   .rule { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
-  text { font-family: var(--font-body); font-size: 2.6px; fill: var(--text-soft); }
+  text { font-family: var(--font-body); font-size: 2.1px; fill: var(--text-soft); }
   p { margin: 4px 0 0; font-size: 12.5px; color: var(--text-soft); }
 </style>
