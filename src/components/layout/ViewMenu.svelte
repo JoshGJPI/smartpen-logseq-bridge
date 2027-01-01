@@ -13,6 +13,7 @@
     feedOrder, setFeedOrder
   } from '$stores';
   import { dateMarksEnabled, toggleDateMarks } from '$stores/date-marks.js';
+  import { plannerInList, togglePlannerInList } from '$stores/planner-days.js';
   import { inkWeightPrefs, updateInkWeight } from '$stores/ink-weight.js';
   import { SCALE_MIN, SCALE_MAX } from '$lib/ink-weight.js';
   import { CONTENT_CHOICES } from '$lib/pane-toolbar.js';
@@ -21,7 +22,7 @@
   import Segmented from '../ui/Segmented.svelte';
   import TextButton from '../ui/TextButton.svelte';
 
-  /** @type {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'|'projects'>} */
+  /** @type {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'|'projects'|'planner'>} */
   export let options = [];
   export let contentMode = 'strokes';
   export let spread = true;
@@ -111,6 +112,13 @@
           <label class="vm-check" title="Show the printed page behind your writing">
             <input type="checkbox" checked={$backgroundsEnabled} on:change={toggleBackgrounds} />
             <span>Paper<span class="vm-hint">Printed page behind the ink</span></span>
+          </label>
+        {/if}
+
+        {#if options.includes('planner')}
+          <label class="vm-check" title="List planner week pages with the day they were written, as well as in the Planner column">
+            <input type="checkbox" checked={$plannerInList} on:change={togglePlannerInList} />
+            <span>Planner pages in the list<span class="vm-hint">Off: week pages show only in the Planner column</span></span>
           </label>
         {/if}
 

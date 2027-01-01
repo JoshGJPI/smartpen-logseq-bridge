@@ -8,6 +8,7 @@ const fsp = fs.promises;
 const { profileName, profileUserDataDir, profileTitle } = require('./profile.cjs');
 const tagsSidecar = require('./tags-sidecar.cjs');
 const bookTypesSidecar = require('./book-types-sidecar.cjs');
+const plannersSidecar = require('./planners-sidecar.cjs');
 const retimedSidecar = require('./retimed-sidecar.cjs');
 const penMatch = require('./pen-match.cjs');
 const pageStore = require('./page-store.cjs');
@@ -335,6 +336,7 @@ function volumesPath(root) { return pageStore.sidecarPath(root, '_volumes.json')
 function orientationPath(root) { return pageStore.sidecarPath(root, '_orientation.json'); }
 function tagsPath(root) { return pageStore.sidecarPath(root, '_tags.json'); }
 function bookTypesPath(root) { return pageStore.sidecarPath(root, '_book-types.json'); }
+function plannersPath(root) { return pageStore.sidecarPath(root, '_planners.json'); }
 function retimedPath(root) { return pageStore.sidecarPath(root, '_retimed.json'); }
 
 /**
@@ -907,6 +909,32 @@ ipcMain.handle('storage:setBookType', ipcSafe(async (root, book, type) => withBo
   }
   const next = bookTypesSidecar.applyBookType(file, book, type, { requireBookKey });
   await writeFileAtomic(bookTypesPath(root), bookTypesSidecar.serializeBookTypesFile(next));
+  return next.books;
+})));
+
+// Planners: which notebooks are dated planners and the page and date each starts on, pages/_planners.json
+// (electron/planners-sidecar.cjs). Same read rules; one lock.
+async function readPlanners(root) {
+  let text = null;
+  try {
+    text = await fsp.readFile(plannersPath(root), 'utf8');
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+  const res = plannersSidecar.parsePlannersFile(text);
+  if (res.state === 'corrupt') console.warn('[storage] _planners.json is unreadable; showing no planners');
+  return res;
+}
+const withPlannersLock = createLock();
+ipcMain.handle('storage:getPlanners', ipcSafe(async (root) => (await readPlanners(root)).file.books));
+ipcMain.handle('storage:setPlanner', ipcSafe(async (root, book, planner) => withPlannersLock(async () => {
+  const { file, state } = await readPlanners(root);
+  if (state === 'newer') {
+    throw new Error(`_planners.json is from a newer version of the app (v${file.version}); not changing it`);
+  }
+  if (state === 'corrupt') throw new Error('_planners.json is damaged; not changing it. Repair or remove the file first');
+  const next = plannersSidecar.applyPlanner(file, book, planner, { requireBookKey });
+  await writeFileAtomic(plannersPath(root), plannersSidecar.serializePlannersFile(next));
   return next.books;
 })));
 

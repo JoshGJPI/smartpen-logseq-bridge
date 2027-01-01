@@ -4,7 +4,7 @@
   Headed by the notebook's name with "B388" small beside it (LIB-12). "Capturing to" switches between
   the volumes that exist; starting a new one is its own button with a confirm (V4-16), since it changes
   where every future stroke from this paper is saved. Each volume row: name (✎ rename, ✕ remove the
-  name, asked first), type (BookTypeField), page count.
+  name, asked first), type (BookTypeField), page count; under it, the dates of a planner (PlannerField).
 -->
 <script>
   import Icon from '../ui/Icon.svelte';
@@ -17,6 +17,7 @@
   import { notebookName } from '$utils/formatting.js';
   import { plural } from '$lib/plural.js';
   import BookTypeField from './BookTypeField.svelte';
+  import PlannerField from './PlannerField.svelte';
 
   /** `{ ncodeBook, active, rows: [{ key, volume, pages, ownAlias, displayName, isActive }], nextVolume, totalPages }` */
   export let book;
@@ -184,6 +185,7 @@
           {/if}
         {/if}
       </div>
+      <PlannerField bookKey={row.key} />
     {/each}
   </div>
 </div>

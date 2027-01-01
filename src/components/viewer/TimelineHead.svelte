@@ -10,7 +10,8 @@
   notes on what the feed shows (TimelineHeadNotes).
 
   "Points to" (v4.8.0, stores/pointed-here.js pointedPanelOn) switches the column beside each day; in a pane
-  too narrow for it (`panelRoom` false) the days keep their inline list.
+  too narrow for it (`panelRoom` false) the days keep their inline list. "Planner", offered once a notebook is set up as
+  one (stores/planner-days.js), shows each day's planner column in the same place.
 -->
 <script>
   import RangeMenu from './RangeMenu.svelte';
@@ -26,6 +27,7 @@
   import { feedTranscriptOn, toggleFeedTranscript } from '$stores/feed-transcript.js';
   import { feedEmptyDays } from '$stores/feed-empty-days.js';
   import { pointedPanelOn, togglePointedPanel } from '$stores/pointed-here.js';
+  import { hasPlanner, plannerShown, togglePlannerColumn } from '$stores/planner-days.js';
   import { tagInfo } from '$stores/tags.js';
   import { tagLabel } from '$lib/tags.js';
   import { timelineSummaryText } from '$lib/timeline-filters.js';
@@ -63,12 +65,16 @@
   $: at = dayStart($feedDayInView || range.to);
   $: tagNames = [...$timelineTagFilter].sort().map((t) => tagLabel(t, $tagInfo));
   $: summaryLine = range.from ? timelineSummaryText(summary, tagNames) : '';
-  $: viewOptions = viewOptionsFor({ destination: 'timeline', backgroundsAvailable: $backgroundsAvailable });
+  $: viewOptions = viewOptionsFor({ destination: 'timeline', backgroundsAvailable: $backgroundsAvailable, planner: $plannerShown });
   $: panelTitle = !$pointedPanelOn
     ? 'Show, beside each day, the notes written on other days that name it'
     : panelRoom
       ? 'Hide the column of notes from other days; each day lists them under its heading instead'
       : 'On, but the window is too narrow for the column: each day lists them under its heading. Click to switch off';
+
+  $: plannerTitle = !$plannerShown
+    ? 'Show, beside each day, its column from your planner'
+    : panelRoom ? 'Hide the planner column' : 'On, but the window is too narrow for the column. Click to switch off';
 
   $: name = (r) => rangeName(r, bounds, today);
   const show = (r) => setTimelineRange(r.from, r.to);
@@ -106,6 +112,11 @@
       <span class="th-points" class:narrow={$pointedPanelOn && !panelRoom}>
         <TextButton pressed={$pointedPanelOn} on:click={togglePointedPanel} title={panelTitle}>Points to today</TextButton>
       </span>
+      {#if $hasPlanner}
+        <span class="th-points" class:narrow={$plannerShown && !panelRoom}>
+          <TextButton pressed={$plannerShown} on:click={togglePlannerColumn} title={plannerTitle}>Planner</TextButton>
+        </span>
+      {/if}
       <ViewMenu options={viewOptions} />
       <TextButton tone="link" on:click={onLoadRange} disabled={busy || summary.strokes === 0}
         title="Add this range's ink to the Editor canvas (what is already there stays)">

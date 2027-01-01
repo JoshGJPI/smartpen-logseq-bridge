@@ -6,6 +6,20 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v5.3.0 — Planner notebooks and the Timeline's Planner column (January 2027)
+
+Josh's 2027 planner (book 3346) arrived; he traced its printed lines and asked to see each day's column beside that day.
+
+- **Dates are counted, not stored per page**: the first Monday and first month of a small record (`pages/_planners.json`), so next
+  year's book is a setting. Steps are calendar days through `Date`, never milliseconds (clock changes).
+- **Per book key, not inherited by a volume**: another copy is another year. Not a notebook "type": those are free words for filtering.
+- **The printed column is drawn**: Neo publishes no images for this book, and a year's own images would show other dates.
+- **Checked against Neo's 2026 Pro file**: all 4,477 dated boxes. It showed that a month's rows share one height, also when it has four weeks.
+- **A day with planner ink gets a heading** even with nothing written on it, up to 90 days ahead, while the switch is on.
+- **Week pages leave the Timeline's list while their columns show** (Josh: the same ink appeared twice). Only the list: the strip, the
+  counts and the loads stay whole. They stay listed when the window is too narrow for the column or a page can't be read.
+- **Retraced printed lines are left out**, or the traces would fill every day of the first week.
+
 ## v5.2.0 — Sheets: typed words in your own handwriting (December 2026)
 
 Josh wrote out his letters, three of each, so that typed words can look like the ink beside them. Rules: [SHEETS-SPEC.md](SHEETS-SPEC.md) "Handwriting".

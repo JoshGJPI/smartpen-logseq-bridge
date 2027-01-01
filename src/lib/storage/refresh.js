@@ -30,6 +30,7 @@ import { loadVolumes } from '$stores/volumes.js';
 import { clearTags } from '$stores/tags.js';
 import { clearRotationsChosen } from '$stores/orientation.js';
 import { clearBookTypes } from '$stores/book-types.js';
+import { clearPlanners } from '$stores/planners.js';
 import { clearRetimed } from '$stores/retimed.js';
 import { clearTasks } from '$stores/tasks.js';
 import { clearTaskLists } from '$stores/feed-tasks.js';
@@ -84,6 +85,7 @@ export async function resetForDataFolder() {
   clearTags();
   clearRotationsChosen();
   clearBookTypes();
+  clearPlanners();
   clearRetimed();
   clearTasks();
   clearTaskLists();

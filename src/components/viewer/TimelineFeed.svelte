@@ -34,6 +34,9 @@
   v4.8.0: with the head's "Points to today" switch on and room for it (PANEL_MIN_PANE), each day gets
   its PointedHerePanel column. Narrower panes keep the inline line.
 
+  Its Planner switch shows the day's column of a dated planner in that same place (viewer/PlannerDay.svelte),
+  and the list then leaves the planner's week pages out (stores/planner-days.js listIndex).
+
   Field Book (slice 2): the feed takes the whole width. One red margin line runs through the head and the feed
   (`.tf-line`), day numbers and times left of it. lib/viewer/feed-columns.js works out the column widths, so a day not
   read yet can guess its height from the ink's width.
@@ -75,6 +78,7 @@
   import { openTaskLine } from '$stores/tasks.js';
   import { timelinePlace, timelinePickedRange, timelineFocus } from '$stores/timeline.js';
   import { pointedPanelOn } from '$stores/pointed-here.js';
+  import { plannerShown, plannerRoom, listIndex } from '$stores/planner-days.js';
   import { feedTranscriptOn } from '$stores/feed-transcript.js';
   import { panelWidths } from '$stores/panel-widths.js';
   import {
@@ -88,6 +92,8 @@
   let scrollEl;
   let endEl;
   let paneWidth = 0;
+  // Before everything that reads the list: a store set later in the same update wouldn't rerun it.
+  $: plannerRoom.set(paneWidth >= PANEL_MIN_PANE);
   let viewHeight = 0;
 
   $: busy = $timelineLoadBusy;
@@ -95,9 +101,12 @@
   $: order = $feedOrder;
   $: marks = $feedEmptyDays;
   $: today = marks.today;
-  $: skeleton = feedSkeleton($timelineIndexFiltered, $timelineDays, range.from, range.to, order, marks);
-  $: inkDays = skeleton.filter((e) => e.kind === 'day' && !e.empty).length;
-  $: panel = $pointedPanelOn && paneWidth >= PANEL_MIN_PANE;
+  $: skeleton = feedSkeleton($listIndex, $listIndex === $timelineIndexFiltered ? $timelineDays : dayTotals($listIndex), range.from, range.to, order, marks);
+  $: inkDays = $timelineDays.some((d) => d.day >= range.from && d.day <= range.to);
+  // The column beside each day: the notes that point at it, its planner column, or both.
+  $: points = $pointedPanelOn && paneWidth >= PANEL_MIN_PANE;
+  $: planner = $plannerShown && $plannerRoom;
+  $: panel = points || planner;
   $: columns = feedColumns(paneWidth, panel, { text: $feedTranscriptOn, widths: $panelWidths });
   $: holdPlace(panel, columns);
   $: more = extendFeedRange($timelineDays, range.from, range.to, order, EXTEND_DAYS);
@@ -343,7 +352,7 @@
       {:else}
         {#each skeleton as entry (entry.kind === 'day' ? entry.day : `gap:${entry.from}`)}
           {#if entry.kind === 'day' && entry.empty}
-            <FeedEmptyDay item={entry} {today} {panel} {register} />
+            <FeedEmptyDay item={entry} {today} {points} {planner} active={near.has(entry.day)} {register} />
           {:else if entry.kind === 'day'}
             <FeedDay
               item={entry}
@@ -352,7 +361,8 @@
               pxPerUnit={columns.pxPerUnit}
               {today}
               {busy}
-              {panel}
+              {points}
+              {planner}
               {register}
               onOpenPage={openPage}
               onLoadSession={loadTimelineSession}

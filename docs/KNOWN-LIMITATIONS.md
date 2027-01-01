@@ -147,7 +147,11 @@ Reasons and history for each feature are in [CHANGELOG.md](CHANGELOG.md).
 - **Live pen window** (Dec 2026). The Editor still draws a stroke only at pen-up. The window goes with the pen, so with the
   pen off, Transcribe is in the Editor. Decorative ink it leaves out isn't flagged: it counts as untranscribed, and a
   Transcribe in the Editor with nothing selected sends it. Bluetooth delay was not measured.
-- **Planner (to look into later, Josh 2026-09-30).** Considering the 2027 Neo Smart Planner (the 2026 Pro is book
+- **Planner (Josh, 2026-09-30; ordered December 2026).** Column transcripts and events are specified in
+  [PLANNER-COLUMNS-SPEC.md](PLANNER-COLUMNS-SPEC.md) (draft). Built: page dates and the Timeline's Planner column. It shows the week
+  pages only (month boxes are dated but shown nowhere), ink only once saved, a page's display rotation ignored, and under a
+  tag filter a tagged page's whole column. With week pages out of the list, ink in a week page's To Do box or between
+  days shows only in the Library. `|` and arrows are drawn, not read. One layout (`neo-weekly`) is known. Earlier notes: Considering the 2027 Neo Smart Planner (the 2026 Pro is book
   `3_1012_3207`, not imported). Its `.nproj` encodes each hourly slot as `ws_YYYYMMDDHH`, so a stroke → date/hour is a
   rectangle lookup. Calendar sync to Microsoft 365 would still need recognition (MyScript, batched), a confirm-before-create
   step, duplicate protection, and a write path. **Start with the `.ics` export** (no sign-in or IT approval) or a Power

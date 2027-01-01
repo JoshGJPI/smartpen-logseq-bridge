@@ -82,6 +82,9 @@ contextBridge.exposeInMainWorld('storageAPI', {
   // Notebook types — "Work", "Personal", … per book key, pages/_book-types.json
   getBookTypes:     (root)                   => ipcRenderer.invoke('storage:getBookTypes', root),
   setBookType:      (root, book, type)       => ipcRenderer.invoke('storage:setBookType', root, book, type),
+  // Planners — the dated notebooks and where their pages start, pages/_planners.json
+  getPlanners:      (root)                   => ipcRenderer.invoke('storage:getPlanners', root),
+  setPlanner:       (root, book, planner)    => ipcRenderer.invoke('storage:setPlanner', root, book, planner),
 
   // Volumes — which volume new strokes route to, per NCode book
   getVolumes:       (root)                       => ipcRenderer.invoke('storage:getVolumes', root),

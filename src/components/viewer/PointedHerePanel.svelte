@@ -18,6 +18,8 @@
   lib/pointed-here-panel.js panelGroups (block, task state, tags), from scan records only: nothing
   here reads a page. The inner box is sticky beside the day heading and scrolls if taller than the
   feed (`--tf-view-h`, set by TimelineFeed).
+
+  The Planner switch puts the day's own planner column under the rows (PlannerDay), or alone here with `points` off.
 -->
 <script>
   import TagChip from '../tags/TagChip.svelte';
@@ -36,6 +38,8 @@
   import { taskOverrides, toggleTask } from '$stores/tasks.js';
   import { viewerDirtyPages } from '$stores';
   import TaskBox from '../tasks/TaskBox.svelte';
+  import PlannerDay from './PlannerDay.svelte';
+  import { plannerDays } from '$stores/planner-days.js';
   import { plural } from '$lib/plural.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
 
@@ -43,6 +47,12 @@
   export let day;
   /** Today's day key, so the heading can say "today". */
   export let today = null;
+  /** Show the notes that point here. */
+  export let points = true;
+  /** Show the day's planner column. */
+  export let planner = false;
+  /** The day is near the view, so the planner column may read its page. */
+  export let active = false;
 
   let whole = new Set(); // the rows showing every line
   function showWhole(key) {
@@ -52,6 +62,8 @@
 
   $: list = pointedHereRows($refsByDay.get(day), day, $pointedHereContext);
   $: panel = panelGroups(list, { ...$pointedHereContext, overrides: $taskOverrides, whole });
+  $: notes = points && panel.count > 0;
+  $: columns = planner ? $plannerDays.get(day) || [] : [];
   $: short = dayShort(day);
 
   const openTitle = (r, aliases) => `Open ${pageLabel(r.book, r.pageId, aliases)} on the Timeline, on the day this was written`;
@@ -70,9 +82,10 @@
   $: lockOf = (r) => ($viewerDirtyPages.has(`${r.book}:${r.pageId}`) ? TASK_DRAFT_LOCK : '');
 </script>
 
-{#if panel.count}
-<aside class="php" aria-label="Notes written on other days that point at {short}">
+{#if notes || columns.length}
+<aside class="php" aria-label="{notes ? 'Notes written on other days that point at' : 'The planner for'} {short}">
   <div class="php-in">
+    {#if notes}
     <h3 class="php-h" title="{panel.count} {plural(panel.count, 'note')} written on other days">Points to {day === today ? 'today' : short}</h3>
 
     {#each panel.groups as g (g.id)}
@@ -115,10 +128,12 @@
         </div>
       {/each}
     {/each}
+    {/if}
+    {#each columns as c (c.key)}<PlannerDay {day} column={c} {active} />{/each}
   </div>
 </aside>
 {:else}
-  <!-- Nothing points here: the column stays empty, so the feed keeps its width. -->
+  <!-- Nothing to show: the column stays empty, so the feed keeps its width. -->
   <div class="php" aria-hidden="true"></div>
 {/if}
 

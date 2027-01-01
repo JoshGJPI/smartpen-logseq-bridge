@@ -21,7 +21,7 @@
   here from the doc already read (feedPageMarks, anchored on the RAW index entry,
   never the tag-scoped one) and ride to FeedPart on the page map as `dateMarks`.
 
-  "Pointed here" (v4.8.0): with `panel` on, the section is two columns, the day's feed and
+  "Pointed here" (v4.8.0): with `points` on, the section is two columns, the day's feed and
   PointedHerePanel beside it (sticky below the heading), and the inline pill hides. The loading,
   error and placeholder states are FeedDayStatus.
 
@@ -71,7 +71,10 @@
   export let onLoadSession = async () => {};
   export let onLoadDay = () => {};
   /** The "Pointed here" column beside the day (v4.8.0), instead of the inline pill. */
-  export let panel = false;
+  export let points = false;
+  /** The day's planner column, in the same place. */
+  export let planner = false;
+  $: panel = points || planner;
 
   let el;
   let status = 'idle'; // 'idle' | 'loading' | 'ready' | 'error'
@@ -223,7 +226,7 @@
         </div>
       </MarginRow>
     </div>
-    {#if !panel}<PointedHere day={item.day} {today} />{/if}
+    {#if !points}<PointedHere day={item.day} {today} />{/if}
 
     {#if status === 'ready'}
       {#each cards as s (s.id)}
@@ -240,7 +243,7 @@
   {#if panel}
     <Resizer id="feed-points" label="the Points to column" before={false} tab={false} at="top:0; bottom:0; right:calc(var(--tf-aside, 208px) + 13px);"
       measure={() => el.lastElementChild.offsetWidth} />
-    <PointedHerePanel day={item.day} {today} />
+    <PointedHerePanel day={item.day} {today} {points} {planner} {active} />
   {/if}
 </section>
 

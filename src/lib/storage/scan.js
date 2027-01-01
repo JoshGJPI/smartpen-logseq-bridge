@@ -23,6 +23,7 @@ import { listPages, listNamedPages, getAliases } from './local-store.js';
 import { loadOrientations } from '$stores/orientation.js';
 import { loadTags } from '$stores/tags.js';
 import { loadBookTypes } from '$stores/book-types.js';
+import { loadPlanners } from '$stores/planners.js';
 import { loadRetimed } from '$stores/retimed.js';
 import { normalizeTaskSummary } from '$lib/tasks.js';
 import { normalizeSketchSummary } from '$lib/line-kinds.js';
@@ -126,6 +127,7 @@ async function loadSidecars({ quiet }) {
   await loadOrientations();
   await loadTags();
   await loadBookTypes();
+  await loadPlanners();
   await loadRetimed();
 }
 

@@ -19,15 +19,16 @@ export const CONTENT_MODES = ['strokes', 'transcript', 'inktext'];
  *   dates    date marks on the ink   (same, and the Timeline since v4.5.0; docs/DATE-REFS-SPEC.md D7: never the Editor)
  *   paper    printed page behind ink (Library page or Timeline, when any book has paper)
  *   order    Newest | Oldest first   (Timeline)
+ *   planner  planner pages in the list (Timeline, while the Planner column is on)
  *   projects Number | Name           (Timeline, v5.1.0: how project chips read, lib/project-label.js)
  *
  * The Editor gets none: it never draws paper, and its canvas has its own toolbar.
  * The Library's home grid gets none either; its thumbnails draw no paper.
  *
- * @param {{destination: string, hasSelection?: boolean, contentMode?: string, backgroundsAvailable?: boolean}} s
- * @returns {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'|'projects'>}
+ * @param {{destination: string, hasSelection?: boolean, contentMode?: string, backgroundsAvailable?: boolean, planner?: boolean}} s
+ * @returns {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'|'projects'|'planner'>}
  */
-export function viewOptionsFor({ destination, hasSelection = false, contentMode = 'strokes', backgroundsAvailable = false }) {
+export function viewOptionsFor({ destination, hasSelection = false, contentMode = 'strokes', backgroundsAvailable = false, planner = false }) {
   if (destination === 'library') {
     if (!hasSelection) return [];
     const opts = ['content', 'layout'];
@@ -36,7 +37,7 @@ export function viewOptionsFor({ destination, hasSelection = false, contentMode 
     return opts;
   }
   if (destination === 'timeline') {
-    return backgroundsAvailable ? ['dates', 'paper', 'order', 'projects'] : ['dates', 'order', 'projects'];
+    return ['dates', ...(backgroundsAvailable ? ['paper'] : []), 'order', 'projects', ...(planner ? ['planner'] : [])];
   }
   return [];
 }

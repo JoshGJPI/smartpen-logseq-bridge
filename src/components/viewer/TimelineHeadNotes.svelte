@@ -9,9 +9,10 @@
 <script>
   import { bookAliases } from '$stores';
   import {
-    timelineRange, timelinePickedRange, timelineIndex, timelineIndexFiltered, timelineFocus, timelineShowOnce,
+    timelineRange, timelinePickedRange, timelineIndex, timelineFocus, timelineShowOnce,
     setTimelineRange, showPageThisTime, hidePageAgain, focusTimelineSitting
   } from '$stores/timeline.js';
+  import { listIndex } from '$stores/planner-days.js';
   import { grownFrom, pageHiddenByFilter, focusFresh } from '$lib/timeline-place.js';
   import { dayStart } from '$lib/timeline.js';
   import { pageLabel, pageKeyLabel } from '$utils/formatting.js';
@@ -22,7 +23,7 @@
   // Only a fresh request, so an old one never brings the note back.
   $: focus = $timelineFocus;
   $: hidden = focus && focus.book != null && focusFresh(focus) && !$timelineShowOnce
-    && pageHiddenByFilter($timelineIndex, $timelineIndexFiltered, focus.book, focus.pageId, focus.day) ? focus : null;
+    && pageHiddenByFilter($timelineIndex, $listIndex, focus.book, focus.pageId, focus.day) ? focus : null;
   $: once = $timelineShowOnce;
 
   function short(day) {

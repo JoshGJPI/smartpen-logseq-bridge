@@ -5,7 +5,7 @@
   run of empty days stays one FeedGap line.
 
   A compact sticky heading (its number in the margin, softer than a day with ink; "Today, nothing written yet"), then the day's "Pointed here":
-  the inline list, open, or the column beside it when the feed's `panel` is on. No pages, so
+  the inline list, open, or the column beside it when the feed's `points` is on, and its planner column (`planner`). No pages of its own, so
   nothing to load; it registers with the feed only for the scroll-spy and jumps. Today hosts the live
   pen window (docs/TIMELINE-LIVE-PEN-SPEC.md) until its first save makes it a FeedDay.
 -->
@@ -15,6 +15,7 @@
   import PointedHerePanel from './PointedHerePanel.svelte';
   import LiveInkWindow from './LiveInkWindow.svelte';
   import { liveWindow } from '$stores/live-ink.js';
+  import { plannerDays, plannerOnlyDays } from '$stores/planner-days.js';
   import MarginRow from '../ui/MarginRow.svelte';
   import Resizer from '../ui/Resizer.svelte';
   import { dayLabel } from '$lib/timeline.js';
@@ -23,7 +24,11 @@
   /** An `empty: true` day entry from feedSkeleton(). */
   export let item;
   export let today = null;
-  export let panel = false;
+  export let points = false;
+  export let planner = false;
+  /** Near the view: the planner column reads its page only then. */
+  export let active = false;
+  $: panel = points || planner;
   /** (el, day) => unregister, as FeedDay. */
   export let register = () => () => {};
 
@@ -33,6 +38,7 @@
   onDestroy(() => unregister());
 
   $: isToday = item.day === today;
+  $: inPlanner = (planner && $plannerDays.has(item.day)) || $plannerOnlyDays.has(item.day);
   $: words = dayWords(item.day, today);
   $: live = $liveWindow.shown && $liveWindow.today === item.day;
 </script>
@@ -44,17 +50,17 @@
         <span slot="margin" class="fe-num" aria-hidden="true">{dayNumber(item.day)}</span>
         <div class="fe-title">
           <h2 aria-label={dayLabel(item.day)} title={dayLabel(item.day)}>{words.weekday}</h2>
-          <span>{words.when}, {live ? 'nothing saved yet' : isToday ? 'nothing written yet' : 'nothing written'}</span>
+          <span>{words.when}, {live ? 'nothing saved yet' : inPlanner ? 'only in the planner' : isToday ? 'nothing written yet' : 'nothing written'}</span>
         </div>
       </MarginRow>
     </div>
-    {#if !panel}<PointedHere day={item.day} {today} startOpen />{/if}
+    {#if !points}<PointedHere day={item.day} {today} startOpen />{/if}
     {#if live}<LiveInkWindow />{/if}
   </div>
   {#if panel}
     <Resizer id="feed-points" label="the Points to column" before={false} tab={false} at="top:0; bottom:0; right:calc(var(--tf-aside, 208px) + 13px);"
       measure={() => el.lastElementChild.offsetWidth} />
-    <PointedHerePanel day={item.day} {today} />
+    <PointedHerePanel day={item.day} {today} {points} {planner} {active} />
   {/if}
 </section>
 

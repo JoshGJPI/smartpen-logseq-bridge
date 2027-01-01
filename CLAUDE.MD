@@ -105,7 +105,7 @@ electron/mcp-endpoint.cjs   main's localhost endpoint for those edits (token, bo
 src/lib/mcp-edits.js, stores/mcp-edits.js   the op engine (pure) and the renderer side: guards, Library Edit save, refresh
 electron/sheet-store.cjs   sheets on disk, <dataRoot>/sheets/<id>.json (tested from Vitest); src/lib/sheets/ (pure), stores/sheets.js +
                    sheet-ink.js + sheet-hide.js + sheet-move.js + sheet-add.js + sheet-follow.js + sheet-export.js + sheet-actions.js, components/sheets/: the Sheets view (Invariants, "Sheets")
-electron/*-sidecar.cjs   pure parse / patch of pages/_tags.json, _retimed.json, _book-types.json for main (tested from Vitest)
+electron/*-sidecar.cjs   pure parse / patch of pages/_tags.json, _retimed.json, _book-types.json, _planners.json for main (tested from Vitest)
 electron/task-summary.cjs   the scan's per-page task summary; mirrors lib/tasks.js buildTaskSummary (tested together)
 src/lib/print/     Print to PDF (v3.8.0): print-layout.js (sheets, 2-up columns, Auto, ink scale), print-html.js (the
                    self-contained document), print-list.js (cross-notebook print order), print-selection.js (the Editor's
@@ -779,6 +779,16 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - The default day is picked after the book AND type filters; every active filter is a chip under the head with one
   Clear filters (`timelineFilterChips`, v3.31.0). Notebook exclusions stay remembered (decision D4), always shown.
 
+### Planners (v5.3.0, docs/PLANNER-COLUMNS-SPEC.md "Pages and dates")
+
+- **`pages/_planners.json`** (`{ version: 1, books: { "<bookKey>": record } }`) makes a notebook a planner. Display metadata like notebook
+  types: written at once (`stores/planners.js`), never in a PageDoc. No volume inheritance. A damaged file is never written over.
+- **Every date comes from `lib/planner.js`**, counted from the record's first Monday and first month. Never hardcode a year, page or date.
+- The Timeline's Planner column reads strokes only through `plannerDays` (day names kept, per file change) and `PlannerDay` (days
+  near the view), and only pages `timelineIndexFiltered` keeps. It never uses the feed's shared page loader, which would hand a day stale ink.
+- **The feed's list is `listIndex`** (week pages left out while their columns show); the strip, counts, loads and date refs stay on
+  `timelineIndexFiltered`. Ink no column can show must stay in the list. Month columns start on Sunday, week pages on Monday.
+
 ### Transcription
 
 - MyScript `yBounds` are millimetres measured from the top of the batch that was *sent*; stroke points are raw
@@ -966,6 +976,7 @@ The full list (per feature: rotation, volumes, tags, retime, tasks, print, LogSe
 | [docs/TRANSCRIPT-STRUCTURE-SPEC.md](docs/TRANSCRIPT-STRUCTURE-SPEC.md) | Delete lines + Not text (A, v3.20.0), Relink (B, v3.21.0), tag types (C, v3.22.0), block scope and people (D, v3.23.0), sketch lines (E, v3.24.0) built |
 | [docs/DATE-REFS-SPEC.md](docs/DATE-REFS-SPEC.md) | Relative dates in the ink ("tomorrow", "Friday") resolved against when the line was written: **Phases 1–3 built (v4.2.0–v4.4.0)**, parser, `lineDays`, Tasks When, Timeline "Pointed here", reader ink marks; Phase 4 (word-exact ink) not started; with [mockup](docs/DATE-REFS-MOCKUP.html) |
 | [docs/TIMELINE-LIVE-PEN-SPEC.md](docs/TIMELINE-LIVE-PEN-SPEC.md) | The Timeline's live pen window and its Transcribe (built Dec 2026): rules, measurements, decisions, pen checklist; with [mockup](docs/TIMELINE-LIVE-PEN-MOCKUP.html) |
+| [docs/PLANNER-COLUMNS-SPEC.md](docs/PLANNER-COLUMNS-SPEC.md) | Planner notebooks: page dates and the Timeline's Planner column (built, v5.3.0), transcripts in columns and events (draft); [2027 page list](docs/PLANNER-2027-PAGES.md) |
 | [docs/SHEETS-SPEC.md](docs/SHEETS-SPEC.md) | Sheets: large-format prints of notebook pages; **slices 1 to 4 built (unreleased)**, five slices, with [mockup](docs/SHEETS-MOCKUP.html) |
 | [docs/style-refresh/](docs/style-refresh/) | **v5.0.0** Field Book look: FIELD-BOOK-SPEC.md (decisions, tokens, slices), mockups, and `reports/` (each slice's changes, what moved where, check lists; performance.md) |
 | [docs/NEOSMARTPEN-SDK-USAGE.md](docs/NEOSMARTPEN-SDK-USAGE.md) | Pen SDK usage |

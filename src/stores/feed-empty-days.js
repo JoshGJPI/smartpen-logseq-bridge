@@ -4,6 +4,8 @@
  * range, the filtered days and the "Pointed here" refs (lib/pointed-here.js `pointedDaysIn`, the same
  * filters and tag scope as the list). `today` is read again whenever any of those change, and when the
  * pen writes past midnight (`liveToday`), so the live window finds its new day.
+ *
+ * With the Planner switch on, a day with ink in its planner column counts like a day notes point at (planner-days.js).
  */
 import { derived } from 'svelte/store';
 import { dayKey } from '$lib/timeline.js';
@@ -13,16 +15,17 @@ import { timelineRange, timelineDays } from './timeline.js';
 import { refsByDay } from './date-refs.js';
 import { pointedHereContext } from './pointed-here.js';
 import { liveToday } from './live-ink.js';
+import { plannerDays, plannerOnlyDays } from './planner-days.js';
 
 /** `{ today, marked: Set<string>, ahead: string|null }` */
 export const feedEmptyDays = derived(
-  [timelineRange, timelineDays, refsByDay, pointedHereContext, liveToday],
-  ([$range, $days, $refs, $ctx]) => {
+  [timelineRange, timelineDays, refsByDay, pointedHereContext, plannerDays, plannerOnlyDays, liveToday],
+  ([$range, $days, $refs, $ctx, $planner, $only]) => {
     const today = dayKey(Date.now());
     const marks = emptyDayMarks({
       from: $range.from, to: $range.to, today,
       lastInk: $days.length ? $days[$days.length - 1].day : null,
-      pointedDays: (lo, hi) => pointedDaysIn($refs, lo, hi, $ctx)
+      pointedDays: (lo, hi) => [...pointedDaysIn($refs, lo, hi, $ctx), ...[...$planner.keys(), ...$only].filter((d) => d >= lo && d <= hi)]
     });
     return { today, ...marks };
   }

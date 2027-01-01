@@ -190,6 +190,18 @@ export async function setBookType(book, type) {
   return unwrap(res, 'setBookType') || {};
 }
 
+/** Planners: `{ "<bookKey>": record }`, unnormalized (see lib/planner.js). */
+export async function getPlanners() {
+  const res = await getBackend().getPlanners(requireRoot());
+  return unwrap(res, 'getPlanners') || {};
+}
+
+/** Set one notebook's planner record, or clear it with null. Resolves to the file's records after the write. */
+export async function setPlanner(book, planner) {
+  const res = await getBackend().setPlanner(requireRoot(), String(book), planner ?? null);
+  return unwrap(res, 'setPlanner') || {};
+}
+
 /* ============================================================
  *  Capture-date index
  * ============================================================ */

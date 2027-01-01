@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planner pages: column transcript mockups</title>
+<style>
+  @import url('../src/styles/fonts.css');
+  :root { /* theme.css, Oat */
+    --page:#E8DDC7; --paper:#F1E9D8; --desk:#CBBB9B; --hover:#DDD0B6; --select:#D3D1C3; --rule:#C9BA9B; --rule-soft:#DBCEB4;
+    --margin:#A52F27; --text:#261B11; --text-soft:#53442E; --link:#1C4670; --link-hover:#143555; --cover:#C44A0C;
+    --todo:#5C3700; --todo-fill:#E2D7C2; --success:#1C4F31; --success-fill:#DCDAC7; --ink:#1A1A2E; --date:#084750; --date-fill:#DAD9CA;
+    --sketch:#4F2A84; --highlight:#F5D977; --attention:#832C04; --attention-fill:#E6D6C3;
+    --head:'Zilla Slab',Georgia,serif; --body:'Public Sans','Segoe UI',system-ui,sans-serif; --mono:'Overpass Mono',Consolas,monospace;
+    --hand:'Ink Free','Segoe Print','Bradley Hand',cursive;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:28px 24px 60px; background:var(--desk); color:var(--text); font:14px/1.5 var(--body); }
+  .wrap { max-width:1280px; margin:0 auto; }
+  h1,h2,h3 { font-family:var(--head); font-weight:600; margin:0; line-height:1.25; font-variant-numeric:lining-nums; }
+  h1 { font-size:28px; } h2 { font-size:22px; margin-top:44px; }
+  .intro { max-width:78ch; margin:6px 0 12px; }
+  button,input { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--link); outline-offset:2px; }
+
+  .app { background:var(--page); border:1px solid var(--rule); border-top:3px solid var(--cover); overflow:hidden; }
+  .hd { display:flex; align-items:center; gap:20px; padding:0 16px; height:44px; border-bottom:1px solid var(--rule); font-family:var(--head); font-size:17px; }
+  .hd span { padding:8px 0; } .hd .on { box-shadow:inset 0 -3px var(--cover); font-weight:600; }
+  .bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:7px 16px; border-bottom:1px solid var(--rule); min-height:44px; }
+  .bar b { font-family:var(--head); font-size:17px; font-weight:600; } .grow { flex:1; }
+  .soft { color:var(--text-soft); }
+  .btn { border:1px solid var(--rule); border-radius:3px; background:var(--paper); padding:4px 11px; cursor:pointer; font-size:13px; }
+  .btn:hover { background:var(--hover); }
+  .btn.main { background:var(--link); border-color:var(--link); color:var(--paper); } .btn.main:hover { background:var(--link-hover); }
+  .fake { cursor:default; }
+  .seg { display:inline-flex; border:1px solid var(--rule); border-radius:3px; overflow:hidden; background:var(--paper); }
+  .seg button { border:0; border-right:1px solid var(--rule); background:none; padding:5px 12px; cursor:pointer; font-size:13px; }
+  .seg button:last-child { border:0; } .seg button[aria-pressed=true] { background:var(--select); color:var(--link); font-weight:600; }
+
+  .read { display:grid; grid-template-columns:minmax(0,470px) minmax(0,1fr); }
+  .read.week { grid-template-columns:1fr; } .read.week .sheet { display:none; }
+  .sheet { padding:14px; border-right:1px solid var(--rule); }
+  svg.pg { display:block; width:100%; height:auto; background:var(--paper); }
+  svg .pl { stroke:#b9b0a0; stroke-width:.8; fill:none; } svg .pt { font:500 9.5px var(--body); fill:#6d6252; }
+  svg .ink { font:19px var(--hand); fill:var(--ink); stroke:var(--ink); stroke-width:.35; } svg .span { stroke:var(--ink); stroke-width:1.8; fill:none; stroke-linecap:round; }
+  svg .hit { fill:transparent; } svg .lit .hit { fill:var(--highlight); }
+
+  .cols { display:grid; align-items:stretch; min-width:0; }
+  .day { border-right:1px solid var(--rule); min-width:0; } .day:last-child { border-right:0; }
+  .dh { display:flex; align-items:baseline; gap:7px; padding:9px 10px 7px; border-bottom:1px solid var(--rule); font-family:var(--head); font-size:17px; font-weight:600; }
+  .dh small { font:12px var(--mono); color:var(--text-soft); }
+  .ln { display:grid; grid-template-columns:58px minmax(0,1fr); min-height:29px; border-bottom:1px solid var(--rule-soft); }
+  .ln .t { font:12px/20px var(--mono); color:var(--text-soft); padding:4px 6px 4px 0; text-align:right; border-right:3px double var(--margin); white-space:nowrap; }
+  .ln .x { padding:4px 8px; line-height:20px; overflow-wrap:anywhere; }
+  .ln.lit { background:var(--highlight); }
+  .ln.memo-h .x { font-size:12px; font-weight:600; color:var(--text-soft); }
+  .ln.empty .x { color:transparent; }
+  .chip { font:12px var(--mono); border:1px solid var(--link); color:var(--link); border-radius:3px; padding:0 4px; white-space:nowrap; }
+  .box { display:inline-block; width:13px; height:13px; border:1.6px solid var(--todo); border-radius:2px; vertical-align:-2px; margin-right:6px; }
+  .grid { display:grid; } .grid .ln { border-right:1px solid var(--rule); } 
+  .grid .dh { border-right:1px solid var(--rule); min-width:0; }
+
+  .edit { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .er { display:grid; grid-template-columns:48px minmax(0,1fr); align-items:center; gap:6px; padding:3px 8px; border-bottom:1px solid var(--rule-soft); }
+  .er .t { font:12px var(--mono); color:var(--text-soft); text-align:right; }
+  .er input { width:100%; border:1px solid transparent; background:none; padding:4px 6px; border-radius:3px; }
+  .er input:hover,.er input:focus { background:var(--paper); border-color:var(--rule); }
+  .er.sel { background:var(--select); } .er.sel input { background:var(--paper); border-color:var(--link); }
+  .move { grid-column:2; display:flex; flex-wrap:wrap; gap:5px; padding:2px 0 5px; font-size:13px; align-items:center; }
+  .move .btn { padding:2px 8px; }
+
+  .setup { display:grid; grid-template-columns:minmax(0,470px) minmax(0,1fr); }
+  .setwrap { position:relative; padding:14px; border-right:1px solid var(--rule); touch-action:none; }
+  .handle { cursor:ew-resize; } .handle rect { fill:transparent; } .handle line { stroke:var(--cover); stroke-width:2.5; } .handle circle { fill:var(--cover); }
+  .handle:focus-visible { outline:none; } .handle:focus-visible line { stroke-width:5; }
+  .form { padding:16px 20px; } .form h3 { font-size:17px; margin:0 0 6px; } .form section { margin-bottom:20px; }
+  .form label { display:flex; gap:8px; align-items:baseline; margin:4px 0; }
+  .out { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; font-size:13px; }
+  .out div { border-top:3px solid var(--c); padding-top:6px; min-width:0; overflow-wrap:anywhere; } .out p { margin:0 0 2px; }
+  .out .wrong { background:var(--attention-fill); color:var(--attention); font-weight:600; }
+
+  .two { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:18px; align-items:start; }
+  table { width:100%; border-collapse:collapse; } th { text-align:left; font-size:12px; color:var(--text-soft); font-weight:600; }
+  td,th { padding:7px 8px; border-bottom:1px solid var(--rule-soft); vertical-align:top; } td:first-child,th:first-child { padding-left:16px; width:36px; }
+  td.w { font:13px/1.6 var(--mono); white-space:nowrap; } tr.off { color:var(--text-soft); }
+  .foot { display:flex; align-items:center; gap:10px; padding:10px 16px; }
+  .chat { padding:16px; } .me { background:var(--select); padding:9px 12px; border-radius:3px; margin:0 0 14px 40px; }
+  .chat ul { padding-left:18px; margin:8px 0; } .chat li { margin:4px 0; }
+  pre { margin:0; padding:12px 16px; font:12.5px/1.55 var(--mono); overflow-x:auto; border-top:1px solid var(--rule); background:var(--paper); }
+  .note { max-width:78ch; margin:10px 0 0; }
+  @media (max-width:900px) { .read,.setup,.two { grid-template-columns:1fr; } .sheet,.setwrap { border-right:0; } }
+</style>
+</head>
+<body><div class="wrap">
+<h1>Planner pages: column transcripts</h1>
+<p class="intro">Page and box sizes are measured from Neo's 2026 Pro file: each weekday column is about 45 mm wide and each hour row 7 mm high. The notes, people and project numbers are invented.</p>
+
+<h2>1. Reading a planner page</h2>
+<p class="intro">Try the four layouts. Point at a line to see its ink, or at ink to see its line.</p>
+<div class="app">
+  <div class="hd"><span class="on">Library</span><span>Timeline</span><span>Editor</span><span>Tasks</span></div>
+  <div class="bar"><b>Planner</b><span class="soft" id="where"></span><span class="grow"></span>
+    <span class="seg" id="modes" role="group" aria-label="Transcript layout">
+      <button data-m="list">Three lists</button><button data-m="line">Hours lined up</button><button data-m="one">One day</button><button data-m="week">Whole week</button>
+    </span></div>
+  <div class="read" id="read"><div class="sheet" id="sheet1"></div><div id="text1"></div></div>
+</div>
+<p class="note" id="why"></p>
+
+<h2>2. Editing the transcript</h2>
+<p class="intro">Each column is its own list, so Enter, Tab, merge and split stay inside that day. A line that landed in the wrong day can be moved across.</p>
+<div class="app">
+  <div class="bar"><b>Edit transcript</b><span class="soft">Planner, Mon Jan 4 to Wed Jan 6</span><span class="grow"></span><span class="btn fake">Undo</span><span class="btn fake">Cancel</span><span class="btn main fake">Save</span></div>
+  <div class="edit" id="edit"></div>
+</div>
+
+<h2>3. Setting up the columns</h2>
+<p class="intro">Drag the two orange lines (or focus one and use the arrow keys). Every word takes the color of the column it falls in, and the text on the right follows.</p>
+<div class="app">
+  <div class="bar"><b>Page layout</b><span class="soft">Planner, Mon Jan 4 to Wed Jan 6</span><span class="grow"></span><button class="btn" id="reset">Reset lines</button><span class="btn main fake">Save layout</span></div>
+  <div class="setup"><div class="setwrap" id="sheet3"></div>
+    <div class="form">
+      <section><h3>Columns</h3><span class="seg"><button class="fake" tabindex="-1">1</button><button class="fake" tabindex="-1">2</button><button class="fake" tabindex="-1" aria-pressed="true">3</button><button class="fake" tabindex="-1">4</button></span></section>
+      <section><h3>Use this layout on</h3>
+        <label><input type="radio" name="u" checked> All weekly pages, left side</label>
+        <label><input type="radio" name="u"> This page only</label>
+        <label><input type="radio" name="u"> Pages <input value="34-138" aria-label="Page range" style="width:90px;border:1px solid var(--rule);background:var(--paper);padding:2px 6px"></label></section>
+      <section><h3>Words that run past the edge</h3>
+        <label><input type="checkbox" id="spill" checked> Keep them with the line they started on</label></section>
+      <section><h3>What each column would read</h3><div class="out" id="out"></div></section>
+    </div></div>
+</div>
+<p class="note">Turn off "Keep them with the line they started on" to see why it matters: the last word of Monday's 11:00 line runs over the edge and is read as Tuesday.</p>
+
+<h2>4. Getting events into Outlook</h2>
+<p class="intro">Two routes from the same data. The pen records when each line was written, so the app can tell a plan (written before the hour) from a record of what happened (written during or after it).</p>
+<div class="two">
+  <div class="app"><div class="bar"><b>Add to calendar</b><span class="soft">Week of Jan 4, as of Mon 12:10 PM</span></div>
+    <table><thead><tr><th></th><th>When</th><th>Event</th><th>Written</th></tr></thead><tbody id="cal"></tbody></table>
+    <div class="foot"><span class="soft" id="n"></span><span class="grow"></span><span class="btn fake">Cancel</span><span class="btn main fake">Export .ics file</span></div></div>
+  <div class="app"><div class="bar"><b>Claude</b><span class="soft">smartpen-bridge and Outlook connected</span></div>
+    <div class="chat"><p class="me">What's in my planner this week that isn't on my calendar?</p>
+      Three planned events have no match in Outlook:
+      <ul><li><b>Mon 2:00–5:00 PM</b>, Boat Shelter</li><li><b>Tue 1:00–3:00 PM</b>, Shed Addition</li><li><b>Wed 9:00–11:00 AM</b>, Site visit, Marlow</li></ul>
+      Monday's 1:00 PM Marlow and Tuesday's 10:00 AM "team mtg" are already there, so I left them out. Want me to add these three?</div>
+    <pre>{ "date": "2027-01-04",
+  "start": "14:00", "end": "17:00",
+  "text": "Boat Shelter",
+  "written": "2027-01-04T07:52",
+  "planned": true }</pre></div>
+</div>
+<p class="note">The end time comes from your vertical line. An entry with no line is taken as one hour.</p>
+</div>
+<script>
+const L=[
+ {d:'Mon',n:4,all:[],s:[{h:8,t:'emails | wk plan'},{h:9,t:'Dana',to:11},{h:11,t:'calc 9021-014 footing size'},{h:13,t:'Marlow'},{h:14,t:'Boat Shelter',to:17}],m:[{t:'Survey is late, Dana to resend'},{t:'Send Dana the soils report',k:1},{t:'Marlow wants a fixed fee'}]},
+ {d:'Tue',n:5,all:['Owen out'],s:[{h:8,t:'emails'},{h:10,t:'team mtg'},{h:13,t:'Shed Addition',to:15},{h:16,t:'Priya | invoices'}],m:[{t:'Draft the fee letter',k:1},{t:'ask Priya about crane'}]},
+ {d:'Wed',n:6,all:[],s:[{h:9,t:'Site visit, Marlow',to:11},{h:12,t:'lunch, Owen'},{h:15,t:'9021-014'}],m:[{t:'Photos of north wall',k:1}]}];
+const R=[
+ {d:'Thu',n:7,all:[],s:[{h:8,t:'emails'},{h:10,t:'Dana'},{h:14,t:'P2099-041'}],m:[]},
+ {d:'Fri',n:8,all:['Pay day'],s:[{h:9,t:'Boat Shelter',to:12},{h:15,t:'timesheet'}],m:[{t:'Plan next week',k:1}]},
+ {d:'Sat, Sun',n:'9, 10',all:[],s:[],m:[{t:'Sat: call Mom'}]}];
+const DAYS=[...L,...R];
+const X=n=>(n-5.48)*10, Y=X, C=[[7.9,27],[27,46.3],[46.3,65.5]], RH=2.972, rowY=h=>27.1+(h-8)*RH;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const rich=s=>esc(s).replace(/\bP?\d{4}-\d{3}\b/g,m=>`<span class="chip">${m}</span>`);
+const p2=n=>String(n).padStart(2,'0');
+function page(){
+ let g='';
+ g+=`<text x="${X(8.5)}" y="${Y(12.5)}" style="font:500 38px var(--head);fill:#6d6252">1</text><text class="pt" x="${X(8)}" y="${Y(15)}">January</text>`;
+ C.forEach(([a,b],i)=>{const c=L[i];
+  g+=`<rect class="pl" x="${X(a)}" y="${Y(21.3)}" width="${(b-a)*10}" height="${(89-21.3)*10}"/><text class="pt" x="${X((a+b)/2)}" y="${Y(20.3)}" text-anchor="middle">${{Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday'}[c.d]}, ${c.n}</text>`;
+  g+=`<text class="pt" x="${X(a)+8}" y="${Y(23)}">All Day</text>`;
+  for(let h=8;h<=22;h++){g+=`<path class="pl" d="M${X(a)} ${Y(rowY(h))}H${X(b)}"/>`;if(h<22)g+=`<text class="pt" x="${X(a)+8}" y="${Y(rowY(h))+19}">${p2(h)}</text>`}
+  g+=`<text class="pt" x="${X(a)+8}" y="${Y(70.4)}">Memo</text>`;
+  const put=(k,x,y,t,extra='',w)=>`<g data-k="${k}"><rect class="hit" x="${x-3}" y="${y-19}" width="${w||150}" height="26"/><text class="ink" x="${x}" y="${y}">${esc(t)}</text>${extra}</g>`;
+  c.all.forEach((t,j)=>g+=put(`${i}a${j}`,X(a)+30,Y(26),t));
+  c.s.forEach((e,j)=>{const y=Y(rowY(e.h));g+=put(`${i}s${j}`,X(a)+30,y+21,e.t,e.to?`<path class="span" d="M${X(a)+34} ${y+31}q2 40 -1 ${(e.to-e.h-1)*29.72-3}"/>`:'')});
+  let my=Y(73.2);c.m.forEach((e,j)=>{const ws=e.t.split(' ');let l=[''];ws.forEach(w=>{if((l.at(-1)+' '+w).length>19)l.push('');l[l.length-1]=(l.at(-1)+' '+w).trim()});
+   const x=X(a)+(e.k?26:10);g+=`<g data-k="${i}m${j}"><rect class="hit" x="${X(a)+4}" y="${my-19}" width="182" height="${l.length*24+2}"/>${e.k?`<path class="span" d="M${X(a)+10} ${my-11}h11v11h-11z"/>`:''}${l.map((t,q)=>`<text class="ink" x="${x}" y="${my+q*24}">${esc(t)}</text>`).join('')}</g>`;my+=l.length*24+4});
+ });
+ return `<svg class="pg" viewBox="0 0 624 886" role="img" aria-label="Weekly planner page with handwritten entries">${g}<g class="over"></g></svg>`}
+const time=e=>e.to?`${p2(e.h)}–${p2(e.to)}`:p2(e.h);
+const ln=(t,x,k,cls='')=>`<div class="ln ${cls}" ${k?`data-k="${k}"`:''}><div class="t">${t}</div><div class="x">${x}</div></div>`;
+const task=e=>(e.k?'<span class="box" role="img" aria-label="To do"></span>':'')+rich(e.t);
+const head=c=>`<div class="dh">${c.d}<small>Jan ${c.n}</small></div>`;
+const memo=(c,i)=>c.m.length?ln('','Memo','','memo-h')+c.m.map((e,j)=>ln('',task(e),`${i}m${j}`)).join(''):'';
+const day=(c,i)=>`<div class="day">${head(c)}${c.all.map((t,j)=>ln('all day',rich(t),`${i}a${j}`)).join('')}${c.s.map((e,j)=>ln(time(e),rich(e.t),`${i}s${j}`)).join('')}${memo(c,i)}</div>`;
+function lined(D){const n=D.length,rows=[];
+ const hs=[];for(let h=8;h<=21;h++)if(D.some(c=>c.s.some(e=>e.h===h||(e.to&&h>e.h&&h<e.to))))hs.push(h);
+ let o=D.map(head).join('');
+ if(D.some(c=>c.all.length))o+=D.map((c,i)=>c.all.length?ln('all day',rich(c.all[0]),`${i}a0`):ln('','','','empty')).join('');
+ hs.forEach(h=>o+=D.map((c,i)=>{const j=c.s.findIndex(e=>e.h===h);if(j>=0)return ln(p2(h),rich(c.s[j].t),`${i}s${j}`);const q=c.s.findIndex(e=>e.to&&h>e.h&&h<e.to);return q>=0?ln(p2(h),'<span class="soft" aria-label="continues">│</span>',`${i}s${q}`):ln(p2(h),'')}).join(''));
+ const mm=Math.max(...D.map(c=>c.m.length));if(mm){o+=D.map(c=>ln('',c.m.length?'Memo':'','','memo-h')).join('');for(let j=0;j<mm;j++)o+=D.map((c,i)=>c.m[j]?ln('',task(c.m[j]),`${i}m${j}`):ln('','')).join('')}
+ return `<div class="grid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${o}</div>`}
+const WHY={list:'Three narrow copies of today\'s transcript, one per day. Only the hours you wrote in are listed, so it stays short, but 10:00 on Monday may not sit beside 10:00 on Tuesday.',
+ line:'Chosen. The same three columns with the hours lined up across the days, like the paper. Hours that are empty on all three days are hidden, and a vertical line shows as a continuing event.',
+ one:'For a narrow window, or when a day has a lot of memo text. The page stays beside it.',
+ week:'Both pages of the week as text, without the ink. Six columns are tight, so this suits a wide window.'};
+let mode='line',one=0;
+function draw(){const t=document.getElementById('text1');document.getElementById('read').classList.toggle('week',mode==='week');
+ document.getElementById('where').textContent=mode==='week'?'Mon Jan 4 to Sun Jan 10':'Mon Jan 4 to Wed Jan 6';
+ if(mode==='list')t.innerHTML=`<div class="cols" style="grid-template-columns:repeat(3,minmax(0,1fr));height:100%">${L.map(day).join('')}</div>`;
+ if(mode==='line')t.innerHTML=lined(L);if(mode==='week')t.innerHTML=lined(DAYS);
+ if(mode==='one'){t.innerHTML=`<div class="bar"><span class="seg" role="group" aria-label="Day">${L.map((c,i)=>`<button data-d="${i}" aria-pressed="${i===one}">${c.d} ${c.n}</button>`).join('')}</span></div>`+day(L[one],one);t.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{one=+b.dataset.d;draw();document.querySelector(`[data-d="${one}"]`).focus()})}
+ document.getElementById('why').textContent=WHY[mode];
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode))}
+document.getElementById('sheet1').innerHTML=page();draw();
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
+const rd=document.getElementById('read');
+rd.addEventListener('pointerover',e=>{const k=e.target.closest('[data-k]')?.dataset.k;rd.querySelectorAll('[data-k]').forEach(n=>n.classList.toggle('lit',!!k&&n.dataset.k===k))});
+rd.addEventListener('pointerleave',()=>rd.querySelectorAll('.lit').forEach(n=>n.classList.remove('lit')));
+
+document.getElementById('edit').innerHTML=L.map((c,i)=>`<div class="day">${head(c)}${[...c.all.map(t=>['all day',t]),...c.s.map(e=>[time(e),e.t]),...c.m.map(e=>[e.k?'☐':'memo',e.t])].map(([t,x])=>{const sel=i===1&&x.startsWith('ask');return `<div class="er ${sel?'sel':''}"><span class="t">${t}</span><input value="${esc(x)}" aria-label="${c.d} ${t}">${sel?'<div class="move">Move to <span class="btn fake">Mon</span><span class="btn fake">Wed</span></div>':''}</div>`}).join('')}</div>`).join('');
+
+const s3=document.getElementById('sheet3');s3.innerHTML=page();const svg=s3.querySelector('svg'),COL=['var(--link)','var(--attention)','var(--sketch)'];
+let B=[X(27),X(46.3)];const spill=document.getElementById('spill');
+const over=svg.querySelector('.over');over.innerHTML=[0,1].map(i=>`<g class="handle" data-i="${i}" tabindex="0" role="slider" aria-label="Column line ${i+1}" aria-valuemin="0" aria-valuemax="624"><rect y="0" x="-12" width="24" height="886"/><line y1="0" y2="886"/><circle cy="150" r="9"/></g>`).join('');
+const texts=[...svg.querySelectorAll('.ink')].map(el=>{const t=el.textContent,ws=[];let m;const re=/\S+/g;while(m=re.exec(t))ws.push({w:m[0],a:m.index,b:m.index+m[0].length-1});return{el,t,ws,key:el.parentNode.dataset.k}});
+let measured=false;
+function measure(){texts.forEach(o=>{o.ws.forEach(w=>{w.x=(o.el.getStartPositionOfChar(w.a).x+o.el.getEndPositionOfChar(w.b).x)/2})});texts.forEach(o=>o.el.innerHTML=o.t.split(/(\s+)/).map(s=>s.trim()?`<tspan>${esc(s)}</tspan>`:s).join(''));measured=true}
+const colOf=x=>x<B[0]?0:x<B[1]?1:2;
+function cols(){if(!measured)measure();const out=[[],[],[]];
+ texts.forEach(o=>{const sp=o.el.querySelectorAll('tspan');let first=colOf(o.ws[0].x);const by={};o.ws.forEach((w,i)=>{const c=spill.checked?first:colOf(w.x);sp[i].style.fill=sp[i].style.stroke=COL[c];(by[c]??=[]).push(w.w)});
+  for(const c in by)out[c].push([by[c].join(' '),+c!==+o.key[0]])});
+ document.getElementById('out').innerHTML=out.map((l,i)=>`<div style="--c:${COL[i]}"><b>${L[i].d}</b>${l.map(([t,w])=>`<p class="${w?'wrong':''}">${esc(t)}</p>`).join('')}</div>`).join('');
+ over.querySelectorAll('.handle').forEach((h,i)=>{h.setAttribute('transform',`translate(${B[i]} 0)`);h.setAttribute('aria-valuenow',Math.round(B[i]))})}
+const setB=(i,v)=>{B[i]=i?Math.min(600,Math.max(B[0]+40,v)):Math.max(30,Math.min(B[1]-40,v));cols()};
+over.querySelectorAll('.handle').forEach(h=>{const i=+h.dataset.i;h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);h.onpointermove=m=>{const r=svg.getBoundingClientRect();setB(i,(m.clientX-r.left)/r.width*624)}};h.onpointerup=()=>h.onpointermove=null;h.onkeydown=e=>{const d={ArrowLeft:-5,ArrowRight:5}[e.key];if(d){e.preventDefault();setB(i,B[i]+d)}}});
+spill.onchange=cols;document.getElementById('reset').onclick=()=>{B=[X(27),X(46.3)];cols()};
+document.fonts.ready.then(cols);
+
+const EV=[['Mon 8:00–9:00 AM','emails | wk plan','During',0],['Mon 9:00–11:00 AM','Dana','After',0],['Mon 11:00 AM–12:00 PM','calc 9021-014 footing size','After',0],['Mon 1:00–2:00 PM','Marlow','Before',1],['Mon 2:00–5:00 PM','Boat Shelter','Before',1],['Tue 10:00–11:00 AM','team mtg','Before',0],['Tue 1:00–3:00 PM','Shed Addition','Before',1],['Wed 9:00–11:00 AM','Site visit, Marlow','Before',1]];
+const cal=document.getElementById('cal');cal.innerHTML=EV.map(([w,t,k,on])=>`<tr class="${on?'':'off'}"><td><input type="checkbox" ${on?'checked':''} aria-label="Add ${esc(t)}"></td><td class="w">${w}</td><td>${rich(t)}</td><td>${k}</td></tr>`).join('');
+const count=()=>{const n=cal.querySelectorAll(':checked').length;document.getElementById('n').textContent=`${n} selected`};
+cal.onchange=e=>{e.target.closest('tr').classList.toggle('off',!e.target.checked);count()};count();
+</script>
+</body></html>
