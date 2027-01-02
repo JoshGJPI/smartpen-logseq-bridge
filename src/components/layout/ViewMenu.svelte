@@ -14,6 +14,9 @@
   } from '$stores';
   import { dateMarksEnabled, toggleDateMarks } from '$stores/date-marks.js';
   import { plannerInList, togglePlannerInList } from '$stores/planner-days.js';
+  import { feedSizes, setFeedSize } from '$stores/feed-sizes.js';
+  import { panelWidths, resetPanelWidth } from '$stores/panel-widths.js';
+  import { percentOf } from '$lib/viewer/feed-columns.js';
   import { inkWeightPrefs, updateInkWeight } from '$stores/ink-weight.js';
   import { SCALE_MIN, SCALE_MAX } from '$lib/ink-weight.js';
   import { CONTENT_CHOICES } from '$lib/pane-toolbar.js';
@@ -22,7 +25,7 @@
   import Segmented from '../ui/Segmented.svelte';
   import TextButton from '../ui/TextButton.svelte';
 
-  /** @type {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'|'projects'|'planner'>} */
+  /** @type {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'|'projects'|'planner'|'sizes'>} */
   export let options = [];
   export let contentMode = 'strokes';
   export let spread = true;
@@ -54,6 +57,12 @@
     fn();
     open = false;
   }
+
+  // The Timeline's sizes: the same widths its edges drag (stores/feed-sizes.js).
+  $: sizes = options.includes('sizes') && $feedSizes
+    ? [{ label: 'Page size', size: $feedSizes.pages }, { label: 'Right column size', size: $feedSizes.side }]
+      .filter((r) => r.size).map((r) => ({ ...r, pct: percentOf(r.size) }))
+    : [];
 
   $: if (!options.length) open = false;
 </script>
@@ -116,10 +125,27 @@
         {/if}
 
         {#if options.includes('planner')}
-          <label class="vm-check" title="List planner week pages with the day they were written, as well as in the Planner column">
+          <label class="vm-check" title="List the planner's week, month and other printed pages with the day they were written">
             <input type="checkbox" checked={$plannerInList} on:change={togglePlannerInList} />
-            <span>Planner pages in the list<span class="vm-hint">Off: week pages show only in the Planner column</span></span>
+            <span>All planner pages in the list<span class="vm-hint">Off: only its dotted pages</span></span>
           </label>
+        {/if}
+
+        {#if sizes.length}
+          <div class="vm-weight">
+            {#each sizes as r (r.label)}
+              <label class="vm-wlabel" for="vm-{r.size.id}">
+                <span>{r.label}</span>
+                <span class="vm-wval">{r.pct.now}%</span>
+              </label>
+              <input id="vm-{r.size.id}" type="range" min={r.pct.min} max={r.pct.max} step="5" value={r.pct.now} disabled={r.pct.off}
+                title={r.pct.off ? 'The window is too narrow to change this' : `Up to ${r.pct.max}% fits in this window`}
+                on:input={(e) => setFeedSize(r.size, Number(e.currentTarget.value))} />
+              {#if $panelWidths[r.size.id] != null}
+                <TextButton tone="link" on:click={() => resetPanelWidth(r.size.id)}>Reset {r.label.toLowerCase()}</TextButton>
+              {/if}
+            {/each}
+          </div>
         {/if}
 
         <!-- Line weight (v4.10.0, lib/ink-weight.js): every reading view, so it is always here. -->

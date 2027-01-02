@@ -35,7 +35,7 @@
   its PointedHerePanel column. Narrower panes keep the inline line.
 
   Its Planner switch shows the day's column of a dated planner in that same place (viewer/PlannerDay.svelte),
-  and the list then leaves the planner's week pages out (stores/planner-days.js listIndex).
+  and the list holds only a planner's dotted pages (stores/planner-days.js listIndex).
 
   Field Book (slice 2): the feed takes the whole width. One red margin line runs through the head and the feed
   (`.tf-line`), day numbers and times left of it. lib/viewer/feed-columns.js works out the column widths, so a day not
@@ -78,9 +78,10 @@
   import { openTaskLine } from '$stores/tasks.js';
   import { timelinePlace, timelinePickedRange, timelineFocus } from '$stores/timeline.js';
   import { pointedPanelOn } from '$stores/pointed-here.js';
-  import { plannerShown, plannerRoom, listIndex } from '$stores/planner-days.js';
+  import { plannerShown, listIndex } from '$stores/planner-days.js';
   import { feedTranscriptOn } from '$stores/feed-transcript.js';
   import { panelWidths } from '$stores/panel-widths.js';
+  import { noteFeedSizes } from '$stores/feed-sizes.js';
   import {
     timelineLoadBusy, loadTimelineSession, loadTimelineDay, loadTimelineRange
   } from '$stores/timeline-actions.js';
@@ -93,7 +94,6 @@
   let endEl;
   let paneWidth = 0;
   // Before everything that reads the list: a store set later in the same update wouldn't rerun it.
-  $: plannerRoom.set(paneWidth >= PANEL_MIN_PANE);
   let viewHeight = 0;
 
   $: busy = $timelineLoadBusy;
@@ -105,9 +105,10 @@
   $: inkDays = $timelineDays.some((d) => d.day >= range.from && d.day <= range.to);
   // The column beside each day: the notes that point at it, its planner column, or both.
   $: points = $pointedPanelOn && paneWidth >= PANEL_MIN_PANE;
-  $: planner = $plannerShown && $plannerRoom;
+  $: planner = $plannerShown && paneWidth >= PANEL_MIN_PANE;
   $: panel = points || planner;
   $: columns = feedColumns(paneWidth, panel, { text: $feedTranscriptOn, widths: $panelWidths });
+  $: noteFeedSizes(columns.sizes);
   $: holdPlace(panel, columns);
   $: more = extendFeedRange($timelineDays, range.from, range.to, order, EXTEND_DAYS);
   $: filtering = $timelineFiltering;

@@ -13,8 +13,21 @@ import { log } from './ui.js';
 /** `{ book key: record }` */
 export const planners = writable({});
 
+let reading = null;
+
 /** Read the sidecar. Never throws: a failure leaves no planners. */
-export async function loadPlanners() {
+export function loadPlanners() {
+  reading = readPlanners();
+  return reading;
+}
+
+/** The planners, once read: for a page drawn before the scan has got to them. */
+export async function plannersReady() {
+  await (reading || loadPlanners());
+  return get(planners);
+}
+
+async function readPlanners() {
   try {
     planners.set(normalizePlanners(await getPlanners()));
   } catch (err) {
@@ -24,6 +37,7 @@ export async function loadPlanners() {
 
 /** Forget the old folder's planners (data-folder change). */
 export function clearPlanners() {
+  reading = null;
   planners.set({});
 }
 

@@ -6,6 +6,20 @@ file lists have been dropped. Current rules distilled from these entries live in
 CLAUDE.md (Invariants); the store and library map is in
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## v5.4.0 — The planner's dotted pages, and sizes in the Timeline's View menu (January 2027)
+
+- **Of a planner the Timeline lists only its dotted pages** (Josh: "just pages 140+"), whether or not the Planner column is on. That
+  replaces v5.3.0's rule, which kept month pages in the list and brought the week pages back when no column could show them. The
+  dotted pages are those after the last week, worked out from the planner's record, never a stored page number. View ▾ → All planner
+  pages in the list lists the rest; it has a new key, so it starts off for everyone.
+- **Dots are drawn on those pages**: JPI Dotted's grid, placed where this book prints it. JPI Dotted's image itself would sit about 1 mm
+  off the writing. On screen only: prints and sheets of these pages still have no paper.
+- Josh: the main ink is at times too zoomed in. **Page size** and **Right column size** are sliders over the widths that could already be
+  dragged (one stored size each, so the edge and the slider agree), as a percentage of the usual one. Ink is drawn to its column's
+  width, so width is zoom; a second scale on top was rejected. The sliders stop at what the window has room for.
+- With the transcript beside the ink, Page size is the two together and is remembered apart from the ink alone, as its edge is.
+- The right column may now be as narrow as 140 px (was 180).
+
 ## v5.3.1 — The planner's hours on every day (January 2027)
 
 - Josh: the hours should show whether or not notes point at the day. They were drawn only for days with planner ink, so other days had an

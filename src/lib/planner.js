@@ -11,6 +11,7 @@
  *   right page Thu, Fri, then Sat above Sun.
  * - Months: two pages each from `monthPage`, from `firstMonth` until December of `year`, never into the week pages.
  *   Four weekday columns on the left page, three and a Memo column on the right, from Sunday unlike the weeks.
+ * - Notes: every page after the last week is dotted paper (P140 on in the 2027 book), like an ordinary notebook's.
  *
  * Box positions are in Ncode units, from the lines Josh traced in the 2027 book (3346, pages 8, 9, 34, 35). Neo's
  * file for the 2026 Pro has the same boxes, shifted by about 2.3 units.
@@ -220,14 +221,26 @@ export function weekPageOf(planners, pageKey) {
   return page && page.kind === 'week' ? { planner, page } : null;
 }
 
+/** Whether a page is one of the dotted pages after the last week. */
+export function isNotesPage(planner, page) {
+  return !!planner && Number.isInteger(page) && page >= planner.weekPage + weekCount(planner) * 2;
+}
+
+/** A "<bookKey>/<pageId>" printed for planning: any page of a planner before its dotted ones. */
+function isPlanningPage(planners, pageKey) {
+  const slash = pageKey.indexOf('/');
+  const planner = planners && planners[pageKey.slice(0, slash)];
+  return !!planner && !isNotesPage(planner, pageNumberOfId(pageKey.slice(slash + 1)));
+}
+
 /**
- * The capture-date index without the planners' week pages, whose ink the Timeline shows in each day's column instead.
- * Month and notes pages stay: no column shows them. `keep` = page keys left in. The same index when nothing goes.
+ * The capture-date index with only the dotted pages of planners (Josh: weeks belong in the column, and months and the
+ * rest in the Library). `keep` = page keys left in. The same index when nothing goes.
  */
-export function withoutWeekPages(index, planners, keep = new Set()) {
+export function withoutPlanningPages(index, planners, keep = new Set()) {
   if (!index) return index;
   const all = Object.entries(index.pages || {});
-  const left = all.filter(([key]) => keep.has(key) || !weekPageOf(planners, key));
+  const left = all.filter(([key]) => keep.has(key) || !isPlanningPage(planners, key));
   return left.length === all.length ? index : { ...index, pages: Object.fromEntries(left) };
 }
 
@@ -311,4 +324,24 @@ export function dayPaper(box, strokes = []) {
     })),
     end
   };
+}
+
+// The dotted pages: JPI Dotted's grid (30 by 41, 4.57 mm apart). Neo's 2026 file moved by the same 2.3 units as the
+// boxes; the baselines Josh wrote on P140 agree.
+const DOTS = { x: 7.16, y: 10.33, step: 1.929, cols: 30, rows: 41, r: 0.065 };
+const PAGE = { x0: 3.18, y0: 3.18, x1: 65.61, y1: 91.77 };
+
+/** The dotted paper as a page background: `{ frame, url }`, as stores/backgrounds.js gives for Neo's images. */
+export function dottedPaper() {
+  const n = (v) => Number(v.toFixed(3));
+  const w = n(PAGE.x1 - PAGE.x0);
+  const h = n(PAGE.y1 - PAGE.y0);
+  let d = '';
+  for (let r = 0; r < DOTS.rows; r++) {
+    d += `M${n(DOTS.x - PAGE.x0)} ${n(DOTS.y - PAGE.y0 + r * DOTS.step)}h${n((DOTS.cols - 1) * DOTS.step + 0.001)}`;
+  }
+  // Each row is one round-capped dashed line: 41 elements' worth of dots instead of 1,230.
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${n(w * 20)}" height="${n(h * 20)}">`
+    + `<path d="${d}" fill="none" stroke="#8c8c8c" stroke-width="${DOTS.r * 2}" stroke-linecap="round" stroke-dasharray="0 ${DOTS.step}"/></svg>`;
+  return { frame: { ...PAGE }, url: `data:image/svg+xml,${encodeURIComponent(svg)}` };
 }

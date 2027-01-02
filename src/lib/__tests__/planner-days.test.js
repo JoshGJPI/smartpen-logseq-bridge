@@ -22,7 +22,7 @@ vi.mock('$stores/timeline.js', async () => {
 
 import { planners } from '../../stores/planners.js';
 import { timelineIndex, timelineShowOnce, timelineTagFilter, timelineExcludedBooks, left } from '../../stores/timeline.js';
-import { plannerDays, plannerColumns, plannerShown, togglePlannerColumn, listIndex, plannerRoom, plannerOnlyDays, togglePlannerInList } from '../../stores/planner-days.js';
+import { plannerDays, plannerColumns, plannerShown, togglePlannerColumn, listIndex, plannerOnlyDays, togglePlannerInList } from '../../stores/planner-days.js';
 import { defaultPlanner } from '../planner.js';
 
 const settle = () => new Promise((r) => setTimeout(r, 10));
@@ -85,31 +85,22 @@ describe('plannerDays', () => {
     expect([...get(plannerDays).keys()]).toEqual(['2027-01-05']);
   });
 
-  it('the list leaves out week pages only while their column shows', async () => {
+  it('the list holds only a planner’s dotted pages, column or not', async () => {
     const listed = () => Object.keys(get(listIndex).pages);
     const all = ['3346/34', '3346/8', '3346/150', '388/34'];
-    plannerRoom.set(false);
-    expect(listed()).toEqual(all);
-    plannerRoom.set(true);
-    await settle();
-    const un = listIndex.subscribe(() => {});
-    await settle();
-    expect(listed()).toEqual(all.slice(1));
+    expect(listed()).toEqual(all.slice(2));
+    togglePlannerColumn();
+    expect(listed()).toEqual(all.slice(2));
+    togglePlannerColumn();
     timelineShowOnce.set({ book: '3346', pageId: '34' });
-    expect(listed()).toEqual(all);
+    expect(listed()).toEqual(['3346/34', '3346/150', '388/34']);
     timelineShowOnce.set(null);
     togglePlannerInList();
     expect(listed()).toEqual(all);
     togglePlannerInList();
-    h.getPage = vi.fn(async () => { throw new Error('gone'); });
-    timelineIndex.set(index({ '3346/34': entry(-7) }));
-    await settle();
-    expect(listed()).toEqual(['3346/34']);
-    un();
   });
 
-  it('days written only on week pages are known', async () => {
-    plannerRoom.set(true);
+  it('days written only on printed planner pages are known', async () => {
     const un = plannerOnlyDays.subscribe(() => {});
     timelineIndex.set(index({
       '3346/34': { ...entry(-9), days: { '2026-12-31': 3, '2027-01-01': 2 } }, '388/5': { ...entry(1), days: { '2027-01-01': 4 } }

@@ -10,7 +10,7 @@ export const PANEL_LIMITS = Object.freeze({
   'feed-text': { min: 200, max: 900 },      // Timeline: the transcript beside the ink
   'feed-both': { min: 620, max: 1900 },     // Timeline: transcript and ink together
   'feed-ink': { min: 420, max: 1700 },      // Timeline: the ink alone
-  'feed-points': { min: 180, max: 560 },    // Timeline: the "Points to" column
+  'feed-points': { min: 140, max: 560 },    // Timeline: the "Points to" and Planner column
   'reader-text': { min: 0.2, max: 0.75, share: true },   // an open page: the transcript beside the ink
   'reader-under': { min: 0.15, max: 0.8, share: true },  // two open pages: the transcript under the ink
   'reader-tags': { min: 200, max: 560 },     // an open page: the tags beside it

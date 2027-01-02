@@ -11,16 +11,15 @@
  *
  * `plannerColumns` is what a day shows: its columns with ink, else its blank one (Josh: the hours always show).
  *
- * `listIndex` is what the feed's own list shows: while the columns are on screen, the week pages are left out of it, so
- * nothing shows twice (View ▾ → Planner pages in the list brings them back). Only the list: the strip, the counts and the
- * loads keep every stroke. A page stays in the list when no column can show it: a pane too narrow (`plannerRoom`), a page that
- * couldn't be read, or "Show it this time". `plannerOnlyDays` are the days this leaves without a card.
+ * `listIndex` is what the feed's own list shows: of a planner only its dotted pages, whether or not the column is on (Josh,
+ * January 2027). View ▾ → All planner pages in the list brings the others back, "Show it this time" one of them. Only the
+ * list: the strip, the counts and the loads keep every stroke. `plannerOnlyDays` are the days this leaves without a card.
  */
 import { writable, derived } from 'svelte/store';
 import { readString, write } from '$lib/safe-storage.js';
 import { getPage } from '$lib/storage/local-store.js';
 import { dayTotals } from '$lib/timeline.js';
-import { inkByDay, weekPageOf, withoutWeekPages, blankColumn } from '$lib/planner.js';
+import { inkByDay, weekPageOf, withoutPlanningPages, blankColumn } from '$lib/planner.js';
 import { debug } from '$lib/debug.js';
 import { planners } from './planners.js';
 import {
@@ -44,9 +43,9 @@ export const hasPlanner = derived(planners, ($p) => Object.keys($p).length > 0);
 /** The Planner column shows. */
 export const plannerShown = derived([switchedOn, hasPlanner], ([$on, $has]) => $on && $has);
 
-const LIST_KEY = 'smartpen-timeline-planner-list';
+const LIST_KEY = 'smartpen-timeline-planner-all';
 
-/** Keep planner week pages in the Timeline's list although their columns show. Off unless switched on. */
+/** Every planner page in the Timeline's list, not only the dotted ones. Off unless switched on. */
 export const plannerInList = writable(readString(LIST_KEY) === 'on');
 
 export function togglePlannerInList() {
@@ -55,9 +54,6 @@ export function togglePlannerInList() {
     return !on;
   });
 }
-
-/** The feed is wide enough for its side column (set by TimelineFeed). */
-export const plannerRoom = writable(false);
 
 /** The week pages to read: `[{ key, book, pageId, rev, memo, boxes }]`. */
 function weekPages(index, all) {
@@ -75,23 +71,21 @@ function weekPages(index, all) {
 /** page key → `{ memo, days: string[] }` */
 const read = new Map();
 
-const EMPTY = { days: new Map(), unread: new Set() };
-
-const plannerInk = derived(
+/** day → its planner columns with ink. */
+export const plannerDays = derived(
   [plannerShown, planners, timelineIndexFiltered],
   ([$shown, $planners, $index], set) => {
-    if (!$shown || !$index) { set(EMPTY); return undefined; }
+    if (!$shown || !$index) { set(new Map()); return undefined; }
     let stopped = false;
     const pages = weekPages($index, $planners);
     const publish = () => {
       const out = new Map();
-      const unread = new Set();
       for (const { key, book, pageId, rev, memo } of pages) {
         const have = read.get(key);
-        if (!have || have.memo !== memo) { unread.add(key); continue; }
+        if (!have || have.memo !== memo) continue;
         for (const day of have.days) out.set(day, [...(out.get(day) || []), { key, book, pageId, rev }]);
       }
-      set({ days: out, unread });
+      set(out);
     };
     (async () => {
       for (const p of pages) {
@@ -109,11 +103,8 @@ const plannerInk = derived(
     })();
     return () => { stopped = true; };
   },
-  EMPTY
+  new Map()
 );
-
-/** day → its planner columns. */
-export const plannerDays = derived(plannerInk, ($ink) => $ink.days);
 
 /** `(day) => columns` to show beside a day. No blank one under a tag filter, which asks for tagged pages only. */
 export const plannerColumns = derived(
@@ -129,14 +120,12 @@ export const plannerColumns = derived(
 
 /** The index the feed's list is made from. */
 export const listIndex = derived(
-  [timelineIndexFiltered, planners, plannerShown, plannerRoom, plannerInList, plannerInk, timelineShowOnce],
-  ([$index, $planners, $shown, $room, $inList, $ink, $once]) => {
-    if (!$shown || !$room || $inList) return $index;
-    return withoutWeekPages($index, $planners, new Set([...$ink.unread, ...($once ? [`${$once.book}/${$once.pageId}`] : [])]));
-  }
+  [timelineIndexFiltered, planners, plannerInList, timelineShowOnce],
+  ([$index, $planners, $inList, $once]) => ($inList ? $index
+    : withoutPlanningPages($index, $planners, new Set($once ? [`${$once.book}/${$once.pageId}`] : [])))
 );
 
-/** Days whose only ink is on week pages the list leaves out. */
+/** Days whose only ink is on planner pages the list leaves out. */
 export const plannerOnlyDays = derived([listIndex, timelineIndexFiltered, timelineDays], ([$list, $index, $days]) => {
   if ($list === $index) return new Set();
   const listed = new Set(dayTotals($list).map((d) => d.day));

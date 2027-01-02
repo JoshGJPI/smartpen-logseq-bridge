@@ -67,7 +67,7 @@ points as the page frame; `page` is 0-based, so Ncode page = `page` + 1.
 |---|---|---|
 | 8–33 | Month | `ms_YYYYMMDD`, one per day |
 | 34–139 | Week | `ws_YYYYMMDD` (All Day), `ws_YYYYMMDDHH` for 08–21 |
-| 140–191 | No dated boxes, probably the dotted pages | none |
+| 140–191 | Dotted pages, no dated boxes | none |
 
 - Left week pages hold Mon, Tue, Wed. Right pages hold Thu, Fri and a third column with Sat above Sun.
 - A weekday column is about 19 Ncode wide (45 mm); an hour row is about 3 Ncode (7 mm).

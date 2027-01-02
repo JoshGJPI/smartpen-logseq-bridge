@@ -65,7 +65,7 @@
   $: at = dayStart($feedDayInView || range.to);
   $: tagNames = [...$timelineTagFilter].sort().map((t) => tagLabel(t, $tagInfo));
   $: summaryLine = range.from ? timelineSummaryText(summary, tagNames) : '';
-  $: viewOptions = viewOptionsFor({ destination: 'timeline', backgroundsAvailable: $backgroundsAvailable, planner: $plannerShown });
+  $: viewOptions = viewOptionsFor({ destination: 'timeline', backgroundsAvailable: $backgroundsAvailable, planner: $hasPlanner });
   $: panelTitle = !$pointedPanelOn
     ? 'Show, beside each day, the notes written on other days that name it'
     : panelRoom

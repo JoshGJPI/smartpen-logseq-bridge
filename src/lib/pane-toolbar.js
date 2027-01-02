@@ -20,13 +20,14 @@ export const CONTENT_MODES = ['strokes', 'transcript', 'inktext'];
  *   paper    printed page behind ink (Library page or Timeline, when any book has paper)
  *   order    Newest | Oldest first   (Timeline)
  *   planner  planner pages in the list (Timeline, while the Planner column is on)
+ *   sizes    how large the pages and the column beside them are (Timeline)
  *   projects Number | Name           (Timeline, v5.1.0: how project chips read, lib/project-label.js)
  *
  * The Editor gets none: it never draws paper, and its canvas has its own toolbar.
  * The Library's home grid gets none either; its thumbnails draw no paper.
  *
  * @param {{destination: string, hasSelection?: boolean, contentMode?: string, backgroundsAvailable?: boolean, planner?: boolean}} s
- * @returns {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'|'projects'|'planner'>}
+ * @returns {Array<'content'|'layout'|'times'|'dates'|'paper'|'order'|'projects'|'planner'|'sizes'>}
  */
 export function viewOptionsFor({ destination, hasSelection = false, contentMode = 'strokes', backgroundsAvailable = false, planner = false }) {
   if (destination === 'library') {
@@ -37,7 +38,7 @@ export function viewOptionsFor({ destination, hasSelection = false, contentMode 
     return opts;
   }
   if (destination === 'timeline') {
-    return ['dates', ...(backgroundsAvailable ? ['paper'] : []), 'order', 'projects', ...(planner ? ['planner'] : [])];
+    return ['dates', ...(backgroundsAvailable ? ['paper'] : []), 'order', 'projects', ...(planner ? ['planner'] : []), 'sizes'];
   }
   return [];
 }

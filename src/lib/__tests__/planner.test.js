@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { createRequire } from 'module';
 import {
   defaultPlanner, normalizePlanner, normalizePlanners, mondayOf, weekCount, monthCount, plannerPage, plannerDay,
-  strokesInBox, dayInk, inkByDay, dayPaper, withoutWeekPages, blankColumn
+  strokesInBox, dayInk, inkByDay, dayPaper, withoutPlanningPages, isNotesPage, dottedPaper, blankColumn
 } from '../planner.js';
 import { addDays } from '../timeline.js';
 
@@ -137,15 +137,20 @@ describe('ink', () => {
   });
 });
 
-describe('withoutWeekPages', () => {
+describe('withoutPlanningPages', () => {
   const index = { built: 1, pages: { '3346/34': {}, '3346/35b': {}, '3346/8': {}, '3346/150': {}, '388/34': {} } };
-  it('drops only the planners’ week pages, but those kept', () => {
-    expect(Object.keys(withoutWeekPages(index, { 3346: P27 }).pages)).toEqual(['3346/8', '3346/150', '388/34']);
-    expect(Object.keys(withoutWeekPages(index, { 3346: P27 }, new Set(['3346/34'])).pages)).toContain('3346/34');
+  it('of a planner keeps only the dotted pages, and those asked for', () => {
+    expect(Object.keys(withoutPlanningPages(index, { 3346: P27 }).pages)).toEqual(['3346/150', '388/34']);
+    expect(Object.keys(withoutPlanningPages(index, { 3346: P27 }, new Set(['3346/34'])).pages)).toContain('3346/34');
   });
   it('the same index when nothing goes', () => {
-    expect(withoutWeekPages(index, {})).toBe(index);
-    expect(withoutWeekPages(null, { 3346: P27 })).toBeNull();
+    expect(withoutPlanningPages(index, {})).toBe(index);
+    expect(withoutPlanningPages(null, { 3346: P27 })).toBeNull();
+  });
+  it('the dotted pages start after the last week, and have dots', () => {
+    expect([139, 140, 191].map((p) => isNotesPage(P27, p))).toEqual([false, true, true]);
+    expect(isNotesPage(null, 140)).toBe(false);
+    expect(dottedPaper().url).toMatch(/^data:image\/svg/);
   });
 });
 

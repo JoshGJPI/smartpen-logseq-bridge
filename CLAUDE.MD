@@ -786,8 +786,9 @@ Breaking these loses data or quietly produces wrong results. The reasoning and h
 - **Every date comes from `lib/planner.js`**, counted from the record's first Monday and first month. Never hardcode a year, page or date.
 - The Timeline's Planner column reads strokes only through `plannerDays` (day names kept, per file change) and `PlannerDay` (days
   near the view), and only pages `timelineIndexFiltered` keeps. It never uses the feed's shared page loader, which would hand a day stale ink.
-- **The feed's list is `listIndex`** (week pages left out while their columns show); the strip, counts, loads and date refs stay on
-  `timelineIndexFiltered`. Ink no column can show must stay in the list. Month columns start on Sunday, week pages on Monday.
+- **The feed's list is `listIndex`**: of a planner only its dotted pages (`isNotesPage`, after the last week), column on or off; the
+  strip, counts, loads and date refs stay on `timelineIndexFiltered`. Those pages' dots are drawn (`dottedPaper`), on screen only.
+  Month columns start on Sunday, week pages on Monday.
 
 ### Transcription
 

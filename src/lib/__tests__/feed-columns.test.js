@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { feedColumns } from '../viewer/feed-columns.js';
+import { feedColumns, percentOf } from '../viewer/feed-columns.js';
 
 describe('feedColumns', () => {
   it('keeps the Points to column between its limits', () => {
@@ -28,5 +28,19 @@ describe('feedColumns', () => {
   it('never goes below a readable scale, measured or not', () => {
     expect(feedColumns(0, false).pxPerUnit).toBe(4);
     expect(feedColumns(undefined, true, { text: true }).pxPerUnit).toBe(4);
+  });
+
+  it('the sizes View offers: what shows, and what there is room for', () => {
+    const { pages, side } = feedColumns(1434, true).sizes;
+    expect(pages).toMatchObject({ id: 'feed-ink', now: 820, usual: 820 });
+    expect(percentOf(pages)).toEqual({ now: 100, min: 55, max: 120, off: false });
+    expect(side).toMatchObject({ id: 'feed-points', now: 208, min: 140 });
+    expect(feedColumns(1434, true, { widths: { 'feed-ink': 615, 'feed-points': 145 } }).sizes)
+      .toMatchObject({ pages: { now: 615 }, side: { now: 145 } });
+    expect(feedColumns(1434, false, { text: true }).sizes).toMatchObject({ pages: { id: 'feed-both', usual: 1180 }, side: null });
+  });
+
+  it('no room to choose: the size is off', () => {
+    expect(percentOf(feedColumns(600, false).sizes.pages).off).toBe(true);
   });
 });

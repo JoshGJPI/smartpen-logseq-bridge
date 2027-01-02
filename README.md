@@ -219,7 +219,8 @@ show fewer pages.
 
 ## Version history
 
-- **5.3.1** (Current) - The planner's hours show on every day, and the Timeline has a single scroll
+- **5.4.0** (Current) - The Timeline lists only a planner's dotted pages, with their dots drawn; size sliders for the pages and the right column
+- **5.3.1** - The planner's hours show on every day, and the Timeline has a single scroll
 - **5.3.0** - Planner notebooks: set the year in Settings, and the Timeline shows each day's planner column beside that day
 - **5.2.0** - Sheets: lay out pages and sketches on large paper, any size, with title blocks, and export true-size PDF, PNG or SVG; typed words in your own handwriting; thinner lines when printing drawings
 - **5.1.0** - Timeline projects by number or name; Points to today chips open the tag page; project page print of only the project's blocks, as stacked ink or text with sketches drawn

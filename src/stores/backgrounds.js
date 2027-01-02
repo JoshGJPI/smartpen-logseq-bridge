@@ -22,6 +22,8 @@ import {
   pageNumberOfId,
   manifestCoversPage
 } from '../lib/neo-backgrounds.js';
+import { isNotesPage, dottedPaper } from '../lib/planner.js';
+import { plannersReady } from './planners.js';
 import {
   listBackgrounds,
   getBackgroundManifest,
@@ -126,10 +128,16 @@ export async function resolvePageBackground(bookKey, pageId) {
   if (ncodeBook === null || pageNumber === null) return null;
 
   const manifest = await manifestFor(ncodeBook);
-  if (!manifestCoversPage(manifest, pageNumber)) return null;
+  if (!manifestCoversPage(manifest, pageNumber)) return manifest ? null : plannerPaper(bookKey, pageNumber);
 
   const url = await imageFor(ncodeBook, pageNumber, manifest.ext);
   return url ? { frame: manifest.frame, url, title: manifest.title } : null;
+}
+
+/** A planner's dotted pages have no image from Neo: their dots are drawn (lib/planner.js). On screen only, not in prints. */
+async function plannerPaper(bookKey, pageNumber) {
+  const planner = (await plannersReady())[String(bookKey)];
+  return isNotesPage(planner, pageNumber) ? { ...dottedPaper(), title: 'Dotted' } : null;
 }
 
 /**
